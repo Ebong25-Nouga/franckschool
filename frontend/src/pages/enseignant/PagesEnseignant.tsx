@@ -22,6 +22,7 @@ import {
   Search,
   Send,
   Star,
+  UserCheck,
   Users2,
   type LucideIcon,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ import { Bloc, Chiffre, Titre } from '@/components/espace';
 import { appreciation, ecole, note } from '@/data/demo';
 import { demandesCorrection, elevesDe, evaluations, notificationsEnseignant, type DemandeCorrection, type Evaluation, type StatutEval } from '@/data/enseignant';
 import { useEnseignant } from './EspaceEnseignant';
+import { useAppels } from './Appel';
 import { jours as joursSemaine } from '../secretariat/donnees';
 import { useSecretariat } from '../secretariat/store';
 import { imprimer, entete, html } from '@/lib/imprimer';
@@ -71,8 +73,10 @@ export function Accueil() {
   const corrections = demandesCorrection.filter((d) => d.prof === cle && d.statut === 'a_traiter');
   const eleves = profil.affectations.reduce((s, a) => s + a.effectif, 0);
   const aujourdhui = useSemaine()[0];
+  const appelsAFaire = useAppels().aFaire;
 
   const taches: { icon: LucideIcon; teinte: string; texte: React.ReactNode; to: string; action: string }[] = [
+    ...appelsAFaire.map((c) => ({ icon: UserCheck, teinte: 'bg-brand-50 text-brand-700', texte: <><b className="text-encre">Appel à faire</b> : {c.classe}, {c.matiere}, {c.plage}.</>, to: '/enseignant/appel', action: 'Faire l’appel' })),
     ...corrections.length ? [{ icon: MessageSquareWarning, teinte: 'bg-stylo-50 text-stylo', texte: <><b className="text-encre">{corrections.length} demande{corrections.length > 1 ? 's' : ''} de correction</b> de l’administration à traiter.</>, to: '/enseignant/corrections', action: 'Corriger' }] : [],
     ...aFinir.map((e) => ({ icon: ClipboardPen, teinte: e.statut === 'renvoyee' ? 'bg-stylo-50 text-stylo' : 'bg-brand-50 text-brand-700', texte: e.statut === 'renvoyee' ? <><b className="text-encre">{e.type}, {e.classe}</b> renvoyée par l’administration.</> : <><b className="text-encre">{e.type}, {e.classe}</b> : {e.saisies} notes saisies sur {e.total}.</>, to: '/enseignant/notes', action: e.statut === 'renvoyee' ? 'Reprendre' : 'Finir la saisie' })),
   ];

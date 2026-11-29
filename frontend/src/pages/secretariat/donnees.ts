@@ -83,6 +83,32 @@ export interface Absence extends Trace {
   statut: StatutAbsence;
   motif?: string;
   auteur: string;
+  /** Absence venue de l'appel d'un enseignant (décision 038) */
+  appelId?: number;
+}
+/** Élève signalé pendant un appel : les présents ne sont pas listés. */
+export interface Signale {
+  eleveId: number;
+  statut: 'absent' | 'retard';
+  minutes?: number;
+}
+/**
+ * Appel d'un cours (décision 038) : un appel par cours de l'emploi du temps et par date,
+ * fait par l'enseignant du cours. Corrigeable le jour même seulement.
+ */
+export interface Appel {
+  id: number;
+  creneauId: number;
+  date: string;
+  classe: string;
+  matiere: string;
+  salle: string;
+  plage: string;
+  prof: string;
+  valideLe: string;
+  modifieLe?: string;
+  effectif: number;
+  signales: Signale[];
 }
 export const jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'] as const;
 export const plages = ['07:30 – 09:30', '10:00 – 12:00', '13:00 – 15:00'] as const;
@@ -305,6 +331,7 @@ export interface Etat {
   classes: Classe[];
   matieres: Matiere[];
   absences: Absence[];
+  appels: Appel[];
   creneaux: Creneau[];
   operations: Operation[];
   remboursements: DemandeRemboursement[];
@@ -322,7 +349,7 @@ export interface Etat {
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 7;
+export const VERSION_DONNEES = 8;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -421,6 +448,41 @@ export function etatInitial(): Etat {
   };
   remplir('Tle C', 0);
   remplir('3ème A', 3);
+  // Mathématiques : plus d'heures, donc plusieurs cours le même jour pour M. ESSOMBA
+  const maths = (classe: string, jour: Creneau['jour'], plage: Creneau['plage']) => {
+    const c = creneaux.find((x) => x.classe === classe && x.jour === jour && x.plage === plage)!;
+    Object.assign(c, { matiere: 'Mathématiques', prof: 'M. ESSOMBA' });
+  };
+  maths('Tle C', 'Lundi', '10:00 – 12:00');
+  maths('Tle C', 'Jeudi', '13:00 – 15:00');
+  maths('3ème A', 'Mardi', '13:00 – 15:00');
+
+  // Appels déjà faits les jours passés de la semaine (un cours laissé sans appel, pour l'exemple)
+  const appels: Appel[] = [];
+  const auj = new Date();
+  auj.setHours(0, 0, 0, 0);
+  const lundi = new Date(auj);
+  lundi.setDate(auj.getDate() - ((auj.getDay() + 6) % 7));
+  let idAbs = absences.length + 1;
+  jours.forEach((jour, j) => {
+    const d = new Date(lundi);
+    d.setDate(lundi.getDate() + j);
+    if (d >= auj) return;
+    creneaux
+      .filter((c) => c.jour === jour)
+      .forEach((c, k) => {
+        if (j === 0 && k === 0) return; // appel oublié
+        const inscrits = eleves.filter((e) => e.classe === c.classe);
+        const [h, m] = c.plage.split(' – ')[0].split(':').map(Number);
+        const valide = new Date(d);
+        valide.setHours(h, m + 6 + (k % 9));
+        const id = appels.length + 1;
+        const signales: Signale[] = (j + k) % 3 === 0 && inscrits.length ? [{ eleveId: inscrits[(j + k) % inscrits.length].id, statut: (j + k) % 2 ? 'retard' : 'absent', minutes: (j + k) % 2 ? 15 : undefined }] : [];
+        const profComplet = professeurs.find((p) => p.nom.startsWith(`${c.prof} `))?.nom ?? c.prof;
+        appels.push({ id, creneauId: c.id, date: isoJour(d), classe: c.classe, matiere: c.matiere, salle: c.salle, plage: c.plage, prof: profComplet, valideLe: isoMinute(valide), effectif: inscrits.length, signales });
+        signales.forEach((s) => absences.push({ id: idAbs++, eleveId: s.eleveId, type: s.statut === 'retard' ? 'retard' : 'absence', date: isoJour(d), creneau: c.plage, matiere: c.matiere, duree: s.minutes ? `${s.minutes} min` : undefined, statut: 'non_justifiee', auteur: profComplet, appelId: id, etat: 'actif' }));
+      });
+  });
 
   const el = (id: number) => eleves.find((e) => e.id === id)!;
   const opEleve = (id: number, n: number, d: Date, libelle: string, mode: Mode, montant: number, auteur: string, reference?: string): Operation => {
@@ -584,5 +646,5 @@ export function etatInitial(): Etat {
     { id: 10, quand: isoMinute(ilYa(3, 9, 0)), utilisateur: 'M. ESSOMBA Paul', role: 'Enseignant', etablissement: 'Les Étoiles', operation: 'Soumission', module: 'Notes', element: 'Mathématiques, 3ème A, séquence 2' },
   );
 
-  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, creneaux, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
+  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
 }

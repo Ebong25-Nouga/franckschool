@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth';
 import { ecole, type Mode } from '@/data/demo';
-import { etatInitial, isoJour, isoMinute, VERSION_DONNEES, type EntreeJournal, type Etat, type Operation, type Parametres } from './donnees';
+import { etatInitial, isoJour, isoMinute, VERSION_DONNEES, type Absence, type Appel, type EntreeJournal, type Etat, type Operation, type Parametres } from './donnees';
 
 /**
  * « Magasin » de l'espace secrétariat (démonstration, sans serveur).
@@ -34,6 +34,11 @@ interface Api {
   executerRemboursement: (id: number, mode: Mode) => void;
   /** Générer puis publier les bulletins d'une classe pour une période. */
   etatBulletins: (classe: string, periode: string, statut: 'genere' | 'publie') => void;
+  /**
+   * Appel d'un cours par son enseignant (décision 038) : crée ou corrige l'appel,
+   * et tient à jour les absences et retards envoyés à la secrétaire. Une seule ligne au journal.
+   */
+  enregistrerAppel: (a: Omit<Appel, 'id' | 'valideLe' | 'modifieLe'>, quand: string) => void;
   numeroDocument: (prefixe: string) => string;
   reinitialiser: () => void;
 }
@@ -58,7 +63,7 @@ const prochainId = (l: AvecId[]) => l.reduce((m, x) => Math.max(m, x.id), 0) + 1
 export function SecretariatProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const utilisateur = session?.nom ?? 'Inconnu';
-  const role = session?.espace === 'admin' ? 'Administrateur' : 'Secrétaire';
+  const role = session?.espace === 'admin' ? 'Administrateur' : session?.espace === 'prof' ? 'Enseignant' : 'Secrétaire';
   const [etat, setEtat] = useState<Etat>(charger);
   // Copie toujours à jour (mise à jour par appliquer), pour calculer un identifiant de façon synchrone
   const ref = useRef(etat);
@@ -159,6 +164,39 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
           module: 'Bulletins',
           element: `Bulletins ${classe}, ${periode}`,
         }),
+      enregistrerAppel: (a, quand) => {
+        const e0 = ref.current;
+        const ancien = e0.appels.find((x) => x.creneauId === a.creneauId && x.date === a.date);
+        const id = ancien?.id ?? prochainId(e0.appels);
+        const appel: Appel = ancien ? { ...ancien, ...a, modifieLe: quand } : { ...a, id, valideLe: quand };
+        const nbA = a.signales.filter((s) => s.statut === 'absent').length;
+        const nbR = a.signales.length - nbA;
+        appliquer(
+          (e) => {
+            let idAbs = prochainId(e.absences);
+            const liees = e.absences.filter((x) => x.appelId === id && x.etat === 'actif');
+            const absences = e.absences.map((x): Absence => {
+              if (x.appelId !== id || x.etat !== 'actif') return x;
+              const s = a.signales.find((y) => y.eleveId === x.eleveId);
+              // Élève finalement présent : suppression logique, l'administrateur la voit encore
+              if (!s) return { ...x, etat: 'supprime', motifRetrait: 'Appel corrigé par l’enseignant', retirePar: utilisateur, retireLe: isoMinute(new Date()) };
+              return { ...x, type: s.statut === 'retard' ? 'retard' : 'absence', duree: s.minutes ? `${s.minutes} min` : undefined };
+            });
+            const nouvelles: Absence[] = a.signales
+              .filter((s) => !liees.some((x) => x.eleveId === s.eleveId))
+              .map((s) => ({ id: idAbs++, eleveId: s.eleveId, type: s.statut === 'retard' ? 'retard' : 'absence', date: a.date, creneau: a.plage, matiere: a.matiere, duree: s.minutes ? `${s.minutes} min` : undefined, statut: 'non_justifiee', auteur: utilisateur, appelId: id, etat: 'actif' }));
+            return { ...e, appels: ancien ? e.appels.map((x) => (x.id === id ? appel : x)) : [appel, ...e.appels], absences: [...nouvelles, ...absences] };
+          },
+          {
+            operation: ancien ? 'Correction de l’appel' : 'Appel',
+            module: 'Appels',
+            element: `${a.classe} · ${a.matiere} · ${a.date} ${a.plage}`,
+            elementId: id,
+            avant: ancien ? `${ancien.signales.filter((s) => s.statut === 'absent').length} absent(s), ${ancien.signales.filter((s) => s.statut === 'retard').length} retard(s)` : undefined,
+            apres: `${a.effectif - a.signales.length} présent(s), ${nbA} absent(s), ${nbR} retard(s)`,
+          },
+        );
+      },
       numeroDocument: (prefixe) => `${prefixe}-${new Date().getFullYear()}-${String(prochainId(ref.current.documents) + 40).padStart(4, '0')}`,
       reinitialiser: () => {
         const e = etatInitial();

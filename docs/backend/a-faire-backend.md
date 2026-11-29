@@ -70,3 +70,9 @@ Dernière mise à jour : 25/11/2026.
 - **B31 — Figer le modèle à la publication** : à la publication des bulletins d'une classe pour un trimestre, enregistrer `bulletins.modele_bulletin_id` (version utilisée) pour que les bulletins publiés ne changent plus si le modèle est modifié ensuite.
 - **B32 — Génération des PDF côté serveur** : même mise en page que l'aperçu (`frontend/src/lib/bulletin.ts`), une ligne par matière de la classe, resserrage puis 2e page si la classe a beaucoup de matières. Le 3e trimestre ajoute le bilan de l'année (moyennes des trimestres, moyenne et rang annuels, décision).
 
+
+## Appel en classe (décision 038)
+
+- **B33 — Tables de l'appel** : `appels` (école, cours de l'emploi du temps, date, enseignant, effectif, validé le, corrigé le ; un seul appel par cours et par date) et `appel_signalements` (appel, élève, absent ou retard, minutes de retard). Les présents ne sont pas stockés : ce sont les inscrits de la classe moins les signalés. Chaque signalement crée ou met à jour une ligne d'`absences` reliée à l'appel (`absences.appel_id`).
+- **B34 — Règles vérifiées par le serveur (jamais seulement par l'écran)** : l'enseignant ne fait l'appel que de **ses** cours ; l'heure qui compte est celle du **serveur** ; appel ouvert à partir de l'heure de début du cours, corrigeable jusqu'à la fin de la journée, verrouillé ensuite ; aucun appel pour une date à venir. Le sélecteur « simuler l'heure » de la démonstration disparaît.
+- **B35 — Correction d'un appel** : un élève redevenu présent → suppression logique de l'absence liée (motif « Appel corrigé par l'enseignant »), restaurable par l'administrateur ; journal avec avant/après.

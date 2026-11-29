@@ -7,6 +7,7 @@ import { Toaster } from './components/ui/sonner';
 import { EnAttenteValidation, MoyennesMatiere, ResultatsClasse, SuiviSaisies } from './pages/enseignant/ClassePrincipale';
 import EspaceEnseignant from './pages/enseignant/EspaceEnseignant';
 import * as Ens from './pages/enseignant/PagesEnseignant';
+import FaireAppel from './pages/enseignant/Appel';
 import EspaceParent from './pages/parent/EspaceParent';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { Abonnements, Journal, ListeEtablissements, Statistiques, TableauPlateforme } from './pages/plateforme/Plateforme';
@@ -131,6 +132,7 @@ export default function App() {
               <Route path="/enseignant/notes" element={<Ens.SaisieNotes />} />
               <Route path="/enseignant/notes-soumises" element={<Ens.NotesSoumises />} />
               <Route path="/enseignant/corrections" element={<Ens.DemandesCorrection />} />
+              <Route path="/enseignant/appel" element={<FaireAppel />} />
               <Route path="/enseignant/emploi-du-temps" element={<Ens.EmploiDuTemps />} />
               <Route path="/enseignant/notifications" element={<Ens.Notifications />} />
               <Route path="/enseignant/parametres" element={<Ens.Parametres />} />
