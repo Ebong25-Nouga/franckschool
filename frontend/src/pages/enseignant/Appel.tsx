@@ -198,6 +198,12 @@ function Contenu({ now, jours, appelDe, etatDe }: ReturnType<typeof useAppels>) 
         </section>
       ) : (
         <>
+          {!jours.some((j) => j.quand === 'aujourdhui') && (
+            <p role="status" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-feutre-50 px-4 py-3 text-[14.5px] text-feutre-700">
+              <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>Vous n’avez <b>pas cours aujourd’hui</b> : les appels passés se consultent seulement. Le bouton <b>« Valider l’appel »</b> apparaît le jour de vos cours, dès que le cours a commencé.</span>
+            </p>
+          )}
           <section className="mb-5 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
             <div className="grid gap-4 md:grid-cols-[300px_minmax(0,1fr)]">
               <Choix id="appel-jour" label="1. Jour" aide="mes jours de cours" valeur={jour?.iso ?? ''} options={optionsJours} onChange={(v) => v !== jour?.iso && demander({ jour: v })} note={sansCours.length ? `${sansCours.join(', ')} : pas de cours, ${sansCours.length > 1 ? 'ils n’apparaissent' : 'il n’apparaît'} pas.` : undefined} />
@@ -326,7 +332,7 @@ function Feuille({ cours, jour, etatCours, appel, now, onModifie }: { cours: Cre
                 )}
                 <div role="radiogroup" aria-label={`Présence de ${e.nom} ${e.prenom}`} className="ml-auto flex shrink-0 gap-1.5 max-sm:w-full max-sm:pl-9">
                   {([['present', 'Présent', 'bg-valide text-white'], ['absent', 'Absent', 'bg-stylo text-white'], ['retard', 'Retard', 'bg-orange text-white']] as const).map(([v, l, actif]) => (
-                    <button key={v} type="button" role="radio" aria-checked={s === v} disabled={!editable} onClick={() => marquer(e.id, v)} className={cn('min-h-10 flex-1 rounded-[9px] px-3 text-[13.5px] font-semibold transition-colors sm:flex-none', s === v ? actif : 'bg-papier-2 text-encre-doux', editable ? 'cursor-pointer' : 'cursor-not-allowed', editable && s !== v && 'hover:bg-papier-ligne')}>
+                    <button key={v} type="button" role="radio" aria-checked={s === v} disabled={!editable} onClick={() => marquer(e.id, v)} className={cn('min-h-10 flex-1 rounded-[9px] px-3 text-[13.5px] font-semibold transition-colors sm:flex-none', s === v ? actif : 'bg-papier-2 text-encre-doux', editable ? 'cursor-pointer' : 'cursor-not-allowed opacity-55', editable && s !== v && 'hover:bg-papier-ligne')}>
                       {l}
                     </button>
                   ))}
