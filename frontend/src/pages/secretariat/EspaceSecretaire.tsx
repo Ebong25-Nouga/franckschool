@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookMarked,
   CalendarCheck2,
+  UserCheck,
   CalendarDays,
   ChevronRight,
   ClipboardList,
@@ -75,6 +76,7 @@ function useMenuSecretariat(): Groupe[] {
     {
       titre: 'Vie scolaire',
       liens: [
+        { to: '/secretariat/appels', label: 'Appels des enseignants', icon: UserCheck, droit: 'absences' },
         { to: '/secretariat/absences', label: 'Absences et retards', icon: CalendarCheck2, droit: 'absences', badge: absencesATraiter },
         { to: '/secretariat/emplois-du-temps', label: 'Emplois du temps', icon: CalendarDays, droit: 'emplois' },
       ],

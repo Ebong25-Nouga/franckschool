@@ -7,6 +7,7 @@ import { heureSimulee, lundiDe, maintenant, simulerHeure } from '@/lib/horloge';
 import { useEnseignant } from './EspaceEnseignant';
 import { isoJour, isoMinute, jours as joursSemaine, type Appel, type Creneau, type Signale } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
+import { AppelsEnseignants } from '../secretariat/Appels';
 
 /* =========================================================
  * Faire l'appel (décision 038)
@@ -412,4 +413,11 @@ function Simulation({ now, simulee, onChange }: { now: Date; simulee: boolean; o
       )}
     </aside>
   );
+}
+
+/** Titulaire : les appels de sa classe principale, en consultation seulement. */
+export function AppelsClasse() {
+  const { titulaire } = useEnseignant();
+  if (!titulaire) return <EmptyState icon={Lock} title="Réservé au titulaire" text="Cette page montre les appels de la classe principale du titulaire." />;
+  return <AppelsEnseignants lectureSeule classe={titulaire} />;
 }

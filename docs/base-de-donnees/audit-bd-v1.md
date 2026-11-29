@@ -1,6 +1,6 @@
 ---
 title: "FRANCK SCHOOL — Audit de la base de données"
-subtitle: "Rapport d'audit technique et modèle de données proposé — Version 1.1"
+subtitle: "Rapport d'audit technique et modèle de données proposé — Version 1.2"
 date: "24 novembre 2026"
 ---
 
@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -29,6 +29,11 @@ date: "24 novembre 2026"
 - Chaque école règle son bulletin dans la page « Modèle de bulletin » (décision 034). Le modèle est enregistré dans une **nouvelle table versionnée** `modeles_bulletin` (option 1 choisie, décision 035) : chaque bulletin publié garde la version du modèle utilisée.
 - La discipline est gérée hors de la plateforme (décision 032) : **aucune table** de sanctions n'est prévue.
 
+**Décisions du propriétaire intégrées dans la version 1.2 (29/11/2026) :**
+
+- Les enseignants font l'appel : **un appel par cours** de l'emploi du temps et par date (décision 038). Deux **nouvelles tables** : `appels` et `appel_signalements` (§ 4.6). Les absences et retards signalés alimentent `absences_retards`, qui garde un lien vers l'appel d'origine.
+- La secrétaire et l'administrateur consultent tous les appels ; le professeur titulaire consulte ceux de sa classe principale. Personne d'autre que l'enseignant du cours ne modifie un appel.
+
 # 1. Résumé de l'audit
 
 La structure proposée est **saine dans son découpage** : les domaines (accès, années, scolarité, pédagogie, notes, caisse, suivi, SaaS) sont bien séparés, l'inscription annuelle est distincte du dossier permanent de l'élève, et le circuit de remboursement est bien représenté.
@@ -38,7 +43,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 7 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `paiement_echeances`, `compteurs` |
+| Tables ajoutées | 9 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs` |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -630,6 +635,43 @@ Les paramètres détaillés de clôture (fréquence, droits) restent ceux de la 
 | motif | TEXT | N | |
 | statut | VARCHAR(20) | | `non_justifiee`, `en_attente`, `justifiee` |
 | signale_par, traite_par | BIGINT | FK | |
+| appel_signalement_id | BIGINT | FK N, U | *(v1.2)* Signalement d'origine quand l'absence vient de l'appel d'un enseignant ; vide si la secrétaire l'a saisie elle-même |
+| deleted_at | TIMESTAMP | N | *(v1.2)* Suppression logique : quand l'enseignant corrige son appel et que l'élève redevient présent, l'absence est retirée mais reste visible et restaurable par l'administrateur |
+
+### appels — **ajoutée** (v1.2, décision 038)
+
+Un appel par cours de l'emploi du temps et par date. Il est fait par l'enseignant du cours.
+
+| Colonne | Type | Contraintes | Note |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| etablissement_id | BIGINT | FK | Isolation de l'école (comme toutes les tables) |
+| emploi_temps_id | BIGINT | FK composite | Le cours (classe, matière, horaire, salle) |
+| date_cours | DATE | I | |
+| professeur_id | BIGINT | FK composite | Enseignant qui a fait l'appel |
+| effectif | SMALLINT | | Nombre d'élèves inscrits au moment de l'appel |
+| valide_le | DATETIME | | Heure **du serveur** à la validation |
+| corrige_le | DATETIME | N | Dernière correction (le jour même seulement) |
+| created_at, updated_at | TIMESTAMP | | |
+
+Contrainte unique : `(etablissement_id, emploi_temps_id, date_cours)`, donc un seul appel par cours et par jour. Index : `(etablissement_id, date_cours)` pour la page de la secrétaire.
+
+Règles vérifiées par le serveur : seul l'enseignant du cours crée ou corrige l'appel ; création à partir de l'heure de début du cours ; correction jusqu'à la fin de la journée ; aucun appel pour une date future. Chaque création et correction est écrite dans `journal_activites`.
+
+### appel_signalements — **ajoutée** (v1.2, décision 038)
+
+Les élèves absents ou en retard pendant un appel. Les présents ne sont pas enregistrés : ce sont les inscrits de la classe moins les signalés (ce qui évite une ligne par élève et par cours).
+
+| Colonne | Type | Contraintes | Note |
+|---|---|---|---|
+| id | BIGINT | PK | |
+| etablissement_id | BIGINT | FK | |
+| appel_id | BIGINT | FK composite | |
+| inscription_id | BIGINT | FK composite | L'élève, dans sa classe de l'année |
+| statut | VARCHAR(10) | | `absent`, `retard` |
+| minutes_retard | SMALLINT | N | Seulement pour un retard |
+
+Contrainte unique : `(appel_id, inscription_id)`. Chaque signalement crée ou met à jour une ligne de `absences_retards` (`appel_signalement_id`), que la secrétaire justifie.
 
 ## 4.7 Notifications et traçabilité
 
@@ -670,7 +712,7 @@ flowchart LR
     PED --> NOT["Notes et bulletins"]
     SCO --> NOT
     SCO --> CAI["Caisse<br/>frais, paiements, reçus,<br/>remboursements, clôtures"]
-    SCO --> VIE["Vie scolaire<br/>absences et retards"]
+    SCO --> VIE["Vie scolaire<br/>appels, absences et retards"]
     ACC --> TRA["Traçabilité<br/>journal, notifications"]
     E --> SAAS["SaaS<br/>abonnements"]
 ```
@@ -711,6 +753,11 @@ erDiagram
     eleves ||--o{ eleve_tuteurs : "a"
     tuteurs ||--o{ eleve_tuteurs : "responsable de"
     inscriptions ||--o{ absences_retards : "concerne"
+    emplois_temps ||--o{ appels : "un par date"
+    professeurs ||--o{ appels : "fait"
+    appels ||--o{ appel_signalements : "absents et retards"
+    inscriptions ||--o{ appel_signalements : "concerne"
+    appel_signalements |o--o| absences_retards : "crée"
 ```
 
 ## 5.4 Notes et bulletins
@@ -830,5 +877,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D8 | Documentation dans Git plutôt qu'en base | 6 |
 | D9 | Tables SaaS créées seulement à l'activation du module commercial | 4.8 |
 | D10 | *(v1.1)* Table versionnée `modeles_bulletin` et bulletins par trimestre uniquement — **choisie par le propriétaire le 28/11/2026** (option 1) | 3.5, 4.4 |
+| D11 | *(v1.2)* Tables `appels` et `appel_signalements` (un appel par cours et par date, présents non stockés), lien `absences_retards.appel_signalement_id` — **demandées par le propriétaire le 29/11/2026** | 4.6 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).

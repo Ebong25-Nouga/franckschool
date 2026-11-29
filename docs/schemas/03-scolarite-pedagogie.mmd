@@ -15,3 +15,8 @@ erDiagram
     eleves ||--o{ eleve_tuteurs : "a"
     tuteurs ||--o{ eleve_tuteurs : "responsable de"
     inscriptions ||--o{ absences_retards : "concerne"
+    emplois_temps ||--o{ appels : "un par date"
+    professeurs ||--o{ appels : "fait"
+    appels ||--o{ appel_signalements : "absents et retards"
+    inscriptions ||--o{ appel_signalements : "concerne"
+    appel_signalements |o--o| absences_retards : "crée"

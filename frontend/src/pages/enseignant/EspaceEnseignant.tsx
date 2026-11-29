@@ -120,6 +120,7 @@ export default function EspaceEnseignant() {
         { to: '/enseignant/classe-principale', label: 'Résultats de la classe', icon: LineChart },
         { to: '/enseignant/classe-principale/moyennes', label: 'Moyennes par matière', icon: BarChart3 },
         { to: '/enseignant/classe-principale/saisies', label: 'Suivi des saisies', icon: IconeJauge },
+        { to: '/enseignant/classe-principale/appels', label: 'Appels de la classe', icon: UserCheck },
         { to: '/enseignant/classe-principale/attente', label: 'En attente de validation', icon: Hourglass },
       ]
     : [];

@@ -5,6 +5,7 @@ import {
   Bell,
   BookMarked,
   CalendarCheck2,
+  UserCheck,
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
@@ -108,6 +109,7 @@ function Direction() {
       titre: 'Gestion quotidienne',
       liens: [
         { to: '/direction/inscriptions', label: 'Inscriptions', icon: UserPlus },
+        { to: '/direction/appels', label: 'Appels des enseignants', icon: UserCheck },
         { to: '/direction/absences', label: 'Absences et retards', icon: CalendarCheck2 },
         { to: '/direction/emplois-du-temps', label: 'Emplois du temps', icon: CalendarDays },
         { to: '/direction/depenses', label: 'Dépenses', icon: Receipt },

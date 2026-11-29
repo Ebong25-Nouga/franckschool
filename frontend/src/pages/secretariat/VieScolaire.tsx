@@ -1,3 +1,4 @@
+import { OngletsPresence } from './Appels';
 import { CalendarCheck2, Check, CheckCircle2, ChevronDown, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -50,6 +51,7 @@ export function Absences() {
   return (
     <>
       <Titre titre="Absences et retards" texte="Enregistrez les absences et retards, justifiez-les et imprimez les rapports par classe ou par élève." action={<div className="flex flex-wrap gap-2"><Button variant="secondary" icon={Printer} onClick={rapport}>Rapport</Button><Button icon={Plus} onClick={() => setNouvelle(true)}>Signaler</Button></div>} />
+      <OngletsPresence />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Chiffre label="Aujourd’hui" valeur={String(toutes.filter((a) => a.date === aujourdhui()).length)} icone={CalendarCheck2} />
         <Chiffre label="Non justifiées" valeur={String(toutes.filter((a) => a.statut === 'non_justifiee').length)} icone={CalendarCheck2} ton="stylo" />

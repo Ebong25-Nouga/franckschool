@@ -7,7 +7,7 @@ import { Toaster } from './components/ui/sonner';
 import { EnAttenteValidation, MoyennesMatiere, ResultatsClasse, SuiviSaisies } from './pages/enseignant/ClassePrincipale';
 import EspaceEnseignant from './pages/enseignant/EspaceEnseignant';
 import * as Ens from './pages/enseignant/PagesEnseignant';
-import FaireAppel from './pages/enseignant/Appel';
+import FaireAppel, { AppelsClasse } from './pages/enseignant/Appel';
 import EspaceParent from './pages/parent/EspaceParent';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { Abonnements, Journal, ListeEtablissements, Statistiques, TableauPlateforme } from './pages/plateforme/Plateforme';
@@ -30,6 +30,7 @@ import Inscriptions from './pages/secretariat/Inscriptions';
 import { Enseignants, Parents } from './pages/secretariat/Personnes';
 import { Annees, Classes as ClassesSecretariat, Matieres } from './pages/secretariat/Structure';
 import { Absences as AbsencesSecretariat, EmploisDuTemps } from './pages/secretariat/VieScolaire';
+import { AppelsEnseignants } from './pages/secretariat/Appels';
 import Connexion from './pages/public/Connexion';
 import ConnexionEcole from './pages/public/ConnexionEcole';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
@@ -75,6 +76,7 @@ export default function App() {
               <Route path="/secretariat/classes" element={<Garde droit="classes"><ClassesSecretariat /></Garde>} />
               <Route path="/secretariat/matieres" element={<Garde droit="matieres"><Matieres /></Garde>} />
               <Route path="/secretariat/annees" element={<Garde droit="archives"><Annees /></Garde>} />
+              <Route path="/secretariat/appels" element={<Garde droit="absences"><AppelsEnseignants /></Garde>} />
               <Route path="/secretariat/absences" element={<Garde droit="absences"><AbsencesSecretariat /></Garde>} />
               <Route path="/secretariat/emplois-du-temps" element={<Garde droit="emplois"><EmploisDuTemps /></Garde>} />
               <Route path="/secretariat/notes-bulletins" element={<Garde droit={['notes', 'bulletins']}><NotesBulletinsSecretariat /></Garde>} />
@@ -110,6 +112,7 @@ export default function App() {
               <Route path="/direction/parametres" element={<ParametresDirection />} />
               <Route path="/direction/profil" element={<MonProfil />} />
               <Route path="/direction/inscriptions" element={<Inscriptions />} />
+              <Route path="/direction/appels" element={<AppelsEnseignants lectureSeule />} />
               <Route path="/direction/absences" element={<AbsencesSecretariat />} />
               <Route path="/direction/emplois-du-temps" element={<EmploisDuTemps lectureSeule />} />
               <Route path="/direction/depenses" element={<Depenses />} />
@@ -140,6 +143,7 @@ export default function App() {
               <Route path="/enseignant/classe-principale" element={<ResultatsClasse />} />
               <Route path="/enseignant/classe-principale/moyennes" element={<MoyennesMatiere />} />
               <Route path="/enseignant/classe-principale/saisies" element={<SuiviSaisies />} />
+              <Route path="/enseignant/classe-principale/appels" element={<AppelsClasse />} />
               <Route path="/enseignant/classe-principale/attente" element={<EnAttenteValidation />} />
             </Route>
 
