@@ -369,7 +369,8 @@ function Simulation({ now, simulee, onChange }: { now: Date; simulee: boolean; o
     })
     .filter(({ d }) => isoJour(d) >= isoJour(reel));
   const [jour, setJour] = useState(() => isoJour(now));
-  const [heure, setHeure] = useState(() => `${String(now.getHours()).padStart(2, '0')}:${now.getMinutes() < 30 ? '00' : '30'}`);
+  const [heure, setHeure] = useState(() => (simulee ? `${String(now.getHours()).padStart(2, '0')}:${now.getMinutes() < 30 ? '00' : '30'}` : '10:30'));
+  const [ouvert, setOuvert] = useState(simulee);
   const heures = Array.from({ length: 22 }, (_, i) => `${String(7 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
   const appliquer = () => {
     const [h, m] = heure.split(':').map(Number);
@@ -378,29 +379,37 @@ function Simulation({ now, simulee, onChange }: { now: Date; simulee: boolean; o
     onChange(d);
   };
   return (
-    <aside className="mt-8 rounded-[18px] border border-dashed border-papier-ligne bg-white/60 p-4 text-[13.5px] text-encre-doux">
-      <p className="flex items-center gap-2 font-semibold text-encre"><FlaskConical className="size-4 text-brand-700" aria-hidden />Démonstration uniquement · disparaîtra avec le serveur</p>
-      <p className="mt-1">
-        Heure utilisée : <b className="text-encre">{joursSemaine[(now.getDay() + 6) % 7] ?? (now.getDay() === 0 ? 'Dimanche' : 'Samedi')} {dateCourte(now)}, {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</b>
-        {simulee ? ' (simulée).' : ' (heure réelle).'} Pour essayer l’appel un autre moment, simulez un jour et une heure de cours.
-      </p>
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="text-[12.5px] font-semibold text-encre">Jour</span>
-          <select value={jour} onChange={(e) => setJour(e.target.value)} className="h-10 rounded-lg border border-papier-ligne bg-white px-2 text-encre">
-            {!jours.some((j) => isoJour(j.d) === jour) && <option value={jour} disabled>—</option>}
-            {jours.map((j) => <option key={j.nom} value={isoJour(j.d)}>{j.nom} {dateCourte(j.d)}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[12.5px] font-semibold text-encre">Heure</span>
-          <select value={heure} onChange={(e) => setHeure(e.target.value)} className="h-10 rounded-lg border border-papier-ligne bg-white px-2 text-encre">
-            {heures.map((h) => <option key={h}>{h}</option>)}
-          </select>
-        </label>
-        <Button size="sm" variant="secondary" onClick={appliquer} disabled={!jours.some((j) => isoJour(j.d) === jour)}>Simuler</Button>
-        {simulee && <Button size="sm" variant="ghost" onClick={() => onChange(null)}>Revenir à l’heure réelle</Button>}
-      </div>
+    <aside className="mt-10 border-t border-dashed border-papier-ligne pt-4 text-[13.5px] text-encre-doux">
+      <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="flex cursor-pointer items-center gap-2 font-semibold text-encre-doux hover:text-brand-700">
+        <FlaskConical className="size-4" aria-hidden />Démonstration : changer le jour et l’heure{simulee && <span className="font-normal"> · heure simulée</span>}
+        <ChevronDown className={cn('size-4 transition-transform', ouvert && 'rotate-180')} aria-hidden />
+      </button>
+      {ouvert && (
+        <div className="mt-3 rounded-[18px] border border-dashed border-papier-ligne bg-white/60 p-4">
+          <p>
+            Ce réglage existe seulement dans la démonstration et <b className="text-encre">disparaîtra avec le serveur</b>. Il permet d’essayer l’appel un jour de cours, à une heure où le cours a commencé.
+            Heure utilisée : <b className="text-encre">{joursSemaine[(now.getDay() + 6) % 7] ?? (now.getDay() === 0 ? 'Dimanche' : 'Samedi')} {dateCourte(now)}, {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</b>
+            {simulee ? ' (simulée).' : ' (heure réelle).'}
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="text-[12.5px] font-semibold text-encre">Jour</span>
+              <select value={jour} onChange={(e) => setJour(e.target.value)} className="h-10 rounded-lg border border-papier-ligne bg-white px-2 text-encre">
+                {!jours.some((j) => isoJour(j.d) === jour) && <option value={jour} disabled>—</option>}
+                {jours.map((j) => <option key={j.nom} value={isoJour(j.d)}>{j.nom} {dateCourte(j.d)}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12.5px] font-semibold text-encre">Heure</span>
+              <select value={heure} onChange={(e) => setHeure(e.target.value)} className="h-10 rounded-lg border border-papier-ligne bg-white px-2 text-encre">
+                {heures.map((h) => <option key={h}>{h}</option>)}
+              </select>
+            </label>
+            <Button size="sm" variant="secondary" onClick={appliquer} disabled={!jours.some((j) => isoJour(j.d) === jour)}>Simuler</Button>
+            {simulee && <Button size="sm" variant="ghost" onClick={() => onChange(null)}>Revenir à l’heure réelle</Button>}
+          </div>
+        </div>
+      )}
     </aside>
   );
 }
