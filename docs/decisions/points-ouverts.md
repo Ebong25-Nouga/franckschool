@@ -18,3 +18,13 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | E10 | Progression générale de la classe au fil des séquences (titulaire) | Graphique par séquence |
 | E11 | Professeur dans plusieurs établissements : choix de l'école | Sélecteur après connexion |
 | E12 | Afficher le coefficient et le matricule de l'élève sur l'écran de saisie | Petites améliorations |
+
+## Abonnements (30/11/2026)
+
+| # | Question | Pistes |
+|---|---|---|
+| A1 | Qui compte dans les « personnes » des offres 2 et 3 : les enseignants ? les parents ? | Proposé : élèves seulement (un parent compte une fois) |
+| A2 | Quels droits la secrétaire unique de l'offre 1 n'a-t-elle pas ? | Ex. dépenses, remboursements, clôture, annonces |
+| A3 | Paiement mensuel seulement, ou aussi par année ou par trimestre (avec remise) ? | — |
+| A4 | Essai gratuit, délai de grâce à l'expiration, passage en consultation seule | Proposé : 30 jours d'essai, 15 jours de grâce, aucune donnée supprimée |
+| A5 | Noms des offres | Essentiel / Établissement / Groupe scolaire, ou autres |

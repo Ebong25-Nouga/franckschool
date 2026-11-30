@@ -31,7 +31,7 @@ Dernière mise à jour : 25/11/2026.
 | # | À faire | Interface concernée | Décision |
 |---|---|---|---|
 | B12 | Formulaire « Demander une démonstration » : envoyer la demande sur le **WhatsApp** du propriétaire (lien avec message prérempli), sans stockage en base | Page d'accueil | 011 |
-| B13 | Tarifs définitifs (actuellement provisoires) | Page d'accueil > Tarifs | À fournir |
+| B13 | Tarifs définitifs : fixés (décision 040), à reporter sur la page d'accueil et l'espace Super Admin | Page d'accueil > Tarifs | Fourni |
 
 ## Espace parent
 
@@ -76,3 +76,6 @@ Dernière mise à jour : 25/11/2026.
 - **B33 — Tables de l'appel** : `appels` (école, cours de l'emploi du temps, date, enseignant, effectif, validé le, corrigé le ; un seul appel par cours et par date) et `appel_signalements` (appel, élève, absent ou retard, minutes de retard). Les présents ne sont pas stockés : ce sont les inscrits de la classe moins les signalés. Chaque signalement crée ou met à jour une ligne d'`absences` reliée à l'appel (`absences.appel_id`).
 - **B34 — Règles vérifiées par le serveur (jamais seulement par l'écran)** : l'enseignant ne fait l'appel que de **ses** cours ; l'heure qui compte est celle du **serveur** ; appel ouvert à partir de l'heure de début du cours, corrigeable jusqu'à la fin de la journée, verrouillé ensuite ; aucun appel pour une date à venir. Le sélecteur « simuler l'heure » de la démonstration disparaît.
 - **B35 — Correction d'un appel** : un élève redevenu présent → suppression logique de l'absence liée (motif « Appel corrigé par l'enseignant »), restaurable par l'administrateur ; journal avec avant/après.
+- **B36 — Limites des offres (décision 040), vérifiées par le serveur** : nombre de personnes, nombre de secrétaires, modules bloqués selon l'offre de l'école (refus côté API, pas seulement cadenas à l'écran). Une limite atteinte bloque les ajouts, jamais l'existant.
+- **B37 — Porte IA (décision 041)** : service Laravel unique vers l'API d'Anthropic (Claude Opus 5.5), clé dans `.env` serveur, mise en cache des instructions et des outils, traitement par lots pour les bulletins. Outils déclarés un par un (lecture d'abord, puis actions avec confirmation), chacun avec le contrôle des droits et le filtre `etablissement_id`.
+- **B38 — Quota et suivi de l'IA** : table des demandes à l'IA (école, utilisateur, demande, outils utilisés, jetons, coût, date) ; 20 demandes par fenêtre de 5 heures et par école ; journal des actions confirmées. À ajouter à l'audit BD.
