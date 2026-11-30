@@ -158,7 +158,7 @@ export function PiedDePage({ onDemo }: { onDemo: () => void }) {
         </div>
 
         {/* Signature typographique */}
-        <p aria-hidden className="mt-20 select-none whitespace-nowrap font-display text-[clamp(56px,13vw,176px)] font-extrabold leading-[0.8] tracking-[-0.06em] text-white/[0.06]">
+        <p aria-hidden className="mt-20 select-none whitespace-nowrap font-display text-[clamp(32px,calc((100vw-48px)/6.7),170px)] font-extrabold leading-[0.8] tracking-[-0.06em] text-white/[0.06]">
           Franck School
         </p>
 
