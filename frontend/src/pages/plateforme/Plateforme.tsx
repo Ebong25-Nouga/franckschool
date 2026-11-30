@@ -134,7 +134,7 @@ export function Abonnements() {
   const plans = [
     { nom: 'Essentiel', prix: '25 000', personnes: '1 à 500 personnes', detail: '1 secrétaire · sans espace parents, paiement en ligne, présences, emploi du temps élèves et parents' },
     { nom: 'Établissement', prix: '50 000', personnes: '501 à 1 000 personnes', detail: 'Plusieurs secrétaires, droits étendus · tout sauf l’IA' },
-    { nom: 'Premium', prix: '100 000', personnes: 'plus de 1 000 personnes', detail: 'Tout, avec l’IA (Claude Opus 5.5) · 20 demandes toutes les 5 h · devis au-delà de 3 000' },
+    { nom: 'Premium', prix: 'Sur devis', personnes: 'plus de 1 000 personnes', detail: 'Tout, avec l’IA (Claude Opus 5.5) · 20 demandes toutes les 5 h · base interne : 100 000 FCFA/mois' },
   ];
   return (
     <>
@@ -145,7 +145,7 @@ export function Abonnements() {
           return (
             <Panel key={p.nom} className={i === 1 ? 'p-6 ring-2 ring-brand-600' : 'p-6'}>
               <p className="font-display text-xl font-bold">{p.nom}</p>
-              <p className="mt-3 font-display text-[34px] font-extrabold tracking-[-0.03em] chiffres">{p.prix}<span className="text-sm font-semibold text-encre-doux"> FCFA/mois</span></p>
+              <p className="mt-3 font-display text-[34px] font-extrabold tracking-[-0.03em] chiffres">{p.prix}{p.prix !== 'Sur devis' && <span className="text-sm font-semibold text-encre-doux"> FCFA/mois</span>}</p>
               <p className="mt-2 text-sm font-semibold text-encre">{p.personnes}</p>
               <p className="mt-1 text-sm text-encre-doux">{p.detail}</p>
               <p className="mt-5 border-t border-papier-ligne/70 pt-4 text-sm"><b>{n}</b> établissement{n > 1 ? 's' : ''} sur cette offre</p>

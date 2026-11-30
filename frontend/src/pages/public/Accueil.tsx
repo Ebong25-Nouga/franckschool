@@ -111,7 +111,7 @@ const questions = [
   { q: 'Peut-on limiter ce que fait chaque secrétaire ?', r: 'Oui. L’administrateur choisit les droits de chaque secrétaire au moment de créer son compte, et peut les modifier à tout moment. Le menu de la secrétaire n’affiche que ce qui lui est permis.' },
   { q: 'Que se passe-t-il si on supprime un élève ou un paiement par erreur ?', r: 'Rien n’est détruit depuis l’interface. Un élève est archivé, un paiement confirmé est annulé par une écriture inverse. L’historique reste consultable par l’administration.' },
   { q: 'Les bulletins suivent-ils le système camerounais ?', r: 'Oui : notes sur 20, coefficients, six séquences réparties en trois trimestres, moyennes, rangs et appréciations.' },
-  { q: 'Combien coûte Franck School ?', r: 'Un abonnement par établissement et par mois, selon le nombre de personnes : 25 000 FCFA jusqu’à 500, 50 000 FCFA jusqu’à 1 000, 100 000 FCFA au-delà avec l’assistant IA. Voir la section Tarifs.' },
+  { q: 'Combien coûte Franck School ?', r: 'Un abonnement par établissement et par mois, selon le nombre de personnes : 25 000 FCFA jusqu’à 500, 50 000 FCFA jusqu’à 1 000, au-delà, sur devis, avec l’assistant IA. Voir la section Tarifs.' },
 ];
 
 /* ---------------------------------------------------------------

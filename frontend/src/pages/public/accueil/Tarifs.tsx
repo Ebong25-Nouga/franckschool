@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * Offres de la plateforme (décision 040) et IA (décision 041).
  * Une « personne » de l'offre 1 = élève, administrateur ou secrétaire.
  */
-type Offre = { id: string; nom: string; pour: string; mensuel: number; personnes: string; secretaires: string; recommande?: boolean; inclus: string[]; bloque?: string[] };
+type Offre = { id: string; nom: string; pour: string; mensuel: number | null; personnes: string; secretaires: string; recommande?: boolean; inclus: string[]; bloque?: string[] };
 
 const offres: Offre[] = [
   {
@@ -34,7 +34,7 @@ const offres: Offre[] = [
     id: 'premium',
     nom: 'Premium',
     pour: 'Pour un grand établissement',
-    mensuel: 100000,
+    mensuel: null,
     personnes: 'Plus de 1 000 personnes',
     secretaires: 'Plusieurs secrétaires',
     inclus: ['Tout ce qui est dans Établissement', 'Assistant IA : vous demandez, il prépare', 'Appréciations des bulletins par l’IA', 'Messages aux parents rédigés par l’IA'],
@@ -70,7 +70,7 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
 
         <p className="mt-8 flex items-start gap-2.5 rounded-xl bg-brand-50 px-4 py-3 text-[14px] text-encre">
           <Info className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden />
-          Une personne, c’est un élève, l’administrateur ou une secrétaire. Au-delà de 3 000 personnes, nous établissons un devis.
+          Une personne, c’est un élève, l’administrateur ou une secrétaire.
         </p>
 
         <div className="mt-8 grid gap-5 lg:grid-cols-3">
@@ -87,10 +87,17 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
                 <h3 className="font-display text-2xl font-bold tracking-[-0.02em]">{o.nom}</h3>
                 <p className={cn('mt-1 text-[15px]', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>{o.pour}</p>
                 <div className="mt-7">
-                  <p className="flex items-baseline gap-2">
-                    <span className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] chiffres">{fcfa(o.mensuel)}</span>
-                    <span className={cn('text-[15px] font-semibold', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>FCFA / mois</span>
-                  </p>
+                  {o.mensuel === null ? (
+                    <>
+                      <p className="font-display text-[40px] font-extrabold leading-none tracking-[-0.04em]">Sur devis</p>
+                      <p className={cn('mt-2 text-[14px]', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>Selon la taille de votre établissement</p>
+                    </>
+                  ) : (
+                    <p className="flex items-baseline gap-2">
+                      <span className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] chiffres">{fcfa(o.mensuel)}</span>
+                      <span className={cn('text-[15px] font-semibold', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>FCFA / mois</span>
+                    </p>
+                  )}
                 </div>
                 <p className={cn('mt-6 text-[15px] font-semibold', o.recommande ? 'text-white' : 'text-encre')}>{o.personnes} · {o.secretaires}</p>
                 <ul className="mt-4 flex flex-1 flex-col gap-3">
@@ -112,7 +119,7 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
                   variant={o.recommande ? 'default' : 'outline'}
                   className={cn('mt-8 h-12 text-[15px] font-semibold', o.recommande && 'bg-feutre text-encre hover:bg-[#FFD93A]')}
                 >
-                  Demander une démonstration
+                  {o.mensuel === null ? 'Demander un devis' : 'Demander une démonstration'}
                 </Button>
               </article>
             );
