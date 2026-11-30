@@ -13,7 +13,7 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | E5 | Appréciation du professeur par élève sur le bulletin | À ajouter dans la saisie |
 | E6 | Responsabilités du professeur titulaire : appréciation générale, conseil de classe | Document maître § 3.5 « à finaliser » |
 | E7 | Absences et appel faits par le professeur | Non prévu dans la structure |
-| E8 | Saisie sans connexion internet (envoi au retour du réseau) | Recommandé pour le Cameroun |
+| E8 | Saisie sans connexion internet (envoi au retour du réseau) | Reporté (décision 043) : PWA + offline-first + IndexedDB, ou serveur local dans l’école |
 | E9 | Imprimer une fiche de notes vierge par classe (PDF) | — |
 | E10 | Progression générale de la classe au fil des séquences (titulaire) | Graphique par séquence |
 | E11 | Professeur dans plusieurs établissements : choix de l'école | Sélecteur après connexion |
