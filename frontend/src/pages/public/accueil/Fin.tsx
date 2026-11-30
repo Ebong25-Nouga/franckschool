@@ -23,18 +23,18 @@ export function PretRentree({ onDemo }: { onDemo: () => void }) {
         <div className="relative overflow-hidden rounded-[28px] bg-white shadow-[0_30px_80px_-40px_rgb(14_21_51/0.35),0_0_0_1px_rgb(14_21_51/0.06)]">
           {/* Lignes du cahier et marge rouge */}
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(var(--brand-600)/0.08)_1px,transparent_1px)] bg-[size:100%_32px]" />
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-6 w-[2px] bg-stylo/35 sm:left-14" />
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-4 w-[2px] bg-stylo/35 sm:left-14" />
 
-          <div className="relative grid gap-14 py-14 pl-12 pr-6 sm:py-16 sm:pl-24 sm:pr-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+          <div className="relative grid gap-12 py-12 pl-8 pr-4 sm:gap-14 sm:py-16 sm:pl-24 sm:pr-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
             <div className="flex flex-col">
               <p className="font-display text-[17px] font-semibold text-stylo [rotate:-1.5deg]">Rentrée 2027-2028</p>
-              <h2 id="rentree-titre" className="mt-3 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[52px]">
+              <h2 id="rentree-titre" className="mt-3 font-display text-[34px] font-bold leading-[1.02] tracking-[-0.035em] sm:text-[52px]">
                 Prêt pour la rentrée en <span className="surligne">moins d’une semaine</span>.
               </h2>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-encre-doux">
                 Nous préparons Franck School avec vous, pour que les inscriptions de septembre se fassent directement dans la plateforme.
               </p>
-              <div className="mt-10 flex flex-wrap gap-3">
+              <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button onClick={onDemo} className="h-12 gap-2 px-6 text-[15px] font-semibold shadow-encre">
                   Demander une démonstration
                   <ArrowRight data-icon="inline-end" />
@@ -45,8 +45,8 @@ export function PretRentree({ onDemo }: { onDemo: () => void }) {
               </div>
               <ul className="mt-auto flex flex-col gap-2.5 pt-10 text-[15px] text-encre-doux">
                 {['Sans frais d’installation', 'Vos données importées depuis Excel', 'Accompagnement jusqu’à la rentrée'].map((t) => (
-                  <li key={t} className="flex items-center gap-2.5">
-                    <Check className="size-4 text-valide" aria-hidden />
+                  <li key={t} className="flex items-start gap-2.5">
+                    <Check className="mt-1 size-4 shrink-0 text-valide" aria-hidden />
                     {t}
                   </li>
                 ))}
@@ -55,19 +55,19 @@ export function PretRentree({ onDemo }: { onDemo: () => void }) {
 
             <ol className="relative flex flex-col gap-3" aria-label="Les étapes avant la rentrée">
               {etapes.map((e, i) => (
-                <li key={e.titre} className="relative flex gap-5 rounded-2xl bg-white/90 p-5 ring-1 ring-papier-ligne backdrop-blur-[1px]">
-                  <span className="font-display text-[44px] font-extrabold leading-[0.85] tracking-[-0.04em] text-brand-200 chiffres">{i + 1}</span>
+                <li key={e.titre} className="relative flex gap-3.5 rounded-2xl bg-white/90 p-4 ring-1 sm:gap-5 sm:p-5 ring-papier-ligne backdrop-blur-[1px]">
+                  <span className="w-6 shrink-0 font-display text-[32px] font-extrabold leading-[0.85] tracking-[-0.04em] text-brand-200 chiffres sm:w-8 sm:text-[44px]">{i + 1}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <h3 className="font-display text-[19px] font-bold tracking-[-0.015em]">{e.titre}</h3>
-                      <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[12px] font-semibold text-brand-800">{e.duree}</span>
+                    <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-3 sm:gap-y-1">
+                      <h3 className="font-display text-[17px] font-bold sm:text-[19px] tracking-[-0.015em]">{e.titre}</h3>
+                      <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-0.5 text-[12px] font-semibold text-brand-800">{e.duree}</span>
                     </div>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-encre-doux">{e.texte}</p>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-encre-doux sm:text-[15px]">{e.texte}</p>
                   </div>
                 </li>
               ))}
-              <li className="flex items-center gap-3 rounded-2xl bg-valide px-5 py-4 font-semibold text-white">
-                <Check className="size-5" aria-hidden />
+              <li className="flex items-start gap-3 rounded-2xl bg-valide p-4 text-[15px] font-semibold text-white sm:items-center sm:px-5">
+                <Check className="mt-0.5 size-5 shrink-0 sm:mt-0" aria-hidden />
                 Septembre : vous inscrivez vos élèves dans Franck School.
               </li>
             </ol>
