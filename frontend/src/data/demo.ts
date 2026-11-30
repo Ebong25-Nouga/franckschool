@@ -214,11 +214,11 @@ export const notifications = [
 ];
 
 export const etablissements = [
-  { id: 1, nom: 'Collège Bilingue Les Étoiles', ville: 'Yaoundé', region: 'Centre', eleves: 842, utilisateurs: 46, statut: 'actif', abonnement: 'Standard', couleur: '#1C32A5', depuis: 'sept. 2026', recouvrement: 78 },
+  { id: 1, nom: 'Collège Bilingue Les Étoiles', ville: 'Yaoundé', region: 'Centre', eleves: 842, utilisateurs: 46, statut: 'actif', abonnement: 'Établissement', couleur: '#1C32A5', depuis: 'sept. 2026', recouvrement: 78 },
   { id: 2, nom: 'Institut Saint-Joseph', ville: 'Douala', region: 'Littoral', eleves: 1290, utilisateurs: 71, statut: 'actif', abonnement: 'Premium', couleur: '#0F766E', depuis: 'août 2026', recouvrement: 84 },
-  { id: 3, nom: 'Complexe Scolaire La Réussite', ville: 'Bafoussam', region: 'Ouest', eleves: 516, utilisateurs: 29, statut: 'actif', abonnement: 'Standard', couleur: '#9A3412', depuis: 'sept. 2026', recouvrement: 69 },
+  { id: 3, nom: 'Complexe Scolaire La Réussite', ville: 'Bafoussam', region: 'Ouest', eleves: 516, utilisateurs: 29, statut: 'actif', abonnement: 'Établissement', couleur: '#9A3412', depuis: 'sept. 2026', recouvrement: 69 },
   { id: 4, nom: 'Lycée Privé Excellence', ville: 'Garoua', region: 'Nord', eleves: 388, utilisateurs: 22, statut: 'essai', abonnement: 'Essai 30 j', couleur: '#4338CA', depuis: 'nov. 2026', recouvrement: 52 },
-  { id: 5, nom: 'École Les Bourgeons', ville: 'Bamenda', region: 'Nord-Ouest', eleves: 214, utilisateurs: 14, statut: 'suspendu', abonnement: 'Basique', couleur: '#BE185D', depuis: 'janv. 2026', recouvrement: 41 },
+  { id: 5, nom: 'École Les Bourgeons', ville: 'Bamenda', region: 'Nord-Ouest', eleves: 214, utilisateurs: 14, statut: 'suspendu', abonnement: 'Essentiel', couleur: '#BE185D', depuis: 'janv. 2026', recouvrement: 41 },
 ];
 
 export const journalPlateforme = [
