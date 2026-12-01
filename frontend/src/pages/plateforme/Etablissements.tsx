@@ -121,6 +121,17 @@ export function ajouterEtablissement(e: Omit<Ecole, 'id' | 'identifiant'>): Pick
   return { id, identifiant };
 }
 
+/** Met à jour un établissement depuis une autre page (abonnement renouvelé, formule changée). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function majEtablissement(id: number, patch: Partial<Ecole>, evenement: string) {
+  const ecoles = charger().map((e) => (e.id === id ? { ...e, ...patch, evenements: [{ quand: horodatage(), texte: evenement }, ...e.evenements] } : e));
+  try {
+    localStorage.setItem(CLE, JSON.stringify({ v: VERSION, ecoles }));
+  } catch {
+    /* rien */
+  }
+}
+
 type Filtre = 'tous' | Statut;
 
 export default function Etablissements() {
