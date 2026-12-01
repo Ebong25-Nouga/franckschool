@@ -37,7 +37,7 @@ const offres: Offre[] = [
     mensuel: null,
     personnes: 'Plus de 1 000 personnes',
     secretaires: 'Plusieurs secrétaires',
-    inclus: ['Tout ce qui est dans Établissement', 'Assistant IA : vous demandez, il prépare', 'Appréciations des bulletins par l’IA', 'Messages aux parents rédigés par l’IA'],
+    inclus: ['Tout ce qui est dans Établissement', 'Assistant IA des secrétaires : 15 demandes par jour', 'Messages aux parents préparés par l’IA', 'Confirmation avant chaque action de l’IA'],
   },
 ];
 
@@ -52,7 +52,7 @@ const comparaison: [string, (boolean | string)[]][] = [
   ['Paiement en ligne', [false, true, true]],
   ['Gestion des présences', [false, true, true]],
   ['Emploi du temps élèves et parents', [false, true, true]],
-  ['Assistant IA', [false, false, '20 demandes / 5 h']],
+  ['Assistant IA (secrétaires)', [false, false, '15 demandes / jour']],
 ];
 
 const fcfa = (n: number) => new Intl.NumberFormat('fr-FR').format(n);

@@ -134,7 +134,7 @@ export function Abonnements() {
   const plans = [
     { nom: 'Essentiel', prix: '25 000', personnes: '1 à 500 personnes', detail: '1 secrétaire · sans espace parents, paiement en ligne, présences, emploi du temps élèves et parents' },
     { nom: 'Établissement', prix: '50 000', personnes: '501 à 1 000 personnes', detail: 'Plusieurs secrétaires, droits étendus · tout sauf l’IA' },
-    { nom: 'Premium', prix: 'Sur devis', personnes: 'plus de 1 000 personnes', detail: 'Tout, avec l’IA (Claude Opus 5.5) · 20 demandes toutes les 5 h · base interne : 100 000 FCFA/mois' },
+    { nom: 'Premium', prix: 'Sur devis', personnes: 'plus de 1 000 personnes', detail: 'Tout, avec l’IA des secrétaires (Claude Opus 5.5) · 15 demandes par jour par école · base interne : 100 000 FCFA/mois' },
   ];
   return (
     <>
