@@ -1,0 +1,335 @@
+import clsx from 'clsx';
+import { AlertTriangle, Check, Minus, Pencil, Plus, UserRound, Users } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Button, Modal, PageHeader, Panel, Pill, useToast } from '../../components/kit';
+import { FONCTIONS, ecrireTarifs, lireTarifs, prixDuree, tauxDuree, type FonctionId, type Formule, type Reductions, type Regles, type Tarifs } from '../../lib/formules';
+import { noterJournal } from '../../lib/journal';
+import { listeEtablissements } from './Etablissements';
+
+/*
+ * Interface n° 6 du Super Administrateur : Formules et tarifs (cahier, section 5 ; décisions 040, 042, 045).
+ * Formules (prix, limites, fonctions), prix par durée avec réductions, règles d'échéance.
+ * Les écoles déjà abonnées gardent leur prix jusqu'à l'échéance. Chaque changement est noté au journal.
+ */
+
+const DUREES = [1, 3, 6, 12] as const;
+const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
+const limite = (f: Formule) => (f.max === null ? `Plus de ${fr(f.min - 1)} personnes` : f.min <= 1 ? `Jusqu’à ${fr(f.max)} personnes` : `De ${fr(f.min)} à ${fr(f.max)} personnes`);
+const nombre = (v: string) => Math.max(0, Math.round(Number(v.replace(/\s/g, '')) || 0));
+
+export default function Formules() {
+  const toast = useToast();
+  const [t, setT] = useState<Tarifs>(lireTarifs);
+  const [edite, setEdite] = useState<Formule | 'nouvelle' | null>(null);
+  const [reduc, setReduc] = useState(false);
+  const [regles, setRegles] = useState(false);
+  const ecoles = useMemo(() => listeEtablissements(), []);
+  useEffect(() => ecrireTarifs(t), [t]);
+
+  const nbEcoles = (f: Formule) => ecoles.filter((e) => e.formule === f.nom).length;
+  const journal = (action: string, detail: string) => noterJournal({ ecole: 'Plateforme', categorie: 'parametre', action, detail, sensible: true });
+
+  return (
+    <>
+      <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Démonstration — les prix sont gardés dans ce navigateur ; en production, ils seront enregistrés sur le serveur.
+      </div>
+      <PageHeader
+        title="Formules et tarifs"
+        lead="Ce que vous vendez : les formules, leurs prix, leurs durées et leurs règles. Les prix affichés sur le site viennent d’ici."
+        actions={<Button icon={Plus} onClick={() => setEdite('nouvelle')}>Nouvelle formule</Button>}
+      />
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {t.formules.map((f) => {
+          const n = nbEcoles(f);
+          return (
+            <Panel key={f.id} className={clsx('flex flex-col p-5 sm:p-6', f.id === 'etablissement' && f.active && 'ring-2 ring-brand-700', !f.active && 'opacity-70')}>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold">{f.nom}</h2>
+                <Pill tone={f.active ? 'valide' : 'neutre'} dot={false}>{f.active ? 'Active' : 'Désactivée'}</Pill>
+              </div>
+              <p className="mt-3 font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] chiffres">{f.mensuel === null ? 'Sur devis' : fr(f.mensuel)}</p>
+              <p className="mt-1.5 text-[12.5px] text-encre-doux">{f.mensuel === null ? `base interne : ${fr(f.baseInterne ?? 0)} FCFA / mois` : 'FCFA / mois'}</p>
+              <ul className="mb-4 mt-4 space-y-1.5 text-[13.5px]">
+                <li className="flex items-center gap-2"><Users className="size-4 shrink-0 text-encre-pale" aria-hidden />{limite(f)}</li>
+                <li className="flex items-center gap-2"><UserRound className="size-4 shrink-0 text-encre-pale" aria-hidden />{f.fonctions.includes('secretaires') ? 'Plusieurs secrétaires' : '1 secrétaire'}{f.fonctions.includes('ia') ? ' + IA' : ''}</li>
+              </ul>
+              <div className="mt-auto flex items-center justify-between gap-3 border-t border-papier-ligne/70 pt-4">
+                <span className="text-[13px] text-encre-doux"><b className="text-encre">{n}</b> école{n > 1 ? 's' : ''}</span>
+                <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEdite(f)} aria-label={`Modifier la formule ${f.nom}`}>Modifier</Button>
+              </div>
+            </Panel>
+          );
+        })}
+      </div>
+
+      {/* Prix par durée */}
+      <Panel className="mt-4 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:px-6">
+          <div>
+            <h2 className="text-[17px] font-semibold">Prix selon la durée</h2>
+            <p className="mt-1 text-[13px] text-encre-doux">Plus l’école paie longtemps à l’avance, moins elle paie. Total payé en une fois, en FCFA.</p>
+          </div>
+          <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setReduc(true)}>Modifier les réductions</Button>
+        </div>
+        <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70 lg:hidden">
+          {t.formules.filter((f) => f.active).map((f) => (
+            <li key={f.id} className="px-5 py-4">
+              <p className="font-semibold">{f.nom}</p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                {DUREES.map((m) => (
+                  <div key={m} className="rounded-xl bg-papier px-3 py-2.5">
+                    <p className="text-xs text-encre-doux">{m} mois</p>
+                    <CellulePrix f={f} mois={m} r={t.reductions} />
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="relative hidden overflow-x-auto lg:block">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <caption className="sr-only">Prix selon la durée</caption>
+            <thead><tr className="border-y border-papier-ligne/80 bg-papier/60 text-xs text-encre-doux">
+              <th scope="col" className="px-6 py-2.5 font-semibold">Formule</th>
+              {DUREES.map((m) => <th key={m} scope="col" className="px-5 py-2.5 font-semibold">{m} mois</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-papier-ligne/70">
+              {t.formules.filter((f) => f.active).map((f) => (
+                <tr key={f.id}>
+                  <th scope="row" className="px-6 py-3.5 text-left font-semibold">{f.nom}</th>
+                  {DUREES.map((m) => <td key={m} className="px-5 py-3.5 align-top"><CellulePrix f={f} mois={m} r={t.reductions} /></td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-[1.3fr_1fr]">
+        {/* Fonctions */}
+        <Panel className="overflow-hidden">
+          <h2 className="p-5 text-[17px] font-semibold sm:px-6">Ce que contient chaque formule</h2>
+          <div className="relative overflow-x-auto">
+            <table className="w-full text-left text-[13px] sm:text-sm">
+              <caption className="sr-only">Fonctions incluses par formule</caption>
+              <thead><tr className="border-y border-papier-ligne/80 bg-papier/60 text-xs text-encre-doux">
+                <th scope="col" className="px-4 py-2.5 font-semibold sm:px-6">Fonction</th>
+                {t.formules.filter((f) => f.active).map((f) => <th key={f.id} scope="col" className="px-2 py-2.5 text-center font-semibold sm:px-3">{f.nom}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-papier-ligne/70">
+                {FONCTIONS.map((fn) => (
+                  <tr key={fn.id}>
+                    <th scope="row" className="px-4 py-3 text-left font-normal sm:px-6">{fn.label}</th>
+                    {t.formules.filter((f) => f.active).map((f) => (
+                      <td key={f.id} className="px-2 py-3 text-center sm:px-3">
+                        {f.fonctions.includes(fn.id) ? (
+                          fn.id === 'ia' ? <span className="whitespace-nowrap text-xs font-semibold text-brand-700">15 / jour</span> : <Check className="mx-auto size-4 text-valide" aria-label="incluse" />
+                        ) : (
+                          <Minus className="mx-auto size-4 text-encre-pale/60" aria-label="non incluse" />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+
+        {/* Règles */}
+        <Panel className="p-5 sm:p-6">
+          <h2 className="text-[17px] font-semibold">Règles d’échéance</h2>
+          <p className="mt-1 text-[13px] text-encre-doux">Pour toutes les formules</p>
+          <dl className="mt-3">
+            <Regle titre="Rappels avant l’échéance" detail="Par e-mail, SMS et dans l’espace de l’école" valeur={t.regles.rappels.map((j) => `${j} j`).join(' · ')} />
+            <Regle titre="Délai de grâce" detail="Tout fonctionne, avec un bandeau « à payer »" valeur={`${t.regles.grace} jours`} />
+            <Regle titre="Après le délai de grâce" detail="Aucune donnée n’est supprimée" valeur="Accès bloqué" />
+            <Regle titre="Essai gratuit à l’inscription" detail="Formule choisie, sans paiement" valeur={`${t.regles.essai} jours`} />
+          </dl>
+          <div className="mt-4 flex justify-end"><Button variant="secondary" size="sm" icon={Pencil} onClick={() => setRegles(true)}>Modifier les règles</Button></div>
+        </Panel>
+      </div>
+
+      {edite && (
+        <ModalFormule
+          f={edite === 'nouvelle' ? null : edite}
+          nb={edite === 'nouvelle' ? 0 : nbEcoles(edite)}
+          noms={t.formules.filter((x) => edite === 'nouvelle' || x.id !== edite.id).map((x) => x.nom.toLowerCase())}
+          onClose={() => setEdite(null)}
+          onValider={(f) => {
+            const avant = t.formules.find((x) => x.id === f.id);
+            setT((x) => ({ ...x, formules: avant ? x.formules.map((y) => (y.id === f.id ? f : y)) : [...x.formules, f] }));
+            if (!avant) journal('Formule créée', `${f.nom} · ${f.mensuel === null ? 'sur devis' : `${fr(f.mensuel)} FCFA / mois`} · ${limite(f)}`);
+            else {
+              const ch: string[] = [];
+              if (avant.nom !== f.nom) ch.push(`nom : ${avant.nom} → ${f.nom}`);
+              if (avant.mensuel !== f.mensuel) ch.push(`prix : ${avant.mensuel === null ? 'devis' : fr(avant.mensuel)} → ${f.mensuel === null ? 'devis' : fr(f.mensuel)} FCFA`);
+              if (avant.min !== f.min || avant.max !== f.max) ch.push(`limite : ${limite(f)}`);
+              if (avant.fonctions.join() !== f.fonctions.join()) ch.push('fonctions modifiées');
+              if (avant.active !== f.active) ch.push(f.active ? 'réactivée' : 'désactivée');
+              if (ch.length) journal('Formule modifiée', `${f.nom} · ${ch.join(' · ')}`);
+            }
+            setEdite(null);
+            toast(avant ? `Formule ${f.nom} enregistrée.` : `Formule ${f.nom} créée.`);
+          }}
+        />
+      )}
+      {reduc && (
+        <ModalReductions
+          r={t.reductions}
+          onClose={() => setReduc(false)}
+          onValider={(r) => {
+            setT((x) => ({ ...x, reductions: r }));
+            journal('Réductions modifiées', `3 mois −${r.m3} % · 6 mois −${r.m6} % · 12 mois −${r.m12} %${r.moisOfferts12 ? ` + ${r.moisOfferts12} mois offert${r.moisOfferts12 > 1 ? 's' : ''}` : ''}`);
+            setReduc(false);
+            toast('Réductions enregistrées.');
+          }}
+        />
+      )}
+      {regles && (
+        <ModalRegles
+          r={t.regles}
+          onClose={() => setRegles(false)}
+          onValider={(r) => {
+            setT((x) => ({ ...x, regles: r }));
+            journal('Règles d’échéance modifiées', `Rappels ${r.rappels.join(', ')} j · grâce ${r.grace} j · essai ${r.essai} j`);
+            setRegles(false);
+            toast('Règles enregistrées.');
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function CellulePrix({ f, mois, r }: { f: Formule; mois: 1 | 3 | 6 | 12; r: Reductions }) {
+  const taux = tauxDuree(mois, r);
+  const offert = mois === 12 && r.moisOfferts12 > 0 ? ` + ${r.moisOfferts12} mois offert${r.moisOfferts12 > 1 ? 's' : ''}` : '';
+  return (
+    <>
+      <p className="font-display text-[15px] font-bold chiffres">{f.mensuel === null ? 'Devis' : fr(prixDuree(f.mensuel, mois, r))}</p>
+      {taux ? (
+        <span className="mt-1 inline-block rounded-full bg-valide-50 px-2 py-0.5 text-xs font-semibold text-valide-700">−{taux} %{offert}</span>
+      ) : (
+        <span className="mt-1 block text-xs text-encre-pale">prix de base</span>
+      )}
+    </>
+  );
+}
+
+function Regle({ titre, detail, valeur }: { titre: string; detail: string; valeur: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-papier-ligne/70 py-3">
+      <div className="min-w-0"><dt className="font-semibold">{titre}</dt><dd className="mt-0.5 text-[12.5px] text-encre-doux">{detail}</dd></div>
+      <span className="shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[13.5px] font-semibold ring-1 ring-inset ring-papier-ligne">{valeur}</span>
+    </div>
+  );
+}
+
+function Champ({ label, children, note }: { label: string; children: ReactNode; note?: string }) {
+  return (
+    <label className="block min-w-0">
+      <span className="field-label">{label}</span>
+      {children}
+      {note && <span className="mt-1.5 block text-[12.5px] text-encre-doux">{note}</span>}
+    </label>
+  );
+}
+
+function ModalFormule({ f, nb, noms, onClose, onValider }: { f: Formule | null; nb: number; noms: string[]; onClose: () => void; onValider: (f: Formule) => void }) {
+  const [nom, setNom] = useState(f?.nom ?? '');
+  const [devis, setDevis] = useState(f ? f.mensuel === null : false);
+  const [prix, setPrix] = useState(String(f?.mensuel ?? f?.baseInterne ?? ''));
+  const [min, setMin] = useState(String(f?.min ?? 1));
+  const [max, setMax] = useState(f ? (f.max === null ? '' : String(f.max)) : '');
+  const [fonctions, setFonctions] = useState<FonctionId[]>(f?.fonctions ?? ['base', 'caisse']);
+  const [active, setActive] = useState(f?.active ?? true);
+  const p = nombre(prix), mi = nombre(min), ma = max.trim() ? nombre(max) : null;
+  const erreur =
+    !nom.trim() ? 'Le nom est obligatoire.' :
+    noms.includes(nom.trim().toLowerCase()) ? 'Une formule porte déjà ce nom.' :
+    !devis && p < 1000 ? 'Le prix doit être d’au moins 1 000 FCFA.' :
+    mi < 1 ? 'Le minimum doit être d’au moins 1 personne.' :
+    ma !== null && ma < mi ? 'Le maximum doit être plus grand que le minimum.' : '';
+  const basculer = (id: FonctionId) => setFonctions((l) => (l.includes(id) ? l.filter((x) => x !== id) : FONCTIONS.map((x) => x.id).filter((x) => l.includes(x) || x === id)));
+  return (
+    <Modal
+      title={f ? `Modifier la formule ${f.nom}` : 'Nouvelle formule'}
+      lead={f ? `${nb} école${nb > 1 ? 's ont' : ' a'} cette formule. Le nouveau prix s’applique à leur prochain renouvellement.` : 'Elle apparaîtra dans les tarifs et les abonnements.'}
+      width="max-w-2xl"
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ id: f?.id ?? `f-${Date.now()}`, nom: nom.trim(), mensuel: devis ? null : p, baseInterne: devis ? p || f?.baseInterne : undefined, min: mi, max: ma, fonctions, active })}>Enregistrer</Button></>}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Champ label="Nom"><input className="field-input" value={nom} onChange={(e) => setNom(e.target.value)} /></Champ>
+        <Champ label={devis ? 'Base interne du devis (FCFA / mois)' : 'Prix par mois (FCFA)'}><input inputMode="numeric" className="field-input" value={prix} onChange={(e) => setPrix(e.target.value)} /></Champ>
+        <Champ label="Personnes minimum"><input inputMode="numeric" className="field-input" value={min} onChange={(e) => setMin(e.target.value)} /></Champ>
+        <Champ label="Personnes maximum" note="Laisser vide : sans limite."><input inputMode="numeric" className="field-input" value={max} onChange={(e) => setMax(e.target.value)} /></Champ>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2.5"><input type="checkbox" checked={devis} onChange={(e) => setDevis(e.target.checked)} className="size-4 accent-[rgb(var(--brand-700))]" />Prix sur devis</label>
+        <label className="flex cursor-pointer items-center gap-2.5"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-[rgb(var(--brand-700))]" />Formule active (proposée aux écoles)</label>
+      </div>
+      <p className="mb-2 mt-5 text-sm font-semibold">Fonctions incluses</p>
+      <div className="grid gap-x-5 gap-y-2 sm:grid-cols-2">
+        {FONCTIONS.map((fn) => (
+          <label key={fn.id} className="flex cursor-pointer items-center gap-2.5 text-[13.5px]">
+            <input type="checkbox" checked={fonctions.includes(fn.id)} onChange={() => basculer(fn.id)} className="size-4 shrink-0 accent-[rgb(var(--brand-700))]" />{fn.label}
+          </label>
+        ))}
+      </div>
+      {erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <p className="mt-4 rounded-xl bg-feutre-50 px-4 py-3 text-[13px] text-feutre-700">Le changement est noté au journal. Les écoles en cours d’abonnement gardent leur prix jusqu’à l’échéance. Désactiver une formule ne retire rien aux écoles qui l’ont déjà.</p>
+    </Modal>
+  );
+}
+
+function ModalReductions({ r, onClose, onValider }: { r: Reductions; onClose: () => void; onValider: (r: Reductions) => void }) {
+  const [v, setV] = useState({ m3: String(r.m3), m6: String(r.m6), m12: String(r.m12), mo: String(r.moisOfferts12) });
+  const n = { m3: nombre(v.m3), m6: nombre(v.m6), m12: nombre(v.m12), mo: nombre(v.mo) };
+  const erreur = [n.m3, n.m6, n.m12].some((x) => x > 50) ? 'Une réduction ne peut pas dépasser 50 %.' : n.mo > 3 ? 'Au plus 3 mois offerts.' : '';
+  return (
+    <Modal
+      title="Modifier les réductions"
+      lead="Les mêmes réductions s’appliquent à toutes les formules, y compris au montant d’un devis."
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ m3: n.m3, m6: n.m6, m12: n.m12, moisOfferts12: n.mo })}>Enregistrer</Button></>}
+    >
+      <div className="grid grid-cols-2 gap-4">
+        <Champ label="3 mois (%)"><input inputMode="numeric" className="field-input" value={v.m3} onChange={(e) => setV({ ...v, m3: e.target.value })} /></Champ>
+        <Champ label="6 mois (%)"><input inputMode="numeric" className="field-input" value={v.m6} onChange={(e) => setV({ ...v, m6: e.target.value })} /></Champ>
+        <Champ label="12 mois (%)"><input inputMode="numeric" className="field-input" value={v.m12} onChange={(e) => setV({ ...v, m12: e.target.value })} /></Champ>
+        <Champ label="Mois offerts pour 12 mois"><input inputMode="numeric" className="field-input" value={v.mo} onChange={(e) => setV({ ...v, mo: e.target.value })} /></Champ>
+      </div>
+      {erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+    </Modal>
+  );
+}
+
+function ModalRegles({ r, onClose, onValider }: { r: Regles; onClose: () => void; onValider: (r: Regles) => void }) {
+  const [rappels, setRappels] = useState(r.rappels.join(', '));
+  const [grace, setGrace] = useState(String(r.grace));
+  const [essai, setEssai] = useState(String(r.essai));
+  const liste = Array.from(new Set(rappels.split(/[,;\s]+/).map((x) => nombre(x)).filter((x) => x > 0))).sort((a, b) => b - a);
+  const erreur = !liste.length ? 'Indiquez au moins un rappel (en jours).' : nombre(grace) > 60 ? 'Le délai de grâce ne peut pas dépasser 60 jours.' : nombre(essai) > 90 ? 'L’essai ne peut pas dépasser 90 jours.' : '';
+  return (
+    <Modal
+      title="Modifier les règles d’échéance"
+      lead="Elles s’appliquent à toutes les formules. Aucune donnée n’est jamais supprimée."
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ rappels: liste, grace: nombre(grace), essai: nombre(essai) })}>Enregistrer</Button></>}
+    >
+      <div className="grid gap-4">
+        <Champ label="Rappels avant l’échéance (jours)" note="Séparés par des virgules, par exemple : 15, 7, 1"><input className="field-input" value={rappels} onChange={(e) => setRappels(e.target.value)} /></Champ>
+        <div className="grid grid-cols-2 gap-4">
+          <Champ label="Délai de grâce (jours)"><input inputMode="numeric" className="field-input" value={grace} onChange={(e) => setGrace(e.target.value)} /></Champ>
+          <Champ label="Essai à l’inscription (jours)"><input inputMode="numeric" className="field-input" value={essai} onChange={(e) => setEssai(e.target.value)} /></Champ>
+        </div>
+      </div>
+      {erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+    </Modal>
+  );
+}

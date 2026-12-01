@@ -2,6 +2,7 @@ import { Check, Info, Minus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { lireTarifs } from '@/lib/formules';
 
 /*
  * Offres de la plateforme (décision 040) et IA (décision 041).
@@ -57,7 +58,19 @@ const comparaison: [string, (boolean | string)[]][] = [
 
 const fcfa = (n: number) => new Intl.NumberFormat('fr-FR').format(n);
 
+/** Prix et limites tenus à jour par le Super Administrateur (page Formules et tarifs). */
+function offresAJour(): Offre[] {
+  const t = lireTarifs();
+  return offres.map((o) => {
+    const f = t.formules.find((x) => x.id === o.id);
+    if (!f) return o;
+    const personnes = f.max === null ? `Plus de ${fcfa(f.min - 1)} personnes` : f.min <= 1 ? `Jusqu’à ${fcfa(f.max)} personnes` : `De ${fcfa(f.min)} à ${fcfa(f.max)} personnes`;
+    return { ...o, nom: f.nom, mensuel: f.mensuel, personnes };
+  });
+}
+
 export function Tarifs({ onDemo }: { onDemo: () => void }) {
+  const liste = offresAJour();
   return (
     <section id="tarifs" className="scroll-mt-20 bg-white py-28">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
@@ -74,7 +87,7 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
         </p>
 
         <div className="mt-8 grid gap-5 lg:grid-cols-3">
-          {offres.map((o) => {
+          {liste.map((o) => {
             return (
               <article
                 key={o.id}
@@ -133,7 +146,7 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
             <thead>
               <tr className="border-b border-papier-ligne bg-papier">
                 <th scope="col" className="px-6 py-4 font-semibold">Comparer les offres</th>
-                {offres.map((o) => <th key={o.id} scope="col" className="px-6 py-4 text-center font-display font-bold">{o.nom}</th>)}
+                {liste.map((o) => <th key={o.id} scope="col" className="px-6 py-4 text-center font-display font-bold">{o.nom}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-papier-ligne">

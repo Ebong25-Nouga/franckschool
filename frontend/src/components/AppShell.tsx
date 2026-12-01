@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   Banknote,
+  BadgePercent,
   Inbox,
   Bot,
   Bell,
@@ -61,6 +62,7 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/etablissements', label: 'Établissements', icon: Building2 },
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
+            { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
             { to: '/plateforme/ia', label: 'Intelligence artificielle', icon: Bot },
           ],

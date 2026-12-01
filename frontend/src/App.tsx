@@ -15,6 +15,7 @@ import IA from './pages/plateforme/IA';
 import Demandes from './pages/plateforme/Demandes';
 import Statistiques from './pages/plateforme/Statistiques';
 import Journal from './pages/plateforme/Journal';
+import Formules from './pages/plateforme/Formules';
 import GestionEtablissements from './pages/plateforme/Etablissements';
 import EspaceDirection from './pages/direction/EspaceDirection';
 import ModeleBulletin from './pages/direction/ModeleBulletin';
@@ -69,6 +70,7 @@ export default function App() {
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
               <Route path="/plateforme/statistiques" element={<Statistiques />} />
               <Route path="/plateforme/journal" element={<Journal />} />
+              <Route path="/plateforme/formules" element={<Formules />} />
               <Route path="/plateforme/abonnements" element={<Abonnements />} />
               <Route path="/plateforme/ia" element={<IA />} />
             </Route>
