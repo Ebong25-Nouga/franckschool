@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Button, Modal, PageHeader, Panel, PanelHead, Pill, Segmented, Select, Table, Td, useToast } from '../../components/kit';
 import { etablissements } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
+import { noterJournal } from '../../lib/journal';
 
 /*
  * Page « Intelligence artificielle » du Super Administrateur (décisions 041 et 044).
@@ -131,7 +132,11 @@ export default function IA() {
     }
   }, [etat]);
 
-  const noter = (e: Etat, action: string, detail: string): Etat => ({ ...e, journal: [{ quand: horodatage(), qui: 'Super Administrateur', action, detail }, ...e.journal] });
+  const noter = (e: Etat, action: string, detail: string): Etat => {
+    const ecole = etablissements.find((x) => detail.startsWith(x.nom))?.nom ?? 'Plateforme';
+    noterJournal({ ecole, categorie: 'ia', action: action === 'Réglages modifiés' ? 'Réglages IA modifiés' : action, detail, sensible: /coupée|retiré|Réglages/.test(action) });
+    return { ...e, journal: [{ quand: horodatage(), qui: 'Super Administrateur', action, detail }, ...e.journal] };
+  };
 
   const actions: ActionsEcole = {
     modifier: setModif,

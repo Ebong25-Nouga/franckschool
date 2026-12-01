@@ -110,15 +110,6 @@ function JournalTable() {
   );
 }
 
-export function Journal() {
-  return (
-    <>
-      <PageHeader title="Journal d’activités" lead="Chaque action importante, dans toutes les écoles. Rien ne s’efface de ce journal." />
-      <Panel><JournalTable /></Panel>
-    </>
-  );
-}
-
 export function Abonnements() {
   // Offres de la décision 040 ; IA de la décision 041
   const plans = [

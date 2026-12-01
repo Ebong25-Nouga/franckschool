@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { etablissements as base } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
+import { noterJournal } from '../../lib/journal';
 
 /*
  * Interface n° 4 du Super Administrateur : Gestion des établissements (cahier, section 4).
@@ -142,8 +143,11 @@ export default function Etablissements() {
     }
   }, [ecoles]);
 
-  const maj = (id: number, f: (e: Ecole) => Ecole, evenement: string) =>
+  const maj = (id: number, f: (e: Ecole) => Ecole, evenement: string) => {
+    const [action, ...reste] = evenement.split(' · ');
+    noterJournal({ ecole: ecoles.find((e) => e.id === id)?.nom ?? '—', categorie: 'etablissement', action, detail: reste.join(' · '), sensible: /suspendu|réactivé/i.test(action) });
     setEcoles((l) => l.map((e) => (e.id === id ? { ...f(e), evenements: [{ quand: horodatage(), texte: evenement }, ...e.evenements] } : e)));
+  };
 
   const t = q.trim().toLowerCase();
   const liste = ecoles

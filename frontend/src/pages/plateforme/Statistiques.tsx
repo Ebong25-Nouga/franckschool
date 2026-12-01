@@ -248,7 +248,7 @@ export default function Statistiques() {
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto lg:block">
+            <div className="relative hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[900px] text-left text-sm">
                 <caption className="sr-only">Comparaison des établissements</caption>
                 <thead><tr className="border-y border-papier-ligne/80 bg-papier/60 text-xs text-encre-doux">

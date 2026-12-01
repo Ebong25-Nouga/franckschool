@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader, Panel, Pill, Segmented, Select, useToast, type PillTone } from '../../components/kit';
 import { maintenant } from '../../lib/horloge';
+import { noterJournal } from '../../lib/journal';
 import { ajouterEtablissement } from './Etablissements';
 
 /*
@@ -117,8 +118,15 @@ export default function Demandes() {
     }
   }, [demandes]);
 
-  const maj = (id: number, f: (d: Demande) => Partial<Demande>, texte?: string) =>
+  const maj = (id: number, f: (d: Demande) => Partial<Demande>, texte?: string) => {
+    if (texte) {
+      const d = demandes.find((x) => x.id === id);
+      const [etape, ...reste] = texte.split(' · ');
+      const action = etape === 'Acceptée' ? 'Demande acceptée' : etape === 'Rejetée' ? 'Demande rejetée' : 'Demande mise en examen';
+      noterJournal({ ecole: d?.nom ?? '—', categorie: 'demande', action, detail: [d?.numero, ...reste].filter(Boolean).join(' · '), sensible: etape !== 'Mise en examen' });
+    }
     setDemandes((l) => l.map((d) => (d.id === id ? { ...d, ...f(d), suivi: texte ? [{ quand: maintenantIso(), texte }, ...d.suivi] : d.suivi } : d)));
+  };
 
   const t = q.trim().toLowerCase();
   const correspond = (d: Demande) => filtre === 'toutes' || (filtre === 'traiter' ? d.statut === 'nouvelle' || d.statut === 'examen' : d.statut === filtre);
