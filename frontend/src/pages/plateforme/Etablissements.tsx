@@ -99,6 +99,12 @@ function charger(): Ecole[] {
   return initial();
 }
 
+/** Liste actuelle des établissements (démonstration : stockage navigateur). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function listeEtablissements(): Ecole[] {
+  return charger();
+}
+
 /** Ajoute un établissement (après acceptation d'une demande ou création manuelle). Démonstration : stockage navigateur. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function ajouterEtablissement(e: Omit<Ecole, 'id' | 'identifiant'>): Pick<Ecole, 'id' | 'identifiant'> {

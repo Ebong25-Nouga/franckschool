@@ -1,8 +1,7 @@
 import { Building2, ChevronRight, CreditCard, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Button, Figure, Gauge, PageHeader, Panel, PanelHead, Pill, Segmented, Table, Td } from '../../components/kit';
+import { Button, Gauge, PageHeader, Panel, PanelHead, Pill, Segmented, Table, Td } from '../../components/kit';
 import { etablissements, journalPlateforme } from '../../data/demo';
 
 const statutTone = { actif: 'valide', essai: 'encre', suspendu: 'stylo' } as const;
@@ -116,34 +115,6 @@ export function Journal() {
     <>
       <PageHeader title="Journal d’activités" lead="Chaque action importante, dans toutes les écoles. Rien ne s’efface de ce journal." />
       <Panel><JournalTable /></Panel>
-    </>
-  );
-}
-
-export function Statistiques() {
-  const data = etablissements.map((e) => ({ nom: e.nom.replace(/^(Collège Bilingue|Institut|Complexe Scolaire|Lycée Privé|École) /, ''), eleves: e.eleves, couleur: e.couleur }));
-  return (
-    <>
-      <PageHeader title="Statistiques" lead="Comparaison des établissements, année 2026-2027." />
-      <Panel className="mb-6 grid divide-y divide-papier-ligne/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="p-6"><Figure label="Recouvrement moyen" value="65" unit="%" /></div>
-        <div className="p-6"><Figure label="Notes saisies, séquence 2" value="58" unit="%" /></div>
-        <div className="p-6"><Figure label="Encaissé via Mobile Money" value="49" unit="%" /></div>
-      </Panel>
-      <Panel>
-        <PanelHead title="Élèves par établissement" />
-        <div className="h-72 px-3 pb-5" role="img" aria-label={data.map((d) => `${d.nom} ${d.eleves} élèves`).join(', ')}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#E4E9F3" strokeDasharray="3 4" />
-              <XAxis dataKey="nom" tickLine={false} axisLine={false} tick={{ fill: '#4A5578', fontSize: 12 }} interval={0} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fill: '#8790AD', fontSize: 12 }} width={40} />
-              <Tooltip cursor={{ fill: 'rgb(var(--brand-50))' }} contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 12px 32px -12px rgba(14,21,51,.3)' }} />
-              <Bar dataKey="eleves" name="Élèves" fill="rgb(var(--brand-700))" radius={[6, 6, 0, 0]} maxBarSize={56} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Panel>
     </>
   );
 }
