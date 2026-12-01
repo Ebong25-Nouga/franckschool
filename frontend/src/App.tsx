@@ -11,6 +11,7 @@ import FaireAppel, { AppelsClasse } from './pages/enseignant/Appel';
 import EspaceParent from './pages/parent/EspaceParent';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { Abonnements, Journal, ListeEtablissements, Statistiques, TableauPlateforme } from './pages/plateforme/Plateforme';
+import IA from './pages/plateforme/IA';
 import EspaceDirection from './pages/direction/EspaceDirection';
 import ModeleBulletin from './pages/direction/ModeleBulletin';
 import Historique from './pages/direction/Historique';
@@ -64,6 +65,7 @@ export default function App() {
               <Route path="/plateforme/statistiques" element={<Statistiques />} />
               <Route path="/plateforme/journal" element={<Journal />} />
               <Route path="/plateforme/abonnements" element={<Abonnements />} />
+              <Route path="/plateforme/ia" element={<IA />} />
             </Route>
 
             {/* Interface 3a — Espace secrétariat (séparé, chaque page protégée par son droit) */}

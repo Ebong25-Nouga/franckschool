@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   Banknote,
+  Bot,
   Bell,
   BookMarked,
   Building2,
@@ -58,6 +59,7 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
+            { to: '/plateforme/ia', label: 'Intelligence artificielle', icon: Bot },
           ],
         },
       ];
