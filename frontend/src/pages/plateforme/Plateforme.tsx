@@ -1,7 +1,8 @@
-import { Building2, CreditCard, MoreHorizontal, Plus } from 'lucide-react';
+import { Building2, ChevronRight, CreditCard, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Button, Figure, Gauge, IconButton, PageHeader, Panel, PanelHead, Pill, Segmented, Table, Td } from '../../components/kit';
+import { Button, Figure, Gauge, PageHeader, Panel, PanelHead, Pill, Segmented, Table, Td } from '../../components/kit';
 import { etablissements, journalPlateforme } from '../../data/demo';
 
 const statutTone = { actif: 'valide', essai: 'encre', suspendu: 'stylo' } as const;
@@ -46,6 +47,23 @@ export function ListeEtablissements({ page = false }: { page?: boolean }) {
         <h2 className="font-display text-[17px] font-semibold">Établissements clients</h2>
         <Segmented label="Statut" value={vue} onChange={setVue} options={[{ value: 'tous', label: 'Tous' }, { value: 'actif', label: 'Actifs' }, { value: 'essai', label: 'Essai' }, { value: 'suspendu', label: 'Suspendus' }]} />
       </div>
+      {/* Téléphone : cartes ; ordinateur : tableau. Chaque ligne ouvre la fiche de l'école. */}
+      <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70 md:hidden">
+        {liste.map((e) => (
+          <li key={e.id}>
+            <Link to={`/plateforme/etablissements?fiche=${e.id}`} className="flex items-center gap-3 px-5 py-4 hover:bg-papier/60">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: e.couleur }}><Building2 className="size-5" aria-hidden /></span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{e.nom}</p>
+                <p className="text-xs text-encre-doux">{e.ville} · {e.eleves.toLocaleString('fr-FR')} élèves · {e.abonnement}</p>
+                <div className="mt-1.5"><Pill tone={statutTone[e.statut as keyof typeof statutTone]}>{e.statut[0].toUpperCase() + e.statut.slice(1)}</Pill></div>
+              </div>
+              <ChevronRight className="size-4 shrink-0 text-encre-pale" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">
       <Table caption="Établissements clients" head={['Établissement', 'Région', { label: 'Élèves', align: 'right' }, 'Recouvrement', 'Abonnement', 'Statut', { label: 'Actions', sr: true }]} minWidth={900}>
         {liste.map((e) => (
           <tr key={e.id} className="hover:bg-papier/60">
@@ -60,10 +78,11 @@ export function ListeEtablissements({ page = false }: { page?: boolean }) {
             <Td className="w-[180px]"><Gauge value={e.recouvrement} label={`Recouvrement ${e.nom}`} /></Td>
             <Td><span className="flex items-center gap-1.5"><CreditCard className="size-4 text-encre-pale" aria-hidden />{e.abonnement}</span></Td>
             <Td><Pill tone={statutTone[e.statut as keyof typeof statutTone]}>{e.statut[0].toUpperCase() + e.statut.slice(1)}</Pill></Td>
-            <Td className="text-right"><IconButton icon={MoreHorizontal} label={`Actions pour ${e.nom}`} /></Td>
+            <Td className="text-right"><Link to={`/plateforme/etablissements?fiche=${e.id}`} className="whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Voir la fiche de ${e.nom}`}>Voir la fiche</Link></Td>
           </tr>
         ))}
       </Table>
+      </div>
     </Panel>
   );
   return page ? (

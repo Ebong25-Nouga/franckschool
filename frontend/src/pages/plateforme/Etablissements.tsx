@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { AlertTriangle, Building2, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { etablissements as base } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
@@ -106,7 +107,9 @@ export default function Etablissements() {
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('tous');
   const [formule, setFormule] = useState('Toutes les formules');
-  const [ouverte, setOuverte] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [ouverte, setOuverteBrut] = useState<number | null>(() => Number(params.get('fiche')) || null);
+  const setOuverte = (id: number | null) => { setOuverteBrut(id); if (!id && params.has('fiche')) setParams({}, { replace: true }); };
   const [edition, setEdition] = useState<Ecole | null>(null);
   const [suspension, setSuspension] = useState<Ecole | null>(null);
 
