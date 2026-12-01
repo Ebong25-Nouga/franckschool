@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import {
   Banknote,
+  Inbox,
   Bot,
   Bell,
   BookMarked,
@@ -33,6 +34,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { peut, useAuth, type Session } from '../auth';
 import { ecole, notifications } from '../data/demo';
 import { Avatar } from './kit';
+import { nombreDemandesNouvelles } from '../pages/plateforme/Demandes';
 import logoFranck from '@/assets/logo-franck.svg';
 
 interface Item {
@@ -55,6 +57,7 @@ function navigation(s: Session): Groupe[] {
         {
           titre: 'Plateforme',
           items: [
+            { to: '/plateforme/demandes', label: 'Demandes d’inscription', icon: Inbox, badge: nombreDemandesNouvelles() },
             { to: '/plateforme/etablissements', label: 'Établissements', icon: Building2 },
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
@@ -261,6 +264,13 @@ export default function AppShell() {
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
+  // La pastille « Demandes d'inscription » se met à jour quand une demande est traitée
+  const [, rafraichir] = useState(0);
+  useEffect(() => {
+    const f = () => rafraichir((x) => x + 1);
+    window.addEventListener('fs:demandes', f);
+    return () => window.removeEventListener('fs:demandes', f);
+  }, []);
 
   useEffect(() => {
     setOuvert(false);

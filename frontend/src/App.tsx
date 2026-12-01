@@ -12,6 +12,7 @@ import EspaceParent from './pages/parent/EspaceParent';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { Abonnements, Journal, Statistiques, TableauPlateforme } from './pages/plateforme/Plateforme';
 import IA from './pages/plateforme/IA';
+import Demandes from './pages/plateforme/Demandes';
 import GestionEtablissements from './pages/plateforme/Etablissements';
 import EspaceDirection from './pages/direction/EspaceDirection';
 import ModeleBulletin from './pages/direction/ModeleBulletin';
@@ -62,6 +63,7 @@ export default function App() {
             {/* Interface 2 — Administration centrale */}
             <Route element={<Protege espaces={['super']}><AppShell /></Protege>}>
               <Route path="/plateforme" element={<TableauPlateforme />} />
+              <Route path="/plateforme/demandes" element={<Demandes />} />
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
               <Route path="/plateforme/statistiques" element={<Statistiques />} />
               <Route path="/plateforme/journal" element={<Journal />} />

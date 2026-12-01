@@ -15,9 +15,9 @@ import { maintenant } from '../../lib/horloge';
  * En production : table etablissements, abonnements et journal_activites.
  */
 
-type Statut = 'actif' | 'essai' | 'suspendu' | 'expire' | 'cloture';
+export type Statut = 'actif' | 'essai' | 'suspendu' | 'expire' | 'cloture';
 interface Evenement { quand: string; texte: string }
-interface Ecole {
+export interface Ecole {
   id: number;
   identifiant: string;
   nom: string;
@@ -97,6 +97,21 @@ function charger(): Ecole[] {
     /* stockage indisponible */
   }
   return initial();
+}
+
+/** Ajoute un établissement (après acceptation d'une demande ou création manuelle). Démonstration : stockage navigateur. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function ajouterEtablissement(e: Omit<Ecole, 'id' | 'identifiant'>): Pick<Ecole, 'id' | 'identifiant'> {
+  const ecoles = charger();
+  const id = Math.max(0, ...ecoles.map((x) => x.id)) + 1;
+  const identifiant = `ETB-${String(id).padStart(4, '0')}`;
+  ecoles.push({ ...e, id, identifiant });
+  try {
+    localStorage.setItem(CLE, JSON.stringify({ v: VERSION, ecoles }));
+  } catch {
+    /* rien */
+  }
+  return { id, identifiant };
 }
 
 type Filtre = 'tous' | Statut;
