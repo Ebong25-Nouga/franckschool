@@ -1,10 +1,8 @@
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, ArrowUpRight, Bot, CalendarClock, Check, Copy, FileSpreadsheet, FileText, Image as ImageIcon, Inbox, Lock, Menu, MessageSquare, Paperclip, PenLine, Plus, Search, SendHorizontal, ShieldCheck, Sparkles, SquarePen, Wallet, X } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, useToast } from '@/components/kit';
-import { placementFenetre } from '@/lib/fenetre';
+import { Button, Feuille, useToast } from '@/components/kit';
 
 /*
  * Fenêtre de discussion avec l'assistant IA, commune à la secrétaire et au Super Administrateur
@@ -514,35 +512,7 @@ export function Discussion(p: DiscussionProps) {
 
       <p className="mt-3 hidden items-center gap-1.5 text-[12.5px] text-encre-doux lg:flex"><MessageSquare className="size-3.5" aria-hidden />{p.noteDemo}</p>
 
-      {liste && <Feuille onClose={() => setListe(false)}>{vueListe(true)}</Feuille>}
+      {liste && <Feuille titre="Mes discussions" onClose={() => setListe(false)}>{vueListe(true)}</Feuille>}
     </>
-  );
-}
-
-/** Liste « Mes discussions » sur mobile et tablette : une feuille qui monte du bas */
-function Feuille({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', f);
-    return () => window.removeEventListener('keydown', f);
-  }, [onClose]);
-  const [place] = useState(placementFenetre);
-  const ancree = place.haut !== null;
-  return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Mes discussions">
-      <button className="absolute inset-0 cursor-default bg-encre/45 backdrop-blur-[2px]" aria-label="Fermer" tabIndex={-1} onClick={onClose} />
-      <div
-        className={clsx('absolute inset-x-0 mx-auto flex max-w-[560px] animate-monte flex-col bg-white shadow-leve', ancree ? 'rounded-3xl' : 'bottom-0 h-[78dvh] rounded-t-3xl')}
-        style={ancree ? { top: place.haut!, height: Math.round(place.hauteurMax * 0.85) } : undefined}
-      >
-        <span className="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-papier-ligne" aria-hidden />
-        <div className="flex items-center justify-between px-4 pb-1 pt-2">
-          <p className="font-display text-[19px] font-semibold text-encre">Mes discussions</p>
-          <button type="button" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-[12px] text-encre-doux ring-1 ring-papier-ligne hover:bg-papier" aria-label="Fermer"><X className="size-[18px]" aria-hidden /></button>
-        </div>
-        <div className="min-h-0 flex-1">{children}</div>
-      </div>
-    </div>,
-    document.body,
   );
 }

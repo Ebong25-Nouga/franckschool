@@ -28,6 +28,7 @@ import {
   Undo2,
   UserCog,
   Users2,
+  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ import { peut, useAuth, type Session } from '../auth';
 import { ecole, notifications } from '../data/demo';
 import { Avatar } from './kit';
 import { nombreDemandesNouvelles } from '../pages/plateforme/Demandes';
+import { nombreAVerifier } from '../lib/paiements';
 import logoFranck from '@/assets/logo-franck.svg';
 
 interface Item {
@@ -66,6 +68,7 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
             { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
+            { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: nombreAVerifier() },
             { to: '/plateforme/ia', label: 'Intelligence artificielle', icon: Bot },
           ],
         },
@@ -268,12 +271,16 @@ export default function AppShell() {
   const [menu, setMenu] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
-  // La pastille « Demandes d'inscription » se met à jour quand une demande est traitée
+  // Les pastilles « Demandes d'inscription » et « Paiements et revenus » se mettent à jour quand un élément est traité
   const [, rafraichir] = useState(0);
   useEffect(() => {
     const f = () => rafraichir((x) => x + 1);
     window.addEventListener('fs:demandes', f);
-    return () => window.removeEventListener('fs:demandes', f);
+    window.addEventListener('fs:compteurs', f);
+    return () => {
+      window.removeEventListener('fs:demandes', f);
+      window.removeEventListener('fs:compteurs', f);
+    };
   }, []);
 
   useEffect(() => {

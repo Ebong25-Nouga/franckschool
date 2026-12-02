@@ -1,0 +1,9 @@
+erDiagram
+    plans_abonnements ||--o{ abonnements : "formule"
+    etablissements ||--o{ abonnements : "souscrit"
+    abonnements ||--o{ paiements_abonnements : "payé par"
+    etablissements ||--o{ paiements_abonnements : "paie"
+    paiements_abonnements ||--o{ paiement_abonnement_evenements : "historique"
+    notifications_prestataires }o--o| paiements_abonnements : "confirme"
+    paiements_abonnements }o--o| justificatifs : "justificatif"
+    abonnements ||--o{ historique_abonnements : "changements"

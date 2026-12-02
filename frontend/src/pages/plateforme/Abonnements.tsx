@@ -224,16 +224,7 @@ export default function Abonnements() {
           onChanger={() => setChanger(details)}
           onRelancer={() => relancer(parId(details)!)}
           onEcole={() => nav(`/plateforme/etablissements?fiche=${details}`)}
-          onConfirmer={() => {
-            const l = parId(details)!;
-            const p = l.a.enAttente!;
-            const texte = `Paiement confirmé · ${p.duree} mois${p.offerts ? ` (+${p.offerts} offert)` : ''} · ${fr(p.montant)} FCFA · jusqu’au ${jj(p.fin)}`;
-            ajouterHistorique(l.e.id, texte, { duree: p.duree, debut: p.debut, montant: p.montant, enAttente: undefined, formuleSuivante: undefined });
-            majEtablissement(l.e.id, { formule: p.formule, echeance: p.fin, statut: 'actif', motifSuspension: undefined }, `Abonnement renouvelé · ${p.formule} · jusqu’au ${jj(p.fin)}`);
-            setEcoles(listeEtablissements());
-            noterJournal({ ecole: l.e.nom, categorie: 'paiement', action: 'Abonnement renouvelé', detail: `${p.formule} · ${p.duree} mois · ${fr(p.montant)} FCFA · jusqu’au ${jj(p.fin)}`, sensible: true });
-            toast(`Paiement confirmé : ${l.e.nom} est abonnée jusqu’au ${jj(p.fin)}.`);
-          }}
+          onPaiements={() => nav(`/plateforme/paiements?q=${encodeURIComponent(parId(details)!.e.nom)}`)}
         />
       )}
       {parId(renouveler) && (
@@ -283,7 +274,7 @@ function Chiffre({ label, valeur, detail, ton = 'text-encre' }: { label: string;
   );
 }
 
-function Details({ l, grace, onClose, onRenouveler, onChanger, onRelancer, onEcole, onConfirmer }: { l: Ligne; grace: number; onClose: () => void; onRenouveler: () => void; onChanger: () => void; onRelancer: () => void; onEcole: () => void; onConfirmer: () => void }) {
+function Details({ l, grace, onClose, onRenouveler, onChanger, onRelancer, onEcole, onPaiements }: { l: Ligne; grace: number; onClose: () => void; onRenouveler: () => void; onChanger: () => void; onRelancer: () => void; onEcole: () => void; onPaiements: () => void }) {
   const p = l.a.enAttente;
   return (
     <Drawer onClose={onClose} label={`Abonnement de ${l.e.nom}`}>
@@ -310,8 +301,8 @@ function Details({ l, grace, onClose, onRenouveler, onChanger, onRelancer, onEco
           <div className="mt-5 rounded-xl bg-brand-50 p-4 text-brand-900">
             <p className="font-semibold">Renouvellement en attente de paiement</p>
             <p className="mt-1 text-[13px]">{p.formule} · {p.duree} mois{p.offerts ? ` + ${p.offerts} offert` : ''} · {fr(p.montant)} FCFA · du {jj(p.debut)} au {jj(p.fin)}</p>
-            <p className="mt-2 text-[12.5px] text-brand-800">Normalement confirmé dans « Paiements et revenus » (page à venir). En démonstration, vous pouvez le confirmer ici.</p>
-            <Button size="sm" variant="success" className="mt-3" onClick={onConfirmer}>Confirmer le paiement</Button>
+            <p className="mt-2 text-[12.5px] text-brand-800">Il devient actif quand le paiement est confirmé, automatiquement (MTN, Orange) ou dans « Paiements et revenus ».</p>
+            <Button size="sm" variant="secondary" iconRight={ArrowRight} className="mt-3" onClick={onPaiements}>Voir les paiements de l’école</Button>
           </div>
         )}
         {l.a.formuleSuivante && <p className="mt-4 rounded-xl bg-papier px-4 py-3 text-[13px]">Passe en formule <b>{l.a.formuleSuivante}</b> à l’échéance du {jj(l.e.echeance)}.</p>}

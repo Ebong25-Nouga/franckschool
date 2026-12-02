@@ -17,6 +17,7 @@ import Statistiques from './pages/plateforme/Statistiques';
 import Journal from './pages/plateforme/Journal';
 import Formules from './pages/plateforme/Formules';
 import Abonnements from './pages/plateforme/Abonnements';
+import Paiements from './pages/plateforme/Paiements';
 import GestionEtablissements from './pages/plateforme/Etablissements';
 import EspaceDirection from './pages/direction/EspaceDirection';
 import ModeleBulletin from './pages/direction/ModeleBulletin';
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="/plateforme/journal" element={<Journal />} />
               <Route path="/plateforme/formules" element={<Formules />} />
               <Route path="/plateforme/abonnements" element={<Abonnements />} />
+              <Route path="/plateforme/paiements" element={<Paiements />} />
               <Route path="/plateforme/ia" element={<IA />} />
             </Route>
 

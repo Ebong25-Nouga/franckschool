@@ -1,6 +1,6 @@
 ---
 title: "FRANCK SCHOOL — Audit de la base de données"
-subtitle: "Rapport d'audit technique et modèle de données proposé — Version 1.2"
+subtitle: "Rapport d'audit technique et modèle de données proposé — Version 1.3"
 date: "24 novembre 2026"
 ---
 
@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -34,6 +34,12 @@ date: "24 novembre 2026"
 - Les enseignants font l'appel : **un appel par cours** de l'emploi du temps et par date (décision 038). Deux **nouvelles tables** : `appels` et `appel_signalements` (§ 4.6). Les absences et retards signalés alimentent `absences_retards`, qui garde un lien vers l'appel d'origine.
 - La secrétaire et l'administrateur consultent tous les appels ; le professeur titulaire consulte ceux de sa classe principale. Personne d'autre que l'enseignant du cours ne modifie un appel.
 
+**Décisions du propriétaire intégrées dans la version 1.3 (02/12/2026) :**
+
+- Les formules suivent les décisions 040, 042 et 045 : prix mensuel (ou **sur devis** pour Premium), **réductions selon la durée** (3, 6 et 12 mois, mois offert), **essai de 30 jours**. La table `plans_abonnements` est corrigée en conséquence (§ 4.8).
+- La page Super Admin « Paiements et revenus » (cahier Super Admin, section 6) suit chaque paiement d'abonnement d'une école : statuts `en_attente`, `a_verifier`, `confirme`, `rejete`, `echoue`, montant attendu et écart, justificatif, **qui a validé ou rejeté, quand et pourquoi**. La table `paiements_abonnements` est complétée (§ 4.8).
+- **Deux nouvelles tables** : `paiement_abonnement_evenements` (historique de chaque paiement) et `notifications_prestataires` (messages de MTN MoMo et Orange Money, enregistrés une seule fois pour qu'un paiement ne soit jamais validé deux fois).
+
 # 1. Résumé de l'audit
 
 La structure proposée est **saine dans son découpage** : les domaines (accès, années, scolarité, pédagogie, notes, caisse, suivi, SaaS) sont bien séparés, l'inscription annuelle est distincte du dossier permanent de l'élève, et le circuit de remboursement est bien représenté.
@@ -43,7 +49,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 9 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs` |
+| Tables ajoutées | 11 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -681,17 +687,125 @@ Contrainte unique : `(appel_id, inscription_id)`. Chaque signalement crée ou me
 ### journal_activites — *conservée*
 `etablissement_id` N, `utilisateur_id` N, `action` (`creation`, `modification`, `suppression`, `restauration`, `approbation`, `desactivation`, `connexion`…), `sujet_type`, `sujet_id`, `description`, `proprietes` JSON (avant/après), `adresse_ip`, `navigateur`, `created_at`. Ajout seul ; index `(etablissement_id, created_at)`.
 
-## 4.8 Abonnements et configuration SaaS
+## 4.8 Abonnements de la plateforme et paiements des écoles — *complétée en v1.3*
 
-Ces tables servent au module commercial, **activé plus tard**. Elles sont décrites pour figer la structure, mais ne seront créées qu'au moment du module.
+Ces tables servent au module commercial de Franck School : ce que **chaque école paie à la plateforme** (à ne pas confondre avec la caisse de l'école, § 4.5, où les parents paient l'école). Elles n'ont **pas** de filtre global par école : seul le Super Administrateur les lit et les modifie, et l'école ne voit que ses propres abonnements et reçus.
+
+### plans_abonnements — *conservée, corrigée* (décisions 040, 042, 045)
+
+| Colonne | Type | Note |
+|---|---|---|
+| code | VARCHAR(30) U | `essentiel`, `etablissement`, `premium` |
+| nom | VARCHAR(80) | Nom affiché |
+| prix_mensuel | BIGINT N | FCFA. `NULL` = **sur devis** (Premium) |
+| base_interne_devis | BIGINT N | Base de calcul d'un devis, visible du seul Super Admin (100 000 FCFA pour Premium) |
+| personnes_min, personnes_max | INT, INT N | Tranche de taille (élèves + personnel). `personnes_max` `NULL` = sans limite |
+| modules | JSON | Fonctions ouvertes : `caisse`, `secretaires`, `parents`, `paiement_en_ligne`, `presences`, `emploi_du_temps`, `ia`… |
+| actif | BOOLEAN | Une formule retirée reste liée aux anciens abonnements |
+| ordre | TINYINT | Ordre d'affichage |
+
+Colonne **retirée** : `prix_annuel` (remplacé par les réductions par durée ci-dessous). Les colonnes `limite_eleves` et `limite_utilisateurs` sont remplacées par la tranche `personnes_min` / `personnes_max`.
+
+Les **réglages communs à toutes les formules** sont rangés dans `configurations_plateforme` (une ligne par clé), modifiables par le Super Admin et notés au journal :
+`reduction_3_mois` (5 %), `reduction_6_mois` (10 %), `reduction_12_mois` (15 %), `mois_offerts_12_mois` (1), `duree_essai_jours` (30), `rappels_avant_echeance_jours` ([15, 7, 1]), `delai_grace_jours` (15).
+
+### abonnements — *conservée, complétée*
+
+| Colonne | Type | Note |
+|---|---|---|
+| etablissement_id | BIGINT FK | |
+| plan_id | BIGINT FK | |
+| statut | VARCHAR(20) | `essai`, `en_attente_paiement`, `actif`, `grace`, `expire`, `suspendu`, `resilie` |
+| duree_mois | TINYINT N | 1, 3, 6 ou 12 ; `NULL` pendant l'essai |
+| mois_offerts | TINYINT | 0 ou 1 |
+| montant | BIGINT | Prix figé au moment de la souscription (l'école garde son prix jusqu'à l'échéance, décision 045) |
+| date_debut, date_fin | DATE | |
+| est_essai | BOOLEAN | Un seul essai par école |
+| abonnement_precedent_id | BIGINT FK N | Renouvellement : lien vers la période précédente |
+| renouvellement_auto | BOOLEAN | |
+| cree_par | BIGINT FK | |
+
+Un renouvellement crée une **nouvelle ligne** en `en_attente_paiement` ; elle passe à `actif` quand son paiement est confirmé. Rien n'est supprimé à l'expiration.
+
+### paiements_abonnements — *conservée, complétée* (cahier Super Admin, section 6)
+
+| Colonne | Type | Note |
+|---|---|---|
+| numero | VARCHAR(20) U | Référence Franck School, ex. `PAY-2026-0148`, tirée de `compteurs` (sans trou) |
+| etablissement_id | BIGINT FK | |
+| abonnement_id | BIGINT FK N | Abonnement payé. `NULL` tant qu'un paiement reçu n'est pas rattaché |
+| type | VARCHAR(30) | `souscription`, `renouvellement`, `changement_formule` |
+| plan_id | BIGINT FK | Formule payée |
+| duree_mois | TINYINT | |
+| periode_debut, periode_fin | DATE | Période couverte |
+| montant_attendu | BIGINT | Calculé depuis la formule, la durée et les réductions |
+| montant | BIGINT | Montant réellement reçu (FCFA) |
+| mode | VARCHAR(20) | `mtn_momo`, `orange_money`, `virement`, `especes`, `autre` |
+| reference_externe | VARCHAR(80) N | Référence de l'opérateur, du virement ou du reçu papier |
+| telephone_payeur | VARCHAR(20) N | Stocké **masqué** (`+237 6 77 •• •• 56`) |
+| date_paiement | DATETIME | |
+| statut | VARCHAR(20) | `en_attente`, `a_verifier`, `confirme`, `rejete`, `echoue` |
+| raison_verification | VARCHAR(40) N | `montant_different`, `justificatif_manquant`, `reference_inconnue` |
+| raison_echec | VARCHAR(150) N | Message de l'opérateur, ex. « solde insuffisant » |
+| justificatif_id | BIGINT FK N | Vers `justificatifs` (même table que la caisse) |
+| source | VARCHAR(20) | `operateur` (reçu automatiquement) ou `manuel` (saisi par le Super Admin) |
+| saisi_par | BIGINT FK N | Auteur d'un paiement manuel |
+| traite_par | BIGINT FK N | Qui a confirmé ou rejeté |
+| traite_le | DATETIME N | |
+| motif_traitement | VARCHAR(255) N | **Obligatoire** pour toute confirmation ou tout rejet manuel |
+| recu_envoye_le | DATETIME N | Reçu envoyé au responsable de l'école |
+
+Contraintes :
+- `UNIQUE (mode, reference_externe)` : une même référence ne peut être enregistrée **qu'une seule fois** (pas de double traitement).
+- Un paiement `confirme` ou `rejete` n'est **plus jamais modifié** ; une erreur se corrige par une nouvelle écriture, comme dans la caisse.
+- La confirmation se fait dans une **transaction SQL** avec verrou sur la ligne (`SELECT … FOR UPDATE`) : le paiement passe à `confirme` et l'abonnement lié à `actif` en une seule opération.
+
+Index : `(statut, date_paiement)`, `(etablissement_id, date_paiement)`, `(mode, date_paiement)` pour les filtres de la page et le calcul des revenus.
+
+### paiement_abonnement_evenements — **ajoutée** (v1.3)
+
+Historique de chaque paiement, affiché dans la fiche. **Ajout seul**, jamais modifiée.
+
+| Colonne | Type | Note |
+|---|---|---|
+| paiement_id | BIGINT FK | Vers `paiements_abonnements` |
+| evenement | VARCHAR(30) | `recu`, `rattache`, `mis_a_verifier`, `justificatif_ajoute`, `confirme`, `rejete`, `echoue`, `recu_envoye` |
+| statut_avant, statut_apres | VARCHAR(20) N | |
+| detail | VARCHAR(255) N | Ex. « montant différent : attendu 142 500, reçu 140 000 » |
+| effectue_par | BIGINT FK N | `NULL` = action automatique (message d'un opérateur) |
+| created_at | DATETIME | |
+
+### notifications_prestataires — **ajoutée** (v1.3)
+
+Chaque message envoyé automatiquement par MTN MoMo, Orange Money ou l'agrégateur choisi (webhook) est d'abord enregistré ici, **avant** tout traitement.
+
+| Colonne | Type | Note |
+|---|---|---|
+| prestataire | VARCHAR(30) | `mtn_momo`, `orange_money`, ou le nom de l'agrégateur |
+| identifiant_externe | VARCHAR(120) | Identifiant unique du message chez le prestataire |
+| reference_externe | VARCHAR(80) N | Référence de l'opération payée |
+| contenu | JSON | Message reçu, tel quel |
+| signature_valide | BOOLEAN | Signature vérifiée avec la clé secrète du prestataire (gardée sur le serveur) |
+| statut_traitement | VARCHAR(20) | `recu`, `traite`, `ignore_doublon`, `erreur` |
+| paiement_id | BIGINT FK N | Paiement créé ou mis à jour |
+| erreur | TEXT N | |
+| recu_le, traite_le | DATETIME, DATETIME N | |
+
+Contrainte : `UNIQUE (prestataire, identifiant_externe)`. Si un opérateur envoie deux fois le même message, le second est noté `ignore_doublon` et **ne confirme rien** (traitement idempotent, exigé par le cahier). Le traitement se fait dans une file Laravel (`jobs`), pas pendant la réception.
+
+### historique_abonnements — *conservée*
 
 | Table | Colonnes principales |
 |---|---|
-| plans_abonnements | `code` U, `nom`, `prix_mensuel`, `prix_annuel` (FCFA), `limite_eleves`, `limite_utilisateurs`, `modules` JSON, `actif` |
-| abonnements | `etablissement_id`, `plan_id`, `statut` (`essai`, `actif`, `expire`, `suspendu`, `resilie`), `date_debut`, `date_fin`, `renouvellement_auto` |
-| paiements_abonnements | `etablissement_id`, `abonnement_id`, `montant`, `mode`, `reference_externe`, `date_paiement`, `statut` |
 | historique_abonnements | `etablissement_id`, `abonnement_id`, `ancien_plan_id`, `nouveau_plan_id`, `ancien_statut`, `nouveau_statut`, `motif`, `effectue_par`, `created_at` |
-| configurations_plateforme | `cle` U, `valeur` JSON, `description`, `modifie_par` |
+
+### configurations_plateforme — *conservée*
+
+`cle` U, `valeur` JSON, `description`, `modifie_par`. Contient les réglages des formules (ci-dessus) et ceux de l'IA (décision 044).
+
+### Calcul des revenus (page « Paiements et revenus »)
+
+Les revenus ne sont **pas stockés** : ils se calculent à partir des paiements `confirme` (par mois de `date_paiement`, par `plan_id`, par `etablissement_id`, par `mode`). Le revenu mensuel récurrent se calcule à partir des abonnements `actif` (montant ÷ durée en mois). Les paiements perdus sont les paiements `echoue` et `rejete` non suivis d'un paiement confirmé pour la même période.
 
 ## 4.9 Tables techniques Laravel — *ajoutées* (constat C9)
 
@@ -824,6 +938,20 @@ flowchart LR
     L --> G["Bulletin généré<br/>version 1, publié"]
     L -.->|Correction autorisée<br/>+ historique_notes| C["Note corrigée"]
     C --> G2["Nouvelle version du bulletin<br/>l'ancienne passe à « remplacé »"]
+```
+
+## 5.8 Abonnements et paiements des écoles (v1.3)
+
+```mermaid
+erDiagram
+    plans_abonnements ||--o{ abonnements : "formule"
+    etablissements ||--o{ abonnements : "souscrit"
+    abonnements ||--o{ paiements_abonnements : "payé par"
+    etablissements ||--o{ paiements_abonnements : "paie"
+    paiements_abonnements ||--o{ paiement_abonnement_evenements : "historique"
+    notifications_prestataires }o--o| paiements_abonnements : "confirme"
+    paiements_abonnements }o--o| justificatifs : "justificatif"
+    abonnements ||--o{ historique_abonnements : "changements"
 ```
 
 # 6. Documentation du projet : base de données ou Git ?

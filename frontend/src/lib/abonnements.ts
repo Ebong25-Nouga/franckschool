@@ -21,18 +21,18 @@ export interface Abonnement {
 }
 
 const CLE = 'fs.abonnements';
-const VERSION = 1;
+const VERSION = 2;
 const iso = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12).toISOString();
 
 function exemples(): Record<number, Abonnement> {
   const h = (...l: [string, string][]) => l.map(([quand, texte]) => ({ quand, texte }));
   return {
-    1: { ecoleId: 1, duree: 3, debut: iso(2026, 10, 1), montant: 142500, historique: h(['30/11/2026', 'Rappel envoyé · échéance dans 30 jours'], ['01/10/2026', 'Renouvelé · 3 mois · 142 500 FCFA'], ['02/09/2026', 'Espace créé · formule Établissement · 1 mois']) },
-    2: { ecoleId: 2, duree: 12, debut: iso(2026, 2, 1), montant: 1020000, historique: h(['01/02/2026', 'Renouvelé · 12 mois · 1 020 000 FCFA (devis)']) },
+    1: { ecoleId: 1, duree: 3, debut: iso(2026, 10, 1), montant: 142500, enAttente: { formule: 'Établissement', duree: 3, montant: 142500, debut: iso(2027, 1, 1), fin: iso(2027, 3, 31), offerts: 0 }, historique: h(['01/12/2026', 'Renouvellement demandé · Établissement · 3 mois · 142 500 FCFA · en attente de paiement'], ['30/11/2026', 'Rappel envoyé · échéance dans 30 jours'], ['01/10/2026', 'Renouvelé · 3 mois · 142 500 FCFA'], ['02/09/2026', 'Espace créé · formule Établissement · 1 mois']) },
+    2: { ecoleId: 2, duree: 12, debut: iso(2026, 2, 1), montant: 1020000, enAttente: { formule: 'Premium', duree: 12, montant: 1020000, debut: iso(2027, 2, 1), fin: iso(2028, 1, 31), offerts: 0 }, historique: h(['28/11/2026', 'Renouvellement demandé · Premium · 12 mois · 1 020 000 FCFA (devis) · en attente de paiement'], ['01/02/2026', 'Renouvelé · 12 mois · 1 020 000 FCFA (devis)']) },
     3: { ecoleId: 3, duree: 1, debut: iso(2026, 11, 16), montant: 50000, historique: h(['30/11/2026', 'Rappel envoyé · échéance dans 15 jours'], ['16/11/2026', 'Renouvelé · 1 mois · 50 000 FCFA']) },
-    4: { ecoleId: 4, duree: 'essai', debut: iso(2026, 11, 20), montant: null, historique: h(['20/11/2026', 'Essai gratuit de 30 jours · formule Établissement']) },
+    4: { ecoleId: 4, duree: 'essai', debut: iso(2026, 11, 20), montant: null, enAttente: { formule: 'Établissement', duree: 1, montant: 50000, debut: iso(2026, 12, 21), fin: iso(2027, 1, 20), offerts: 0 }, historique: h(['01/12/2026', 'Conversion de l’essai demandée · Établissement · 1 mois · 50 000 FCFA · en attente de paiement'], ['20/11/2026', 'Essai gratuit de 30 jours · formule Établissement']) },
     5: { ecoleId: 5, duree: 1, debut: iso(2026, 10, 1), montant: 25000, historique: h(['05/11/2026', 'Suspendu · abonnement impayé depuis le 31/10'], ['31/10/2026', 'Échu sans paiement'], ['01/10/2026', 'Renouvelé · 1 mois · 25 000 FCFA']) },
-    6: { ecoleId: 6, duree: 6, debut: iso(2026, 6, 1), montant: 135000, historique: h(['30/11/2026', 'Échu · délai de grâce de 15 jours'], ['15/11/2026', 'Rappel envoyé · échéance dans 15 jours'], ['01/06/2026', 'Renouvelé · 6 mois · 135 000 FCFA']) },
+    6: { ecoleId: 6, duree: 6, debut: iso(2026, 6, 1), montant: 135000, enAttente: { formule: 'Essentiel', duree: 3, montant: 71250, debut: iso(2026, 12, 1), fin: iso(2027, 2, 28), offerts: 0 }, historique: h(['01/12/2026', 'Renouvellement demandé · Essentiel · 3 mois · 71 250 FCFA · en attente de paiement'], ['30/11/2026', 'Échu · délai de grâce de 15 jours'], ['15/11/2026', 'Rappel envoyé · échéance dans 15 jours'], ['01/06/2026', 'Renouvelé · 6 mois · 135 000 FCFA']) },
   };
 }
 

@@ -119,8 +119,8 @@ export function Figure({ label, value, unit, detail, tone = 'encre', icon: Icon 
         {Icon && <Icon className="size-3.5" aria-hidden />}
         {label}
       </p>
-      <p className={clsx('mt-1.5 flex items-baseline gap-1.5 font-display font-bold tracking-[-0.03em] chiffres', tone === 'stylo' ? 'text-stylo' : tone === 'valide' ? 'text-valide' : 'text-encre')}>
-        <span className="text-[30px] leading-none">{value}</span>
+      <p className={clsx('mt-1.5 flex flex-wrap items-baseline gap-x-1.5 font-display font-bold tracking-[-0.03em] chiffres', tone === 'stylo' ? 'text-stylo' : tone === 'valide' ? 'text-valide' : 'text-encre')}>
+        <span className="whitespace-nowrap text-[26px] leading-none sm:text-[30px]">{value}</span>
         {unit && <span className="text-sm font-semibold tracking-normal text-encre-doux">{unit}</span>}
       </p>
       {detail && <div className="mt-2 text-[13px] leading-snug text-encre-doux">{detail}</div>}
@@ -360,6 +360,33 @@ export function Drawer({ onClose, children, label }: { onClose: () => void; chil
         style={ancree ? { top: place.haut!, height: place.hauteurMax } : undefined}
       >
         {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/* =========================================================
+ * Feuille qui monte du bas de l'écran (mobile et tablette) : listes, filtres
+ * ======================================================= */
+export function Feuille({ titre, onClose, children, pied }: { titre: string; onClose: () => void; children: ReactNode; pied?: ReactNode }) {
+  useEscape(onClose);
+  const [place] = useState(placementFenetre);
+  const ancree = place.haut !== null;
+  return createPortal(
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={titre}>
+      <button className="absolute inset-0 cursor-default bg-encre/45 backdrop-blur-[2px]" aria-label="Fermer" tabIndex={-1} onClick={onClose} />
+      <div
+        className={clsx('absolute inset-x-0 mx-auto flex max-w-[560px] animate-monte flex-col bg-white shadow-leve', ancree ? 'rounded-3xl' : 'bottom-0 max-h-[85dvh] min-h-[50dvh] rounded-t-3xl')}
+        style={ancree ? { top: place.haut!, maxHeight: Math.round(place.hauteurMax * 0.9) } : undefined}
+      >
+        <span className="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-papier-ligne" aria-hidden />
+        <div className="flex items-center justify-between px-4 pb-1 pt-2">
+          <p className="font-display text-[19px] font-semibold text-encre">{titre}</p>
+          <button type="button" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-[12px] text-encre-doux ring-1 ring-papier-ligne hover:bg-papier" aria-label="Fermer"><X className="size-[18px]" aria-hidden /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        {pied && <div className="border-t border-papier-ligne/70 px-4 py-3">{pied}</div>}
       </div>
     </div>,
     document.body,
