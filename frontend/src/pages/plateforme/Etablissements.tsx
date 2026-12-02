@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AlertTriangle, Building2, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { etablissements as base } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
@@ -136,6 +136,7 @@ type Filtre = 'tous' | Statut;
 
 export default function Etablissements() {
   const toast = useToast();
+  const navigate = useNavigate();
   const [ecoles, setEcoles] = useState<Ecole[]>(charger);
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('tous');
@@ -173,7 +174,7 @@ export default function Etablissements() {
       <PageHeader
         title="Gestion des établissements"
         lead="Les données de chaque école restent isolées. Suspendre bloque l’accès, mais ne supprime jamais les données."
-        actions={<Button icon={Plus} onClick={() => toast('La création d’un établissement sera la page n° 3.')}>Nouvel établissement</Button>}
+        actions={<Button icon={Plus} onClick={() => navigate('/plateforme/etablissements/nouveau')}>Nouvel établissement</Button>}
       />
       <Panel>
         <div className="flex flex-col gap-3 p-5 sm:px-6">
@@ -347,6 +348,9 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver }: { e: Ecole;
                 <div key={String(k)}><dt className="text-encre-doux">{k}</dt><dd className="mt-0.5 font-semibold">{v}</dd></div>
               ))}
             </dl>
+            <Link to={`/plateforme/administrateurs?q=${encodeURIComponent(e.nom)}`} className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-papier px-4 py-2.5 font-semibold text-brand-700 hover:bg-brand-50">
+              Comptes administrateurs de l’école <ChevronRight className="size-4" aria-hidden />
+            </Link>
             <div>
               <h3 className="text-[13px] font-semibold text-encre-doux">Coordonnées</h3>
               <ul className="mt-2 space-y-2 rounded-xl bg-papier p-3.5">

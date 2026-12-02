@@ -60,6 +60,7 @@ function navigation(s: Session): Groupe[] {
           items: [
             { to: '/plateforme/demandes', label: 'Demandes d’inscription', icon: Inbox, badge: nombreDemandesNouvelles() },
             { to: '/plateforme/etablissements', label: 'Établissements', icon: Building2 },
+            { to: '/plateforme/administrateurs', label: 'Administrateurs d’écoles', icon: UserCog },
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
             { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
@@ -162,7 +163,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
                 <li key={it.to}>
                   <NavLink
                     to={it.to}
-                    end
+                    end={it.to !== '/plateforme/etablissements'}
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       clsx(

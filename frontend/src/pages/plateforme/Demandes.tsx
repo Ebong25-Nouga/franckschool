@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowLeft, Check, CheckCircle2, FileText, Inbox, PauseCi
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader, Panel, Pill, Segmented, Select, useToast, type PillTone } from '../../components/kit';
+import { inviterAdministrateur } from '../../lib/administrateurs';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { ajouterEtablissement } from './Etablissements';
@@ -226,9 +227,11 @@ export default function Demandes() {
                 { quand: `${jour(auj.toISOString())} ${heure(auj.toISOString())}`, texte: `Demande ${accepter.numero} acceptée` },
               ],
             });
+            const admin = inviterAdministrateur({ ecoleId: etab.id, nom: accepter.responsable, fonction: 'Responsable', email: accepter.email, telephone: accepter.telephone, canaux: ['email', 'sms'] });
+            noterJournal({ ecole: accepter.nom, categorie: 'utilisateur', action: 'Administrateur invité', detail: `${admin.nom} · ${admin.email} · lien envoyé par e-mail et SMS` });
             maj(accepter.id, () => ({ statut: 'acceptee', formule, etablissement: etab }), `Acceptée · espace ${etab.identifiant} créé · ${formule}${essai ? ' · essai de 30 jours' : ''}`);
             setAccepter(null);
-            toast(`Espace créé pour ${accepter.nom} (${etab.identifiant}). Identifiants envoyés au responsable.`);
+            toast(`Espace créé pour ${accepter.nom} (${etab.identifiant}). Lien d’activation envoyé au responsable.`);
           }}
         />
       )}
@@ -366,7 +369,7 @@ function ModalAccepter({ d, onClose, onValider }: { d: Demande; onClose: () => v
           <span className="field-label">Compte administrateur</span>
           <p className="rounded-xl bg-papier px-4 py-3 font-medium">{d.responsable} · {d.email}</p>
         </div>
-        <p className="rounded-xl bg-valide-50 px-4 py-3 text-[13.5px] text-valide-700">L’école reçoit ses identifiants par e-mail et SMS. Le responsable choisit son mot de passe à la première connexion.</p>
+        <p className="rounded-xl bg-valide-50 px-4 py-3 text-[13.5px] text-valide-700">Le responsable reçoit un lien d’activation par e-mail et SMS, valable 72 heures. Il choisit lui-même son mot de passe ; vous ne le voyez jamais.</p>
       </div>
     </Modal>
   );

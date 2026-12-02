@@ -39,6 +39,8 @@ import { Annees, Classes as ClassesSecretariat, Matieres } from './pages/secreta
 import { Absences as AbsencesSecretariat, EmploisDuTemps } from './pages/secretariat/VieScolaire';
 import { AppelsEnseignants } from './pages/secretariat/Appels';
 import AssistantSecretariat from './pages/secretariat/Assistant';
+import Administrateurs from './pages/plateforme/Administrateurs';
+import NouvelEtablissement from './pages/plateforme/NouvelEtablissement';
 import Connexion from './pages/public/Connexion';
 import ConnexionEcole from './pages/public/ConnexionEcole';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
@@ -70,6 +72,8 @@ export default function App() {
               <Route path="/plateforme" element={<TableauPlateforme />} />
               <Route path="/plateforme/demandes" element={<Demandes />} />
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
+              <Route path="/plateforme/etablissements/nouveau" element={<NouvelEtablissement />} />
+              <Route path="/plateforme/administrateurs" element={<Administrateurs />} />
               <Route path="/plateforme/statistiques" element={<Statistiques />} />
               <Route path="/plateforme/journal" element={<Journal />} />
               <Route path="/plateforme/formules" element={<Formules />} />
