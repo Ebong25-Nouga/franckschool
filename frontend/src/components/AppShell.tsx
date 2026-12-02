@@ -4,6 +4,7 @@ import {
   BadgePercent,
   Inbox,
   Bot,
+  Sparkles,
   Bell,
   BookMarked,
   Building2,
@@ -54,7 +55,7 @@ function navigation(s: Session): Groupe[] {
   switch (s.espace) {
     case 'super':
       return [
-        { items: [{ to: '/plateforme', label: 'Vue d’ensemble', icon: Home }] },
+        { items: [{ to: '/plateforme', label: 'Vue d’ensemble', icon: Home }, { to: '/plateforme/assistant', label: 'Assistant IA', icon: Sparkles }] },
         {
           titre: 'Plateforme',
           items: [

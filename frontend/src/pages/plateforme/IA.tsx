@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { AlertTriangle, Bot, Building2, Gift, Power, Search } from 'lucide-react';
+import { AlertTriangle, Bot, Building2, Gift, KeyRound, Plug, Power, Search, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, Modal, PageHeader, Panel, PanelHead, Pill, Segmented, Select, Table, Td, useToast } from '../../components/kit';
@@ -8,8 +8,9 @@ import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 
 /*
- * Page « Intelligence artificielle » du Super Administrateur (décisions 041 et 044).
- * Une seule IA pour toute la plateforme, utilisée uniquement par les secrétaires.
+ * Page « Intelligence artificielle » du Super Administrateur (décisions 041, 044 et 046).
+ * Une seule IA (DeepSeek, crédit prépayé) pour toute la plateforme : les secrétaires et le Super Admin.
+ * La clé API reste sur le serveur : la page n'en montre que les 4 derniers caractères.
  * Quota partagé par école (15 par jour par défaut), confirmation avant chaque demande,
  * essais gratuits pour les offres 1 et 2, seuils anti-abus en FCFA par mois.
  *
@@ -41,12 +42,22 @@ interface Etat {
   acces: Acces[];
   essaisDonnes: number[];
   journal: Ligne[];
+  /** Crédit prépayé DeepSeek, en dollars (lu sur le serveur en production) */
+  credit: { solde: number; alerte: number; recharge: { montant: number; quand: string } };
+  /** Clé API : seulement la fin et les dates, jamais la clé */
+  cle: { fin: string; enregistreeLe: string; testeeLe?: string };
+  /** Demandes de l'assistant du Super Admin (hors quotas des écoles) */
+  plateforme: { demandes: number; cout: number };
 }
 
 const CLE = 'fs.ia';
-const VERSION = 2;
+const VERSION = 3;
 // Décision 046 : DeepSeek, crédit prépayé ; le modèle léger par défaut, Pro pour les demandes difficiles
 const MODELES = ['DeepSeek léger', 'DeepSeek Pro'];
+/** Coût estimé d'une demande en FCFA (modèle léger ; Pro ≈ 6 FCFA). Les prix de DeepSeek varient. */
+export const COUT_DEMANDE = 2;
+const TAUX = 600; // FCFA pour 1 dollar (approximatif)
+const dollars = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
 const fcfa = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
 const jj = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
 const plusJours = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -61,17 +72,21 @@ function etatInitial(): Etat {
     modele: MODELES[0],
     defaut: { quota: 15, periode: 'jour' },
     essai: { jours: 14, quota: 10 },
-    seuils: { alerte: 50000, ralenti: 70000 },
+    seuils: { alerte: 1500, ralenti: 2500 },
     acces: [
-      { ecoleId: 2, type: 'offre', quota: 15, periode: 'jour', utilise: 11, cout: 8450, alerte: 50000, ralenti: 70000, atteint: 4 },
-      { ecoleId: 1, type: 'essai', quota: 10, periode: 'jour', utilise: 3, cout: 1240, alerte: 10000, ralenti: 15000, finEssai: plusJours(auj, 13).toISOString(), atteint: 0 },
+      { ecoleId: 2, type: 'offre', quota: 15, periode: 'jour', utilise: 11, cout: 412, alerte: 1500, ralenti: 2500, atteint: 4 },
+      { ecoleId: 1, type: 'essai', quota: 10, periode: 'jour', utilise: 3, cout: 46, alerte: 500, ralenti: 800, finEssai: plusJours(auj, 13).toISOString(), atteint: 0 },
     ],
     essaisDonnes: [1],
     journal: [
       { quand: jj(plusJours(auj, -1)) + ' 10:04', qui: 'Super Administrateur', action: 'Essai donné', detail: 'Collège Bilingue Les Étoiles · 14 jours · 10 / jour · Démonstration commerciale' },
       { quand: jj(plusJours(auj, -12)) + ' 16:20', qui: 'Super Administrateur', action: 'Quota modifié', detail: 'Institut Saint-Joseph · 12 → 15 / jour' },
+      { quand: jj(plusJours(auj, -10)) + ' 08:40', qui: 'Super Administrateur', action: 'Crédit rechargé', detail: '5 $ sur le compte DeepSeek' },
       { quand: jj(plusJours(auj, -30)) + ' 09:00', qui: 'Super Administrateur', action: 'IA activée', detail: 'Modèle : DeepSeek léger' },
     ],
+    credit: { solde: 4.38, alerte: 1, recharge: { montant: 5, quand: plusJours(auj, -10).toISOString() } },
+    cle: { fin: '7f3a', enregistreeLe: plusJours(auj, -30).toISOString() },
+    plateforme: { demandes: 6, cout: 12 },
   };
 }
 
@@ -97,8 +112,33 @@ export function accesIA(ecoleId: number) {
 export function compterDemandeIA(ecoleId: number, cout: number) {
   const e = charger();
   const acces = e.acces.map((a) => (a.ecoleId === ecoleId ? { ...a, utilise: a.utilise + 1, cout: a.cout + cout } : a));
+  enregistrer({ ...e, acces, credit: { ...e.credit, solde: Math.max(0, e.credit.solde - cout / TAUX) } });
+}
+
+/** État de l'IA vu par l'assistant du Super Admin : service, modèle, crédit. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function creditIA() {
+  const e = charger();
+  return { actif: e.actif, modele: e.modele, solde: e.credit.solde, alerte: e.credit.alerte, demandes: e.plateforme.demandes };
+}
+
+/** Une demande confirmée par le Super Admin : hors quota des écoles, payée sur le crédit. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function compterDemandePlateforme(cout: number) {
+  const e = charger();
+  enregistrer({ ...e, plateforme: { demandes: e.plateforme.demandes + 1, cout: e.plateforme.cout + cout }, credit: { ...e.credit, solde: Math.max(0, e.credit.solde - cout / TAUX) } });
+}
+
+/** Usage de l'IA par école, lu par l'assistant du Super Admin. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function usageIA() {
+  const e = charger();
+  return e.acces.map((a) => ({ ecole: nomEcole(a.ecoleId), type: a.type, quota: a.quota, periode: a.periode, utilise: a.utilise, cout: a.cout }));
+}
+
+function enregistrer(e: Etat) {
   try {
-    localStorage.setItem(CLE, JSON.stringify({ ...e, acces }));
+    localStorage.setItem(CLE, JSON.stringify(e));
   } catch {
     /* rien */
   }
@@ -106,12 +146,12 @@ export function compterDemandeIA(ecoleId: number, cout: number) {
 
 /* Demandes des secrétaires (démonstration) */
 const demandes = [
-  ['09:41', 2, 'Mme Ngo Bassa', 'Préparer le message aux parents pour la réunion du 6 décembre', 'Confirmée', 620],
-  ['09:18', 2, 'M. Fotso', 'Lister les élèves de 4ème B en retard de paiement', 'Confirmée', 410],
+  ['09:41', 2, 'Mme Ngo Bassa', 'Préparer le message aux parents pour la réunion du 6 décembre', 'Confirmée', 2],
+  ['09:18', 2, 'M. Fotso', 'Lister les élèves de 4ème B en retard de paiement', 'Confirmée', 2],
   ['09:02', 1, 'Nadine Ekotto', 'Rédiger un rappel de scolarité pour les parents de 6ème', 'Annulée', 0],
-  ['08:47', 2, 'Mme Ngo Bassa', 'Résumer les absences de la semaine par classe', 'Confirmée', 540],
-  ['08:30', 1, 'Nadine Ekotto', 'Préparer la liste des élèves sans photo', 'Confirmée', 380],
-  ['08:12', 2, 'M. Fotso', 'Corriger l’orthographe de l’annonce du conseil de classe', 'Confirmée', 290],
+  ['08:47', 2, 'Mme Ngo Bassa', 'Résumer les absences de la semaine par classe', 'Confirmée', 2],
+  ['08:30', 1, 'Nadine Ekotto', 'Préparer la liste des élèves sans photo', 'Confirmée', 1],
+  ['08:12', 2, 'M. Fotso', 'Corriger l’orthographe de l’annonce du conseil de classe', 'Confirmée', 1],
   ['07:55', 2, 'Mme Ngo Bassa', 'Classer les inscriptions de la semaine par classe', 'Annulée', 0],
 ] as const;
 
@@ -121,9 +161,9 @@ const parJour = (() => {
   return v.map((n, i) => ({ jour: jj(plusJours(auj, i - 29)), demandes: n }));
 })();
 const parMois = [
-  { mois: 'Sept.', cout: 2100 },
-  { mois: 'Oct.', cout: 6800 },
-  { mois: 'Nov.', cout: 9690 },
+  { mois: 'Sept.', cout: 95 },
+  { mois: 'Oct.', cout: 260 },
+  { mois: 'Nov.', cout: 418 },
 ];
 
 const ongletsListe = [
@@ -143,6 +183,8 @@ export default function IA() {
   const [retrait, setRetrait] = useState<Acces | null>(null);
   const [essaiPour, setEssaiPour] = useState<number | 'choix' | null>(null);
   const [couper, setCouper] = useState(false);
+  const [recharge, setRecharge] = useState(false);
+  const [nouvelleCle, setNouvelleCle] = useState(false);
 
   useEffect(() => {
     try {
@@ -172,7 +214,7 @@ export default function IA() {
       </div>
       <PageHeader
         title="Intelligence artificielle"
-        lead="Une seule IA pour toutes les écoles, utilisée par les secrétaires."
+        lead="Une seule IA (DeepSeek, crédit prépayé) pour toutes les écoles. Les secrétaires et vous l’utilisez ; vous réglez tout ici."
         actions={
           <span className={clsx('inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold', etat.actif ? 'bg-valide-50 text-valide-700' : 'bg-stylo-50 text-stylo-700')}>
             <span className={clsx('size-2 rounded-full', etat.actif ? 'bg-valide' : 'bg-stylo')} aria-hidden />
@@ -183,12 +225,18 @@ export default function IA() {
       <Segmented label="Sections de la page IA" value={onglet} onChange={setOnglet} options={ongletsListe.map((o) => ({ ...o }))} />
 
       <div className="mt-5">
-        {onglet === 'vue' && <VueGenerale etat={etat} actions={actions} onEssai={() => setEssaiPour('choix')} />}
+        {onglet === 'vue' && <VueGenerale etat={etat} actions={actions} onEssai={() => setEssaiPour('choix')} onRecharge={() => setRecharge(true)} />}
         {onglet === 'ecoles' && <Ecoles etat={etat} actions={actions} onEssai={() => setEssaiPour('choix')} />}
         {onglet === 'couts' && <Couts etat={etat} />}
         {onglet === 'reglages' && (
           <Reglages
             etat={etat}
+            onRecharge={() => setRecharge(true)}
+            onNouvelleCle={() => setNouvelleCle(true)}
+            onTester={() => {
+              setEtat((e) => ({ ...e, cle: { ...e.cle, testeeLe: maintenant().toISOString() } }));
+              toast(`Connexion à DeepSeek réussie. Solde lu : ${dollars(etat.credit.solde)}.`);
+            }}
             onCouper={() => setCouper(true)}
             onRallumer={() => { setEtat((e) => noter({ ...e, actif: true }, 'IA réactivée', 'Toutes les écoles autorisées retrouvent l’IA')); toast('L’IA est de nouveau active.'); }}
             onEnregistrer={(r) => {
@@ -198,7 +246,9 @@ export default function IA() {
                 if (r.defaut.quota !== e.defaut.quota || r.defaut.periode !== e.defaut.periode) changes.push(`Quota par défaut : ${r.defaut.quota} / ${r.defaut.periode}`);
                 if (r.essai.jours !== e.essai.jours || r.essai.quota !== e.essai.quota) changes.push(`Essai : ${r.essai.jours} jours · ${r.essai.quota} / jour`);
                 if (r.seuils.alerte !== e.seuils.alerte || r.seuils.ralenti !== e.seuils.ralenti) changes.push(`Seuils : ${fcfa(r.seuils.alerte)} · ${fcfa(r.seuils.ralenti)} FCFA`);
-                return changes.length ? noter({ ...e, ...r }, 'Réglages modifiés', changes.join(' · ')) : e;
+                if (r.alerteCredit !== e.credit.alerte) changes.push(`Alerte crédit : sous ${dollars(r.alerteCredit)}`);
+                const { alerteCredit, ...reste } = r;
+                return changes.length ? noter({ ...e, ...reste, credit: { ...e.credit, alerte: alerteCredit } }, 'Réglages modifiés', changes.join(' · ')) : e;
               });
               toast('Réglages enregistrés. Le changement est noté au journal.');
             }}
@@ -240,7 +290,7 @@ export default function IA() {
               noter(
                 {
                   ...e,
-                  acces: [...e.acces, { ecoleId: id, type: 'essai', quota, periode: 'jour', utilise: 0, cout: 0, alerte: 10000, ralenti: 15000, finEssai: fin.toISOString(), atteint: 0 }],
+                  acces: [...e.acces, { ecoleId: id, type: 'essai', quota, periode: 'jour', utilise: 0, cout: 0, alerte: 500, ralenti: 800, finEssai: fin.toISOString(), atteint: 0 }],
                   essaisDonnes: [...e.essaisDonnes, id],
                 },
                 'Essai donné',
@@ -249,6 +299,26 @@ export default function IA() {
             );
             setEssaiPour(null);
             toast(`Essai donné à ${nomEcole(id)} jusqu’au ${jj(fin)}.`);
+          }}
+        />
+      )}
+      {recharge && (
+        <ModalRecharge
+          onClose={() => setRecharge(false)}
+          onValider={(montant) => {
+            setEtat((e) => noter({ ...e, credit: { ...e.credit, solde: e.credit.solde + montant, recharge: { montant, quand: maintenant().toISOString() } } }, 'Crédit rechargé', `${dollars(montant)} sur le compte DeepSeek`));
+            setRecharge(false);
+            toast(`Recharge de ${dollars(montant)} notée.`);
+          }}
+        />
+      )}
+      {nouvelleCle && (
+        <ModalCle
+          onClose={() => setNouvelleCle(false)}
+          onValider={(fin) => {
+            setEtat((e) => noter({ ...e, cle: { fin, enregistreeLe: maintenant().toISOString() } }, 'Clé API remplacée', `Nouvelle clé se terminant par ${fin}`));
+            setNouvelleCle(false);
+            toast('Nouvelle clé enregistrée sur le serveur. L’ancienne ne sert plus.');
           }}
         />
       )}
@@ -299,21 +369,32 @@ function Chiffre({ label, valeur, detail }: { label: string; valeur: string; det
   );
 }
 
-function VueGenerale({ etat, actions, onEssai }: { etat: Etat; actions: ActionsEcole; onEssai: () => void }) {
+function joursRestants(etat: Etat) {
+  // Rythme moyen : coût sur 30 jours glissants (démonstration : coût du mois / 30)
+  const parJourFcfa = (etat.acces.reduce((s, a) => s + a.cout, 0) + etat.plateforme.cout) / 30;
+  return parJourFcfa > 0 ? Math.floor((etat.credit.solde * TAUX) / parJourFcfa) : null;
+}
+
+function VueGenerale({ etat, actions, onEssai, onRecharge }: { etat: Etat; actions: ActionsEcole; onEssai: () => void; onRecharge: () => void }) {
   const parJourAcces = etat.acces.filter((a) => a.periode === 'jour');
   const utilise = parJourAcces.reduce((s, a) => s + a.utilise, 0);
   const autorise = parJourAcces.reduce((s, a) => s + a.quota, 0);
-  const cout = etat.acces.reduce((s, a) => s + a.cout, 0);
+  const cout = etat.acces.reduce((s, a) => s + a.cout, 0) + etat.plateforme.cout;
   const nOffre = etat.acces.filter((a) => a.type === 'offre').length;
   const nEssai = etat.acces.length - nOffre;
-  const annulees = demandes.filter((d) => d[4] === 'Annulée').length + 1;
+  const bas = etat.credit.solde < etat.credit.alerte;
   return (
     <>
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <Chiffre label="Écoles avec l’IA" valeur={String(etat.acces.length)} detail={`${nOffre} en Premium · ${nEssai} en essai`} />
-        <Chiffre label="Demandes aujourd’hui" valeur={String(utilise)} detail={`sur ${autorise} autorisées`} />
-        <Chiffre label="Coût du mois (estimé)" valeur={fcfa(cout)} detail="FCFA · payé par Franck School" />
-        <Chiffre label="Demandes annulées" valeur={String(annulees)} detail="non décomptées du quota" />
+        <Chiffre label="Demandes aujourd’hui" valeur={String(utilise)} detail={`sur ${autorise} autorisées aux écoles`} />
+        <Panel className={clsx('p-5', bas && 'ring-2 ring-stylo')}>
+          <p className="flex items-center gap-1.5 text-[13.5px] font-medium text-encre-doux"><Wallet className="size-3.5" aria-hidden />Crédit DeepSeek restant</p>
+          <p className={clsx('mt-2 font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] chiffres', bas ? 'text-stylo-700' : 'text-encre')}>{dollars(etat.credit.solde)}</p>
+          <p className="mt-2 text-[12.5px] text-encre-doux">≈ {fcfa(Math.round(etat.credit.solde * TAUX))} FCFA · ≈ {fcfa(Math.floor((etat.credit.solde * TAUX) / COUT_DEMANDE))} demandes</p>
+          <button onClick={onRecharge} className="mt-2 cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Noter une recharge</button>
+        </Panel>
+        <Chiffre label="Coût du mois (estimé)" valeur={fcfa(cout)} detail={`FCFA · ≈ ${dollars(cout / TAUX)} · payé par Franck School`} />
       </div>
       <TableauEcoles etat={etat} actions={actions} onEssai={onEssai} className="mt-5" />
       <div className="mt-5 grid gap-3.5 lg:grid-cols-[1.4fr_1fr]">
@@ -341,6 +422,9 @@ function Alertes({ etat }: { etat: Etat }) {
   const auj = maintenant();
   const liste: { t: string; d?: string; ton: 'orange' | 'encre' | 'valide' | 'stylo' }[] = [];
   if (!etat.actif) liste.push({ t: 'L’IA est coupée pour toutes les écoles.', d: 'Réactivez-la dans l’onglet Réglages.', ton: 'stylo' });
+  const jours = joursRestants(etat);
+  if (etat.credit.solde < etat.credit.alerte) liste.push({ t: `Crédit DeepSeek bas : ${dollars(etat.credit.solde)}.`, d: 'Rechargez sur le site de DeepSeek, sinon l’IA s’arrêtera pour tout le monde.', ton: 'stylo' });
+  else liste.push({ t: `Crédit DeepSeek : ${dollars(etat.credit.solde)}.`, d: jours !== null ? `Au rythme actuel, il tient environ ${fcfa(jours)} jours. Alerte sous ${dollars(etat.credit.alerte)}.` : `Alerte sous ${dollars(etat.credit.alerte)}.`, ton: 'encre' });
   for (const a of etat.acces) {
     if (a.atteint >= 3) liste.push({ t: `${nomEcole(a.ecoleId)} a atteint son quota ${a.atteint} fois cette semaine.`, d: `Vous pouvez l’augmenter (actuellement ${a.quota} / ${a.periode}).`, ton: 'orange' });
     if (a.type === 'essai' && a.finEssai) {
@@ -487,15 +571,15 @@ function Ecoles({ etat, actions, onEssai }: { etat: Etat; actions: ActionsEcole;
 /* ---------------------------------------------------------------- Coûts */
 
 function Couts({ etat }: { etat: Etat }) {
-  const total = etat.acces.reduce((s, a) => s + a.cout, 0);
-  const confirmees = 246; // démonstration : demandes confirmées ce mois-ci
+  const total = etat.acces.reduce((s, a) => s + a.cout, 0) + etat.plateforme.cout;
+  const confirmees = 240 + etat.plateforme.demandes; // démonstration : demandes confirmées ce mois-ci
   return (
     <>
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <Chiffre label="Coût du mois (estimé)" valeur={fcfa(total)} detail="FCFA · toutes les écoles" />
-        <Chiffre label="Demandes confirmées" valeur={String(confirmees)} detail="ce mois-ci" />
-        <Chiffre label="Coût moyen d’une demande" valeur={fcfa(Math.round(total / confirmees))} detail="FCFA" />
-        <Chiffre label="Mois dernier" valeur={fcfa(6800)} detail="FCFA · octobre" />
+        <Chiffre label="Coût du mois (estimé)" valeur={fcfa(total)} detail={`FCFA · ≈ ${dollars(total / TAUX)}`} />
+        <Chiffre label="Demandes confirmées" valeur={String(confirmees)} detail="ce mois-ci, vous compris" />
+        <Chiffre label="Coût moyen d’une demande" valeur={`≈ ${fcfa(Math.max(1, Math.round(total / confirmees)))}`} detail="FCFA (modèle léger)" />
+        <Chiffre label="Mois dernier" valeur={fcfa(260)} detail="FCFA · octobre" />
       </div>
       <div className="mt-5 grid gap-3.5 lg:grid-cols-[1fr_1.2fr]">
         <Panel>
@@ -529,6 +613,11 @@ function Couts({ etat }: { etat: Etat }) {
               );
             })}
             {!etat.acces.length && <li className="text-sm text-encre-doux">Aucune école n’utilise l’IA.</li>}
+            <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-papier-ligne/70 pt-3 text-sm">
+              <b>Votre assistant (Super Admin)</b>
+              <span className="chiffres">{fcfa(etat.plateforme.cout)} FCFA · {etat.plateforme.demandes} demandes</span>
+              <span className="w-full text-xs text-encre-doux">Hors quotas des écoles, payé sur le même crédit.</span>
+            </li>
           </ul>
         </Panel>
       </div>
@@ -538,7 +627,7 @@ function Couts({ etat }: { etat: Etat }) {
 
 /* ---------------------------------------------------------------- Réglages */
 
-type ReglagesValeurs = Pick<Etat, 'modele' | 'defaut' | 'essai' | 'seuils'>;
+type ReglagesValeurs = Pick<Etat, 'modele' | 'defaut' | 'essai' | 'seuils'> & { alerteCredit: number };
 
 function Champ({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
@@ -550,19 +639,45 @@ function Champ({ label, note, children }: { label: string; note?: string; childr
   );
 }
 
-function Reglages({ etat, onCouper, onRallumer, onEnregistrer }: { etat: Etat; onCouper: () => void; onRallumer: () => void; onEnregistrer: (r: ReglagesValeurs) => void }) {
-  const depart: ReglagesValeurs = useMemo(() => ({ modele: etat.modele, defaut: etat.defaut, essai: etat.essai, seuils: etat.seuils }), [etat]);
+function Reglages({ etat, onCouper, onRallumer, onEnregistrer, onRecharge, onNouvelleCle, onTester }: { etat: Etat; onCouper: () => void; onRallumer: () => void; onEnregistrer: (r: ReglagesValeurs) => void; onRecharge: () => void; onNouvelleCle: () => void; onTester: () => void }) {
+  const depart: ReglagesValeurs = useMemo(() => ({ modele: etat.modele, defaut: etat.defaut, essai: etat.essai, seuils: etat.seuils, alerteCredit: etat.credit.alerte }), [etat]);
+  const [test, setTest] = useState(false);
+  const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const [r, setR] = useState<ReglagesValeurs>(depart);
   useEffect(() => setR(depart), [depart]);
   const nombre = (v: string) => Math.max(0, Math.round(Number(v) || 0));
   const erreur =
     r.defaut.quota < 1 ? 'Le quota par défaut doit être d’au moins 1 demande.' :
     r.essai.quota < 1 || r.essai.jours < 1 ? 'L’essai doit durer au moins 1 jour avec au moins 1 demande.' :
-    r.seuils.ralenti <= r.seuils.alerte ? 'Le seuil de ralentissement doit être plus haut que le seuil d’alerte.' : '';
+    r.seuils.ralenti <= r.seuils.alerte ? 'Le seuil de ralentissement doit être plus haut que le seuil d’alerte.' :
+    r.alerteCredit <= 0 ? 'L’alerte de crédit doit être plus grande que 0 $.' : '';
   const change = JSON.stringify(r) !== JSON.stringify(depart);
   return (
     <>
       <div className="grid gap-3.5 lg:grid-cols-2">
+        <Panel className="p-5 sm:p-6 lg:col-span-2">
+          <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Plug className="size-4 text-brand-700" aria-hidden />Fournisseur : DeepSeek</h2>
+          <div className="mt-4 grid gap-3.5 md:grid-cols-2">
+            <div className="rounded-xl bg-papier-2 p-4">
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-encre-doux"><KeyRound className="size-3.5" aria-hidden />Clé API</p>
+              <p className="mt-1.5 break-all font-mono text-[15px] font-semibold">sk-••••••••••••{etat.cle.fin}</p>
+              <p className="mt-1 text-[12.5px] text-encre-doux">Enregistrée sur le serveur le {date(etat.cle.enregistreeLe)}{etat.cle.testeeLe ? ` · testée le ${date(etat.cle.testeeLe)}` : ''}. Elle n’est jamais affichée en entier ni envoyée au navigateur.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" disabled={test} onClick={() => { setTest(true); setTimeout(() => { setTest(false); onTester(); }, 900); }}>{test ? 'Test en cours…' : 'Tester la connexion'}</Button>
+                <Button size="sm" variant="secondary" onClick={onNouvelleCle}>Remplacer la clé</Button>
+              </div>
+            </div>
+            <div className="rounded-xl bg-papier-2 p-4">
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-encre-doux"><Wallet className="size-3.5" aria-hidden />Crédit prépayé</p>
+              <p className={clsx('mt-1.5 font-display text-2xl font-extrabold chiffres', etat.credit.solde < etat.credit.alerte ? 'text-stylo-700' : 'text-encre')}>{dollars(etat.credit.solde)} <span className="text-sm font-semibold text-encre-doux">≈ {fcfa(Math.round(etat.credit.solde * TAUX))} FCFA</span></p>
+              <p className="mt-1 text-[12.5px] text-encre-doux">Dernière recharge : {dollars(etat.credit.recharge.montant)} le {date(etat.credit.recharge.quand)}. La recharge se paie sur le site de DeepSeek ; en production, le serveur relit le solde tout seul.</p>
+              <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+                <Champ label="Alerte quand le crédit passe sous ($)"><input type="number" min={0.5} step={0.5} className="field-input" value={r.alerteCredit} onChange={(e) => setR({ ...r, alerteCredit: Math.max(0, Number(e.target.value) || 0) })} /></Champ>
+                <Button size="sm" variant="secondary" className="mb-1" onClick={onRecharge}>Noter une recharge</Button>
+              </div>
+            </div>
+          </div>
+        </Panel>
         <Panel className="p-5 sm:p-6">
           <h2 className="text-[17px] font-semibold">Service</h2>
           <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-papier-2 p-4">
@@ -582,7 +697,7 @@ function Reglages({ etat, onCouper, onRallumer, onEnregistrer }: { etat: Etat; o
           </div>
           <div className="mt-4">
             <Select label="Modèle utilisé" value={r.modele} onChange={(v) => setR({ ...r, modele: v })} options={MODELES} />
-            <p className="mt-1.5 text-[12.5px] text-encre-doux">Vous pouvez changer de modèle ici. Le changement est noté au journal.</p>
+            <p className="mt-1.5 text-[12.5px] text-encre-doux">Léger : ≈ 2 FCFA par demande. Pro : ≈ 6 FCFA, pour les demandes difficiles. Les prix de DeepSeek changent : vérifiez-les sur leur site. Le changement est noté au journal.</p>
           </div>
         </Panel>
         <Panel className="p-5 sm:p-6">
@@ -604,8 +719,8 @@ function Reglages({ etat, onCouper, onRallumer, onEnregistrer }: { etat: Etat; o
         <Panel className="p-5 sm:p-6">
           <h2 className="text-[17px] font-semibold">Protection anti-abus (par défaut)</h2>
           <div className="mt-4 grid grid-cols-2 gap-3.5">
-            <Champ label="Alerte à (FCFA / mois)"><input type="number" min={0} step={1000} className="field-input" value={r.seuils.alerte} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, alerte: nombre(e.target.value) } })} /></Champ>
-            <Champ label="Ralentissement à (FCFA / mois)"><input type="number" min={0} step={1000} className="field-input" value={r.seuils.ralenti} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, ralenti: nombre(e.target.value) } })} /></Champ>
+            <Champ label="Alerte à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={r.seuils.alerte} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, alerte: nombre(e.target.value) } })} /></Champ>
+            <Champ label="Ralentissement à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={r.seuils.ralenti} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, ralenti: nombre(e.target.value) } })} /></Champ>
           </div>
           <p className="mt-3 text-[13px] text-encre-doux">Coût de l’IA pour une école dans le mois. Réglable école par école.</p>
         </Panel>
@@ -678,8 +793,8 @@ function ModalModifier({ acces, onClose, onValider }: { acces: Acces; onClose: (
       <div className="grid grid-cols-2 gap-3.5">
         <Champ label="Nombre de demandes"><input type="number" min={1} className="field-input" value={a.quota} onChange={(e) => setA({ ...a, quota: nombre(e.target.value) })} /></Champ>
         <Select label="Période" value={a.periode === 'jour' ? 'Par jour' : 'Par semaine'} onChange={(v) => setA({ ...a, periode: v === 'Par jour' ? 'jour' : 'semaine' })} options={['Par jour', 'Par semaine']} />
-        <Champ label="Alerte à (FCFA / mois)"><input type="number" min={0} step={1000} className="field-input" value={a.alerte} onChange={(e) => setA({ ...a, alerte: nombre(e.target.value) })} /></Champ>
-        <Champ label="Ralentissement à (FCFA / mois)"><input type="number" min={0} step={1000} className="field-input" value={a.ralenti} onChange={(e) => setA({ ...a, ralenti: nombre(e.target.value) })} /></Champ>
+        <Champ label="Alerte à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={a.alerte} onChange={(e) => setA({ ...a, alerte: nombre(e.target.value) })} /></Champ>
+        <Champ label="Ralentissement à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={a.ralenti} onChange={(e) => setA({ ...a, ralenti: nombre(e.target.value) })} /></Champ>
       </div>
       <p className="mt-3 text-[13px] text-encre-doux">Le quota est partagé entre toutes les secrétaires de l’école. Le changement est noté au journal.</p>
       {erreur && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{erreur}</p>}
@@ -734,6 +849,43 @@ function ModalEssai({ etat, ecoleId, onClose, onValider }: { etat: Etat; ecoleId
           <Champ label="Motif" note="Obligatoire. Noté au journal."><input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Ex. : démonstration commerciale" /></Champ>
         </div>
       )}
+    </Modal>
+  );
+}
+
+function ModalRecharge({ onClose, onValider }: { onClose: () => void; onValider: (montant: number) => void }) {
+  const [m, setM] = useState('5');
+  const n = Number(m.replace(',', '.'));
+  const ok = n >= 1 && n <= 500;
+  return (
+    <Modal
+      title="Noter une recharge du crédit DeepSeek"
+      lead="Le paiement se fait sur le site de DeepSeek (carte bancaire). Notez ici le montant ajouté."
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => onValider(n)}>Noter la recharge</Button></>}
+    >
+      <Champ label="Montant ajouté ($)" note={ok ? `≈ ${fcfa(Math.round(n * TAUX))} FCFA · ≈ ${fcfa(Math.floor((n * TAUX) / COUT_DEMANDE))} demandes au modèle léger` : 'Entre 1 et 500 $.'}>
+        <input inputMode="decimal" className="field-input" value={m} onChange={(e) => setM(e.target.value)} />
+      </Champ>
+      <p className="mt-3 text-[13px] text-encre-doux">En production, le serveur lit le solde directement chez DeepSeek : cette étape disparaît. Noté au journal.</p>
+    </Modal>
+  );
+}
+
+function ModalCle({ onClose, onValider }: { onClose: () => void; onValider: (fin: string) => void }) {
+  const [cle, setCle] = useState('');
+  const ok = /^sk-[A-Za-z0-9]{16,}$/.test(cle.trim());
+  return (
+    <Modal
+      title="Remplacer la clé API DeepSeek"
+      lead="La nouvelle clé est envoyée au serveur et chiffrée. Elle ne sera plus jamais affichée."
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => { const fin = cle.trim().slice(-4); setCle(''); onValider(fin); }}>Enregistrer la clé</Button></>}
+    >
+      <Champ label="Nouvelle clé" note={cle && !ok ? 'Une clé DeepSeek commence par « sk- » suivi d’au moins 16 caractères.' : 'Créez-la sur le site de DeepSeek (API keys), puis collez-la ici.'}>
+        <input type="password" autoComplete="off" spellCheck={false} className="field-input font-mono" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="sk-…" />
+      </Champ>
+      <p className="mt-3 text-[13px] text-encre-doux">Démonstration : la clé n’est ni envoyée ni enregistrée, seuls ses 4 derniers caractères sont gardés. Le remplacement est noté au journal.</p>
     </Modal>
   );
 }

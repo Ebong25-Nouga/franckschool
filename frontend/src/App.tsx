@@ -40,6 +40,7 @@ import { Absences as AbsencesSecretariat, EmploisDuTemps } from './pages/secreta
 import { AppelsEnseignants } from './pages/secretariat/Appels';
 import AssistantSecretariat from './pages/secretariat/Assistant';
 import Administrateurs from './pages/plateforme/Administrateurs';
+import AssistantPlateforme from './pages/plateforme/Assistant';
 import NouvelEtablissement from './pages/plateforme/NouvelEtablissement';
 import Connexion from './pages/public/Connexion';
 import ConnexionEcole from './pages/public/ConnexionEcole';
@@ -74,6 +75,7 @@ export default function App() {
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
               <Route path="/plateforme/etablissements/nouveau" element={<NouvelEtablissement />} />
               <Route path="/plateforme/administrateurs" element={<Administrateurs />} />
+              <Route path="/plateforme/assistant" element={<AssistantPlateforme />} />
               <Route path="/plateforme/statistiques" element={<Statistiques />} />
               <Route path="/plateforme/journal" element={<Journal />} />
               <Route path="/plateforme/formules" element={<Formules />} />

@@ -92,6 +92,12 @@ function charger(): Demande[] {
   return initial();
 }
 
+/** Demandes en cours (nouvelles ou en examen), lues par l'assistant du Super Admin. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function demandesEnCours() {
+  return charger().filter((d) => d.statut === 'nouvelle' || d.statut === 'examen').map((d) => ({ numero: d.numero, nom: d.nom, ville: d.ville, formule: d.formule, statut: d.statut, recue: d.recue }));
+}
+
 /** Nombre de demandes nouvelles, pour la pastille du menu. */
 // eslint-disable-next-line react-refresh/only-export-components
 export function nombreDemandesNouvelles() {
