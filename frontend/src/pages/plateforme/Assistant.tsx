@@ -176,8 +176,9 @@ export default function AssistantPlateforme() {
   const bloque = !ia.actif ? 'L’IA est coupée pour toute la plateforme. Réactivez-la dans la page Intelligence artificielle.' : ia.solde <= 0 ? 'Le crédit DeepSeek est épuisé. Rechargez-le pour utiliser l’assistant.' : null;
   return (
     <>
-      <PageHeader title="Assistant IA" lead="Posez une question sur la plateforme ou joignez un fichier. L’assistant prépare, vous décidez : il n’envoie et ne modifie rien." />
+      <div className="hidden lg:block"><PageHeader title="Assistant IA" lead="Posez une question sur la plateforme ou joignez un fichier. L’assistant prépare, vous décidez : il n’envoie et ne modifie rien." /></div>
       <Discussion
+        bord="-mx-4 -mb-16 -mt-7 sm:-mx-6"
         cle={CLE}
         version={VERSION}
         exemples={exemples}
@@ -186,7 +187,7 @@ export default function AssistantPlateforme() {
         suggestions={SUGGESTIONS}
         preparer={preparer}
         bloque={bloque}
-        compteur={<span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', bas ? 'bg-stylo-50 text-stylo-700' : 'bg-brand-50 text-brand-800')} title="Crédit DeepSeek restant pour toute la plateforme">Crédit {dollars(ia.solde)}</span>}
+        compteur={<span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', bas ? 'bg-stylo-50 text-stylo-700' : 'bg-brand-50 text-brand-800')} title="Crédit DeepSeek restant pour toute la plateforme"><span className="hidden sm:inline">Crédit </span>{dollars(ia.solde)}</span>}
         cout={<>Coût estimé : <b className="text-encre">≈ {COUT_DEMANDE} FCFA</b>, pris sur le crédit DeepSeek ({dollars(ia.solde)}). Hors quotas des écoles.</>}
         onConfirmer={(texte, fichiers) => {
           compterDemandePlateforme(COUT_DEMANDE);

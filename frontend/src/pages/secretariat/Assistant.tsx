@@ -151,8 +151,9 @@ export default function Assistant() {
 
   return (
     <>
-      <Titre titre="Assistant IA" texte="Posez une question sur l’école ou joignez un fichier. L’assistant prépare, vous décidez : il n’envoie, n’encaisse et ne modifie rien." />
+      <div className="hidden lg:block"><Titre titre="Assistant IA" texte="Posez une question sur l’école ou joignez un fichier. L’assistant prépare, vous décidez : il n’envoie, n’encaisse et ne modifie rien." /></div>
       <Discussion
+        bord="-mx-4 -mb-20 -mt-6 sm:-mx-6"
         cle={CLE}
         version={VERSION}
         exemples={exemples}

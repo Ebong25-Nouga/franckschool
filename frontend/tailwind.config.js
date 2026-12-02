@@ -39,12 +39,14 @@ export default {
       keyframes: {
         entree: { from: { opacity: 0, transform: 'translateY(8px)' }, to: { opacity: 1, transform: 'none' } },
         glisse: { from: { transform: 'translateX(100%)' }, to: { transform: 'none' } },
+        monte: { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
         pop: { from: { opacity: 0, transform: 'scale(.96) translateY(6px)' }, to: { opacity: 1, transform: 'none' } },
         trait: { from: { 'background-size': '0% 100%' }, to: { 'background-size': '100% 100%' } },
       },
       animation: {
         entree: 'entree 320ms cubic-bezier(.2,.7,.2,1) both',
         glisse: 'glisse 260ms cubic-bezier(.2,.7,.2,1) both',
+        monte: 'monte 280ms cubic-bezier(.2,.7,.2,1) both',
         pop: 'pop 200ms cubic-bezier(.2,.7,.2,1) both',
         trait: 'trait 700ms 250ms cubic-bezier(.2,.7,.2,1) both',
       },
