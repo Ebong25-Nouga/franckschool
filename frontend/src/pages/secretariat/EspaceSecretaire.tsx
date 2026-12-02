@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import {
   Archive,
+  Bot,
   Banknote,
   BarChart3,
   BookMarked,
@@ -34,7 +35,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/auth';
 import EnteteBureau, { type NotificationEntete, type ResultatRecherche } from '@/components/EnteteBureau';
 import { Avatar, Button } from '@/components/kit';
-import { ecole } from '@/data/demo';
+import { ecole, etablissements } from '@/data/demo';
+import { accesIA } from '../plateforme/IA';
 import { libelleDroit } from '@/lib/permissions';
 import { appliquerTeinte } from '@/lib/teintes';
 import { chemin, nomEleve, useDroit } from './commun';
@@ -59,8 +61,9 @@ function useMenuSecretariat(): Groupe[] {
   const { etat } = useSecretariat();
   const absencesATraiter = visibles(etat.absences).filter((a) => a.statut !== 'justifiee').length;
   const aExecuter = etat.remboursements.filter((r) => r.statut === 'approuvee').length;
+  const iaOuverte = accesIA(etablissements.find((e) => e.nom === ecole.nom)?.id ?? 1).acces !== null;
   const groupes: Groupe[] = [
-    { liens: [{ to: '/secretariat', label: 'Accueil', icon: Home }] },
+    { liens: [{ to: '/secretariat', label: 'Accueil', icon: Home }, ...(iaOuverte ? [{ to: '/secretariat/assistant', label: 'Assistant IA', icon: Bot }] : [])] },
     {
       titre: 'Scolarité',
       liens: [

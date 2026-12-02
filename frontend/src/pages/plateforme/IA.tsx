@@ -44,8 +44,9 @@ interface Etat {
 }
 
 const CLE = 'fs.ia';
-const VERSION = 1;
-const MODELES = ['Claude Opus 5.5', 'Claude Sonnet 5.5', 'Claude Haiku 5.5'];
+const VERSION = 2;
+// Décision 046 : DeepSeek, crédit prépayé ; le modèle léger par défaut, Pro pour les demandes difficiles
+const MODELES = ['DeepSeek léger', 'DeepSeek Pro'];
 const fcfa = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
 const jj = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
 const plusJours = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -69,7 +70,7 @@ function etatInitial(): Etat {
     journal: [
       { quand: jj(plusJours(auj, -1)) + ' 10:04', qui: 'Super Administrateur', action: 'Essai donné', detail: 'Collège Bilingue Les Étoiles · 14 jours · 10 / jour · Démonstration commerciale' },
       { quand: jj(plusJours(auj, -12)) + ' 16:20', qui: 'Super Administrateur', action: 'Quota modifié', detail: 'Institut Saint-Joseph · 12 → 15 / jour' },
-      { quand: jj(plusJours(auj, -30)) + ' 09:00', qui: 'Super Administrateur', action: 'IA activée', detail: 'Modèle : Claude Opus 5.5' },
+      { quand: jj(plusJours(auj, -30)) + ' 09:00', qui: 'Super Administrateur', action: 'IA activée', detail: 'Modèle : DeepSeek léger' },
     ],
   };
 }
@@ -82,6 +83,25 @@ function charger(): Etat {
     /* stockage indisponible */
   }
   return etatInitial();
+}
+
+/** Droits IA d'une école, lus par l'assistant de la secrétaire (même stockage que cette page). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function accesIA(ecoleId: number) {
+  const e = charger();
+  return { actif: e.actif, modele: e.modele, acces: e.acces.find((a) => a.ecoleId === ecoleId) ?? null };
+}
+
+/** Une demande confirmée par une secrétaire : décompte du quota et coût estimé (FCFA). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function compterDemandeIA(ecoleId: number, cout: number) {
+  const e = charger();
+  const acces = e.acces.map((a) => (a.ecoleId === ecoleId ? { ...a, utilise: a.utilise + 1, cout: a.cout + cout } : a));
+  try {
+    localStorage.setItem(CLE, JSON.stringify({ ...e, acces }));
+  } catch {
+    /* rien */
+  }
 }
 
 /* Demandes des secrétaires (démonstration) */

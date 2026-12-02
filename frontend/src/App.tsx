@@ -38,6 +38,7 @@ import { Enseignants, Parents } from './pages/secretariat/Personnes';
 import { Annees, Classes as ClassesSecretariat, Matieres } from './pages/secretariat/Structure';
 import { Absences as AbsencesSecretariat, EmploisDuTemps } from './pages/secretariat/VieScolaire';
 import { AppelsEnseignants } from './pages/secretariat/Appels';
+import AssistantSecretariat from './pages/secretariat/Assistant';
 import Connexion from './pages/public/Connexion';
 import ConnexionEcole from './pages/public/ConnexionEcole';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
@@ -99,6 +100,7 @@ export default function App() {
               <Route path="/secretariat/documents" element={<Garde droit="documents"><Documents /></Garde>} />
               <Route path="/secretariat/annonces" element={<Garde droit="annonces"><Annonces /></Garde>} />
               <Route path="/secretariat/statistiques" element={<Garde droit="statistiques"><StatistiquesSecretariat /></Garde>} />
+              <Route path="/secretariat/assistant" element={<AssistantSecretariat />} />
               <Route path="/secretariat/activite" element={<MonActivite />} />
               <Route path="/secretariat/compte" element={<MonCompte />} />
             </Route>
