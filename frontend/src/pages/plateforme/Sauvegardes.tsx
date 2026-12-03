@@ -297,7 +297,7 @@ export default function Sauvegardes() {
                     return (
                       <tr key={s.id} className={clsx(ko && 'bg-stylo-50/40', eff && 'text-encre-pale')}>
                         <td className="whitespace-nowrap px-5 py-3"><b className={clsx('block', ko ? 'text-stylo-700' : eff ? 'text-encre-doux' : 'text-encre')}>{jour(s.debut)}</b><span className="text-[12.5px] text-encre-pale">{hm(s.debut)}</span></td>
-                        <td className="px-3 py-3"><Type t={s.type} /></td>
+                        <td className="px-3 py-3"><Type t={s.type} securite={!!s.securite} /></td>
                         <td className="max-w-[260px] px-3 py-3">
                           <span className={clsx('block', ko && 'text-stylo-700')}>{contenu(s)}</span>
                           {(s.erreur || s.lancePar || s.note) && <span className={clsx('block text-[12.5px]', ko ? 'text-stylo-700' : 'text-encre-pale')}>{s.erreur ?? (s.note ?? `Lancée par ${s.lancePar}`)}</span>}
@@ -335,7 +335,7 @@ export default function Sauvegardes() {
                         <Statut s={s} />
                       </span>
                       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] text-encre-doux">
-                        <Type t={s.type} />
+                        <Type t={s.type} securite={!!s.securite} />
                         {ko ? (
                           <span className="font-medium text-stylo-700">Espace insuffisant</span>
                         ) : s.statut === 'en_cours' ? (
@@ -400,7 +400,8 @@ export default function Sauvegardes() {
   );
 }
 
-function Type({ t }: { t: TypeSauvegarde }) {
+function Type({ t, securite }: { t: TypeSauvegarde; securite?: boolean }) {
+  if (securite) return <span className="inline-flex whitespace-nowrap rounded-md bg-valide-50 px-2 py-0.5 text-[12px] font-semibold text-valide-700">Sécurité</span>;
   return <span className={clsx('inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-semibold', TEINTES[t])}>{TYPES[t]}</span>;
 }
 function Statut({ s }: { s: Sauvegarde }) {
@@ -588,7 +589,7 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
     <Drawer onClose={onClose} label={`Sauvegarde ${s.id}`}>
       <header className="flex items-start justify-between gap-3 border-b border-papier-ligne/70 px-5 py-4 sm:px-6">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5"><Statut s={s} /><Type t={s.type} /></div>
+          <div className="flex flex-wrap items-center gap-1.5"><Statut s={s} /><Type t={s.type} securite={!!s.securite} /></div>
           <h2 className="mt-2 text-[20px] font-bold leading-tight tracking-[-0.02em]">Sauvegarde {s.type === 'manuelle' ? 'manuelle' : `de ${hm(s.debut)}`}</h2>
           <p className="mt-1 text-[13px] text-encre-doux">{jour(s.debut)} · {s.id}</p>
         </div>

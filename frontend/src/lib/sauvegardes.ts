@@ -229,8 +229,9 @@ export function liberable(l: Sauvegarde[], jours: number) {
 }
 
 export const trierRecentes = (l: Sauvegarde[]) => [...l].sort((a, b) => b.debut.localeCompare(a.debut));
-export const derniereTerminee = (l: Sauvegarde[]) => trierRecentes(l).find((s) => s.statut !== 'en_cours');
-export const derniereReussie = (l: Sauvegarde[]) => trierRecentes(l).find((s) => s.statut === 'reussie');
+/** Les copies de sécurité (avant une restauration) ne comptent pas comme sauvegardes de la plateforme. */
+export const derniereTerminee = (l: Sauvegarde[]) => trierRecentes(l).find((s) => s.statut !== 'en_cours' && !s.securite);
+export const derniereReussie = (l: Sauvegarde[]) => trierRecentes(l).find((s) => s.statut === 'reussie' && !s.securite);
 /** Pastille du menu : la dernière sauvegarde terminée a échoué. */
 export const sauvegardeEnEchec = () => derniereTerminee(lireSauvegardes().liste)?.statut === 'echouee';
 
