@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { AlertTriangle, ChevronLeft, ChevronRight, Download, FileText, History, Lock, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, PageHeader, Panel, Select, useToast } from '../../components/kit';
 import { maintenant } from '../../lib/horloge';
 import { evenementsJournal, type Categorie, type Evenement } from '../../lib/journal';
@@ -47,7 +48,8 @@ function Categ({ e }: { e: Evenement }) {
 export default function Journal() {
   const toast = useToast();
   const tous = useMemo(() => evenementsJournal(), []);
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   const [periode, setPeriode] = useState<(typeof PERIODES)[number]>('7 derniers jours');
   const [ecole, setEcole] = useState('Toutes les écoles');
   const [role, setRole] = useState('Tous les rôles');

@@ -39,6 +39,8 @@ import { ecole, notifications } from '../data/demo';
 import { Avatar } from './kit';
 import { nombreDemandesNouvelles } from '../pages/plateforme/Demandes';
 import { nombreAVerifier } from '../lib/paiements';
+import { ClochePlateforme } from './ClochePlateforme';
+import { nombreNonLues } from '../lib/notifications';
 import logoFranck from '@/assets/logo-franck.svg';
 
 interface Item {
@@ -47,6 +49,7 @@ interface Item {
   icon: LucideIcon;
   permission?: string;
   badge?: number;
+  urgent?: boolean;
 }
 interface Groupe {
   titre?: string;
@@ -70,6 +73,13 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
             { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: nombreAVerifier() },
             { to: '/plateforme/ia', label: 'Intelligence artificielle', icon: Bot },
+          ],
+        },
+        {
+          titre: 'Système',
+          items: [
+            { to: '/plateforme/notifications', label: 'Notifications', icon: Bell, badge: nombreNonLues(), urgent: true },
+            { to: '/plateforme/parametres', label: 'Paramètres', icon: Settings2 },
           ],
         },
       ];
@@ -181,7 +191,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
                         <it.icon className={clsx('size-[18px] shrink-0', isActive ? 'text-brand-700' : 'text-brand-300 group-hover:text-white')} strokeWidth={2} aria-hidden />
                         <span className="flex-1 truncate">{it.label}</span>
                         {it.badge ? (
-                          <span className="grid min-w-5 place-items-center rounded-full bg-feutre px-1.5 text-[11px] font-bold leading-5 text-encre" aria-label={`${it.badge} en attente`}>
+                          <span className={clsx('grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5', it.urgent ? 'bg-stylo text-white' : 'bg-feutre text-encre')} aria-label={`${it.badge} ${it.urgent ? 'non lues' : 'en attente'}`}>
                             {it.badge}
                           </span>
                         ) : null}
@@ -332,7 +342,7 @@ export default function AppShell() {
           </label>
 
           <div className="ml-auto flex items-center gap-1.5">
-            <Notifications />
+            {session.espace === 'super' ? <ClochePlateforme /> : <Notifications />}
             <div className="relative">
               <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-2 transition-colors hover:bg-papier-2">
                 <Avatar name={session.nom} />

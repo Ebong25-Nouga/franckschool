@@ -1,11 +1,12 @@
 import clsx from 'clsx';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, FileText, Inbox, PauseCircle, Search, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, Modal, PageHeader, Panel, Pill, Segmented, Select, useToast, type PillTone } from '../../components/kit';
 import { inviterAdministrateur } from '../../lib/administrateurs';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
+import { fermerNotifications } from '../../lib/notifications';
 import { ajouterEtablissement } from './Etablissements';
 
 /*
@@ -110,7 +111,8 @@ export default function Demandes() {
   const toast = useToast();
   const [demandes, setDemandes] = useState<Demande[]>(charger);
   const [filtre, setFiltre] = useState<Filtre>('traiter');
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   const [choisie, setChoisie] = useState<number | null>(() => charger()[0]?.id ?? null);
   const [mobileDetail, setMobileDetail] = useState(false);
   const [accepter, setAccepter] = useState<Demande | null>(null);
@@ -131,6 +133,7 @@ export default function Demandes() {
       const [etape, ...reste] = texte.split(' · ');
       const action = etape === 'Acceptée' ? 'Demande acceptée' : etape === 'Rejetée' ? 'Demande rejetée' : 'Demande mise en examen';
       noterJournal({ ecole: d?.nom ?? '—', categorie: 'demande', action, detail: [d?.numero, ...reste].filter(Boolean).join(' · '), sensible: etape !== 'Mise en examen' });
+      if (d && (etape === 'Acceptée' || etape === 'Rejetée')) fermerNotifications('demande', d.numero, etape === 'Acceptée' ? 'Demande acceptée' : 'Demande rejetée');
     }
     setDemandes((l) => l.map((d) => (d.id === id ? { ...d, ...f(d), suivi: texte ? [{ quand: maintenantIso(), texte }, ...d.suivi] : d.suivi } : d)));
   };

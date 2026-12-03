@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { AlertTriangle, ArrowRight, ChevronRight, Download, RefreshCw, Repeat, Search, Send, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Modal, PageHeader, Panel, Pill, Segmented, Select, useToast, type PillTone } from '../../components/kit';
 import { aujourdhui, ecrireAbonnements, finPeriode, joursAvant, lireAbonnements, type Abonnement, type Duree } from '../../lib/abonnements';
 import { lireTarifs, prixDuree, tauxDuree } from '../../lib/formules';
@@ -39,7 +39,8 @@ export default function Abonnements() {
   const grace = tarifs.regles.grace;
   const [abos, setAbos] = useState<Record<number, Abonnement>>(lireAbonnements);
   const [ecoles, setEcoles] = useState<Ecole[]>(listeEtablissements);
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   const [filtre, setFiltre] = useState<'tous' | 'echeance' | 'essai' | 'grace' | 'suspendu'>('tous');
   const [details, setDetails] = useState<number | null>(null);
   const [renouveler, setRenouveler] = useState<number | null>(null);

@@ -1,0 +1,10 @@
+erDiagram
+    utilisateurs ||--o{ notifications : "reçoit"
+    etablissements |o--o{ notifications : "concerne"
+    notifications ||--o{ notification_envois : "envoyée par"
+    integrations ||--o{ notification_envois : "service utilisé"
+    configurations_plateforme }o--|| utilisateurs : "modifiée par"
+    modeles_emails }o--o| utilisateurs : "modifié par"
+    etablissements ||--o| ia_acces : "droits IA"
+    etablissements |o--o{ ia_demandes : "demandes"
+    utilisateurs ||--o{ ia_demandes : "fait"

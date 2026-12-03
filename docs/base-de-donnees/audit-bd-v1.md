@@ -1,6 +1,6 @@
 ---
 title: "FRANCK SCHOOL — Audit de la base de données"
-subtitle: "Rapport d'audit technique et modèle de données proposé — Version 1.3"
+subtitle: "Rapport d'audit technique et modèle de données proposé — Version 1.4"
 date: "24 novembre 2026"
 ---
 
@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -40,6 +40,12 @@ date: "24 novembre 2026"
 - La page Super Admin « Paiements et revenus » (cahier Super Admin, section 6) suit chaque paiement d'abonnement d'une école : statuts `en_attente`, `a_verifier`, `confirme`, `rejete`, `echoue`, montant attendu et écart, justificatif, **qui a validé ou rejeté, quand et pourquoi**. La table `paiements_abonnements` est complétée (§ 4.8).
 - **Deux nouvelles tables** : `paiement_abonnement_evenements` (historique de chaque paiement) et `notifications_prestataires` (messages de MTN MoMo et Orange Money, enregistrés une seule fois pour qu'un paiement ne soit jamais validé deux fois).
 
+**Décisions du propriétaire intégrées dans la version 1.4 (03/12/2026) :**
+
+- Page Super Admin « Notifications » (cahier Super Admin, section 22) : la table `notifications` est **complétée** (catégorie, priorité, objet concerné, lien, archivage, fermeture automatique quand l'action est faite) et une **nouvelle table** `notification_envois` garde chaque envoi par e-mail ou SMS (statut, essais, erreur), pour pouvoir renvoyer ce qui n'est pas parti (§ 4.7).
+- Page Super Admin « Paramètres » (cahier Super Admin, section 21) : `configurations_plateforme` est **complétée** (rubrique, type, réglage sensible). **Deux nouvelles tables** : `modeles_emails` (textes envoyés aux écoles) et `integrations` (MTN, Orange, e-mail, SMS, stockage des sauvegardes ; clé chiffrée, jamais relue) (§ 4.8).
+- Les deux tables de l'IA décidées le 01/12 (décision 044) sont ajoutées : `ia_acces` et `ia_demandes` (§ 4.10).
+
 # 1. Résumé de l'audit
 
 La structure proposée est **saine dans son découpage** : les domaines (accès, années, scolarité, pédagogie, notes, caisse, suivi, SaaS) sont bien séparés, l'inscription annuelle est distincte du dossier permanent de l'élève, et le circuit de remboursement est bien représenté.
@@ -49,7 +55,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 11 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3) |
+| Tables ajoutées | 16 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -681,8 +687,45 @@ Contrainte unique : `(appel_id, inscription_id)`. Chaque signalement crée ou me
 
 ## 4.7 Notifications et traçabilité
 
-### notifications — *conservée, format Laravel*
-`id` UUID, `etablissement_id` N, `type`, `notifiable_type`, `notifiable_id`, `data` JSON, `read_at` N.
+### notifications — *conservée, format Laravel, complétée en v1.4*
+
+Le format natif de Laravel est gardé (`id` UUID, `type`, `notifiable_type`, `notifiable_id`, `data` JSON, `read_at`) : **une ligne par destinataire**, ce qui donne à chacun son propre « lu / non lu ». Pour les notifications du Super Admin, des colonnes sont ajoutées afin que les filtres de la page « Notifications » restent rapides (on ne filtre pas dans le JSON).
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | UUID | Clé Laravel. Numéro lisible `NOT-AAAA-NNNN` dans `data` (table `compteurs`) |
+| etablissement_id | BIGINT FK N | École concernée ; `NULL` = toute la plateforme |
+| type | VARCHAR(80) | Classe Laravel, ex. `PaiementAVerifier`, `SauvegardeEchouee`, `DemandeRecue` |
+| notifiable_type, notifiable_id | | Destinataire (un Super Admin, un administrateur d'école…) |
+| categorie | VARCHAR(20) **ajoutée** | `financier`, `securite`, `technique`, `ia`, `commercial`, `systeme` |
+| priorite | VARCHAR(10) **ajoutée** | `critique`, `haute`, `normale`, `info` |
+| sujet_type, sujet_id | VARCHAR(60), BIGINT N **ajoutées** | Objet concerné (paiement, demande, sauvegarde, compte…), pour la fermeture automatique |
+| lien | VARCHAR(255) N **ajoutée** | Page où faire l'action |
+| data | JSON | Titre, message, libellé du bouton, valeurs affichées |
+| read_at | DATETIME N | Lue |
+| archivee_le | DATETIME N **ajoutée** | Archivée (jamais supprimée avant la durée de conservation) |
+| traitee_le, traitee_par, resultat | DATETIME N, BIGINT FK N, VARCHAR(120) N **ajoutées** | Fermée d'elle-même quand l'action est faite ailleurs (paiement confirmé, demande acceptée…) |
+| created_at | DATETIME | |
+
+Index : `(notifiable_type, notifiable_id, archivee_le, read_at)` pour la pastille « non lues », `(categorie, priorite, created_at)` pour les filtres, `(sujet_type, sujet_id)` pour la fermeture automatique. Quand un paiement est confirmé ou une demande acceptée, le serveur ferme **dans la même transaction** les notifications ouvertes de cet objet.
+
+### notification_envois — **ajoutée** (v1.4)
+
+Chaque envoi d'une notification **hors de l'application** (e-mail, SMS). Les envois partent par la file Laravel (`jobs`) ; un SMS bloqué (crédit épuisé, réseau) reste `en_attente` ou `echoue` et repart automatiquement quand l'intégration revient.
+
+| Colonne | Type | Note |
+|---|---|---|
+| notification_id | UUID FK | Vers `notifications` |
+| canal | VARCHAR(10) | `email`, `sms` |
+| destinataire | VARCHAR(120) | Adresse ou numéro, **affiché masqué** à l'écran |
+| statut | VARCHAR(12) | `en_attente`, `envoye`, `echoue` |
+| tentatives | TINYINT | 3 essais au maximum avant `echoue` |
+| erreur | VARCHAR(255) N | Ex. « crédit SMS épuisé » |
+| integration_id | BIGINT FK N | Service utilisé (`integrations`) |
+| envoye_le | DATETIME N | |
+| created_at | DATETIME | |
+
+Les règles « qui reçoit quoi » (canaux par catégorie et priorité minimale pour l'e-mail et le SMS) sont dans `configurations_plateforme` (clé `regles_notifications`), modifiables dans « Paramètres ».
 
 ### journal_activites — *conservée*
 `etablissement_id` N, `utilisateur_id` N, `action` (`creation`, `modification`, `suppression`, `restauration`, `approbation`, `desactivation`, `connexion`…), `sujet_type`, `sujet_id`, `description`, `proprietes` JSON (avant/après), `adresse_ip`, `navigateur`, `created_at`. Ajout seul ; index `(etablissement_id, created_at)`.
@@ -799,9 +842,60 @@ Contrainte : `UNIQUE (prestataire, identifiant_externe)`. Si un opérateur envoi
 |---|---|
 | historique_abonnements | `etablissement_id`, `abonnement_id`, `ancien_plan_id`, `nouveau_plan_id`, `ancien_statut`, `nouveau_statut`, `motif`, `effectue_par`, `created_at` |
 
-### configurations_plateforme — *conservée*
+### configurations_plateforme — *conservée, complétée en v1.4*
 
-`cle` U, `valeur` JSON, `description`, `modifie_par`. Contient les réglages des formules (ci-dessus) et ceux de l'IA (décision 044).
+Une ligne par réglage : on ajoute un réglage **sans changer la structure de la table**.
+
+| Colonne | Type | Note |
+|---|---|---|
+| cle | VARCHAR(80) U | Ex. `securite.tentatives_avant_blocage` |
+| valeur | JSON | Nombre, texte, booléen ou liste |
+| rubrique | VARCHAR(30) **ajoutée** | `general`, `regional`, `notifications`, `securite`, `conservation`, `options`, `formules`, `ia` |
+| type | VARCHAR(12) **ajoutée** | `texte`, `nombre`, `booleen`, `liste`, `image` : le serveur vérifie la valeur avant d'enregistrer |
+| sensible | BOOLEAN **ajoutée** | Changement soumis à un **motif et au mot de passe** du Super Admin |
+| description | VARCHAR(255) | |
+| modifie_par, updated_at | BIGINT FK, DATETIME | |
+
+Contenu : les réglages des formules (ci-dessus) ; ceux de l'IA (décision 044) ; et, depuis la v1.4, ceux de la page « Paramètres » : identité et coordonnées (nom, logo, NIU…), réglages régionaux (langue, fuseau, format de date, devise), règles d'envoi des notifications et expéditeur des e-mails, sécurité (double vérification, tentatives avant blocage, déconnexion après inactivité, longueur et renouvellement des mots de passe), durées de conservation (journaux, connexions, sauvegardes, notifications archivées) et options activables (mode maintenance, inscriptions en ligne, essai, paiement en ligne des parents, assistant IA, espace parents).
+
+Chaque changement est noté dans `journal_activites` avec l'ancienne et la nouvelle valeur (`proprietes`), le motif et l'adresse IP : **aucune table d'historique en plus**. Sont sensibles : double vérification, tentatives avant blocage, longueur des mots de passe, conservation des journaux et des sauvegardes, mode maintenance, paiement en ligne des parents.
+
+### modeles_emails — **ajoutée** (v1.4)
+
+Textes des e-mails envoyés automatiquement aux écoles, modifiables par le Super Admin avec un aperçu.
+
+| Colonne | Type | Note |
+|---|---|---|
+| cle | VARCHAR(40) U | `bienvenue`, `rappel_echeance`, `recu_paiement`, `paiement_rejete`… |
+| nom | VARCHAR(80) | Nom affiché |
+| objet | VARCHAR(200) | Peut contenir des mots remplacés, ex. `{{ecole}}` |
+| corps | TEXT | Texte de l'e-mail |
+| variables | JSON | Mots autorisés ; le serveur refuse un mot inconnu |
+| langue | CHAR(2) | `fr` ou `en` (une ligne par langue) |
+| actif | BOOLEAN | |
+| modifie_par, updated_at | BIGINT FK N, DATETIME | |
+
+Le texte d'origine est fourni par l'application : « Texte d'origine » le remet à tout moment.
+
+### integrations — **ajoutée** (v1.4)
+
+Services extérieurs utilisés par la plateforme et leur état réel, vérifié toutes les 15 minutes par une tâche planifiée.
+
+| Colonne | Type | Note |
+|---|---|---|
+| code | VARCHAR(30) U | `mtn_momo`, `orange_money`, `smtp`, `sms`, `stockage_sauvegardes`, `ia` |
+| nom | VARCHAR(80) | |
+| mode | VARCHAR(12) N | `production` ou `test` |
+| etat | VARCHAR(12) | `connectee`, `alerte`, `erreur`, `desactivee` |
+| message_etat | VARCHAR(120) N | Ex. « crédit épuisé », « presque plein » |
+| configuration | JSON | Réglages **non secrets** (serveur, adresse de retour, expéditeur…) |
+| cle_chiffree | TEXT N | Clé ou mot de passe, **chiffré par Laravel**, jamais renvoyé au navigateur |
+| cle_fin | CHAR(4) N | 4 derniers caractères, seuls visibles à l'écran |
+| credit | INT N | Crédit restant (SMS) |
+| verifiee_le, derniere_erreur_le | DATETIME N | |
+| modifie_par, updated_at | BIGINT FK N, DATETIME | |
+
+Le remplacement d'une clé exige un motif et le mot de passe du Super Admin, puis un test automatique ; il est noté au journal sans jamais écrire la clé. Une intégration en `erreur` crée une notification de catégorie « technique ».
 
 ### Calcul des revenus (page « Paiements et revenus »)
 
@@ -810,6 +904,43 @@ Les revenus ne sont **pas stockés** : ils se calculent à partir des paiements 
 ## 4.9 Tables techniques Laravel — *ajoutées* (constat C9)
 
 `sessions`, `password_reset_tokens`, `personal_access_tokens` (connexion API de React via Sanctum), `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` (génération des PDF en arrière-plan). Elles sont créées automatiquement par Laravel.
+
+## 4.10 Intelligence artificielle — *ajoutée en v1.4* (décisions 044, 046 et 048)
+
+Une seule IA pour toutes les écoles (DeepSeek), utilisée par les secrétaires et le Super Admin. Le modèle, l'interrupteur général et le seuil d'alerte du crédit sont dans `configurations_plateforme` (rubrique `ia`) ; la clé est dans `integrations` (code `ia`).
+
+### ia_acces — **ajoutée** (v1.4)
+
+Droits de chaque école sur l'IA (une ligne par école).
+
+| Colonne | Type | Note |
+|---|---|---|
+| etablissement_id | BIGINT FK U | |
+| actif | BOOLEAN | |
+| quota | SMALLINT | 15 par défaut |
+| periode | VARCHAR(8) | `jour` ou `semaine` |
+| essai_jusquau | DATE N | Essai gratuit (offres 1 et 2), un seul par école |
+| seuil_alerte_fcfa, seuil_ralentissement_fcfa | INT | Coût du mois : 1 500 et 2 500 FCFA par défaut |
+| motif | VARCHAR(255) N | Motif du dernier changement |
+| modifie_par, updated_at | BIGINT FK N, DATETIME | |
+
+### ia_demandes — **ajoutée** (v1.4)
+
+Chaque demande **confirmée** (une demande annulée n'est pas enregistrée et n'est pas décomptée).
+
+| Colonne | Type | Note |
+|---|---|---|
+| etablissement_id | BIGINT FK N | `NULL` = demande du Super Admin (hors quota) |
+| utilisateur_id | BIGINT FK | Secrétaire ou Super Admin |
+| modele | VARCHAR(40) | Modèle léger ou Pro |
+| action | VARCHAR(80) | Ce que l'IA a fait (résumé, sans données personnelles) |
+| statut | VARCHAR(12) | `reussie`, `echouee` (une demande échouée n'est pas décomptée) |
+| jetons_entree, jetons_sortie | INT | |
+| cout_fcfa | DECIMAL(10,2) | |
+| duree_ms | INT | Temps de réponse, pour les alertes de lenteur |
+| created_at | DATETIME | |
+
+Index `(etablissement_id, created_at)` pour le quota du jour ou de la semaine et le coût du mois. Les noms des élèves et des parents sont remplacés par des codes **avant** l'envoi à DeepSeek ; ils ne sont jamais stockés ici.
 
 # 5. Schémas Mermaid
 
@@ -954,6 +1085,21 @@ erDiagram
     abonnements ||--o{ historique_abonnements : "changements"
 ```
 
+## 5.9 Notifications, paramètres et IA (v1.4)
+
+```mermaid
+erDiagram
+    utilisateurs ||--o{ notifications : "reçoit"
+    etablissements |o--o{ notifications : "concerne"
+    notifications ||--o{ notification_envois : "envoyée par"
+    integrations ||--o{ notification_envois : "service utilisé"
+    configurations_plateforme }o--|| utilisateurs : "modifiée par"
+    modeles_emails }o--o| utilisateurs : "modifié par"
+    etablissements ||--o| ia_acces : "droits IA"
+    etablissements |o--o{ ia_demandes : "demandes"
+    utilisateurs ||--o{ ia_demandes : "fait"
+```
+
 # 6. Documentation du projet : base de données ou Git ?
 
 **Problème.** Les tables `documents_projet`, `chapitres_projet`, `schemas_mermaid`, `decisions_projet`, `historique_modifications_projet` et `sources_techniques` stockeraient la documentation **du projet FRANCK SCHOOL** dans la même base que les **données des écoles clientes**.
@@ -1006,5 +1152,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D9 | Tables SaaS créées seulement à l'activation du module commercial | 4.8 |
 | D10 | *(v1.1)* Table versionnée `modeles_bulletin` et bulletins par trimestre uniquement — **choisie par le propriétaire le 28/11/2026** (option 1) | 3.5, 4.4 |
 | D11 | *(v1.2)* Tables `appels` et `appel_signalements` (un appel par cours et par date, présents non stockés), lien `absences_retards.appel_signalement_id` — **demandées par le propriétaire le 29/11/2026** | 4.6 |
+| D12 | *(v1.4)* `notifications` complétée et `notification_envois` ; `configurations_plateforme` complétée, `modeles_emails` et `integrations` ; `ia_acces` et `ia_demandes` — **validées par le propriétaire le 03/12/2026** (maquettes Notifications et Paramètres) | 4.7, 4.8, 4.10 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).
