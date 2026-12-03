@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { AlertOctagon, ArrowRight, CalendarClock, Check, ChevronRight, Clock3, DatabaseBackup, FlaskConical, HardDrive, History, Loader2, Lock, MoreHorizontal, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
+import { AlertOctagon, Download, ArrowRight, CalendarClock, Check, ChevronRight, Clock3, DatabaseBackup, FlaskConical, HardDrive, History, Loader2, Lock, MoreHorizontal, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Feuille, IconButton, PageHeader, Panel, Segmented, Modal, useToast } from '../../components/kit';
@@ -11,6 +11,7 @@ import {
   EMPLACEMENT, PORTEES, annulable, dernierTest, restaurationEnCours, trierRestaurations, MOIS_MENSUELLES, QUOTA_MO, TYPES, appliquerConservation, besoinMo, derniereReussie, derniereTerminee, espace, expiration, lancer, liberable, lireSauvegardes, prochaine, supprimer, trierRecentes,
   type Restauration, type Sauvegarde, type TypeSauvegarde,
 } from '../../lib/sauvegardes';
+import { HistoriqueTelechargements, ModalTelechargement } from './TelechargementSauvegarde';
 
 /**
  * Sauvegardes (cahier Super Admin, section 24 ; maquette validée le 03/12).
@@ -78,7 +79,22 @@ export default function Sauvegardes() {
   const [periode, setPeriode] = useState<Periode>('30');
   const [nombre, setNombre] = useState(PAR_PAGE);
   const [feuille, setFeuille] = useState(false);
-  const [fiche, setFiche] = useState<string | null>(null);
+  const [fiche, setFiche] = useState<string | null>(() => params.get('fiche'));
+  // Lien arrivé par une notification (« Télécharger ») : ouvre directement la fenêtre du lien
+  const [telech, setTelech] = useState<{ id: string; lien?: string } | null>(() => {
+    const f = params.get('fiche');
+    const l = params.get('lien');
+    return f && l ? { id: f, lien: l } : null;
+  });
+  useEffect(() => {
+    if (!params.get('fiche') && !params.get('lien')) return;
+    const p = new URLSearchParams(params);
+    p.delete('fiche');
+    p.delete('lien');
+    setParams(p, { replace: true });
+    if (telech) setFiche(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [lancement, setLancement] = useState(false);
   const [conservation, setConservation] = useState<null | { manque?: number }>(null);
   const attente = useRef<string | null>(null);
@@ -143,6 +159,7 @@ export default function Sauvegardes() {
     setNombre(PAR_PAGE);
   };
   const ficheS = fiche ? liste.find((s) => s.id === fiche) : undefined;
+  const telechS = telech ? liste.find((s) => s.id === telech.id && s.statut === 'reussie' && !s.effaceeLe) : undefined;
 
   return (
     <div>
@@ -395,7 +412,8 @@ export default function Sauvegardes() {
           }}
         />
       )}
-      {ficheS && <Fiche s={ficheS} relancable={ficheS.id === echec?.id && !enCours} onClose={() => setFiche(null)} onRelancer={() => { setFiche(null); lancerAvecVerif({ relanceDe: ficheS.id }); }} onSupprime={() => { setFiche(null); setEtat(lireSauvegardes()); toast('Sauvegarde supprimée. L’espace est libéré.'); }} />}
+      {ficheS && <Fiche s={ficheS} relancable={ficheS.id === echec?.id && !enCours} onClose={() => setFiche(null)} onRelancer={() => { setFiche(null); lancerAvecVerif({ relanceDe: ficheS.id }); }} onSupprime={() => { setFiche(null); setEtat(lireSauvegardes()); toast('Sauvegarde supprimée. L’espace est libéré.'); }} onTelecharger={() => { setFiche(null); setTelech({ id: ficheS.id }); }} />}
+      {telechS && <ModalTelechargement s={telechS} lienId={telech?.lien} onClose={() => { setTelech(null); setFiche(telechS.id); }} />}
     </div>
   );
 }
@@ -565,7 +583,7 @@ function Conservation({ manque, onClose, onFait }: { manque?: number; onClose: (
 /* =========================================================
  * Fiche d'une sauvegarde
  * ======================================================= */
-function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegarde; relancable: boolean; onClose: () => void; onRelancer: () => void; onSupprime: () => void }) {
+function Fiche({ s, relancable, onClose, onRelancer, onSupprime, onTelecharger }: { s: Sauvegarde; relancable: boolean; onClose: () => void; onRelancer: () => void; onSupprime: () => void; onTelecharger: () => void }) {
   const [suppr, setSuppr] = useState(false);
   const [motif, setMotif] = useState('');
   const [mdp, setMdp] = useState('');
@@ -603,6 +621,7 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
             <div key={l} className="flex gap-4 py-2.5"><dt className="w-28 shrink-0 text-encre-doux">{l}</dt><dd className="min-w-0 flex-1 font-medium">{v}</dd></div>
           ))}
         </dl>
+        {s.statut === 'reussie' && <HistoriqueTelechargements sauvegardeId={s.id} onReprendre={onTelecharger} />}
         {s.securite && <p className="mt-4 rounded-xl bg-valide-50 px-3.5 py-3 text-[13px] text-valide-700">Copie de sécurité faite avant la restauration {s.securite}{s.ecole ? ` (${s.ecole})` : ''}. Gardée {7} jours pour pouvoir revenir en arrière.</p>}
 
         {suppr && (
@@ -625,6 +644,7 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
         <footer className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-5 py-4 sm:px-6">
           {relancable && <Button icon={RotateCcw} onClick={onRelancer}>Relancer maintenant</Button>}
           {peutSupprimer && !suppr && <Button variant="secondary" icon={Trash2} onClick={() => setSuppr(true)}>Supprimer</Button>}
+          {restaurable && !suppr && <Button variant="secondary" icon={Download} onClick={onTelecharger}>Télécharger…</Button>}
           {restaurable && !suppr && (
             <Link to={`/plateforme/sauvegardes/restaurer?id=${s.id}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white shadow-encre hover:bg-brand-800">
               <History className="size-4" aria-hidden /> Restaurer…

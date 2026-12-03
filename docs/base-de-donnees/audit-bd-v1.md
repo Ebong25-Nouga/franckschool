@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -61,6 +61,10 @@ date: "24 novembre 2026"
 
 - Page Super Admin « Centre de sécurité » (cahier Super Admin, section 8) : **deux nouvelles tables** `evenements_securite` (en ajout seul) et `adresses_bloquees` ; `utilisateurs` reçoit `bloque_jusqu_au`. Fermer des sessions et révoquer des jetons suppriment des lignes de `sessions` et `personal_access_tokens` ; l'état des protections est calculé, sans table (§ 4.14).
 
+**Décisions du propriétaire intégrées dans la version 1.8 (03/12/2026) :**
+
+- Page Super Admin « Sauvegardes », téléchargement d'une copie (cahier Super Admin, section 24) : **une nouvelle table** `telechargements_sauvegardes`. Le lien est à usage unique, valable 15 minutes et lié à l'adresse IP ; seul le jeton haché est gardé ; le mot de passe du ZIP n'est jamais enregistré (§ 4.15).
+
 # 1. Résumé de l'audit
 
 La structure proposée est **saine dans son découpage** : les domaines (accès, années, scolarité, pédagogie, notes, caisse, suivi, SaaS) sont bien séparés, l'inscription annuelle est distincte du dossier permanent de l'élève, et le circuit de remboursement est bien représenté.
@@ -70,7 +74,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 24 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5), `historique_connexions`, `anciens_mots_de_passe`, `incidents` et `mesures` (v1.6), `evenements_securite` et `adresses_bloquees` (v1.7) |
+| Tables ajoutées | 25 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5), `historique_connexions`, `anciens_mots_de_passe`, `incidents` et `mesures` (v1.6), `evenements_securite` et `adresses_bloquees` (v1.7), `telechargements_sauvegardes` (v1.8) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -1130,6 +1134,51 @@ Index `(adresse_ip, debloquee_le, fin_le)` ; la liste active est mise en cache. 
 
 La **double vérification des comptes à privilèges** se lit dans `utilisateurs` (`two_factor_confirmed_at`) ; un rappel envoyé est noté au journal. Les **protections** (HTTPS, limites, injections, isolation des écoles, ancienneté des clés, mode débogage) sont vérifiées chaque nuit par une commande Laravel ; le résultat n'est pas stocké, un problème crée un incident (§ 4.13).
 
+## 4.15 Téléchargement des sauvegardes — *ajoutée en v1.8*
+
+Seul le Super Admin peut télécharger une sauvegarde **réussie et encore présente**, pour toute la plateforme ou pour **une seule école** (par exemple une école qui quitte Franck School et réclame ses données). La demande exige un **motif**, le **mot de passe du compte** et le **code de double vérification**, ainsi qu'un **mot de passe pour le fichier** (12 caractères minimum).
+
+Un travail Laravel (file d'attente) prépare le fichier :
+
+1. il récupère la copie sur Backblaze B2 et vérifie son empreinte ;
+2. il la déchiffre sur le serveur ;
+3. pour une seule école, il extrait ses lignes (`etablissement_id`) et ses fichiers ;
+4. il chiffre le tout dans un **ZIP AES-256** avec le mot de passe choisi ;
+5. il crée un **lien signé**.
+
+Ce mot de passe ne passe que par la mémoire du travail : **il n'est jamais enregistré**, ni en base ni dans les journaux.
+
+Le lien obéit à trois règles :
+
+- il est valable **15 minutes** ;
+- il ne sert **qu'une fois** ;
+- il ne marche **que depuis l'adresse IP de la demande**.
+
+Le fichier temporaire est effacé dès qu'il a été téléchargé, ou quand le lien expire ou est annulé. Une notification prévient quand la copie d'une école est prête. La demande et le téléchargement sont notés dans `journal_activites` comme **actions sensibles**.
+
+### telechargements_sauvegardes — **ajoutée** (v1.8)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | Affiché `TEL-0003` |
+| sauvegarde_id | BIGINT FK | |
+| portee | VARCHAR(10) | `plateforme` ou `ecole` |
+| etablissement_id | BIGINT FK N | Obligatoire si `portee = ecole` |
+| motif | VARCHAR(255) | |
+| demande_par, demande_le | BIGINT FK, DATETIME | |
+| adresse_ip | VARCHAR(45) | Seule adresse acceptée pour le lien |
+| statut | VARCHAR(12) | `preparation`, `pret`, `utilise`, `expire`, `annule` |
+| jeton_hache | CHAR(64) N | SHA-256 du jeton du lien ; le jeton en clair n'est jamais stocké |
+| pret_le, expire_le | DATETIME N | `expire_le` = `pret_le` + 15 min |
+| taille_octets | BIGINT N | |
+| empreinte | CHAR(64) N | SHA-256 du ZIP, affichée pour vérifier le fichier |
+| chemin_temporaire | VARCHAR(255) N | Vidé quand le fichier est effacé |
+| utilise_le | DATETIME N | Rempli une seule fois (mise à jour conditionnelle `WHERE statut = 'pret'`) |
+| annule_le | DATETIME N | |
+| created_at, updated_at | DATETIME | |
+
+Index `(sauvegarde_id, demande_le)`, `(jeton_hache)` unique, `(statut, expire_le)`. Une tâche planifiée passe chaque minute les liens dépassés en `expire` et efface leurs fichiers. Un seul lien `preparation` ou `pret` à la fois par sauvegarde. Les lignes restent : elles forment l'historique affiché dans la fiche de la sauvegarde. Elles sont gardées selon `conservation.journaux`.
+
 # 5. Schémas Mermaid
 
 Le code source de chaque schéma est aussi disponible séparément dans `docs/schemas/` (fichiers `.mmd`), modifiable et versionné par Git.
@@ -1328,6 +1377,16 @@ erDiagram
     evenements_securite }o--o{ personal_access_tokens : "jetons révoqués"
 ```
 
+## 5.13 Téléchargement des sauvegardes (v1.8)
+
+```mermaid
+erDiagram
+    sauvegardes ||--o{ telechargements_sauvegardes : "téléchargée"
+    etablissements |o--o{ telechargements_sauvegardes : "une seule école"
+    utilisateurs ||--o{ telechargements_sauvegardes : "demande"
+    telechargements_sauvegardes ||--o{ journal_activites : "demande et téléchargement"
+```
+
 # 6. Documentation du projet : base de données ou Git ?
 
 **Problème.** Les tables `documents_projet`, `chapitres_projet`, `schemas_mermaid`, `decisions_projet`, `historique_modifications_projet` et `sources_techniques` stockeraient la documentation **du projet FRANCK SCHOOL** dans la même base que les **données des écoles clientes**.
@@ -1384,5 +1443,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D13 | *(v1.5)* Tables `sauvegardes` et `restaurations` (restauration de tout, d'une école ou simple vérification ; copie de sécurité avant ; annulation possible 7 jours) ; table `sauvegardes` (chaque nuit, copie mensuelle gardée 12 mois, manuelle gardée jusqu'à suppression, stockage hors serveur chiffré) — **validée par le propriétaire le 03/12/2026** (maquette Sauvegardes) | 4.11 |
 | D14 | *(v1.6)* `utilisateurs` et `sessions` complétées, tables `historique_connexions` et `anciens_mots_de_passe` (Mon compte) ; tables `incidents` et `mesures` (Supervision technique), mesures en direct non enregistrées — **validées par le propriétaire le 03/12/2026** (maquettes Mon compte et Supervision) | 4.12, 4.13 |
 | D15 | *(v1.7)* Tables `evenements_securite` (ajout seul) et `adresses_bloquees`, colonne `utilisateurs.bloque_jusqu_au` ; protections calculées sans table — **validées par le propriétaire le 03/12/2026** (maquette Centre de sécurité) | 4.14 |
+| D16 | *(v1.8)* Table `telechargements_sauvegardes` : lien unique de 15 minutes lié à l'adresse IP, jeton haché, mot de passe du ZIP jamais enregistré — **validée par le propriétaire le 03/12/2026** (maquette Téléchargement des sauvegardes) | 4.15 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).

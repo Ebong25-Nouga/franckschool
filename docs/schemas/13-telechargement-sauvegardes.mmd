@@ -1,0 +1,5 @@
+erDiagram
+    sauvegardes ||--o{ telechargements_sauvegardes : "téléchargée"
+    etablissements |o--o{ telechargements_sauvegardes : "une seule école"
+    utilisateurs ||--o{ telechargements_sauvegardes : "demande"
+    telechargements_sauvegardes ||--o{ journal_activites : "demande et téléchargement"
