@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -52,7 +52,11 @@ date: "24 novembre 2026"
 - La durée de conservation des sauvegardes quotidiennes reste dans `configurations_plateforme` (`conservation.sauvegardes`, réglage sensible). L'espace utilisé n'est pas stocké : il se calcule à partir des sauvegardes présentes.
 - Restauration (même page, maquette validée le 03/12/2026) : **nouvelle table** `restaurations`. On restaure toute la plateforme, une seule école, ou on vérifie seulement sur un serveur de test (test mensuel). Une copie de sécurité est toujours faite juste avant ; la restauration peut être annulée pendant 7 jours.
 
-# 1. Résumé de l'audit
+**Décisions du propriétaire intégrées dans la version 1.6 (03/12/2026) :**
+
+- Page Super Admin « Mon compte » (cahier Super Admin, section 2) : `utilisateurs` est **complétée** (double vérification, téléphone de secours, date du dernier changement de mot de passe), la table Laravel `sessions` aussi (appareil, lieu, début). **Deux nouvelles tables** : `historique_connexions` (chaque connexion réussie, échouée, bloquée ou inhabituelle) et `anciens_mots_de_passe` (empêche de reprendre les 5 derniers) (§ 4.12).
+- Page Super Admin « Supervision technique » (cahier Super Admin, section 11) : **deux nouvelles tables** `incidents` et `mesures` (un relevé toutes les 5 minutes, gardé 30 jours). Les mesures en direct ne sont pas enregistrées ; les travaux échoués restent dans `failed_jobs` (Laravel) (§ 4.13).
+ Résumé de l'audit
 
 La structure proposée est **saine dans son découpage** : les domaines (accès, années, scolarité, pédagogie, notes, caisse, suivi, SaaS) sont bien séparés, l'inscription annuelle est distincte du dossier permanent de l'élève, et le circuit de remboursement est bien représenté.
 
@@ -61,7 +65,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 18 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5) |
+| Tables ajoutées | 22 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5), `historique_connexions`, `anciens_mots_de_passe`, `incidents` et `mesures` (v1.6) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -268,6 +272,12 @@ Le fonctionnement de la caisse est **considéré comme terminé** et n'est pas m
 | photo_chemin | VARCHAR(255) | N | |
 | derniere_connexion_at | TIMESTAMP | N | |
 | email_verified_at, remember_token | | N | Laravel |
+| mot_de_passe_change_le | TIMESTAMP | N | *(v1.6)* Pour le renouvellement (tous les 180 jours par défaut) |
+| two_factor_secret | TEXT | N | *(v1.6)* Secret de l'application d'authentification, **chiffré** (Laravel Fortify) |
+| two_factor_recovery_codes | TEXT | N | *(v1.6)* 10 codes de secours **chiffrés**, chacun utilisable une fois |
+| two_factor_confirmed_at | TIMESTAMP | N | *(v1.6)* Double vérification activée |
+| two_factor_application | VARCHAR(40) | N | *(v1.6)* Nom affiché (ex. Google Authenticator) |
+| telephone_secours | VARCHAR(20) | N | *(v1.6)* Reçoit un code par SMS si l'application manque |
 | deleted_at | TIMESTAMP | N | |
 
 Contrainte : au moins un des deux, `email` ou `telephone`.
@@ -1006,6 +1016,71 @@ Index `(statut, debut_le)` pour la dernière réussie et `(effacee_le, expire_le
 
 Index `(statut)` pour n'autoriser **qu'une restauration à la fois**, `(portee, debut_le)` pour le dernier test. Pendant une restauration, l'école concernée (ou toute la plateforme) passe en maintenance. À la fin, une notification (catégorie « technique », `sujet_type = restauration`) est créée ; tout est noté au journal comme action sensible.
 
+## 4.12 Mon compte : connexions et sécurité — *ajoutée en v1.6*
+
+Écrites par Laravel à chaque connexion ; la page « Mon compte » ne voit jamais un mot de passe ni un secret. Changer l'e-mail, le mot de passe ou la double vérification redemande le mot de passe actuel ; chaque changement est noté dans `journal_activites` (catégorie sécurité). Le changement d'e-mail passe par un lien valable 60 minutes envoyé à la nouvelle adresse : l'ancienne reste active jusqu'au clic.
+
+### sessions — *table Laravel complétée* (v1.6)
+
+Colonnes de Laravel conservées (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) ; ajout de `appareil` (VARCHAR(80), ex. « Chrome · Windows »), `lieu` (VARCHAR(80), déduit de l'adresse IP à la connexion) et `debut_le` (DATETIME). « Déconnecter » supprime la ligne ; une session sans activité depuis la durée réglée (20 min) est fermée.
+
+### historique_connexions — **ajoutée** (v1.6)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | |
+| utilisateur_id | BIGINT FK N | `NULL` si l'adresse saisie ne correspond à aucun compte |
+| email_saisi | VARCHAR(150) N | Gardé seulement pour un échec sans compte connu |
+| resultat | VARCHAR(12) | `reussie`, `echouee`, `bloquee`, `inhabituelle` |
+| raison | VARCHAR(120) | Ex. « mauvais mot de passe », « nouvel appareil hors du Cameroun, code non fourni » |
+| methode_verification | VARCHAR(12) N | `application`, `sms`, `code_secours`, `appareil_connu` |
+| adresse_ip | VARCHAR(45) | Affichée masquée |
+| appareil, lieu | VARCHAR(80) | |
+| created_at | DATETIME | |
+
+Index `(utilisateur_id, created_at)` pour la page et `(adresse_ip, created_at)` pour la limite de tentatives. Gardée selon `conservation.connexions` (12 mois). Une connexion `bloquee` ou `inhabituelle` crée une notification « sécurité » qui mène à l'historique.
+
+### anciens_mots_de_passe — **ajoutée** (v1.6)
+
+`id`, `utilisateur_id` (FK), `password` (haché), `created_at`. On garde les 5 derniers par utilisateur ; le nouveau mot de passe est comparé à chacun (hachage) et refusé s'il est identique.
+
+## 4.13 Supervision technique — *ajoutée en v1.6*
+
+Les mesures en direct (processeur, mémoire, disque, connexions à la base, file d'attente) sont lues par Laravel à l'ouverture de la page et chaque minute, **sans être enregistrées**. Les travaux échoués viennent de `failed_jobs` (Laravel) ; « Relancer » les remet dans `jobs`.
+
+### mesures — **ajoutée** (v1.6)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | |
+| mesure_le | DATETIME | Toutes les 5 minutes (tâche planifiée) |
+| disponible | BOOLEAN | La plateforme répondait-elle ? Sert au calcul de la disponibilité sur 30 jours |
+| temps_reponse_ms | INT | Moyenne des 5 dernières minutes |
+| requetes, erreurs_5xx, erreurs_4xx | INT | |
+| cpu_pct, memoire_pct, disque_pct | TINYINT | |
+| connexions_bd, requetes_lentes | INT | |
+| utilisateurs_connectes | INT | |
+
+Index `(mesure_le)`. Effacées après 30 jours (environ 8 640 lignes, quelques Mo).
+
+### incidents — **ajoutée** (v1.6)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | Affiché `INC-0015` |
+| source | VARCHAR(20) | `sms`, `sauvegarde`, `ia`, `paiement`, `base`, `serveur`, `autre` |
+| titre, detail | VARCHAR(150), VARCHAR(255) | |
+| gravite | VARCHAR(10) | `critique`, `haute`, `normale` |
+| statut | VARCHAR(10) | `ouvert`, `suivi` (pris en charge), `resolu` |
+| debut_le, fin_le | DATETIME, DATETIME N | |
+| pris_par | BIGINT FK N | Super Admin qui le suit |
+| resolu_par | BIGINT FK N | `NULL` = résolu automatiquement |
+| note_resolution | VARCHAR(255) N | Obligatoire pour une fermeture à la main |
+| sujet_type, sujet_id | VARCHAR(40) N, BIGINT N | Ex. la sauvegarde ou l'intégration en cause |
+| created_at, updated_at | DATETIME | |
+
+Index `(statut, debut_le)`. Créés par les vérifications automatiques (services toutes les 15 minutes, tâches planifiées, seuils des mesures). Un incident lié à une autre page (crédit SMS, sauvegarde, fournisseur IA) **se ferme de lui-même** quand le problème disparaît et ne peut pas être fermé à la main avant. Le nombre d'incidents non résolus s'affiche dans le menu ; chaque changement est noté au journal.
+
 # 5. Schémas Mermaid
 
 Le code source de chaque schéma est aussi disponible séparément dans `docs/schemas/` (fichiers `.mmd`), modifiable et versionné par Git.
@@ -1178,6 +1253,20 @@ erDiagram
     utilisateurs ||--o{ restaurations : "lance ou annule"
 ```
 
+## 5.11 Mon compte et supervision technique (v1.6)
+
+```mermaid
+erDiagram
+    utilisateurs ||--o{ sessions : "appareils connectés"
+    utilisateurs |o--o{ historique_connexions : "connexions"
+    utilisateurs ||--o{ anciens_mots_de_passe : "5 derniers"
+    historique_connexions ||--o{ notifications : "connexion inhabituelle"
+    utilisateurs |o--o{ incidents : "prend en charge ou résout"
+    integrations |o--o{ incidents : "service en panne"
+    sauvegardes |o--o{ incidents : "échec"
+    failed_jobs }o--|| jobs : "relancé"
+```
+
 # 6. Documentation du projet : base de données ou Git ?
 
 **Problème.** Les tables `documents_projet`, `chapitres_projet`, `schemas_mermaid`, `decisions_projet`, `historique_modifications_projet` et `sources_techniques` stockeraient la documentation **du projet FRANCK SCHOOL** dans la même base que les **données des écoles clientes**.
@@ -1232,5 +1321,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D11 | *(v1.2)* Tables `appels` et `appel_signalements` (un appel par cours et par date, présents non stockés), lien `absences_retards.appel_signalement_id` — **demandées par le propriétaire le 29/11/2026** | 4.6 |
 | D12 | *(v1.4)* `notifications` complétée et `notification_envois` ; `configurations_plateforme` complétée, `modeles_emails` et `integrations` ; `ia_acces` et `ia_demandes` — **validées par le propriétaire le 03/12/2026** (maquettes Notifications et Paramètres) | 4.7, 4.8, 4.10 |
 | D13 | *(v1.5)* Tables `sauvegardes` et `restaurations` (restauration de tout, d'une école ou simple vérification ; copie de sécurité avant ; annulation possible 7 jours) ; table `sauvegardes` (chaque nuit, copie mensuelle gardée 12 mois, manuelle gardée jusqu'à suppression, stockage hors serveur chiffré) — **validée par le propriétaire le 03/12/2026** (maquette Sauvegardes) | 4.11 |
+| D14 | *(v1.6)* `utilisateurs` et `sessions` complétées, tables `historique_connexions` et `anciens_mots_de_passe` (Mon compte) ; tables `incidents` et `mesures` (Supervision technique), mesures en direct non enregistrées — **validées par le propriétaire le 03/12/2026** (maquettes Mon compte et Supervision) | 4.12, 4.13 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).

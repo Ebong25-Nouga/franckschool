@@ -7,6 +7,8 @@ import {
   Sparkles,
   Bell,
   DatabaseBackup,
+  Activity,
+  UserRound,
   BookMarked,
   Building2,
   CalendarCheck2,
@@ -34,7 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { peut, useAuth, type Session } from '../auth';
 import { ecole, notifications } from '../data/demo';
 import { Avatar } from './kit';
@@ -43,6 +45,8 @@ import { nombreAVerifier } from '../lib/paiements';
 import { ClochePlateforme } from './ClochePlateforme';
 import { nombreNonLues } from '../lib/notifications';
 import { sauvegardeEnEchec } from '../lib/sauvegardes';
+import { nombreIncidents } from '../lib/supervision';
+import { lireCompte } from '../lib/compte';
 import logoFranck from '@/assets/logo-franck.svg';
 
 interface Item {
@@ -81,6 +85,7 @@ function navigation(s: Session): Groupe[] {
           titre: 'Système',
           items: [
             { to: '/plateforme/notifications', label: 'Notifications', icon: Bell, badge: nombreNonLues(), urgent: true },
+            { to: '/plateforme/supervision', label: 'Supervision technique', icon: Activity, badge: nombreIncidents() || undefined, urgent: true },
             { to: '/plateforme/sauvegardes', label: 'Sauvegardes', icon: DatabaseBackup, badge: sauvegardeEnEchec() ? '!' : undefined, urgent: true },
             { to: '/plateforme/parametres', label: 'Paramètres', icon: Settings2 },
           ],
@@ -290,9 +295,11 @@ export default function AppShell() {
     const f = () => rafraichir((x) => x + 1);
     window.addEventListener('fs:demandes', f);
     window.addEventListener('fs:compteurs', f);
+    window.addEventListener('fs:compte', f);
     return () => {
       window.removeEventListener('fs:demandes', f);
       window.removeEventListener('fs:compteurs', f);
+      window.removeEventListener('fs:compte', f);
     };
   }, []);
 
@@ -309,6 +316,9 @@ export default function AppShell() {
   }, [ouvert]);
 
   if (!session) return null;
+  // Super Admin : nom et photo viennent de « Mon compte »
+  const profil = session.espace === 'super' ? lireCompte().profil : null;
+  const nom = profil?.nom ?? session.nom;
 
   return (
     <div className="min-h-dvh lg:pl-[272px]">
@@ -347,10 +357,10 @@ export default function AppShell() {
           <div className="ml-auto flex items-center gap-1.5">
             {session.espace === 'super' ? <ClochePlateforme /> : <Notifications />}
             <div className="relative">
-              <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-2 transition-colors hover:bg-papier-2">
-                <Avatar name={session.nom} />
+              <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label={`Menu du compte : ${nom}`} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-2 transition-colors hover:bg-papier-2">
+                <Avatar name={nom} photo={profil?.photo} />
                 <span className="hidden text-left leading-tight sm:block">
-                  <span className="block text-sm font-semibold text-encre">{session.nom}</span>
+                  <span className="block text-sm font-semibold text-encre">{nom}</span>
                   <span className="block text-xs text-encre-doux">{session.fonction}</span>
                 </span>
                 <ChevronDown className="hidden size-4 text-encre-pale sm:block" aria-hidden />
@@ -358,9 +368,14 @@ export default function AppShell() {
               {menu && (
                 <div className="absolute right-0 top-12 z-40 w-60 animate-pop overflow-hidden rounded-xl bg-white p-1.5 shadow-leve">
                   <div className="px-3 py-2.5 sm:hidden">
-                    <p className="text-sm font-semibold">{session.nom}</p>
+                    <p className="text-sm font-semibold">{nom}</p>
                     <p className="text-xs text-encre-doux">{session.fonction}</p>
                   </div>
+                  {session.espace === 'super' && (
+                    <Link to="/plateforme/compte" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-encre hover:bg-papier-2">
+                      <UserRound className="size-4" aria-hidden /> Mon compte
+                    </Link>
+                  )}
                   <button
                     onClick={() => {
                       deconnexion();

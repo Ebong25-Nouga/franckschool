@@ -51,7 +51,7 @@ export const PRIORITES: Record<Priorite, { label: string; rang: number }> = {
 export const CANAUX: Record<Canal, string> = { application: 'App', email: 'E-mail', sms: 'SMS' };
 
 const CLE = 'fs.notifications';
-const VERSION = 2;
+const VERSION = 3;
 /** Le compte Super Admin de la démonstration. */
 export const MOI = 'Franck Ebong';
 const EMAIL = 'f••••@franckschool.cm';
@@ -175,7 +175,7 @@ function exemples(): Notif[] {
       titre: 'Connexion inhabituelle bloquée sur votre compte',
       message: 'Un nouvel appareil hors du Cameroun a essayé de se connecter au compte Super Administrateur. Le code de vérification n’a pas été fourni.',
       ecole: 'Plateforme', sujet: { type: 'compte', id: 'super', libelle: 'Compte Super Administrateur', detail: 'Tentative bloquée' },
-      action: { label: 'Voir le journal', lien: '/plateforme/journal' },
+      action: { label: 'Voir mes connexions', lien: '/plateforme/compte#connexions' },
       canaux: ['application', 'email', 'sms'], historiqueCreation: 'Créée par la double vérification',
     },
     {

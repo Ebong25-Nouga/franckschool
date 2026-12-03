@@ -1,0 +1,9 @@
+erDiagram
+    utilisateurs ||--o{ sessions : "appareils connectés"
+    utilisateurs |o--o{ historique_connexions : "connexions"
+    utilisateurs ||--o{ anciens_mots_de_passe : "5 derniers"
+    historique_connexions ||--o{ notifications : "connexion inhabituelle"
+    utilisateurs |o--o{ incidents : "prend en charge ou résout"
+    integrations |o--o{ incidents : "service en panne"
+    sauvegardes |o--o{ incidents : "échec"
+    failed_jobs }o--|| jobs : "relancé"

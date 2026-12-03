@@ -165,11 +165,13 @@ export function Grade({ value, size = 'md' }: { value: number; size?: 'sm' | 'md
  * Avatar à initiales (teinte stable par personne)
  * ======================================================= */
 const teintes = ['bg-brand-100 text-brand-800', 'bg-[#E3F1EC] text-[#0A6646]', 'bg-[#FCEBDD] text-[#9A4A0B]', 'bg-[#EFE6FB] text-[#5B2FA0]', 'bg-[#FBE4EA] text-[#A3173A]', 'bg-[#E2F0F8] text-[#0B5B85]'];
-export function Avatar({ name, size = 'md', className }: { name: string; size?: 'sm' | 'md' | 'lg' | 'xl'; className?: string }) {
+export function Avatar({ name, size = 'md', className, photo }: { name: string; size?: 'sm' | 'md' | 'lg' | 'xl'; className?: string; photo?: string }) {
   const clean = name.replace(/^(M\.|Mme)\s+/, '');
   const initials = clean.split(/[\s-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
   let h = 0;
   for (const c of clean) h = (h * 31 + c.charCodeAt(0)) % 997;
+  const taille = clsx(size === 'sm' && 'size-7', size === 'md' && 'size-9', size === 'lg' && 'size-12', size === 'xl' && 'size-16');
+  if (photo) return <img src={photo} alt="" aria-hidden className={clsx('shrink-0 rounded-full object-cover', taille, className)} />;
   return (
     <span
       aria-hidden
