@@ -8,6 +8,7 @@ import {
   Bell,
   DatabaseBackup,
   Activity,
+  ShieldAlert,
   UserRound,
   BookMarked,
   Building2,
@@ -46,6 +47,7 @@ import { ClochePlateforme } from './ClochePlateforme';
 import { nombreNonLues } from '../lib/notifications';
 import { sauvegardeEnEchec } from '../lib/sauvegardes';
 import { nombreIncidents } from '../lib/supervision';
+import { nombreAVerifierSecurite } from '../lib/securite';
 import { lireCompte } from '../lib/compte';
 import logoFranck from '@/assets/logo-franck.svg';
 
@@ -85,6 +87,7 @@ function navigation(s: Session): Groupe[] {
           titre: 'Système',
           items: [
             { to: '/plateforme/notifications', label: 'Notifications', icon: Bell, badge: nombreNonLues(), urgent: true },
+            { to: '/plateforme/securite', label: 'Centre de sécurité', icon: ShieldAlert, badge: nombreAVerifierSecurite() || undefined, urgent: true },
             { to: '/plateforme/supervision', label: 'Supervision technique', icon: Activity, badge: nombreIncidents() || undefined, urgent: true },
             { to: '/plateforme/sauvegardes', label: 'Sauvegardes', icon: DatabaseBackup, badge: sauvegardeEnEchec() ? '!' : undefined, urgent: true },
             { to: '/plateforme/parametres', label: 'Paramètres', icon: Settings2 },

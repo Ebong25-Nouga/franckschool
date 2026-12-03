@@ -51,7 +51,7 @@ export const PRIORITES: Record<Priorite, { label: string; rang: number }> = {
 export const CANAUX: Record<Canal, string> = { application: 'App', email: 'E-mail', sms: 'SMS' };
 
 const CLE = 'fs.notifications';
-const VERSION = 3;
+const VERSION = 4;
 /** Le compte Super Admin de la démonstration. */
 export const MOI = 'Franck Ebong';
 const EMAIL = 'f••••@franckschool.cm';
@@ -104,7 +104,7 @@ function exemples(): Notif[] {
       titre: 'Compte bloqué après 5 tentatives de connexion',
       message: 'Le compte « direction@saintjoseph.cm » a été bloqué 15 minutes : 5 essais en 3 minutes depuis une adresse inconnue (Douala).',
       ecole: 'Institut Saint-Joseph', sujet: { type: 'compte', id: 'direction@saintjoseph.cm', libelle: 'direction@saintjoseph.cm', detail: 'Débloqué automatiquement à 08:52' },
-      action: { label: 'Voir le journal', lien: '/plateforme/journal?q=saintjoseph' },
+      action: { label: 'Voir l’événement', lien: '/plateforme/securite' },
       canaux: ['application', 'email'], historiqueCreation: 'Créée par la protection des connexions',
       histo: [{ quand: ilYa(0, 8, 52), texte: 'Compte débloqué automatiquement' }],
     },

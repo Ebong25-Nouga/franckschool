@@ -1,0 +1,7 @@
+erDiagram
+    utilisateurs |o--o{ evenements_securite : "compte concerné"
+    etablissements |o--o{ evenements_securite : "école"
+    evenements_securite |o--o{ adresses_bloquees : "à l'origine de"
+    utilisateurs |o--o{ adresses_bloquees : "bloque ou débloque"
+    evenements_securite }o--o{ sessions : "sessions fermées"
+    evenements_securite }o--o{ personal_access_tokens : "jetons révoqués"
