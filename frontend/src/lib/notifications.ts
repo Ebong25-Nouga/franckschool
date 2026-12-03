@@ -25,7 +25,7 @@ export interface Notif {
   message: string;
   ecole: string;
   creeLe: string;
-  sujet?: { type: 'paiement' | 'demande' | 'sauvegarde' | 'compte' | 'abonnement' | 'ia' | 'version'; id: string; libelle: string; detail?: string };
+  sujet?: { type: 'paiement' | 'demande' | 'sauvegarde' | 'restauration' | 'compte' | 'abonnement' | 'ia' | 'version'; id: string; libelle: string; detail?: string };
   action?: { label: string; lien: string };
   lectures: Lecture[];
   archiveeLe?: string;
@@ -231,6 +231,27 @@ function fermee(n: Notif, par: string, quand: string, resultat: string): Notif {
     lectures: n.lectures.some((l) => l.par === MOI) ? n.lectures : [...n.lectures, { par: MOI, quand }],
     historique: [...n.historique, { quand, texte: `Fermée : ${resultat.toLowerCase()}${par === MOI ? ' par vous' : ` par ${par}`}` }],
   };
+}
+
+/** Nouvelle notification créée par la plateforme (fin d'une restauration…). Envoyée dans l'application et par e-mail. */
+export function ajouterNotification(x: Pick<Notif, 'type' | 'categorie' | 'priorite' | 'titre' | 'message' | 'ecole' | 'sujet' | 'action'> & { origine: string }) {
+  const l = lireNotifications();
+  const max = Math.max(431, ...l.map((n) => Number(n.id.slice(9)) || 0));
+  const quand = maintenant().toISOString();
+  const { origine, ...reste } = x;
+  const n: Notif = {
+    ...reste,
+    id: `NOT-2026-${String(max + 1).padStart(4, '0')}`,
+    creeLe: quand,
+    lectures: [],
+    envois: [
+      { canal: 'application', statut: 'envoye', quand, destinataire: 'Super Administrateurs', tentatives: 1 },
+      { canal: 'email', statut: 'envoye', quand, destinataire: EMAIL, tentatives: 1 },
+    ],
+    historique: [{ quand, texte: origine }, { quand, texte: 'E-mail envoyé' }],
+  };
+  ecrireNotifications([n, ...l]);
+  return n;
 }
 
 /** Appelée par une autre page quand l'action liée est faite (demande acceptée ou rejetée, paiement traité). */

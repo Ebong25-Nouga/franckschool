@@ -21,6 +21,7 @@ import Paiements from './pages/plateforme/Paiements';
 import NotificationsPlateforme from './pages/plateforme/Notifications';
 import Parametres from './pages/plateforme/Parametres';
 import Sauvegardes from './pages/plateforme/Sauvegardes';
+import { Restaurer, SuiviRestauration } from './pages/plateforme/Restauration';
 import GestionEtablissements from './pages/plateforme/Etablissements';
 import EspaceDirection from './pages/direction/EspaceDirection';
 import ModeleBulletin from './pages/direction/ModeleBulletin';
@@ -88,6 +89,8 @@ export default function App() {
               <Route path="/plateforme/notifications" element={<NotificationsPlateforme />} />
               <Route path="/plateforme/parametres" element={<Parametres />} />
               <Route path="/plateforme/sauvegardes" element={<Sauvegardes />} />
+              <Route path="/plateforme/sauvegardes/restaurer" element={<Restaurer />} />
+              <Route path="/plateforme/sauvegardes/restauration" element={<SuiviRestauration />} />
               <Route path="/plateforme/ia" element={<IA />} />
             </Route>
 

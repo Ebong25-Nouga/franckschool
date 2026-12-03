@@ -3,3 +3,7 @@ erDiagram
     sauvegardes |o--o| sauvegardes : "relance de"
     integrations ||--o{ sauvegardes : "stockage utilisé"
     sauvegardes ||--o{ notifications : "échec signalé"
+    sauvegardes ||--o{ restaurations : "remise"
+    restaurations |o--o| sauvegardes : "copie de sécurité"
+    etablissements |o--o{ restaurations : "école restaurée"
+    utilisateurs ||--o{ restaurations : "lance ou annule"

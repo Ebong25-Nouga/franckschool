@@ -1,15 +1,15 @@
 import clsx from 'clsx';
-import { AlertOctagon, CalendarClock, Check, ChevronRight, Clock3, DatabaseBackup, HardDrive, Loader2, Lock, MoreHorizontal, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { AlertOctagon, ArrowRight, CalendarClock, Check, ChevronRight, Clock3, DatabaseBackup, FlaskConical, HardDrive, History, Loader2, Lock, MoreHorizontal, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Feuille, IconButton, PageHeader, Panel, Segmented, Modal, useToast } from '../../components/kit';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { MOI } from '../../lib/notifications';
 import { avecValeur, ecrireParametres, lireParametres } from '../../lib/parametres';
 import {
-  EMPLACEMENT, MOIS_MENSUELLES, QUOTA_MO, TYPES, appliquerConservation, besoinMo, derniereReussie, derniereTerminee, espace, expiration, lancer, liberable, lireSauvegardes, prochaine, supprimer, trierRecentes,
-  type Sauvegarde, type TypeSauvegarde,
+  EMPLACEMENT, PORTEES, annulable, dernierTest, restaurationEnCours, trierRestaurations, MOIS_MENSUELLES, QUOTA_MO, TYPES, appliquerConservation, besoinMo, derniereReussie, derniereTerminee, espace, expiration, lancer, liberable, lireSauvegardes, prochaine, supprimer, trierRecentes,
+  type Restauration, type Sauvegarde, type TypeSauvegarde,
 } from '../../lib/sauvegardes';
 
 /**
@@ -69,6 +69,9 @@ function effacement(s: Sauvegarde) {
 
 export default function Sauvegardes() {
   const toast = useToast();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const onglet = params.get('onglet') === 'restaurations' ? 'restaurations' : 'sauvegardes';
   const [etat, setEtat] = useState(lireSauvegardes);
   const [resultat, setResultat] = useState<Resultat>('toutes');
   const [type, setType] = useState<'tous' | TypeSauvegarde>('tous');
@@ -105,7 +108,8 @@ export default function Sauvegardes() {
   const heuresDepuis = reussie ? (maintenant().getTime() - new Date(reussie.debut).getTime()) / 3600000 : 999;
   const tonDerniere = heuresDepuis > 48 ? 'text-stylo' : echec || heuresDepuis > 26 ? 'text-orange' : 'text-encre';
   const proch = prochaine();
-  const testLe = new Date(etat.test.quand);
+  const test = dernierTest(etat.restaurations);
+  const testLe = new Date(test?.debut ?? 0);
   const prochainTest = new Date(testLe);
   prochainTest.setDate(prochainTest.getDate() + 30);
   const testEnRetard = prochainTest.getTime() < maintenant().getTime();
@@ -214,14 +218,36 @@ export default function Sauvegardes() {
         </Panel>
         <Panel className="col-span-2 min-w-0 p-3.5 sm:p-4 md:col-span-1">
           <p className="text-[12.5px] font-medium text-encre-doux sm:text-[13px]">Dernier test de restauration</p>
-          <p className="mt-1 text-[19px] font-bold leading-tight tracking-[-0.02em] sm:text-[23px]">{jjmmaaaa(testLe)}</p>
+          <p className="mt-1 flex items-baseline justify-between gap-2">
+            <span className="text-[19px] font-bold leading-tight tracking-[-0.02em] sm:text-[23px]">{test ? jjmmaaaa(testLe) : 'Jamais'}</span>
+            {reussie && <Link to={`/plateforme/sauvegardes/restaurer?id=${reussie.id}&portee=verification`} className="shrink-0 text-[12.5px] font-semibold text-brand-700 hover:underline">Tester</Link>}
+          </p>
           <p className="mt-1 text-[12.5px] text-encre-doux">
-            {etat.test.resultat.split(' · ')[0]} · {testEnRetard ? <b className="text-orange">prochain en retard ({jjmm(prochainTest)})</b> : <>prochain avant le <b className="text-encre">{jjmm(prochainTest)}</b></>}
+            {test?.statut === 'echouee' ? <b className="text-stylo-700">Échoué</b> : 'Réussi'} · {testEnRetard ? <b className="text-orange">prochain en retard ({jjmm(prochainTest)})</b> : <>prochain avant le <b className="text-encre">{jjmm(prochainTest)}</b></>}
           </p>
         </Panel>
       </div>
 
-      {/* La liste */}
+      {restaurationEnCours(etat.restaurations) && (
+        <Link to={`/plateforme/sauvegardes/restauration?id=${restaurationEnCours(etat.restaurations)!.id}`} className="mb-4 flex items-center gap-3 rounded-2xl bg-encre px-4 py-3 text-sm text-white hover:bg-brand-900">
+          <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+          <span className="min-w-0 flex-1"><b>Restauration en cours</b> · {restaurationEnCours(etat.restaurations)!.ecole ?? PORTEES[restaurationEnCours(etat.restaurations)!.portee]}</span>
+          <span className="shrink-0 font-semibold underline underline-offset-2">Suivre</span>
+        </Link>
+      )}
+
+      <div className="mb-3 flex gap-6 border-b border-papier-ligne" role="tablist" aria-label="Affichage">
+        {(['sauvegardes', 'restaurations'] as const).map((o) => (
+          <button key={o} role="tab" aria-selected={onglet === o} onClick={() => setParams((p) => { if (o === 'restaurations') p.set('onglet', o); else p.delete('onglet'); return p; })} className={clsx('-mb-px inline-flex min-h-11 cursor-pointer items-center gap-1.5 border-b-2 text-[14.5px] font-semibold', onglet === o ? 'border-brand-700 text-brand-700' : 'border-transparent text-encre-doux hover:text-encre')}>
+            {o === 'sauvegardes' ? 'Sauvegardes' : 'Restaurations'}
+            <span className="rounded-full bg-papier-2 px-1.5 text-[11.5px] text-encre-doux chiffres">{o === 'sauvegardes' ? liste.length : etat.restaurations.length}</span>
+          </button>
+        ))}
+      </div>
+
+      {onglet === 'restaurations' ? (
+        <ListeRestaurations l={trierRestaurations(etat.restaurations)} sauvegardes={liste} onOuvrir={(r) => navigate(`/plateforme/sauvegardes/restauration?id=${r.id}`)} />
+      ) : (
       <Panel className="min-w-0 overflow-hidden">
         <div className="hidden flex-wrap items-center gap-2 border-b border-papier-ligne/70 px-4 py-3 sm:flex sm:px-5">
           <Segmented<Resultat> label="Résultat" value={resultat} onChange={(v) => { setResultat(v); setNombre(PAR_PAGE); }} options={[{ value: 'toutes', label: 'Toutes' }, { value: 'reussie', label: 'Réussies' }, { value: 'echouee', label: 'Échouées', count: nbEchouees || undefined }]} />
@@ -335,6 +361,7 @@ export default function Sauvegardes() {
           {visibles.length > nombre && <button type="button" onClick={() => setNombre((n) => n + PAR_PAGE)} className="cursor-pointer font-semibold text-brand-700 hover:underline">Voir {Math.min(PAR_PAGE, visibles.length - nombre)} de plus</button>}
         </div>
       </Panel>
+      )}
 
       {feuille && (
         <Feuille
@@ -542,7 +569,8 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
   const [motif, setMotif] = useState('');
   const [mdp, setMdp] = useState('');
   const [essai, setEssai] = useState(false);
-  const peutSupprimer = s.type === 'manuelle' && s.statut === 'reussie' && !s.effaceeLe;
+  const peutSupprimer = s.type === 'manuelle' && s.statut === 'reussie' && !s.effaceeLe && !s.securite;
+  const restaurable = s.statut === 'reussie' && !s.effaceeLe;
   const lignes: [string, ReactNode][] = [
     ['Numéro', <span className="font-mono">{s.id}</span>],
     ['Type', TYPES[s.type]],
@@ -574,7 +602,7 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
             <div key={l} className="flex gap-4 py-2.5"><dt className="w-28 shrink-0 text-encre-doux">{l}</dt><dd className="min-w-0 flex-1 font-medium">{v}</dd></div>
           ))}
         </dl>
-        {s.statut === 'reussie' && !s.effaceeLe && <p className="mt-4 text-[12.5px] text-encre-doux">La restauration et le téléchargement se feront depuis cette fiche (prochaine étape).</p>}
+        {s.securite && <p className="mt-4 rounded-xl bg-valide-50 px-3.5 py-3 text-[13px] text-valide-700">Copie de sécurité faite avant la restauration {s.securite}{s.ecole ? ` (${s.ecole})` : ''}. Gardée {7} jours pour pouvoir revenir en arrière.</p>}
 
         {suppr && (
           <div className="mt-5 rounded-2xl p-4 ring-1 ring-inset ring-stylo/25">
@@ -592,10 +620,15 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
           </div>
         )}
       </div>
-      {(relancable || peutSupprimer) && (
+      {(relancable || peutSupprimer || restaurable) && (
         <footer className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-5 py-4 sm:px-6">
           {relancable && <Button icon={RotateCcw} onClick={onRelancer}>Relancer maintenant</Button>}
-          {peutSupprimer && !suppr && <Button variant="secondary" icon={Trash2} onClick={() => setSuppr(true)}>Supprimer cette copie</Button>}
+          {peutSupprimer && !suppr && <Button variant="secondary" icon={Trash2} onClick={() => setSuppr(true)}>Supprimer</Button>}
+          {restaurable && !suppr && (
+            <Link to={`/plateforme/sauvegardes/restaurer?id=${s.id}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white shadow-encre hover:bg-brand-800">
+              <History className="size-4" aria-hidden /> Restaurer…
+            </Link>
+          )}
           {peutSupprimer && suppr && (
             <>
               <Button variant="secondary" onClick={() => setSuppr(false)}>Annuler</Button>
@@ -604,11 +637,68 @@ function Fiche({ s, relancable, onClose, onRelancer, onSupprime }: { s: Sauvegar
           )}
         </footer>
       )}
-      {!relancable && !peutSupprimer && (
+      {!relancable && !peutSupprimer && !restaurable && (
         <footer className="flex items-center gap-2 border-t border-papier-ligne/70 bg-papier/60 px-5 py-3 text-[12.5px] text-encre-doux sm:px-6">
           <ChevronRight className="size-3.5" aria-hidden /> Les sauvegardes automatiques s’effacent seules à la fin de leur durée.
         </footer>
       )}
     </Drawer>
+  );
+}
+
+/* =========================================================
+ * Onglet « Restaurations »
+ * ======================================================= */
+const quand = (iso: string) => `${jour(iso)}`;
+function StatutR({ r }: { r: Restauration }) {
+  if (r.annuleeLe) return <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-papier-2 px-2.5 py-0.5 text-[12px] font-semibold text-encre-doux"><Undo2 className="size-3" aria-hidden /> Annulée</span>;
+  if (r.statut === 'en_cours') return <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-brand-50 px-2.5 py-0.5 text-[12px] font-semibold text-brand-700"><Loader2 className="size-3 animate-spin" aria-hidden /> En cours</span>;
+  if (r.statut === 'echouee') return <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-stylo-50 px-2.5 py-0.5 text-[12px] font-semibold text-stylo-700"><X className="size-3" aria-hidden /> Échouée</span>;
+  return <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-valide-50 px-2.5 py-0.5 text-[12px] font-semibold text-valide-700"><Check className="size-3" aria-hidden /> Réussie</span>;
+}
+const dureeR = (r: Restauration) => {
+  if (!r.fin) return '';
+  const t = Math.round((new Date(r.fin).getTime() - new Date(r.debut).getTime()) / 1000);
+  return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`;
+};
+const quoiR = (r: Restauration) => (r.portee === 'ecole' ? r.ecole : r.portee === 'tout' ? 'Toutes les écoles' : 'Serveur de test');
+
+function ListeRestaurations({ l, sauvegardes, onOuvrir }: { l: Restauration[]; sauvegardes: Sauvegarde[]; onOuvrir: (r: Restauration) => void }) {
+  if (!l.length) return <Panel><EmptyState icon={History} title="Aucune restauration" text="Les restaurations et les tests de restauration apparaîtront ici." /></Panel>;
+  return (
+    <Panel className="min-w-0 overflow-hidden">
+      <div className="hidden lg:block">
+        <table className="w-full text-left text-[13.5px]">
+          <caption className="sr-only">Historique des restaurations</caption>
+          <thead className="border-b border-papier-ligne/70 bg-papier/50 text-[12px] text-encre-doux">
+            <tr><th className="px-5 py-2.5 font-semibold">Date</th><th className="px-3 py-2.5 font-semibold">Quoi</th><th className="px-3 py-2.5 font-semibold">Depuis</th><th className="px-3 py-2.5 font-semibold">Motif</th><th className="px-3 py-2.5 font-semibold">Résultat</th><th className="px-5 py-2.5"><span className="sr-only">Actions</span></th></tr>
+          </thead>
+          <tbody className="divide-y divide-papier-ligne/70">
+            {l.map((r) => (
+              <tr key={r.id} onClick={() => onOuvrir(r)} className="cursor-pointer hover:bg-papier/60">
+                <td className="whitespace-nowrap px-5 py-3"><b className="block">{quand(r.debut)}</b><span className="text-[12.5px] text-encre-pale">{hm(r.debut)} · {r.par}</span></td>
+                <td className="px-3 py-3"><span className="block">{PORTEES[r.portee]}</span><span className="text-[12.5px] text-encre-pale">{quoiR(r)}</span></td>
+                <td className="whitespace-nowrap px-3 py-3"><span className="block font-mono text-[13px]">{r.sauvegardeId}</span><span className="text-[12.5px] text-encre-pale">{jour(r.sauvegardeLe).toLowerCase()} {hm(r.sauvegardeLe)}</span></td>
+                <td className="max-w-[280px] px-3 py-3">{r.motif}</td>
+                <td className="px-3 py-3"><StatutR r={r} /><span className={clsx('mt-0.5 block text-[12.5px]', r.statut === 'echouee' ? 'text-stylo-700' : 'text-encre-pale')}>{r.statut === 'echouee' ? r.erreur?.split(' :')[0] : r.annuleeLe ? `le ${jjmm(new Date(r.annuleeLe))}` : dureeR(r)}</span></td>
+                <td className="px-5 py-3 text-right">{annulable(r, sauvegardes) ? <span className="text-[13px] font-semibold text-brand-700">Annulable</span> : <ArrowRight className="ml-auto size-4 text-encre-pale" aria-hidden />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="grid gap-2.5 p-3 sm:p-4 md:grid-cols-2 lg:hidden">
+        {l.map((r) => (
+          <li key={r.id}>
+            <button type="button" onClick={() => onOuvrir(r)} className="flex w-full cursor-pointer flex-col gap-1.5 rounded-2xl bg-white p-3.5 text-left ring-1 ring-inset ring-papier-ligne hover:ring-brand-300">
+              <span className="flex items-start justify-between gap-2"><b className="text-[14.5px]">{quand(r.debut)} · {hm(r.debut)}</b><StatutR r={r} /></span>
+              <span className="flex items-center gap-1.5 text-[13px]">{r.portee === 'verification' ? <FlaskConical className="size-3.5 text-encre-pale" aria-hidden /> : <History className="size-3.5 text-encre-pale" aria-hidden />}<span className="font-semibold">{quoiR(r)}</span><span className="text-encre-pale">· depuis {r.sauvegardeId}</span></span>
+              <span className="line-clamp-2 text-[12.5px] text-encre-doux">{r.motif}{r.statut === 'echouee' && r.erreur ? ` · ${r.erreur.split(' :')[0]}` : ''}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-papier-ligne/70 px-4 py-3 text-[12.5px] text-encre-doux sm:px-5">Une restauration peut être annulée pendant {7} jours grâce à sa copie de sécurité.</p>
+    </Panel>
   );
 }

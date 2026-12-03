@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.5 — sauvegardes de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -50,7 +50,7 @@ date: "24 novembre 2026"
 
 - Page Super Admin « Sauvegardes » (cahier Super Admin, section 24) : **nouvelle table** `sauvegardes` (§ 4.11). Une sauvegarde complète chiffrée chaque nuit à 03:00, envoyée **hors du serveur** (Backblaze B2, offre gratuite de 10 Go au départ) ; la copie du 1er de chaque mois est gardée 12 mois ; une sauvegarde manuelle (avant une mise à jour) peut être gardée jusqu'à suppression.
 - La durée de conservation des sauvegardes quotidiennes reste dans `configurations_plateforme` (`conservation.sauvegardes`, réglage sensible). L'espace utilisé n'est pas stocké : il se calcule à partir des sauvegardes présentes.
-- La table `restaurations` sera ajoutée seulement quand la restauration sera construite.
+- Restauration (même page, maquette validée le 03/12/2026) : **nouvelle table** `restaurations`. On restaure toute la plateforme, une seule école, ou on vérifie seulement sur un serveur de test (test mensuel). Une copie de sécurité est toujours faite juste avant ; la restauration peut être annulée pendant 7 jours.
 
 # 1. Résumé de l'audit
 
@@ -61,7 +61,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 17 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` (v1.5) |
+| Tables ajoutées | 18 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -981,7 +981,30 @@ Index `(statut, debut_le)` pour la dernière réussie et `(effacee_le, expire_le
 - Avant de commencer, la tâche vérifie l'espace libre ; s'il manque, la sauvegarde est enregistrée `echouee` avec la raison, et une notification **critique** (catégorie « technique », `sujet_type = sauvegarde`) est créée. Elle se ferme d'elle-même à la prochaine sauvegarde réussie.
 - Une durée de conservation réduite efface tout de suite les sauvegardes quotidiennes devenues trop anciennes ; un allongement ne fait pas revenir celles déjà effacées. Changement sensible : motif et mot de passe, noté au journal.
 - Seule une sauvegarde **manuelle** peut être supprimée à la main (motif et mot de passe) ; les autres s'effacent seules.
-- Le dernier test de restauration est noté au journal ; il est rappelé chaque mois. La table `restaurations` viendra avec la page de restauration.
+- Le dernier test de restauration (ligne `restaurations` de portée `verification`) est affiché en haut de la page ; il est rappelé tous les 30 jours.
+- `sauvegardes` reçoit aussi les **copies de sécurité** faites avant une restauration : colonnes `restauration_id` (BIGINT FK N) et `etablissement_id` (BIGINT FK N, pour une copie d'une seule école) ; elles sont gardées 7 jours.
+
+### restaurations — **ajoutée** (v1.5)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | Affiché `RES-0004` |
+| sauvegarde_id | BIGINT FK | Sauvegarde remise |
+| portee | VARCHAR(12) | `tout`, `ecole`, `verification` (serveur de test, rien n'est modifié) |
+| etablissement_id | BIGINT FK N | Obligatoire si `portee = ecole` |
+| motif | VARCHAR(255) | Obligatoire |
+| lancee_par | BIGINT FK | Super Admin (mot de passe redemandé ; le mot « RESTAURER » tapé pour `tout` et `ecole`) |
+| debut_le, fin_le | DATETIME, DATETIME N | |
+| etape | TINYINT | Dernière étape atteinte (copie de sécurité, téléchargement et déchiffrement, empreinte, remise des données, contrôle final) |
+| statut | VARCHAR(10) | `en_cours`, `reussie`, `echouee` |
+| erreur | VARCHAR(255) N | Une restauration échouée ne modifie rien |
+| copie_securite_id | BIGINT FK N | Sauvegarde faite juste avant (absente pour `verification`) |
+| prevenir_admin | BOOLEAN | E-mail à l'administrateur de l'école |
+| saisie_annulee | JSON N | Ce qui a été perdu, calculé au lancement (heures, paiements et montant, notes, inscriptions, appels, reçus, bulletins) |
+| annulee_le, annulee_par, motif_annulation | DATETIME N, BIGINT FK N, VARCHAR(255) N | Retour à la copie de sécurité, possible 7 jours |
+| created_at, updated_at | DATETIME | |
+
+Index `(statut)` pour n'autoriser **qu'une restauration à la fois**, `(portee, debut_le)` pour le dernier test. Pendant une restauration, l'école concernée (ou toute la plateforme) passe en maintenance. À la fin, une notification (catégorie « technique », `sujet_type = restauration`) est créée ; tout est noté au journal comme action sensible.
 
 # 5. Schémas Mermaid
 
@@ -1141,7 +1164,7 @@ erDiagram
     utilisateurs ||--o{ ia_demandes : "fait"
 ```
 
-## 5.10 Sauvegardes (v1.5)
+## 5.10 Sauvegardes et restaurations (v1.5)
 
 ```mermaid
 erDiagram
@@ -1149,6 +1172,10 @@ erDiagram
     sauvegardes |o--o| sauvegardes : "relance de"
     integrations ||--o{ sauvegardes : "stockage utilisé"
     sauvegardes ||--o{ notifications : "échec signalé"
+    sauvegardes ||--o{ restaurations : "remise"
+    restaurations |o--o| sauvegardes : "copie de sécurité"
+    etablissements |o--o{ restaurations : "école restaurée"
+    utilisateurs ||--o{ restaurations : "lance ou annule"
 ```
 
 # 6. Documentation du projet : base de données ou Git ?
@@ -1204,6 +1231,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D10 | *(v1.1)* Table versionnée `modeles_bulletin` et bulletins par trimestre uniquement — **choisie par le propriétaire le 28/11/2026** (option 1) | 3.5, 4.4 |
 | D11 | *(v1.2)* Tables `appels` et `appel_signalements` (un appel par cours et par date, présents non stockés), lien `absences_retards.appel_signalement_id` — **demandées par le propriétaire le 29/11/2026** | 4.6 |
 | D12 | *(v1.4)* `notifications` complétée et `notification_envois` ; `configurations_plateforme` complétée, `modeles_emails` et `integrations` ; `ia_acces` et `ia_demandes` — **validées par le propriétaire le 03/12/2026** (maquettes Notifications et Paramètres) | 4.7, 4.8, 4.10 |
-| D13 | *(v1.5)* Table `sauvegardes` (chaque nuit, copie mensuelle gardée 12 mois, manuelle gardée jusqu'à suppression, stockage hors serveur chiffré) — **validée par le propriétaire le 03/12/2026** (maquette Sauvegardes) | 4.11 |
+| D13 | *(v1.5)* Tables `sauvegardes` et `restaurations` (restauration de tout, d'une école ou simple vérification ; copie de sécurité avant ; annulation possible 7 jours) ; table `sauvegardes` (chaque nuit, copie mensuelle gardée 12 mois, manuelle gardée jusqu'à suppression, stockage hors serveur chiffré) — **validée par le propriétaire le 03/12/2026** (maquette Sauvegardes) | 4.11 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).
