@@ -51,7 +51,7 @@ export const PRIORITES: Record<Priorite, { label: string; rang: number }> = {
 export const CANAUX: Record<Canal, string> = { application: 'App', email: 'E-mail', sms: 'SMS' };
 
 const CLE = 'fs.notifications';
-const VERSION = 1;
+const VERSION = 2;
 /** Le compte Super Admin de la démonstration. */
 export const MOI = 'Franck Ebong';
 const EMAIL = 'f••••@franckschool.cm';
@@ -94,9 +94,9 @@ function exemples(): Notif[] {
     {
       id: 'NOT-2026-0431', type: 'sauvegarde.echec', categorie: 'technique', priorite: 'critique', creeLe: ilYa(0, 3, 4),
       titre: 'Échec de la sauvegarde automatique de 03:00',
-      message: 'L’espace de stockage des sauvegardes est plein à 96 %. La dernière sauvegarde réussie date d’hier à 03:00.',
-      ecole: 'Toute la plateforme', sujet: { type: 'sauvegarde', id: 'SAV-0303', libelle: 'Sauvegarde complète de 03:00', detail: 'Échouée · stockage plein à 96 %' },
-      action: { label: 'Voir le stockage', lien: '/plateforme/parametres?rubrique=integrations' },
+      message: 'L’espace de stockage des sauvegardes est plein (99 % des 10 Go gratuits). La dernière sauvegarde réussie date d’hier à 03:00.',
+      ecole: 'Toute la plateforme', sujet: { type: 'sauvegarde', id: 'SAV-0303', libelle: 'Sauvegarde complète de 03:00', detail: 'Échouée · stockage plein à 99 %' },
+      action: { label: 'Voir les sauvegardes', lien: '/plateforme/sauvegardes' },
       canaux: ['application', 'email', 'sms'], smsKo: 'Crédit SMS épuisé', historiqueCreation: 'Créée par la tâche de sauvegarde',
     },
     {

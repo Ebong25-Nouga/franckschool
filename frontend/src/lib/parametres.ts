@@ -88,7 +88,7 @@ function defaut(): Parametres {
 }
 
 const CLE = 'fs.parametres';
-const VERSION = 1;
+const VERSION = 2;
 export function lireParametres(): Parametres {
   try {
     const v = JSON.parse(localStorage.getItem(CLE) ?? 'null');
@@ -166,8 +166,8 @@ function integrationsDefaut(): Integration[] {
       lignes: [['Serveur', 'smtp.franckschool.cm:587'], ['Envoyés ce mois', '412 · 0 échec']] },
     { code: 'sms', nom: 'Envoi de SMS', role: 'Fournisseur local', etat: 'erreur', etatTexte: 'Crédit épuisé', cle4: '55D1', verifieeLe: ilYa(9), credit: 0,
       lignes: [['Crédit restant', '0 SMS', 'ko'], ['Dernier échec', 'aujourd’hui à 03:04', 'ko']] },
-    { code: 'stockage', nom: 'Stockage des sauvegardes', role: 'Copie hors du serveur', etat: 'alerte', etatTexte: 'Presque plein', cle4: 'Z7m0', verifieeLe: ilYa(12),
-      lignes: [['Utilisé', '96 % de 200 Go', 'ko'], ['Dernière copie réussie', 'hier à 03:00']] },
+    { code: 'stockage', nom: 'Stockage des sauvegardes (hors serveur)', role: 'Backblaze B2 · offre gratuite', etat: 'alerte', etatTexte: 'Presque plein', cle4: 'Z7m0', verifieeLe: ilYa(12),
+      lignes: [['Utilisé', '9,9 Go sur 10 Go gratuits (99 %)', 'ko'], ['Dernière copie réussie', 'hier à 03:00']] },
     { code: 'ia', nom: 'Fournisseur IA', role: 'DeepSeek · réglé dans « Intelligence artificielle »', etat: 'alerte', etatTexte: 'Lent', verifieeLe: ilYa(3),
       lignes: [['Temps de réponse', '24 s (3 s d’habitude)', 'ko'], ['Depuis', '07:25']] },
   ];

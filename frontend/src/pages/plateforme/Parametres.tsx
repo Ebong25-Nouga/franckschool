@@ -621,6 +621,7 @@ function Integrations() {
               </dl>
               <div className="mt-3 flex flex-wrap gap-2">
                 {i.code === 'sms' && i.etat === 'erreur' && <Button size="sm" icon={PlugZap} onClick={() => setRecharge(true)}>Recharger le crédit</Button>}
+                {i.code === 'stockage' && <Link to="/plateforme/sauvegardes" className="inline-flex min-h-9 items-center gap-1.5 rounded-[10px] bg-brand-700 px-3 text-[13px] font-semibold text-white hover:bg-brand-800">Voir les sauvegardes <ArrowRight className="size-3.5" aria-hidden /></Link>}
                 {i.code === 'ia' ? (
                   <Link to="/plateforme/ia" className="inline-flex min-h-9 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-semibold ring-1 ring-inset ring-papier-ligne hover:bg-brand-50/40">Ouvrir l’IA <ArrowRight className="size-3.5" aria-hidden /></Link>
                 ) : (

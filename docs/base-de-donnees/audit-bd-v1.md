@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.5 — sauvegardes de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -46,6 +46,12 @@ date: "24 novembre 2026"
 - Page Super Admin « Paramètres » (cahier Super Admin, section 21) : `configurations_plateforme` est **complétée** (rubrique, type, réglage sensible). **Deux nouvelles tables** : `modeles_emails` (textes envoyés aux écoles) et `integrations` (MTN, Orange, e-mail, SMS, stockage des sauvegardes ; clé chiffrée, jamais relue) (§ 4.8).
 - Les deux tables de l'IA décidées le 01/12 (décision 044) sont ajoutées : `ia_acces` et `ia_demandes` (§ 4.10).
 
+**Décisions du propriétaire intégrées dans la version 1.5 (03/12/2026) :**
+
+- Page Super Admin « Sauvegardes » (cahier Super Admin, section 24) : **nouvelle table** `sauvegardes` (§ 4.11). Une sauvegarde complète chiffrée chaque nuit à 03:00, envoyée **hors du serveur** (Backblaze B2, offre gratuite de 10 Go au départ) ; la copie du 1er de chaque mois est gardée 12 mois ; une sauvegarde manuelle (avant une mise à jour) peut être gardée jusqu'à suppression.
+- La durée de conservation des sauvegardes quotidiennes reste dans `configurations_plateforme` (`conservation.sauvegardes`, réglage sensible). L'espace utilisé n'est pas stocké : il se calcule à partir des sauvegardes présentes.
+- La table `restaurations` sera ajoutée seulement quand la restauration sera construite.
+
 # 1. Résumé de l'audit
 
 La structure proposée est **saine dans son découpage** : les domaines (accès, années, scolarité, pédagogie, notes, caisse, suivi, SaaS) sont bien séparés, l'inscription annuelle est distincte du dossier permanent de l'élève, et le circuit de remboursement est bien représenté.
@@ -55,7 +61,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 16 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4) |
+| Tables ajoutées | 17 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` (v1.5) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -942,6 +948,41 @@ Chaque demande **confirmée** (une demande annulée n'est pas enregistrée et n'
 
 Index `(etablissement_id, created_at)` pour le quota du jour ou de la semaine et le coût du mois. Les noms des élèves et des parents sont remplacés par des codes **avant** l'envoi à DeepSeek ; ils ne sont jamais stockés ici.
 
+## 4.11 Sauvegardes — *ajoutée en v1.5*
+
+Faites par la tâche planifiée Laravel (paquet `spatie/laravel-backup`) : base de données + fichiers déposés (logos, justificatifs, photos), compressés, **chiffrés** (AES-256) puis copiés chez le prestataire de stockage déclaré dans `integrations` (code `stockage_sauvegardes`). Une copie restée sur le serveur ne protège pas d'une panne du serveur : seule la copie extérieure compte.
+
+### sauvegardes — **ajoutée** (v1.5)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | Affiché `SAV-0303` |
+| type | VARCHAR(12) | `automatique` (chaque nuit), `mensuelle` (copie du 1er du mois, gardée 12 mois), `manuelle` |
+| statut | VARCHAR(10) | `en_cours`, `reussie`, `echouee` |
+| debut_le, fin_le | DATETIME, DATETIME N | Durée = fin − début |
+| taille_octets | BIGINT N | Taille de l'archive chiffrée |
+| fichiers_nouveaux | INT | Fichiers ajoutés depuis la sauvegarde précédente |
+| emplacement | VARCHAR(40) | Ex. `backblaze_b2` |
+| chemin | VARCHAR(255) N | Nom de l'archive chez le prestataire (jamais d'adresse publique) |
+| chiffree | BOOLEAN | Toujours vrai en production |
+| empreinte | CHAR(64) N | SHA-256 de l'archive, pour vérifier qu'elle n'a pas été abîmée |
+| garder_toujours | BOOLEAN | Sauvegarde manuelle gardée jusqu'à suppression |
+| expire_le | DATETIME N | Calculée à la création ; `NULL` si gardée toujours |
+| motif | VARCHAR(255) N | Obligatoire pour une sauvegarde manuelle |
+| lancee_par | BIGINT FK N | `NULL` = tâche automatique |
+| relance_de_id | BIGINT FK N | Sauvegarde échouée qu'on relance |
+| erreur | VARCHAR(255) N | Ex. « espace insuffisant : 150 Mo libres, 270 Mo nécessaires » |
+| effacee_le | DATETIME N | Effacée à la fin de sa durée ou supprimée à la main |
+| effacee_par | BIGINT FK N | `NULL` = tâche de nettoyage |
+| created_at, updated_at | DATETIME | |
+
+Index `(statut, debut_le)` pour la dernière réussie et `(effacee_le, expire_le)` pour le nettoyage de nuit. Règles :
+
+- Avant de commencer, la tâche vérifie l'espace libre ; s'il manque, la sauvegarde est enregistrée `echouee` avec la raison, et une notification **critique** (catégorie « technique », `sujet_type = sauvegarde`) est créée. Elle se ferme d'elle-même à la prochaine sauvegarde réussie.
+- Une durée de conservation réduite efface tout de suite les sauvegardes quotidiennes devenues trop anciennes ; un allongement ne fait pas revenir celles déjà effacées. Changement sensible : motif et mot de passe, noté au journal.
+- Seule une sauvegarde **manuelle** peut être supprimée à la main (motif et mot de passe) ; les autres s'effacent seules.
+- Le dernier test de restauration est noté au journal ; il est rappelé chaque mois. La table `restaurations` viendra avec la page de restauration.
+
 # 5. Schémas Mermaid
 
 Le code source de chaque schéma est aussi disponible séparément dans `docs/schemas/` (fichiers `.mmd`), modifiable et versionné par Git.
@@ -1100,6 +1141,16 @@ erDiagram
     utilisateurs ||--o{ ia_demandes : "fait"
 ```
 
+## 5.10 Sauvegardes (v1.5)
+
+```mermaid
+erDiagram
+    utilisateurs |o--o{ sauvegardes : "lance ou supprime"
+    sauvegardes |o--o| sauvegardes : "relance de"
+    integrations ||--o{ sauvegardes : "stockage utilisé"
+    sauvegardes ||--o{ notifications : "échec signalé"
+```
+
 # 6. Documentation du projet : base de données ou Git ?
 
 **Problème.** Les tables `documents_projet`, `chapitres_projet`, `schemas_mermaid`, `decisions_projet`, `historique_modifications_projet` et `sources_techniques` stockeraient la documentation **du projet FRANCK SCHOOL** dans la même base que les **données des écoles clientes**.
@@ -1153,5 +1204,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D10 | *(v1.1)* Table versionnée `modeles_bulletin` et bulletins par trimestre uniquement — **choisie par le propriétaire le 28/11/2026** (option 1) | 3.5, 4.4 |
 | D11 | *(v1.2)* Tables `appels` et `appel_signalements` (un appel par cours et par date, présents non stockés), lien `absences_retards.appel_signalement_id` — **demandées par le propriétaire le 29/11/2026** | 4.6 |
 | D12 | *(v1.4)* `notifications` complétée et `notification_envois` ; `configurations_plateforme` complétée, `modeles_emails` et `integrations` ; `ia_acces` et `ia_demandes` — **validées par le propriétaire le 03/12/2026** (maquettes Notifications et Paramètres) | 4.7, 4.8, 4.10 |
+| D13 | *(v1.5)* Table `sauvegardes` (chaque nuit, copie mensuelle gardée 12 mois, manuelle gardée jusqu'à suppression, stockage hors serveur chiffré) — **validée par le propriétaire le 03/12/2026** (maquette Sauvegardes) | 4.11 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).

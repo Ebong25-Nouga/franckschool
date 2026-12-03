@@ -1,0 +1,5 @@
+erDiagram
+    utilisateurs |o--o{ sauvegardes : "lance ou supprime"
+    sauvegardes |o--o| sauvegardes : "relance de"
+    integrations ||--o{ sauvegardes : "stockage utilisé"
+    sauvegardes ||--o{ notifications : "échec signalé"

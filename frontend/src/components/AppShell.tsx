@@ -6,6 +6,7 @@ import {
   Bot,
   Sparkles,
   Bell,
+  DatabaseBackup,
   BookMarked,
   Building2,
   CalendarCheck2,
@@ -41,6 +42,7 @@ import { nombreDemandesNouvelles } from '../pages/plateforme/Demandes';
 import { nombreAVerifier } from '../lib/paiements';
 import { ClochePlateforme } from './ClochePlateforme';
 import { nombreNonLues } from '../lib/notifications';
+import { sauvegardeEnEchec } from '../lib/sauvegardes';
 import logoFranck from '@/assets/logo-franck.svg';
 
 interface Item {
@@ -48,7 +50,7 @@ interface Item {
   label: string;
   icon: LucideIcon;
   permission?: string;
-  badge?: number;
+  badge?: number | string;
   urgent?: boolean;
 }
 interface Groupe {
@@ -79,6 +81,7 @@ function navigation(s: Session): Groupe[] {
           titre: 'Système',
           items: [
             { to: '/plateforme/notifications', label: 'Notifications', icon: Bell, badge: nombreNonLues(), urgent: true },
+            { to: '/plateforme/sauvegardes', label: 'Sauvegardes', icon: DatabaseBackup, badge: sauvegardeEnEchec() ? '!' : undefined, urgent: true },
             { to: '/plateforme/parametres', label: 'Paramètres', icon: Settings2 },
           ],
         },
@@ -191,7 +194,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
                         <it.icon className={clsx('size-[18px] shrink-0', isActive ? 'text-brand-700' : 'text-brand-300 group-hover:text-white')} strokeWidth={2} aria-hidden />
                         <span className="flex-1 truncate">{it.label}</span>
                         {it.badge ? (
-                          <span className={clsx('grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5', it.urgent ? 'bg-stylo text-white' : 'bg-feutre text-encre')} aria-label={`${it.badge} ${it.urgent ? 'non lues' : 'en attente'}`}>
+                          <span className={clsx('grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5', it.urgent ? 'bg-stylo text-white' : 'bg-feutre text-encre')} aria-label={it.badge === '!' ? 'Dernière sauvegarde échouée' : `${it.badge} ${it.urgent ? 'non lues' : 'en attente'}`}>
                             {it.badge}
                           </span>
                         ) : null}
