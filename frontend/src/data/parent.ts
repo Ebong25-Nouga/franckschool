@@ -108,7 +108,7 @@ export const paiements: Paiement[] = [
 ];
 
 /* ---------- Notifications ---------- */
-export type TypeNotif = 'paiement' | 'note' | 'bulletin' | 'absence' | 'ecole';
+export type TypeNotif = 'paiement' | 'note' | 'bulletin' | 'absence' | 'ecole' | 'emploi';
 export const notificationsParent: { id: number; enfant: number | null; type: TypeNotif; titre: string; texte: string; quand: string; jour: string; lu: boolean }[] = [
   { id: 1, enfant: 1, type: 'paiement', titre: 'Paiement reçu', texte: '50 000 FCFA reçus par MTN MoMo pour la 2e tranche de Marie-Claire. Reçu REC-000482.', quand: '09:12', jour: 'Aujourd’hui', lu: false },
   { id: 2, enfant: 1, type: 'note', titre: 'Nouvelles notes', texte: 'Les notes d’Anglais et de Mathématiques de la séquence 2 sont disponibles.', quand: '08:40', jour: 'Aujourd’hui', lu: false },

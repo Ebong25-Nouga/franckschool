@@ -1,6 +1,8 @@
 import { cn } from '@/lib/utils';
 import {
   Bell,
+  CalendarCheck2,
+  CalendarDays,
   ChevronRight,
   FileBadge2,
   GraduationCap,
@@ -20,6 +22,8 @@ import { useAuth } from '@/auth';
 import { Avatar } from '@/components/kit';
 import { ecole } from '@/data/demo';
 import { enfants, notificationsParent, parent, type Enfant } from '@/data/parent';
+import { SecretariatProvider, useSecretariat } from '../secretariat/store';
+import { aJustifier, useAvisParent } from './ScolariteParent';
 import logoFranck from '@/assets/logo-franck.svg';
 
 /* =========================================================
@@ -32,19 +36,33 @@ export const useEnfant = () => useContext(EnfantCtx);
 /* =========================================================
  * Navigation (structure validée par le propriétaire, 25/11/2026)
  * ======================================================= */
-const nonLues = notificationsParent.filter((n) => !n.lu).length;
-const navigation: { to: string; label: string; icon: LucideIcon; badge?: number }[] = [
-  { to: '/parent', label: 'Accueil', icon: Home },
-  { to: '/parent/enfants', label: 'Mes enfants', icon: Users2 },
-  { to: '/parent/informations', label: 'Informations scolaires', icon: GraduationCap },
-  { to: '/parent/notes', label: 'Notes et bulletins', icon: FileBadge2 },
-  { to: '/parent/paiements', label: 'Paiements et historique', icon: Wallet },
-  { to: '/parent/recus', label: 'Reçus', icon: Receipt },
-  { to: '/parent/notifications', label: 'Notifications', icon: Bell, badge: nonLues },
-  { to: '/parent/compte', label: 'Paramètres du compte', icon: Settings },
-];
+const ids = enfants.map((e) => e.id);
+/** Notifications non lues : celles du carnet et les messages de l'école (appels, justifications, emploi du temps). */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useNonLues() {
+  const { nonLus } = useAvisParent(ids);
+  return notificationsParent.filter((n) => !n.lu).length + nonLus;
+}
+function useNavigation(): { to: string; label: string; icon: LucideIcon; badge?: number; badgeLabel?: string }[] {
+  const { etat } = useSecretariat();
+  const nonLues = useNonLues();
+  const absences = aJustifier(etat, ids);
+  return [
+    { to: '/parent', label: 'Accueil', icon: Home },
+    { to: '/parent/enfants', label: 'Mes enfants', icon: Users2 },
+    { to: '/parent/informations', label: 'Informations scolaires', icon: GraduationCap },
+    { to: '/parent/emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays },
+    { to: '/parent/presences', label: 'Présences et absences', icon: CalendarCheck2, badge: absences, badgeLabel: `${absences} à justifier` },
+    { to: '/parent/notes', label: 'Notes et bulletins', icon: FileBadge2 },
+    { to: '/parent/paiements', label: 'Paiements et historique', icon: Wallet },
+    { to: '/parent/recus', label: 'Reçus', icon: Receipt },
+    { to: '/parent/notifications', label: 'Notifications', icon: Bell, badge: nonLues, badgeLabel: `${nonLues} non lues` },
+    { to: '/parent/compte', label: 'Paramètres du compte', icon: Settings },
+  ];
+}
 
 function ListeNavigation({ onNavigate, sombre }: { onNavigate?: () => void; sombre?: boolean }) {
+  const navigation = useNavigation();
   return (
     <ul className="flex flex-col gap-0.5">
       {navigation.map((it) => (
@@ -71,7 +89,7 @@ function ListeNavigation({ onNavigate, sombre }: { onNavigate?: () => void; somb
                 <it.icon className={cn('size-5 shrink-0', sombre ? (isActive ? 'text-brand-700' : 'text-brand-300') : isActive ? 'text-brand-700' : 'text-encre-doux')} strokeWidth={1.9} aria-hidden />
                 <span className="flex-1 truncate">{it.label}</span>
                 {it.badge ? (
-                  <span className="grid min-w-5 place-items-center rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${it.badge} non lues`}>{it.badge}</span>
+                  <span className="grid min-w-5 place-items-center rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={it.badgeLabel}>{it.badge}</span>
                 ) : null}
                 {!sombre && <ChevronRight className="size-4 text-encre-pale" aria-hidden />}
               </>
@@ -114,6 +132,15 @@ function ChoixEnfant() {
 }
 
 export default function EspaceParent() {
+  return (
+    <SecretariatProvider>
+      <Coque />
+    </SecretariatProvider>
+  );
+}
+
+function Coque() {
+  const nonLues = useNonLues();
   const { deconnexion } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();

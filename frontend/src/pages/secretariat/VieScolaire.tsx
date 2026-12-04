@@ -1,5 +1,5 @@
 import { OngletsPresence } from './Appels';
-import { CalendarCheck2, Check, CheckCircle2, ChevronDown, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
+import { BellRing, CalendarCheck2, Check, CheckCircle2, ChevronDown, Paperclip, Pencil, Plus, Printer, Trash2, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Chiffre, Titre } from '@/components/espace';
@@ -7,7 +7,7 @@ import { Button, EmptyState, IconButton, Modal, Pill, SearchInput, Segmented, Ta
 import { entete, html, imprimer } from '@/lib/imprimer';
 import { cn } from '@/lib/utils';
 import { BoutonsRetrait, Champ, ChoisirEleve, dateFr, Grille, Liste, ModalMotif, nomEleve, Note, Saisie } from './commun';
-import { jours, plages, type Absence, type Creneau, type StatutAbsence } from './donnees';
+import { isoMinute, jours, plages, type Absence, type Creneau, type Justification, type StatutAbsence } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
 
 const tonAbsence: Record<StatutAbsence, 'stylo' | 'feutre' | 'valide'> = { non_justifiee: 'stylo', en_attente: 'feutre', justifiee: 'valide' };
@@ -20,6 +20,8 @@ export function Absences() {
   const { etat, modifier, retirer } = useSecretariat();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
+  const [aVerifier, setAVerifier] = useState<Justification | null>(null);
+  const justifDe = (a: Absence) => (a.statut === 'en_attente' ? etat.justifications.find((j) => j.absenceId === a.id && j.statut === 'en_attente') : undefined);
   const [nouvelle, setNouvelle] = useState(params.get('nouvelle') === '1');
   const [edition, setEdition] = useState<Absence | null>(null);
   const [justifier, setJustifier] = useState<Absence | null>(null);
@@ -76,10 +78,10 @@ export function Absences() {
                   <Td><p className="font-semibold">{e && nomEleve(e)}</p><p className="text-xs text-encre-doux">{e?.classe}</p></Td>
                   <Td>{a.type === 'retard' ? <Pill tone="orange">Retard {a.duree}</Pill> : <Pill tone="encre">Absence</Pill>}</Td>
                   <Td><p>{a.creneau}</p><p className="text-xs text-encre-doux">{a.matiere}</p></Td>
-                  <Td><Pill tone={tonAbsence[a.statut]}>{libAbsence[a.statut]}</Pill>{a.motif && <p className="mt-1 max-w-56 truncate text-xs text-encre-doux">{a.motif}</p>}</Td>
+                  <Td><Pill tone={tonAbsence[a.statut]}>{libAbsence[a.statut]}</Pill>{a.motif && <p className="mt-1 max-w-56 truncate text-xs text-encre-doux">{a.motif}</p>}{justifDe(a) && <p className="mt-0.5 text-xs font-semibold text-feutre-700">Envoyée par le parent</p>}</Td>
                   <Td className="text-right">
                     <div className="flex items-center justify-end">
-                      {a.statut !== 'justifiee' && <Button size="sm" variant="quiet" icon={CheckCircle2} onClick={() => setJustifier(a)}>Justifier</Button>}
+                      {justifDe(a) ? <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={() => setAVerifier(justifDe(a) ?? null)}>Vérifier</Button> : a.statut !== 'justifiee' && <Button size="sm" variant="quiet" icon={CheckCircle2} onClick={() => setJustifier(a)}>Justifier</Button>}
                       <IconButton icon={Pencil} label="Modifier" onClick={() => setEdition(a)} />
                       <BoutonsRetrait quoi="cette absence" onRetirer={(mode, motif) => (retirer('absences', a.id, mode, motif, { module: 'Absences', element: `${e && nomEleve(e)}, ${dateFr(a.date)}` }), toast('Fait. L’administrateur peut restaurer cette absence.'))} />
                     </div>
@@ -90,6 +92,7 @@ export function Absences() {
           </Table>
         )}
       </section>
+      {aVerifier && <VerifierJustification j={aVerifier} onClose={() => setAVerifier(null)} />}
       {(nouvelle || edition) && <EditionAbsence a={edition} onClose={() => (setNouvelle(false), setEdition(null))} />}
       {justifier && (
         <ModalMotif
@@ -106,6 +109,46 @@ export function Absences() {
         />
       )}
     </>
+  );
+}
+
+/** La secrétaire lit la justification envoyée par le parent, puis l'accepte ou la refuse (motif obligatoire). */
+function VerifierJustification({ j, onClose }: { j: Justification; onClose: () => void }) {
+  const { etat, traiterJustification } = useSecretariat();
+  const toast = useToast();
+  const [refus, setRefus] = useState(false);
+  const [motif, setMotif] = useState('');
+  const abs = etat.absences.find((a) => a.id === j.absenceId);
+  const e = etat.eleves.find((x) => x.id === j.eleveId);
+  const decider = (d: 'acceptee' | 'refusee') => {
+    traiterJustification(j.id, d, d === 'refusee' ? motif.trim() : undefined);
+    toast(d === 'acceptee' ? 'Justification acceptée. Le parent est prévenu.' : 'Justification refusée. Le parent est prévenu.');
+    onClose();
+  };
+  return (
+    <Modal
+      title="Justification du parent"
+      lead={`${e ? nomEleve(e) : ''} · ${e?.classe ?? ''} · ${abs ? `${dateFr(abs.date)}, ${abs.creneau}` : ''}`}
+      onClose={onClose}
+      footer={refus ? (
+        <><Button variant="secondary" onClick={() => setRefus(false)}>Retour</Button><Button variant="danger" icon={XCircle} disabled={motif.trim().length < 3} onClick={() => decider('refusee')}>Confirmer le refus</Button></>
+      ) : (
+        <><Button variant="secondary" icon={XCircle} onClick={() => setRefus(true)}>Refuser</Button><Button icon={CheckCircle2} onClick={() => decider('acceptee')}>Accepter la justification</Button></>
+      )}
+    >
+      <dl className="grid gap-3 text-sm sm:grid-cols-[140px_1fr]">
+        <dt className="text-encre-doux">Concerne</dt><dd className="font-semibold">{abs ? `${abs.type === 'retard' ? `Retard ${abs.duree ?? ''}` : 'Absence'} · ${abs.matiere}` : '—'}</dd>
+        <dt className="text-encre-doux">Envoyée par</dt><dd>{j.parent}, le {dateFr(j.envoyeLe.slice(0, 10))} à {j.envoyeLe.slice(11, 16)}</dd>
+        <dt className="text-encre-doux">Motif</dt><dd className="font-semibold">{j.motif}</dd>
+        {j.message && <><dt className="text-encre-doux">Message</dt><dd className="whitespace-pre-line">{j.message}</dd></>}
+        <dt className="text-encre-doux">Pièce jointe</dt><dd>{j.fichier ? <span className="inline-flex items-center gap-1.5"><Paperclip className="size-4 text-encre-doux" aria-hidden />{j.fichier.nom} <span className="text-encre-doux">({j.fichier.taille})</span></span> : <span className="text-encre-doux">Aucune</span>}</dd>
+      </dl>
+      {refus && (
+        <div className="mt-5">
+          <Champ label="Motif du refus" aide="Le parent verra ce motif."><Saisie autoFocus value={motif} onChange={(x) => setMotif(x.target.value)} placeholder="Ex. : certificat illisible, merci de le renvoyer" /></Champ>
+        </div>
+      )}
+    </Modal>
   );
 }
 
@@ -204,7 +247,7 @@ function Selecteur({ label, valeur, options, onChange }: { label: string; valeur
  * L'emploi du temps d'un enseignant est déduit automatiquement de celui des classes.
  */
 export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolean }) {
-  const { etat, ajouter, modifier, enlever } = useSecretariat();
+  const { etat, ajouter, modifier, enlever, avertirParents } = useSecretariat();
   const toast = useToast();
   const [params] = useSearchParams();
   const classes = visibles(etat.classes);
@@ -339,12 +382,14 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
           jour={edition.jour}
           plage={edition.plage}
           onClose={() => setEdition(null)}
-          onAjout={(c) => {
+          onAjout={(c, prevenir) => {
             const avant = `${edition.jour} ${edition.plage} · ${edition.classe}, ${edition.matiere}, ${edition.salle}`;
             const apres = `${c.jour} ${c.plage} · ${c.classe}, ${c.matiere}, ${c.salle}`;
             if (avant === apres) return toast('Aucun changement.');
-            modifier('creneaux', edition.id, c, { operation: 'Modification de cours', module: 'Emplois du temps', element: `${edition.classe}, ${edition.matiere}`, avant, apres });
-            toast('Cours modifié.');
+            const changement = `Avant : ${edition.jour.toLowerCase()} ${edition.plage}${edition.matiere !== c.matiere ? `, ${edition.matiere}` : ''}${edition.salle !== c.salle ? `, ${edition.salle}` : ''}`;
+            modifier('creneaux', edition.id, { ...c, modifieLe: isoMinute(new Date()), changement }, { operation: 'Modification de cours', module: 'Emplois du temps', element: `${edition.classe}, ${edition.matiere}`, avant, apres: prevenir ? `${apres} · parents prévenus` : apres });
+            if (prevenir) avertirParents({ type: 'emploi', classe: c.classe, titre: 'Emploi du temps modifié', texte: `${c.matiere} : désormais le ${c.jour.toLowerCase()} ${c.plage}, ${c.salle} (avant : ${edition.jour.toLowerCase()} ${edition.plage}).`, lien: '/parent/emploi-du-temps' });
+            toast(prevenir ? 'Cours modifié. Les parents de la classe sont prévenus.' : 'Cours modifié.');
           }}
         />
       )}
@@ -364,9 +409,11 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
           prof={vue === 'prof' ? prof : undefined}
           {...ajout}
           onClose={() => setAjout(null)}
-          onAjout={(c) => {
+          onAjout={(c, prevenir) => {
+            const premier = !etat.creneaux.some((x) => x.classe === c.classe);
             ajouter('creneaux', c, { operation: 'Ajout de créneau', module: 'Emplois du temps', element: `${c.classe}, ${c.jour} ${c.plage}`, apres: `${c.matiere}, ${c.prof}, ${c.salle}` });
-            toast('Cours ajouté à l’emploi du temps.');
+            if (prevenir) avertirParents({ type: 'emploi', classe: c.classe, titre: premier ? 'Emploi du temps disponible' : 'Emploi du temps modifié', texte: premier ? `L’emploi du temps de la ${c.classe} est en ligne.` : `Nouveau cours : ${c.matiere}, le ${c.jour.toLowerCase()} ${c.plage}, ${c.salle}.`, lien: '/parent/emploi-du-temps' });
+            toast(prevenir ? 'Cours ajouté. Les parents de la classe sont prévenus.' : 'Cours ajouté à l’emploi du temps.');
           }}
         />
       )}
@@ -375,7 +422,8 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
 }
 
 /** Ajout d'un cours, depuis la grille d'une classe (classe connue) ou d'un enseignant (enseignant connu). */
-function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jourInitial, plage: plageInitiale, onClose, onAjout }: { existant?: Creneau; classe?: string; prof?: string; jour: Creneau['jour']; plage: Creneau['plage']; onClose: () => void; onAjout: (c: Omit<Creneau, 'id'>) => void }) {
+function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jourInitial, plage: plageInitiale, onClose, onAjout }: { existant?: Creneau; classe?: string; prof?: string; jour: Creneau['jour']; plage: Creneau['plage']; onClose: () => void; onAjout: (c: Omit<Creneau, 'id'>, prevenir: boolean) => void }) {
+  const [prevenir, setPrevenir] = useState(true);
   const [jour, setJour] = useState<Creneau['jour']>(jourInitial);
   const [plage, setPlage] = useState<Creneau['plage']>(plageInitiale);
   const autre = (c: Creneau) => c.id !== existant?.id;
@@ -401,7 +449,7 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
     setSalle(salleDe(c));
   };
   return (
-    <Modal title={existant ? 'Modifier le cours' : 'Ajouter un cours'} lead={existant ? `${existant.matiere} · ${existant.classe} · ${existant.jour}, ${existant.plage}` : `${classeFixe ?? profFixe} · ${jour}, ${plage}`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => m && (onAjout({ classe, jour, plage, matiere: m.nom, prof, salle: salle.trim() || '—' }), onClose())}>{existant ? 'Enregistrer' : 'Ajouter'}</Button></>}>
+    <Modal title={existant ? 'Modifier le cours' : 'Ajouter un cours'} lead={existant ? `${existant.matiere} · ${existant.classe} · ${existant.jour}, ${existant.plage}` : `${classeFixe ?? profFixe} · ${jour}, ${plage}`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => m && (onAjout({ classe, jour, plage, matiere: m.nom, prof, salle: salle.trim() || '—' }, prevenir), onClose())}>{existant ? 'Enregistrer' : 'Ajouter'}</Button></>}>
       {classesPossibles.length === 0 ? <Note ton="feutre">Cet enseignant n’a aucune matière attribuée. Attribuez-lui d’abord une matière dans « Matières ».</Note> : matieres.length === 0 && classeFixe ? <Note ton="feutre">Cette classe n’a pas de matière. Ajoutez d’abord ses matières.</Note> : (
         <div className="space-y-4">
           {existant && (
@@ -418,6 +466,12 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
           {conflitProf && <Note ton="feutre">Conflit : {prof} a déjà cours en {conflitProf.classe} à ce moment ({conflitProf.matiere}).</Note>}
           {conflitSalle && <Note ton="feutre">Conflit : la {salle} est occupée par la {conflitSalle.classe} à ce moment.</Note>}
           {!prof && <Note ton="feutre">Attribuez d’abord un enseignant à cette matière.</Note>}
+          {classe && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-papier px-4 py-3 text-sm">
+              <input type="checkbox" checked={prevenir} onChange={(x) => setPrevenir(x.target.checked)} className="mt-0.5 size-4 accent-brand-700" />
+              <span><span className="inline-flex items-center gap-1.5 font-semibold"><BellRing className="size-4 text-brand-700" aria-hidden />Prévenir les parents de la {classe}</span><span className="block text-xs text-encre-doux">Ils reçoivent une notification dans leur espace parent.</span></span>
+            </label>
+          )}
         </div>
       )}
     </Modal>

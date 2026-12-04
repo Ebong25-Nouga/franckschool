@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
-  Clock,
   Download,
   Eye,
   FileBadge2,
@@ -25,7 +24,8 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Button, Gauge, Grade, Modal, Pill, Segmented, useToast } from '@/components/kit';
 import { ecole, fcfa, note } from '@/data/demo';
-import { bulletins, calendrier, echeancier, emploiParClasse, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, type Paiement, type TypeNotif } from '@/data/parent';
+import { bulletins, calendrier, echeancier, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, type Paiement, type TypeNotif } from '@/data/parent';
+import { AlertesDuJour, BlocAujourdhui, useAvisParent } from './ScolariteParent';
 import { useEnfant } from './EspaceParent';
 import { PaiementEnLigne } from './PaiementEnLigne';
 import logoFranck from '@/assets/logo-franck.svg';
@@ -65,7 +65,36 @@ const iconeNotif: Record<TypeNotif, { icon: LucideIcon; teinte: string }> = {
   bulletin: { icon: FileBadge2, teinte: 'bg-brand-50 text-brand-700' },
   absence: { icon: TimerReset, teinte: 'bg-orange-50 text-orange' },
   ecole: { icon: Megaphone, teinte: 'bg-feutre-50 text-feutre-700' },
+  emploi: { icon: CalendarDays, teinte: 'bg-brand-50 text-brand-700' },
 };
+
+/* Notifications : celles du carnet (exemple) et les messages de l'école venus des données partagées */
+const MOIS: Record<string, string> = { 'janv.': '01', 'févr.': '02', mars: '03', 'avr.': '04', mai: '05', juin: '06', 'juil.': '07', août: '08', 'sept.': '09', 'oct.': '10', 'nov.': '11', 'déc.': '12' };
+const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function cleJour(jour: string) {
+  const d = new Date();
+  if (jour === 'Hier') d.setDate(d.getDate() - 1);
+  if (jour === 'Aujourd’hui' || jour === 'Hier') return isoLocal(d);
+  const [j, m] = jour.split(' ');
+  return `2026-${MOIS[m] ?? '01'}-${j.padStart(2, '0')}`;
+}
+function libelleJour(iso: string) {
+  const d = new Date();
+  if (iso === isoLocal(d)) return 'Aujourd’hui';
+  d.setDate(d.getDate() - 1);
+  if (iso === isoLocal(d)) return 'Hier';
+  return new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+}
+type NotifAffichee = { id: number; enfant: number | null; type: TypeNotif; titre: string; texte: string; quand: string; jour: string; lu: boolean; cle: string; lien?: string; avis?: number };
+function useToutesNotifications(luesCarnet: number[]) {
+  const avis = useAvisParent(enfants.map((e) => e.id));
+  const carnet: NotifAffichee[] = notificationsParent.map((n) => ({ ...n, lu: luesCarnet.includes(n.id), cle: `${cleJour(n.jour)}T${n.quand}` }));
+  const ecole: NotifAffichee[] = avis.liste.map((a) => ({
+    id: 10000 + a.id, avis: a.id, enfant: a.enfant, type: a.type === 'emploi' ? 'emploi' : 'absence', titre: a.titre, texte: a.texte,
+    quand: a.quand.slice(11, 16), jour: libelleJour(a.quand.slice(0, 10)), lu: avis.lus.includes(a.id), cle: a.quand, lien: a.lien,
+  }));
+  return { liste: [...ecole, ...carnet].sort((x, y) => y.cle.localeCompare(x.cle)), marquerAvis: avis.marquer };
+}
 
 /* ===============================================================
  * 1. Accueil
@@ -75,13 +104,13 @@ export function Accueil() {
   const reste = enfant.du - enfant.paye;
   const prochaine = echeancier[enfant.id].find((t) => t.paye < t.montant);
   const lignes = notesParEnfant[enfant.id];
-  const aujourdhui = emploiParClasse[enfant.id][0];
-  const fil = notificationsParent.filter((n) => n.enfant === enfant.id || n.enfant === null).slice(0, 4);
+  const { liste: toutes } = useToutesNotifications(notificationsParent.filter((n) => n.lu).map((n) => n.id));
+  const fil = toutes.filter((n) => n.enfant === enfant.id || n.enfant === null).slice(0, 4);
   const nouvellesNotes = notificationsParent.some((n) => n.enfant === enfant.id && n.type === 'note' && !n.lu);
 
   return (
     <>
-      <p className="text-sm font-medium text-encre-doux">Mardi 25 novembre 2026</p>
+      <p className="text-sm font-medium capitalize text-encre-doux">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <h1 className="mt-1 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.03em] sm:text-[40px]">Bonjour, Madame Mbarga.</h1>
       <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-encre-doux">
         Voici ce qu’il faut savoir pour <b className="text-encre">{enfant.prenom}</b>, en {enfant.classe}.
@@ -89,6 +118,7 @@ export function Accueil() {
 
       {/* Ce qu'il faut savoir : des phrases, pas des chiffres en tuiles */}
       <ul className="mt-8 flex flex-col gap-3">
+        <AlertesDuJour />
         {reste > 0 && prochaine ? (
           <A_Savoir icon={CalendarClock} teinte="bg-stylo-50 text-stylo" to="/parent/paiements" action="Voir comment payer">
             Il reste <b className="text-encre chiffres">{fcfa(reste)}</b> à payer. La {prochaine.libelle} est due avant le <b className="text-encre">{prochaine.limite}</b>.
@@ -131,17 +161,7 @@ export function Accueil() {
         </Bloc>
 
         <div className="flex flex-col gap-6">
-          <Bloc titre={`Aujourd’hui en ${enfant.classe}`}>
-            <ul className="flex flex-col gap-2">
-              {aujourdhui.cours.map((c) => (
-                <li key={c.h} className="flex items-center gap-4 rounded-xl bg-papier px-4 py-3">
-                  <span className="w-12 font-display font-bold text-brand-700 chiffres">{c.h}</span>
-                  <span className="font-medium">{c.m}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-encre-doux">Emploi du temps du lundi, à titre d’exemple.</p>
-          </Bloc>
+          <BlocAujourdhui />
           <Bloc>
             <p className="text-sm text-encre-doux">Moyenne de {enfant.prenom} à la séquence 1</p>
             <div className="mt-2 flex items-end justify-between gap-4">
@@ -221,17 +241,17 @@ export function MesEnfants() {
  * ============================================================= */
 export function InformationsScolaires() {
   const { enfant } = useEnfant();
-  const [vue, setVue] = useState<'classe' | 'emploi' | 'calendrier' | 'ecole'>('classe');
+  const [vue, setVue] = useState<'classe' | 'calendrier' | 'ecole'>('classe');
   const lignes = notesParEnfant[enfant.id];
   return (
     <>
-      <Titre titre="Informations scolaires" texte={`La classe de ${enfant.prenom}, ses professeurs, son emploi du temps et les dates à retenir.`} />
+      <Titre titre="Informations scolaires" texte={`La classe de ${enfant.prenom}, ses professeurs et les dates à retenir.`} />
       <div className="mb-5">
         <Segmented
           label="Rubrique"
           value={vue}
           onChange={setVue}
-          options={[{ value: 'classe', label: 'Classe et professeurs' }, { value: 'emploi', label: 'Emploi du temps' }, { value: 'calendrier', label: 'Calendrier' }, { value: 'ecole', label: 'L’établissement' }]}
+          options={[{ value: 'classe', label: 'Classe et professeurs' }, { value: 'calendrier', label: 'Calendrier' }, { value: 'ecole', label: 'L’établissement' }]}
         />
       </div>
 
@@ -258,24 +278,6 @@ export function InformationsScolaires() {
               ))}
             </ul>
           </Bloc>
-        </div>
-      )}
-
-      {vue === 'emploi' && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {emploiParClasse[enfant.id].map((j) => (
-            <Bloc key={j.jour} titre={j.jour}>
-              <ul className="flex flex-col gap-2">
-                {j.cours.map((c) => (
-                  <li key={c.h} className="flex items-center gap-3 rounded-xl bg-papier px-3.5 py-2.5">
-                    <Clock className="size-4 text-brand-600" aria-hidden />
-                    <span className="w-12 font-semibold chiffres">{c.h}</span>
-                    <span>{c.m}</span>
-                  </li>
-                ))}
-              </ul>
-            </Bloc>
-          ))}
         </div>
       )}
 
@@ -592,16 +594,18 @@ export function Recus() {
 export function Notifications() {
   const [lues, setLues] = useState<number[]>(notificationsParent.filter((n) => n.lu).map((n) => n.id));
   const [filtre, setFiltre] = useState<'toutes' | 'non_lues'>('toutes');
-  const liste = notificationsParent.filter((n) => filtre === 'toutes' || !lues.includes(n.id));
+  const { liste: toutes, marquerAvis } = useToutesNotifications(lues);
+  const liste = toutes.filter((n) => filtre === 'toutes' || !n.lu);
   const jours = [...new Set(liste.map((n) => n.jour))];
-  const nonLues = notificationsParent.filter((n) => !lues.includes(n.id)).length;
+  const nonLues = toutes.filter((n) => !n.lu).length;
+  const lire = (n: NotifAffichee) => (n.avis ? marquerAvis([n.avis]) : setLues([...new Set([...lues, n.id])]));
 
   return (
     <>
       <Titre
         titre="Notifications"
         texte="Paiements, notes, retards et messages de l’établissement concernant vos enfants."
-        action={nonLues > 0 ? <Button variant="secondary" icon={CheckCheck} onClick={() => setLues(notificationsParent.map((n) => n.id))}>Tout marquer comme lu</Button> : undefined}
+        action={nonLues > 0 ? <Button variant="secondary" icon={CheckCheck} onClick={() => { setLues(notificationsParent.map((n) => n.id)); marquerAvis(toutes.filter((n) => n.avis).map((n) => n.avis!)); }}>Tout marquer comme lu</Button> : undefined}
       />
       <div className="mb-5">
         <Segmented label="Filtrer" value={filtre} onChange={setFiltre} options={[{ value: 'toutes', label: 'Toutes' }, { value: 'non_lues', label: 'Non lues', count: nonLues }]} />
@@ -615,11 +619,11 @@ export function Notifications() {
             <ul className="flex flex-col gap-2.5">
               {liste.filter((n) => n.jour === j).map((n) => {
                 const ic = iconeNotif[n.type];
-                const lu = lues.includes(n.id);
+                const lu = n.lu;
                 const e = n.enfant ? enfants.find((x) => x.id === n.enfant) : null;
                 return (
                   <li key={n.id}>
-                    <button onClick={() => setLues([...new Set([...lues, n.id])])} className={cn('flex w-full cursor-pointer gap-4 rounded-[20px] p-4 text-left transition-colors sm:p-5', lu ? 'bg-white shadow-feuille' : 'bg-white shadow-feuille ring-2 ring-brand-200')}>
+                    <button onClick={() => lire(n)} className={cn('flex w-full cursor-pointer gap-4 rounded-[20px] p-4 text-left transition-colors sm:p-5', lu ? 'bg-white shadow-feuille' : 'bg-white shadow-feuille ring-2 ring-brand-200')}>
                       <span className={cn('grid size-11 shrink-0 place-items-center rounded-2xl', ic.teinte)}><ic.icon className="size-5" aria-hidden /></span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -628,7 +632,7 @@ export function Notifications() {
                           {!lu && <span className="size-2 rounded-full bg-brand-600" aria-label="Non lue" />}
                         </span>
                         <span className="mt-1 block text-[15px] leading-relaxed text-encre-doux">{n.texte}</span>
-                        <span className="mt-1.5 block text-xs text-encre-pale">{n.quand}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-encre-pale">{n.quand}{n.lien && <Link to={n.lien} onClick={(ev) => { ev.stopPropagation(); lire(n); }} className="text-[13px] font-semibold text-brand-700 hover:underline">{n.type === 'emploi' ? 'Voir l’emploi du temps' : 'Voir les présences'} →</Link>}</span>
                       </span>
                     </button>
                   </li>

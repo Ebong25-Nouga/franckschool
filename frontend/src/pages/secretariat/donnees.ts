@@ -120,7 +120,38 @@ export interface Creneau {
   matiere: string;
   prof: string;
   salle: string;
+  /** Dernière modification visible des parents (date et ce qui a changé) */
+  modifieLe?: string;
+  changement?: string;
 }
+/** Justification d'une absence envoyée par un parent depuis son espace ; la secrétaire l'accepte ou la refuse. */
+export interface Justification {
+  id: number;
+  absenceId: number;
+  eleveId: number;
+  parent: string;
+  motif: string;
+  message?: string;
+  fichier?: { nom: string; taille: number };
+  envoyeLe: string;
+  statut: 'en_attente' | 'acceptee' | 'refusee';
+  traiteePar?: string;
+  traiteeLe?: string;
+  motifRefus?: string;
+}
+/** Message envoyé aux parents (en production : table notifications, avec SMS si l'école l'a activé). */
+export interface AvisParent {
+  id: number;
+  quand: string;
+  type: 'emploi' | 'absence' | 'justification';
+  /** Destinataires : les parents d'un élève, ou de toute une classe */
+  eleveId?: number;
+  classe?: string;
+  titre: string;
+  texte: string;
+  lien: string;
+}
+export const MOTIFS_JUSTIFICATION = ['Maladie', 'Rendez-vous médical', 'Raison familiale', 'Transport', 'Autre'] as const;
 export type TypeOperation = 'recette' | 'depense' | 'remboursement' | 'annulation';
 export interface Operation {
   id: number;
@@ -333,6 +364,8 @@ export interface Etat {
   absences: Absence[];
   appels: Appel[];
   creneaux: Creneau[];
+  justifications: Justification[];
+  avisParents: AvisParent[];
   operations: Operation[];
   remboursements: DemandeRemboursement[];
   clotures: Cloture[];
@@ -349,7 +382,7 @@ export interface Etat {
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 8;
+export const VERSION_DONNEES = 9;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -383,6 +416,9 @@ export function etatInitial(): Etat {
     inscritPar: i % 3 ? 'Nadine Ekotto' : 'Paul Biyong',
     adresse: `${quartiers[i % quartiers.length]}, Yaoundé`,
   }));
+  // Les deux enfants de l'espace parent de démonstration (Mme Mbarga Odile) : Marie-Claire (4ème A) et Junior (6ème B)
+  Object.assign(eleves[0], { classe: '4ème A', parentIds: [1, 2] });
+  Object.assign(eleves[1], { nom: 'MBARGA', prenom: 'Junior', parentIds: [1, 2] });
   const parents: Parent[] = elevesDemo.map((e, i) => ({
     id: e.id,
     nom: e.tuteur,
@@ -395,6 +431,7 @@ export function etatInitial(): Etat {
     // Une partie des parents a déjà reçu son accès ; certains se sont déjà connectés
     acces: i % 3 === 2 ? undefined : { remisLe: isoMinute(ilYa(20 - (i % 15), 10, 15)), par: i % 2 ? 'Nadine Ekotto' : 'Paul Biyong', canal: i % 4 === 0 ? 'En personne' : 'WhatsApp', connecteLe: i % 5 === 1 ? undefined : isoMinute(ilYa(10 - (i % 9), 19, 30)) },
   }));
+  Object.assign(parents[1], { nom: 'M. Mbarga Martin', lien: 'Père' });
 
   const enseignants: Enseignant[] = professeurs.map((p) => {
     const n = decouperNom(p.nom);
@@ -448,6 +485,11 @@ export function etatInitial(): Etat {
   };
   remplir('Tle C', 0);
   remplir('3ème A', 3);
+  remplir('4ème A', 5);
+  // 4ème A : pas de cours le mercredi après-midi ; un cours déplacé la veille (signalé aux parents)
+  creneaux.splice(creneaux.findIndex((c) => c.classe === '4ème A' && c.jour === 'Mercredi' && c.plage === '13:00 – 15:00'), 1);
+  const deplace = creneaux.find((c) => c.classe === '4ème A' && c.jour === 'Jeudi' && c.plage === '13:00 – 15:00')!;
+  Object.assign(deplace, { modifieLe: isoMinute(ilYa(1, 16, 40)), changement: 'Avant : vendredi 13:00 – 15:00' });
   // Mathématiques : plus d'heures, donc plusieurs cours le même jour pour M. ESSOMBA
   const maths = (classe: string, jour: Creneau['jour'], plage: Creneau['plage']) => {
     const c = creneaux.find((x) => x.classe === classe && x.jour === jour && x.plage === plage)!;
@@ -483,6 +525,45 @@ export function etatInitial(): Etat {
         signales.forEach((s) => absences.push({ id: idAbs++, eleveId: s.eleveId, type: s.statut === 'retard' ? 'retard' : 'absence', date: isoJour(d), creneau: c.plage, matiere: c.matiere, duree: s.minutes ? `${s.minutes} min` : undefined, statut: 'non_justifiee', auteur: profComplet, appelId: id, etat: 'actif' }));
       });
   });
+
+  // Aujourd'hui en 4ème A : les cours déjà commencés ont leur appel ; Marie-Claire est absente au 2e cours
+  const maintenant = new Date();
+  const jourAuj = jours[(auj.getDay() + 6) % 7] as Creneau['jour'] | undefined;
+  creneaux
+    .filter((c) => c.classe === '4ème A' && c.jour === jourAuj)
+    .sort((a, b) => a.plage.localeCompare(b.plage))
+    .forEach((c, k) => {
+      const [h, m] = c.plage.split(' – ')[0].split(':').map(Number);
+      const valide = new Date(auj);
+      valide.setHours(h, m + 4 + k);
+      if (valide > maintenant) return;
+      const inscrits = eleves.filter((e) => e.classe === c.classe);
+      const id = appels.length + 1;
+      const signales: Signale[] = k === 1 ? [{ eleveId: 1, statut: 'absent' }] : [];
+      const profComplet = professeurs.find((p) => p.nom.startsWith(`${c.prof} `))?.nom ?? c.prof;
+      appels.push({ id, creneauId: c.id, date: isoJour(auj), classe: c.classe, matiere: c.matiere, salle: c.salle, plage: c.plage, prof: profComplet, valideLe: isoMinute(valide), effectif: inscrits.length, signales });
+      signales.forEach(() => absences.push({ id: idAbs++, eleveId: 1, type: 'absence', date: isoJour(auj), creneau: c.plage, matiere: c.matiere, statut: 'non_justifiee', auteur: profComplet, appelId: id, etat: 'actif' }));
+    });
+
+  // Historique de Marie-Claire au 1er trimestre, avec les justifications envoyées depuis l'espace parent
+  const histo = (j: number, a: Omit<Absence, 'id' | 'date' | 'auteur' | 'etat'>, auteur = 'M. ESSOMBA Paul') => {
+    const id = idAbs++;
+    absences.push({ id, date: isoJour(ilYa(j)), auteur, etat: 'actif', ...a });
+    return id;
+  };
+  const aRetard = histo(4, { eleveId: 1, type: 'retard', creneau: '07:30 – 09:30', matiere: 'Mathématiques', duree: '15 min', statut: 'en_attente', motif: 'Transport' });
+  const aJournee = histo(15, { eleveId: 1, type: 'absence', creneau: 'Journée', matiere: '—', statut: 'justifiee', motif: 'Maladie (certificat médical)' }, 'Nadine Ekotto');
+  const aAnglais = histo(24, { eleveId: 1, type: 'absence', creneau: '13:00 – 15:00', matiere: 'Anglais', statut: 'justifiee', motif: 'Raison familiale' }, 'Mme ABENA Lucie');
+  const aRefus = histo(32, { eleveId: 1, type: 'retard', creneau: '07:30 – 09:30', matiere: 'Mathématiques', duree: '10 min', statut: 'non_justifiee' });
+  const justifications: Justification[] = [
+    { id: 1, absenceId: aRetard, eleveId: 1, parent: 'Mme Mbarga Odile', motif: 'Transport', message: 'Le taxi est tombé en panne à Mvog-Mbi.', envoyeLe: isoMinute(ilYa(4, 9, 10)), statut: 'en_attente' },
+    { id: 2, absenceId: aJournee, eleveId: 1, parent: 'Mme Mbarga Odile', motif: 'Maladie', message: 'Paludisme, elle est restée à la maison.', fichier: { nom: 'certificat-medical.jpg', taille: 1240000 }, envoyeLe: isoMinute(ilYa(15, 18, 2)), statut: 'acceptee', traiteePar: 'Nadine Ekotto', traiteeLe: isoMinute(ilYa(14, 8, 30)) },
+    { id: 3, absenceId: aAnglais, eleveId: 1, parent: 'Mme Mbarga Odile', motif: 'Raison familiale', message: 'Deuil dans la famille.', envoyeLe: isoMinute(ilYa(24, 19, 0)), statut: 'acceptee', traiteePar: 'Paul Biyong', traiteeLe: isoMinute(ilYa(23, 9, 0)) },
+    { id: 4, absenceId: aRefus, eleveId: 1, parent: 'Mme Mbarga Odile', motif: 'Autre', message: 'Elle s’est réveillée en retard.', envoyeLe: isoMinute(ilYa(32, 12, 0)), statut: 'refusee', traiteePar: 'Nadine Ekotto', traiteeLe: isoMinute(ilYa(31, 10, 0)), motifRefus: 'Ce n’est pas un motif valable.' },
+  ];
+  const avisParents: AvisParent[] = [
+    { id: 1, quand: isoMinute(ilYa(1, 16, 40)), type: 'emploi', classe: '4ème A', titre: 'Emploi du temps modifié', texte: `4ème A : le cours de ${deplace.matiere} du vendredi 13:00 passe au jeudi 13:00.`, lien: '/parent/emploi-du-temps' },
+  ];
 
   const el = (id: number) => eleves.find((e) => e.id === id)!;
   const opEleve = (id: number, n: number, d: Date, libelle: string, mode: Mode, montant: number, auteur: string, reference?: string): Operation => {
@@ -646,5 +727,5 @@ export function etatInitial(): Etat {
     { id: 10, quand: isoMinute(ilYa(3, 9, 0)), utilisateur: 'M. ESSOMBA Paul', role: 'Enseignant', etablissement: 'Les Étoiles', operation: 'Soumission', module: 'Notes', element: 'Mathématiques, 3ème A, séquence 2' },
   );
 
-  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
+  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, justifications, avisParents, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
 }

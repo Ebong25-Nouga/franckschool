@@ -1,0 +1,9 @@
+erDiagram
+    emplois_temps ||--o{ appels : "un appel par cours et par date"
+    appels ||--o{ appel_signalements : "absents et retards"
+    appel_signalements ||--o| absences_retards : "crée"
+    absences_retards ||--o{ justifications_absences : "justifiée par le parent"
+    tuteurs ||--o{ justifications_absences : "envoie"
+    utilisateurs ||--o{ justifications_absences : "accepte ou refuse"
+    justifications_absences ||--o{ notifications : "réponse au parent"
+    emplois_temps ||--o{ notifications : "cours modifié"

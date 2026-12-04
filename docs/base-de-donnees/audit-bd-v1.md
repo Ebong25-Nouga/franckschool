@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -74,7 +74,7 @@ Les corrections portent surtout sur **la sécurité de l'isolation entre écoles
 | Catégorie | Nombre | Tables |
 |---|---|---|
 | Tables conservées (colonnes précisées) | 41 | voir § 4 (dont `parametres_etablissements`, cité dans le document maître) |
-| Tables ajoutées | 25 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5), `historique_connexions`, `anciens_mots_de_passe`, `incidents` et `mesures` (v1.6), `evenements_securite` et `adresses_bloquees` (v1.7), `telechargements_sauvegardes` (v1.8) |
+| Tables ajoutées | 26 | `utilisateur_permissions`, `changements_classe`, `historique_notes`, `bulletin_lignes`, `modeles_bulletin` (v1.1), `appels` et `appel_signalements` (v1.2), `paiement_echeances`, `compteurs`, `paiement_abonnement_evenements` et `notifications_prestataires` (v1.3), `notification_envois`, `modeles_emails`, `integrations`, `ia_acces` et `ia_demandes` (v1.4), `sauvegardes` et `restaurations` (v1.5), `historique_connexions`, `anciens_mots_de_passe`, `incidents` et `mesures` (v1.6), `evenements_securite` et `adresses_bloquees` (v1.7), `telechargements_sauvegardes` (v1.8), `justifications_absences` (v1.9) |
 | Tables techniques Laravel ajoutées | 8 | `sessions`, `password_reset_tokens`, `personal_access_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` |
 | Tables retirées de la base applicative | 6 | tables de documentation → dépôt Git (§ 6) |
 
@@ -264,7 +264,7 @@ Le fonctionnement de la caisse est **considéré comme terminé** et n'est pas m
 | prefixe_recu | VARCHAR(10) | N | |
 | signature_chemin, cachet_chemin | VARCHAR(255) | N | |
 | bareme_appreciations | JSON | | Ex. `[{"min":16,"libelle":"Très bien"}, …]` |
-| options | JSON | N | Réglages futurs sans migration |
+| options | JSON | N | Réglages futurs sans migration. *(v1.9)* Clé `sms_absence_parents` (booléen, **désactivé par défaut**) : prévenir aussi les parents par SMS en cas d'absence |
 
 *(v1.1)* L'ancienne colonne `entete_bulletin` est retirée : l'en-tête et toute la mise en page du bulletin sont dans `modeles_bulletin` (§ 4.4). Le logo, le nom, le signataire et le barème des appréciations restent ici et dans `etablissements` : ils ne sont pas enregistrés deux fois.
 
@@ -425,6 +425,8 @@ Unique : `(etablissement_id, utilisateur_id)`.
 | jour_semaine | TINYINT | | 1 = lundi … 6 = samedi |
 | heure_debut, heure_fin | TIME | | |
 | salle | VARCHAR(50) | N | |
+| modifie_le | DATETIME | N | *(v1.9)* Dernière modification **annoncée aux parents** (jour, horaire, matière ou salle) |
+| changement | VARCHAR(255) | N | *(v1.9)* Ce qui a changé, lu par le parent : ex. « Avant : vendredi 13:00 – 15:00 » |
 
 Index : `(etablissement_id, classe_id, jour_semaine)` et `(etablissement_id, professeur_id, jour_semaine)`. Les chevauchements (même classe ou même professeur au même moment) sont refusés par l'application.
 
@@ -671,7 +673,7 @@ Les paramètres détaillés de clôture (fréquence, droits) restent ceux de la 
 | duree_minutes | SMALLINT | N | |
 | matiere_id, emploi_temps_id | BIGINT | FK N | |
 | motif | TEXT | N | |
-| statut | VARCHAR(20) | | `non_justifiee`, `en_attente`, `justifiee` |
+| statut | VARCHAR(20) | | `non_justifiee`, `en_attente`, `justifiee`. *(v1.9)* `en_attente` = une justification du parent attend la secrétaire (`justifications_absences`) |
 | signale_par, traite_par | BIGINT | FK | |
 | appel_signalement_id | BIGINT | FK N, U | *(v1.2)* Signalement d'origine quand l'absence vient de l'appel d'un enseignant ; vide si la secrétaire l'a saisie elle-même |
 | deleted_at | TIMESTAMP | N | *(v1.2)* Suppression logique : quand l'enseignant corrige son appel et que l'élève redevient présent, l'absence est retirée mais reste visible et restaurable par l'administrateur |
@@ -1179,6 +1181,48 @@ Le fichier temporaire est effacé dès qu'il a été téléchargé, ou quand le 
 
 Index `(sauvegarde_id, demande_le)`, `(jeton_hache)` unique, `(statut, expire_le)`. Une tâche planifiée passe chaque minute les liens dépassés en `expire` et efface leurs fichiers. Un seul lien `preparation` ou `pret` à la fois par sauvegarde. Les lignes restent : elles forment l'historique affiché dans la fiche de la sauvegarde. Elles sont gardées selon `conservation.journaux`.
 
+## 4.16 Espace parent : emploi du temps, présences et justifications — *ajoutée en v1.9*
+
+Le parent voit **l'emploi du temps de chaque enfant** et **sa présence au jour le jour**, sans table de plus pour la lecture :
+
+- l'emploi du temps est lu dans `emplois_temps` (classe de l'inscription active de l'enfant) ;
+- la présence du jour se déduit cours par cours : pas encore d'appel → « À venir » ou « En cours » ; appel fait sans signalement de l'enfant → « Présent » ; signalement → « Absent » ou « En retard (x min) » (`appels`, `appel_signalements`) ;
+- l'historique, le taux de présence et les heures d'absence par trimestre viennent de `absences_retards`.
+
+Le parent ne voit que **ses enfants** (`eleve_tuteurs.acces_espace_parent`), et seulement les cours de leur classe ; le serveur le vérifie à chaque demande.
+
+**Justifier une absence.** Depuis l'espace parent, le parent choisit un motif (maladie, rendez-vous médical, raison familiale, transport, autre), écrit un message (obligatoire pour « Autre ») et peut joindre une photo ou un PDF (5 Mo au plus). L'absence passe `en_attente`. La secrétaire voit la demande dans « Absences et retards » (bouton « Vérifier ») et l'**accepte** (l'absence devient `justifiee`) ou la **refuse** avec un motif obligatoire (l'absence redevient `non_justifiee` et le parent peut renvoyer une justification). Chaque envoi et chaque décision sont écrits dans `journal_activites`.
+
+**Notifications aux parents (table `notifications`, une ligne par parent).** Quatre nouveaux types :
+
+| Type | Envoyé quand | Lien |
+|---|---|---|
+| `AbsenceSignalee` | l'appel d'un enseignant signale l'enfant absent ou en retard | Présences et absences |
+| `JustificationTraitee` | la secrétaire accepte ou refuse la justification | Présences et absences |
+| `EmploiTempsModifie` | la secrétaire modifie ou ajoute un cours **avec la case « Prévenir les parents de la classe » cochée** (cochée par défaut) | Emploi du temps |
+| `EmploiTempsDisponible` | le premier cours d'une classe est créé (case cochée) | Emploi du temps |
+
+Les notifications aux parents restent dans l'application. Le SMS n'est envoyé que si l'école active `parametres_etablissements.options.sms_absence_parents` (crédit SMS de l'école, `notification_envois`).
+
+### justifications_absences — **ajoutée** (v1.9)
+
+| Colonne | Type | Note |
+|---|---|---|
+| id | BIGINT PK | |
+| etablissement_id | BIGINT FK | Isolation de l'école |
+| absence_id | BIGINT FK composite | Vers `absences_retards` |
+| tuteur_id | BIGINT FK composite | Parent qui envoie |
+| motif | VARCHAR(30) | `maladie`, `rendez_vous_medical`, `raison_familiale`, `transport`, `autre` |
+| message | TEXT N | Obligatoire si `motif = autre` |
+| piece_jointe_chemin | VARCHAR(255) N | Disque privé ; image ou PDF, 5 Mo au plus |
+| piece_jointe_nom, piece_jointe_taille | VARCHAR(150), INT N | Affichés à la secrétaire |
+| statut | VARCHAR(10) | `en_attente`, `acceptee`, `refusee` |
+| traitee_par, traitee_le | BIGINT FK N, DATETIME N | Secrétaire qui a décidé |
+| motif_refus | VARCHAR(255) N | Obligatoire si `refusee` ; montré au parent |
+| created_at, updated_at | DATETIME | `created_at` = envoyée le |
+
+Index `(etablissement_id, statut, created_at)` pour la liste « à vérifier » de la secrétaire et `(absence_id)`. Une seule justification `en_attente` à la fois par absence (vérifié par le serveur). Les justifications refusées restent : elles forment l'historique de l'absence. Le parent ne peut plus justifier une absence déjà `justifiee`.
+
 # 5. Schémas Mermaid
 
 Le code source de chaque schéma est aussi disponible séparément dans `docs/schemas/` (fichiers `.mmd`), modifiable et versionné par Git.
@@ -1387,6 +1431,20 @@ erDiagram
     telechargements_sauvegardes ||--o{ journal_activites : "demande et téléchargement"
 ```
 
+## 5.14 Espace parent : présences et justifications (v1.9)
+
+```mermaid
+erDiagram
+    emplois_temps ||--o{ appels : "un appel par cours et par date"
+    appels ||--o{ appel_signalements : "absents et retards"
+    appel_signalements ||--o| absences_retards : "crée"
+    absences_retards ||--o{ justifications_absences : "justifiée par le parent"
+    tuteurs ||--o{ justifications_absences : "envoie"
+    utilisateurs ||--o{ justifications_absences : "accepte ou refuse"
+    justifications_absences ||--o{ notifications : "réponse au parent"
+    emplois_temps ||--o{ notifications : "cours modifié"
+```
+
 # 6. Documentation du projet : base de données ou Git ?
 
 **Problème.** Les tables `documents_projet`, `chapitres_projet`, `schemas_mermaid`, `decisions_projet`, `historique_modifications_projet` et `sources_techniques` stockeraient la documentation **du projet FRANCK SCHOOL** dans la même base que les **données des écoles clientes**.
@@ -1444,5 +1502,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D14 | *(v1.6)* `utilisateurs` et `sessions` complétées, tables `historique_connexions` et `anciens_mots_de_passe` (Mon compte) ; tables `incidents` et `mesures` (Supervision technique), mesures en direct non enregistrées — **validées par le propriétaire le 03/12/2026** (maquettes Mon compte et Supervision) | 4.12, 4.13 |
 | D15 | *(v1.7)* Tables `evenements_securite` (ajout seul) et `adresses_bloquees`, colonne `utilisateurs.bloque_jusqu_au` ; protections calculées sans table — **validées par le propriétaire le 03/12/2026** (maquette Centre de sécurité) | 4.14 |
 | D16 | *(v1.8)* Table `telechargements_sauvegardes` : lien unique de 15 minutes lié à l'adresse IP, jeton haché, mot de passe du ZIP jamais enregistré — **validée par le propriétaire le 03/12/2026** (maquette Téléchargement des sauvegardes) | 4.15 |
+| D17 | *(v1.9)* Table `justifications_absences` (motif, message, pièce jointe, décision de la secrétaire avec motif de refus) ; colonnes `emplois_temps.modifie_le` et `changement` ; 4 types de notifications aux parents ; option SMS d'absence désactivée par défaut — **validée par le propriétaire le 04/12/2026** (maquettes Emploi du temps et Présences de l'espace parent) | 4.6, 4.16 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).

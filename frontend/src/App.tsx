@@ -45,6 +45,7 @@ import Inscriptions from './pages/secretariat/Inscriptions';
 import { Enseignants, Parents } from './pages/secretariat/Personnes';
 import { Annees, Classes as ClassesSecretariat, Matieres } from './pages/secretariat/Structure';
 import { Absences as AbsencesSecretariat, EmploisDuTemps } from './pages/secretariat/VieScolaire';
+import { EmploiDuTempsParent, PresencesParent } from './pages/parent/ScolariteParent';
 import { AppelsEnseignants } from './pages/secretariat/Appels';
 import AssistantSecretariat from './pages/secretariat/Assistant';
 import Administrateurs from './pages/plateforme/Administrateurs';
@@ -187,6 +188,8 @@ export default function App() {
               <Route path="/parent" element={<AccueilParent />} />
               <Route path="/parent/enfants" element={<MesEnfants />} />
               <Route path="/parent/informations" element={<InformationsScolaires />} />
+              <Route path="/parent/emploi-du-temps" element={<EmploiDuTempsParent />} />
+              <Route path="/parent/presences" element={<PresencesParent />} />
               <Route path="/parent/notes" element={<NotesBulletins />} />
               <Route path="/parent/paiements" element={<PaiementsHistorique />} />
               <Route path="/parent/recus" element={<Recus />} />

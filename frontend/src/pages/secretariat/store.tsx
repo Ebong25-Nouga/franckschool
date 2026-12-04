@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth';
 import { ecole, type Mode } from '@/data/demo';
-import { etatInitial, isoJour, isoMinute, VERSION_DONNEES, type Absence, type Appel, type EntreeJournal, type Etat, type Operation, type Parametres } from './donnees';
+import { etatInitial, isoJour, isoMinute, VERSION_DONNEES, type Absence, type Appel, type AvisParent, type EntreeJournal, type Etat, type Justification, type Operation, type Parametres } from './donnees';
 
 /**
  * « Magasin » de l'espace secrétariat (démonstration, sans serveur).
@@ -39,6 +39,12 @@ interface Api {
    * et tient à jour les absences et retards envoyés à la secrétaire. Une seule ligne au journal.
    */
   enregistrerAppel: (a: Omit<Appel, 'id' | 'valideLe' | 'modifieLe'>, quand: string) => void;
+  /** Message aux parents d'un élève ou d'une classe (notification ; SMS si l'école l'a activé). */
+  avertirParents: (a: Omit<AvisParent, 'id' | 'quand'>) => void;
+  /** Le parent envoie une justification : l'absence passe « en attente » de vérification. */
+  justifierParParent: (absenceId: number, j: Pick<Justification, 'motif' | 'message' | 'fichier'>) => void;
+  /** La secrétaire accepte ou refuse la justification d'un parent ; le parent est prévenu. */
+  traiterJustification: (id: number, decision: 'acceptee' | 'refusee', motifRefus?: string) => void;
   numeroDocument: (prefixe: string) => string;
   reinitialiser: () => void;
 }
@@ -63,7 +69,7 @@ const prochainId = (l: AvecId[]) => l.reduce((m, x) => Math.max(m, x.id), 0) + 1
 export function SecretariatProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const utilisateur = session?.nom ?? 'Inconnu';
-  const role = session?.espace === 'admin' ? 'Administrateur' : session?.espace === 'prof' ? 'Enseignant' : 'Secrétaire';
+  const role = session?.espace === 'admin' ? 'Administrateur' : session?.espace === 'prof' ? 'Enseignant' : session?.espace === 'parent' ? 'Parent' : 'Secrétaire';
   const [etat, setEtat] = useState<Etat>(charger);
   // Copie toujours à jour (mise à jour par appliquer), pour calculer un identifiant de façon synchrone
   const ref = useRef(etat);
@@ -185,7 +191,20 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
             const nouvelles: Absence[] = a.signales
               .filter((s) => !liees.some((x) => x.eleveId === s.eleveId))
               .map((s) => ({ id: idAbs++, eleveId: s.eleveId, type: s.statut === 'retard' ? 'retard' : 'absence', date: a.date, creneau: a.plage, matiere: a.matiere, duree: s.minutes ? `${s.minutes} min` : undefined, statut: 'non_justifiee', auteur: utilisateur, appelId: id, etat: 'actif' }));
-            return { ...e, appels: ancien ? e.appels.map((x) => (x.id === id ? appel : x)) : [appel, ...e.appels], absences: [...nouvelles, ...absences] };
+            // Les parents des élèves signalés sont prévenus aussitôt (notification, SMS si l'école l'a activé)
+            let idAvis = prochainId(e.avisParents);
+            const quandAvis = isoMinute(new Date());
+            const avis: AvisParent[] = nouvelles.map((x) => {
+              const el = e.eleves.find((y) => y.id === x.eleveId);
+              const debut = a.plage.split(' – ')[0];
+              return {
+                id: idAvis++, quand: quandAvis, type: 'absence', eleveId: x.eleveId,
+                titre: x.type === 'retard' ? 'Retard signalé' : 'Absence signalée',
+                texte: x.type === 'retard' ? `${el?.prenom ?? 'Votre enfant'} est arrivé${el?.sexe === 'F' ? 'e' : ''} avec ${x.duree} de retard au cours de ${a.matiere} (${debut}).` : `${el?.prenom ?? 'Votre enfant'} est absent${el?.sexe === 'F' ? 'e' : ''} au cours de ${a.matiere} (${a.plage}). Signalé par ${a.prof}.`,
+                lien: '/parent/presences',
+              };
+            });
+            return { ...e, appels: ancien ? e.appels.map((x) => (x.id === id ? appel : x)) : [appel, ...e.appels], absences: [...nouvelles, ...absences], avisParents: [...avis, ...e.avisParents] };
           },
           {
             operation: ancien ? 'Correction de l’appel' : 'Appel',
@@ -195,6 +214,42 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
             avant: ancien ? `${ancien.signales.filter((s) => s.statut === 'absent').length} absent(s), ${ancien.signales.filter((s) => s.statut === 'retard').length} retard(s)` : undefined,
             apres: `${a.effectif - a.signales.length} présent(s), ${nbA} absent(s), ${nbR} retard(s)`,
           },
+        );
+      },
+      avertirParents: (a) => appliquer((e) => ({ ...e, avisParents: [{ ...a, id: prochainId(e.avisParents), quand: isoMinute(new Date()) }, ...e.avisParents] })),
+      justifierParParent: (absenceId, j) => {
+        const e0 = ref.current;
+        const abs = e0.absences.find((x) => x.id === absenceId);
+        const el = abs && e0.eleves.find((x) => x.id === abs.eleveId);
+        if (!abs || !el) return;
+        const nouvelle: Justification = { id: prochainId(e0.justifications), absenceId, eleveId: abs.eleveId, parent: utilisateur, envoyeLe: isoMinute(new Date()), statut: 'en_attente', ...j };
+        appliquer(
+          (e) => ({ ...e, justifications: [nouvelle, ...e.justifications], absences: e.absences.map((x) => (x.id === absenceId ? { ...x, statut: 'en_attente', motif: j.motif } : x)) }),
+          { operation: 'Justification envoyée par le parent', module: 'Absences', element: `${el.nom} ${el.prenom} (${el.classe}), ${abs.date} ${abs.creneau}`, elementId: absenceId, avant: 'Non justifiée', apres: `En attente : ${j.motif}${j.fichier ? `, pièce jointe ${j.fichier.nom}` : ''}` },
+        );
+      },
+      traiterJustification: (id, decision, motifRefus) => {
+        const e0 = ref.current;
+        const j = e0.justifications.find((x) => x.id === id);
+        const abs = j && e0.absences.find((x) => x.id === j.absenceId);
+        const el = j && e0.eleves.find((x) => x.id === j.eleveId);
+        if (!j || !abs || !el) return;
+        const quand = isoMinute(new Date());
+        const quoi = abs.type === 'retard' ? 'du retard' : 'de l’absence';
+        const avis: AvisParent = {
+          id: prochainId(e0.avisParents), quand, type: 'justification', eleveId: j.eleveId,
+          titre: decision === 'acceptee' ? 'Justification acceptée' : 'Justification refusée',
+          texte: decision === 'acceptee' ? `L’école a accepté la justification ${quoi} de ${el.prenom} (${abs.matiere !== '—' ? abs.matiere : abs.creneau}).` : `L’école a refusé la justification ${quoi} de ${el.prenom} : ${motifRefus}`,
+          lien: '/parent/presences',
+        };
+        appliquer(
+          (e) => ({
+            ...e,
+            justifications: e.justifications.map((x) => (x.id === id ? { ...x, statut: decision, traiteePar: utilisateur, traiteeLe: quand, motifRefus: decision === 'refusee' ? motifRefus : undefined } : x)),
+            absences: e.absences.map((x) => (x.id === j.absenceId ? { ...x, statut: decision === 'acceptee' ? 'justifiee' : 'non_justifiee', motif: decision === 'acceptee' ? j.motif : undefined } : x)),
+            avisParents: [avis, ...e.avisParents],
+          }),
+          { operation: decision === 'acceptee' ? 'Justification acceptée' : 'Justification refusée', module: 'Absences', element: `${el.nom} ${el.prenom} (${el.classe}), ${abs.date} ${abs.creneau}`, elementId: abs.id, avant: 'En attente', apres: decision === 'acceptee' ? `Justifiée : ${j.motif}` : 'Non justifiée', motif: motifRefus },
         );
       },
       numeroDocument: (prefixe) => `${prefixe}-${new Date().getFullYear()}-${String(prochainId(ref.current.documents) + 40).padStart(4, '0')}`,
