@@ -1193,7 +1193,7 @@ Le parent ne voit que **ses enfants** (`eleve_tuteurs.acces_espace_parent`), et 
 
 **Justifier une absence.** Depuis l'espace parent, le parent choisit un motif (maladie, rendez-vous médical, raison familiale, transport, autre), écrit un message (obligatoire pour « Autre ») et peut joindre une photo ou un PDF (5 Mo au plus). L'absence passe `en_attente`. La secrétaire voit la demande dans « Absences et retards » (bouton « Vérifier ») et l'**accepte** (l'absence devient `justifiee`) ou la **refuse** avec un motif obligatoire (l'absence redevient `non_justifiee` et le parent peut renvoyer une justification). Chaque envoi et chaque décision sont écrits dans `journal_activites`.
 
-**Notifications aux parents (table `notifications`, une ligne par parent).** Quatre nouveaux types :
+**Notifications aux parents (table `notifications`, une ligne par parent).** Cinq nouveaux types :
 
 | Type | Envoyé quand | Lien |
 |---|---|---|
@@ -1201,6 +1201,7 @@ Le parent ne voit que **ses enfants** (`eleve_tuteurs.acces_espace_parent`), et 
 | `JustificationTraitee` | la secrétaire accepte ou refuse la justification | Présences et absences |
 | `EmploiTempsModifie` | la secrétaire modifie ou ajoute un cours **avec la case « Prévenir les parents de la classe » cochée** (cochée par défaut) | Emploi du temps |
 | `EmploiTempsDisponible` | le premier cours d'une classe est créé (case cochée) | Emploi du temps |
+| `BilanHebdomadaire` | *(ajouté le 06/12/2026, décision 060)* chaque vendredi à 18:00, une tâche planifiée Laravel envoie à chaque parent le bilan de la semaine de chaque enfant : heures de cours prévues, heures de présence, heures d'absence, retards (calculés depuis `emplois_temps`, `appels` et `appel_signalements`, rien n'est stocké en plus) | Présences et absences |
 
 Les notifications aux parents restent dans l'application. Le SMS n'est envoyé que si l'école active `parametres_etablissements.options.sms_absence_parents` (crédit SMS de l'école, `notification_envois`).
 

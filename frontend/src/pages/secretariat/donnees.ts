@@ -143,7 +143,7 @@ export interface Justification {
 export interface AvisParent {
   id: number;
   quand: string;
-  type: 'emploi' | 'absence' | 'justification';
+  type: 'emploi' | 'absence' | 'justification' | 'bilan';
   /** Destinataires : les parents d'un élève, ou de toute une classe */
   eleveId?: number;
   classe?: string;
@@ -382,7 +382,7 @@ export interface Etat {
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 9;
+export const VERSION_DONNEES = 10;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -548,13 +548,45 @@ export function etatInitial(): Etat {
   // Historique de Marie-Claire au 1er trimestre, avec les justifications envoyées depuis l'espace parent
   const histo = (j: number, a: Omit<Absence, 'id' | 'date' | 'auteur' | 'etat'>, auteur = 'M. ESSOMBA Paul') => {
     const id = idAbs++;
-    absences.push({ id, date: isoJour(ilYa(j)), auteur, etat: 'actif', ...a });
+    const d = ilYa(j);
+    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); // jamais un week-end
+    absences.push({ id, date: isoJour(d), auteur, etat: 'actif', ...a });
     return id;
   };
   const aRetard = histo(4, { eleveId: 1, type: 'retard', creneau: '07:30 – 09:30', matiere: 'Mathématiques', duree: '15 min', statut: 'en_attente', motif: 'Transport' });
   const aJournee = histo(15, { eleveId: 1, type: 'absence', creneau: 'Journée', matiere: '—', statut: 'justifiee', motif: 'Maladie (certificat médical)' }, 'Nadine Ekotto');
   const aAnglais = histo(24, { eleveId: 1, type: 'absence', creneau: '13:00 – 15:00', matiere: 'Anglais', statut: 'justifiee', motif: 'Raison familiale' }, 'Mme ABENA Lucie');
   const aRefus = histo(32, { eleveId: 1, type: 'retard', creneau: '07:30 – 09:30', matiere: 'Mathématiques', duree: '10 min', statut: 'non_justifiee' });
+
+  // 4ème A : appels des semaines passées depuis la rentrée (le parent revoit chaque semaine)
+  const rentree = new Date('2026-09-07T00:00');
+  const debutHisto = new Date(lundi);
+  debutHisto.setDate(debutHisto.getDate() - 7 * 14);
+  for (let d = new Date(Math.max(rentree.getTime(), debutHisto.getTime())); d < lundi; d.setDate(d.getDate() + 1)) {
+    const jour = jours[(d.getDay() + 6) % 7] as Creneau['jour'] | undefined;
+    if (d.getDay() === 0 || d.getDay() === 6 || !jour) continue;
+    creneaux
+      .filter((c) => c.classe === '4ème A' && c.jour === jour)
+      .forEach((c, k) => {
+        const [h, m] = c.plage.split(' – ')[0].split(':').map(Number);
+        const valide = new Date(d);
+        valide.setHours(h, m + 3 + k);
+        const profComplet = professeurs.find((p) => p.nom.startsWith(`${c.prof} `))?.nom ?? c.prof;
+        appels.push({ id: appels.length + 1, creneauId: c.id, date: isoJour(d), classe: c.classe, matiere: c.matiere, salle: c.salle, plage: c.plage, prof: profComplet, valideLe: isoMinute(valide), effectif: eleves.filter((e) => e.classe === c.classe).length, signales: [] });
+      });
+  }
+  // Les absences de l'historique apparaissent aussi dans l'appel du cours concerné
+  [aRetard, aJournee, aAnglais, aRefus].forEach((idA) => {
+    const a = absences.find((x) => x.id === idA)!;
+    const classe = eleves.find((e) => e.id === a.eleveId)!.classe;
+    appels
+      .filter((x) => x.classe === classe && x.date === a.date && (a.creneau === 'Journée' || x.plage === a.creneau))
+      .forEach((x) => {
+        x.signales = [...x.signales.filter((s) => s.eleveId !== a.eleveId), { eleveId: a.eleveId, statut: a.type === 'retard' ? 'retard' : 'absent', minutes: a.duree ? parseInt(a.duree, 10) : undefined }];
+        if (a.creneau !== 'Journée') a.appelId = x.id;
+      });
+  });
+
   const justifications: Justification[] = [
     { id: 1, absenceId: aRetard, eleveId: 1, parent: 'Mme Mbarga Odile', motif: 'Transport', message: 'Le taxi est tombé en panne à Mvog-Mbi.', envoyeLe: isoMinute(ilYa(4, 9, 10)), statut: 'en_attente' },
     { id: 2, absenceId: aJournee, eleveId: 1, parent: 'Mme Mbarga Odile', motif: 'Maladie', message: 'Paludisme, elle est restée à la maison.', fichier: { nom: 'certificat-medical.jpg', taille: 1240000 }, envoyeLe: isoMinute(ilYa(15, 18, 2)), statut: 'acceptee', traiteePar: 'Nadine Ekotto', traiteeLe: isoMinute(ilYa(14, 8, 30)) },
@@ -564,6 +596,28 @@ export function etatInitial(): Etat {
   const avisParents: AvisParent[] = [
     { id: 1, quand: isoMinute(ilYa(1, 16, 40)), type: 'emploi', classe: '4ème A', titre: 'Emploi du temps modifié', texte: `4ème A : le cours de ${deplace.matiere} du vendredi 13:00 passe au jeudi 13:00.`, lien: '/parent/emploi-du-temps' },
   ];
+  // Bilan de la semaine passée, envoyé le vendredi à 18:00 (Marie-Claire)
+  {
+    // Dernier vendredi 18:00 déjà passé
+    const ven = new Date();
+    ven.setHours(18, 0, 0, 0);
+    while (ven.getDay() !== 5 || ven > new Date()) ven.setDate(ven.getDate() - 1);
+    const lun = new Date(ven);
+    lun.setDate(ven.getDate() - 4);
+    if (ven >= rentree) {
+      const appelsSem = appels.filter((x) => x.classe === '4ème A' && x.date >= isoJour(lun) && x.date <= isoJour(ven));
+      const sig = appelsSem.flatMap((x) => x.signales.filter((s) => s.eleveId === 1));
+      const abs = sig.filter((s) => s.statut === 'absent').length * 2;
+      const ret = sig.filter((s) => s.statut === 'retard');
+      const prevues = appelsSem.length * 2;
+      const minRet = ret.reduce((t, s) => t + (s.minutes ?? 0), 0);
+      const presMin = (prevues - abs) * 60 - minRet;
+      const hTxt = (mn: number) => `${Math.floor(mn / 60)} h${mn % 60 ? ` ${String(mn % 60).padStart(2, '0')}` : ''}`;
+      const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+      ven.setHours(18, 0, 0, 0);
+      avisParents.push({ id: 2, quand: isoMinute(ven), type: 'bilan', eleveId: 1, titre: 'Bilan de la semaine', texte: `Semaine du ${fmt(lun)} au ${fmt(ven)} : Marie-Claire a été présente ${hTxt(presMin)} sur ${prevues} h de cours${abs ? `, ${abs} h d’absence` : ', aucune absence'}${ret.length ? `, ${ret.length} retard${ret.length > 1 ? 's' : ''}` : ''}.`, lien: '/parent/presences' });
+    }
+  }
 
   const el = (id: number) => eleves.find((e) => e.id === id)!;
   const opEleve = (id: number, n: number, d: Date, libelle: string, mode: Mode, montant: number, auteur: string, reference?: string): Operation => {

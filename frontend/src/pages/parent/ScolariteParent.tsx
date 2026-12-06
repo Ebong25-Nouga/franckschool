@@ -1,11 +1,11 @@
 /* eslint-disable react-refresh/only-export-components -- composants et calculs partagés par les pages parent */
 import { cn } from '@/lib/utils';
-import { AlertTriangle, ArrowRight, CalendarDays, CalendarX2, Camera, Check, Clock, FileText, Printer, X } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarDays, CalendarX2, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, FileText, Printer, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Feuille, Modal, Pill, useToast } from '@/components/kit';
 import { entete, html, imprimer } from '@/lib/imprimer';
-import { isoJour, jours, MOTIFS_JUSTIFICATION, plages, type Absence, type Creneau, type Etat, type Justification } from '../secretariat/donnees';
+import { isoJour, isoMinute as isoMinuteLocal, jours, MOTIFS_JUSTIFICATION, plages, type Absence, type Creneau, type Etat, type Justification } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
 import { useEnfant } from './EspaceParent';
 
@@ -73,6 +73,9 @@ export function coursDuJour(etat: Etat, eleveId: number, classe: string, date: D
         return { c, etat: s.statut === 'retard' ? 'retard' : 'absent', minutesRetard: s.minutes, appelLe: appel.modifieLe ?? appel.valideLe, prof: appel.prof, absence };
       }
       const b = bornes(c.plage);
+      // Pas d'appel enregistré : une absence saisie par le secrétariat compte quand même
+      const saisie = iso < isoJour(maintenant) || (memeJour && nowMin >= b.debut) ? etat.absences.find((a) => a.eleveId === eleveId && a.date === iso && a.etat === 'actif' && (a.creneau === c.plage || a.creneau === 'Journée')) : undefined;
+      if (saisie) return { c, etat: saisie.type === 'retard' ? 'retard' : 'absent', minutesRetard: saisie.duree ? parseInt(saisie.duree, 10) : undefined, absence: saisie };
       if (!memeJour || nowMin < b.debut) return { c, etat: memeJour || iso > isoJour(maintenant) ? 'a_venir' : 'sans_appel' };
       return { c, etat: nowMin < b.fin ? 'en_cours' : 'sans_appel' };
     });
@@ -397,10 +400,73 @@ const dateCourte = (iso: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
+/** Lundi (00:00) de la semaine d'une date. */
+const lundiDe = (d: Date) => {
+  const l = new Date(d);
+  l.setHours(12, 0, 0, 0);
+  l.setDate(l.getDate() - ((l.getDay() + 6) % 7));
+  return l;
+};
+const plusJours = (d: Date, n: number) => {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+};
+const fmtH = (mn: number) => (mn <= 0 ? '0 h' : `${Math.floor(mn / 60)} h${mn % 60 ? ` ${String(mn % 60).padStart(2, '0')}` : ''}`);
+const PREMIER_LUNDI = lundiDe(new Date(`${TRIMESTRES[0].debut}T12:00`));
+
+type JourSemaine = { jour: Jour; date: Date; iso: string; cours: CoursDuJour[] };
+/** Bilan en heures d'une liste de cours (2 h par cours). */
+function bilan(cours: CoursDuJour[]) {
+  const n = (e: EtatCours[]) => cours.filter((x) => e.includes(x.etat)).length;
+  const retards = cours.filter((x) => x.etat === 'retard');
+  const minRetard = retards.reduce((s, x) => s + (x.minutesRetard ?? 0), 0);
+  return {
+    prevues: cours.length * 120,
+    presence: n(['present']) * 120 + retards.length * 120 - minRetard,
+    absence: n(['absent']) * 120,
+    retards: retards.length,
+    minRetard,
+    aVenir: n(['a_venir', 'en_cours']) * 120,
+    sansAppel: n(['sans_appel']),
+  };
+}
+const COULEURS: Record<EtatCours, { case: string; point: string; texte: (f: boolean, r?: number) => string }> = {
+  present: { case: 'bg-valide-50 text-valide-700', point: 'bg-valide', texte: (f) => `Présent${f ? 'e' : ''}` },
+  absent: { case: 'bg-stylo-50 text-stylo', point: 'bg-stylo', texte: (f) => `Absent${f ? 'e' : ''}` },
+  retard: { case: 'bg-orange-50 text-[#B45309]', point: 'bg-orange', texte: (_f, r) => `Retard${r ? ` ${r} min` : ''}` },
+  en_cours: { case: 'bg-brand-50 text-brand-700', point: 'bg-brand-700', texte: () => 'En cours' },
+  a_venir: { case: 'bg-papier-2/70 text-encre-pale', point: 'bg-papier-ligne', texte: () => 'À venir' },
+  sans_appel: { case: 'bg-papier-2/70 text-encre-pale', point: 'bg-encre-pale/40', texte: () => 'Appel non fait' },
+};
+const maintenantDans = (c: Creneau, iso: string) => {
+  const d = new Date();
+  if (isoJour(d) !== iso) return false;
+  const b = bornes(c.plage);
+  const m = d.getHours() * 60 + d.getMinutes();
+  return m >= b.debut && m < b.fin;
+};
+
+/** Résumé d'une journée en une phrase (vue téléphone et réponse du jour). */
+function phraseJour(cours: CoursDuJour[], fille: boolean) {
+  const abs = cours.filter((x) => x.etat === 'absent');
+  const ret = cours.filter((x) => x.etat === 'retard');
+  const venir = cours.filter((x) => x.etat === 'a_venir' || x.etat === 'en_cours').length;
+  if (!cours.length) return { texte: 'Pas de cours', ton: 'text-encre-pale' };
+  if (abs.length) return { texte: `${abs.length} absence${abs.length > 1 ? 's' : ''} (${abs.map((x) => x.c.matiere).join(', ')})${ret.length ? ` · ${ret.length} retard` : ''}`, ton: 'text-stylo' };
+  if (ret.length) return { texte: `${ret.length} retard${ret.length > 1 ? 's' : ''} · ${ret.reduce((s, x) => s + (x.minutesRetard ?? 0), 0)} min`, ton: 'text-[#B45309]' };
+  if (venir === cours.length) return { texte: 'À venir', ton: 'text-encre-pale' };
+  if (cours.every((x) => x.etat === 'sans_appel')) return { texte: 'Appel non enregistré', ton: 'text-encre-pale' };
+  return { texte: venir ? `Présent${fille ? 'e' : ''} · ${venir} cours à venir` : `Présent${fille ? 'e' : ''} à tout`, ton: venir ? 'text-brand-700' : 'text-valide-700' };
+}
+
 export function PresencesParent() {
   const { etat, eleve, creneaux } = useEleve();
   const [params, setParams] = useSearchParams();
   const [trimestre, setTrimestre] = useState(trimestreActuel);
+  const [decalage, setDecalage] = useState(0);
+  const [historique, setHistorique] = useState(false);
+  const [jourOuvert, setJourOuvert] = useState<string | null>(null);
   const [aJustif, setAJustif] = useState<number | null>(() => Number(params.get('justifier')) || null);
   useEffect(() => {
     if (params.get('justifier')) setParams({}, { replace: true });
@@ -412,9 +478,51 @@ export function PresencesParent() {
   );
   if (!eleve) return null;
   const fille = eleve.sexe === 'F';
+  const elle = fille ? 'Elle' : 'Il';
+  const e_ = fille ? 'e' : '';
+
+  /* ----- Aujourd'hui ----- */
+  const { date: jourAff, aujourdhui } = jourScolaire();
+  const coursAuj = coursDuJour(etat, eleve.id, eleve.classe, jourAff);
+  const appelsFaits = coursAuj.filter((x) => x.appelLe || x.absence).length;
+  const absAuj = coursAuj.filter((x) => x.etat === 'absent');
+  const retAuj = coursAuj.filter((x) => x.etat === 'retard');
+  const restants = coursAuj.filter((x) => x.etat === 'a_venir' || x.etat === 'en_cours');
+  const reponse = !aujourdhui
+    ? { ton: 'text-encre', texte: `Pas de cours aujourd’hui` }
+    : !coursAuj.length
+      ? { ton: 'text-encre', texte: `${eleve.prenom} n’a pas cours aujourd’hui` }
+      : absAuj.length
+        ? { ton: 'text-stylo', texte: `${eleve.prenom} est absent${e_} au cours de ${absAuj.map((x) => x.c.matiere).join(' et de ')}` }
+        : retAuj.length
+          ? { ton: 'text-[#B45309]', texte: `${eleve.prenom} est arrivé${e_} en retard en ${retAuj.map((x) => `${x.c.matiere} (${x.minutesRetard ?? '?'} min)`).join(', ')}` }
+          : appelsFaits === 0
+            ? { ton: 'text-encre', texte: `Les cours de ${eleve.prenom} commencent à ${bornes(coursAuj[0].c.plage).texteDebut}` }
+            : { ton: 'text-valide-700', texte: restants.length ? `${eleve.prenom} est présent${e_} à tous ses cours jusqu’ici` : `${eleve.prenom} a été présent${e_} à tous ses cours aujourd’hui` };
+  const absNonJustAuj = [...absAuj, ...retAuj].find((x) => x.absence && statutParent(etat, x.absence) === 'non_justifiee');
+
+  /* ----- La semaine ----- */
+  const lundiActuel = lundiDe(new Date());
+  const lundi = plusJours(lundiActuel, decalage * 7);
+  const minDecalage = -Math.round((lundiActuel.getTime() - PREMIER_LUNDI.getTime()) / (7 * 86400000));
+  const semaine: JourSemaine[] = jours.map((jour, i) => {
+    const date = plusJours(lundi, i);
+    return { jour, date, iso: isoJour(date), cours: coursDuJour(etat, eleve.id, eleve.classe, date) };
+  });
+  const bil = bilan(semaine.flatMap((j) => j.cours));
+  const isoAuj = isoJour(new Date());
+  const vendredi = plusJours(lundi, 4);
+  const fmt = (d: Date, mois = true) => d.toLocaleDateString('fr-FR', mois ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
+  const titreSemaine = decalage === 0 ? 'Cette semaine' : decalage === -1 ? 'La semaine dernière' : `Semaine du ${fmt(lundi)}`;
+  const aJustifierSem = semaine
+    .flatMap((j) => j.cours)
+    .map((x) => x.absence)
+    .filter((a, i, arr): a is Absence => !!a && arr.indexOf(a) === i && (statutParent(etat, a) === 'non_justifiee' || statutParent(etat, a) === 'refusee'));
+  const bilanEnvoye = decalage < 0 || new Date() >= new Date(`${isoJour(vendredi)}T18:00`);
+
+  /* ----- Le trimestre ----- */
   const absences = liste.filter((a) => a.type === 'absence');
   const heures = absences.reduce((s, a) => s + heuresAbsence(a, creneaux), 0);
-  // Heures de cours prévues depuis le début du trimestre (jusqu'à aujourd'hui)
   let prevues = 0;
   const fin = new Date(`${(isoJour(new Date()) < t.fin ? isoJour(new Date()) : t.fin)}T12:00`);
   for (let d = new Date(`${t.debut}T12:00`); d <= fin; d.setDate(d.getDate() + 1)) prevues += creneaux.filter((c) => c.jour === jourDe(d)).length * 2;
@@ -422,28 +530,175 @@ export function PresencesParent() {
   const nonJustifiees = liste.filter((a) => a.statut === 'non_justifiee').length;
   const absenceJ = aJustif ? etat.absences.find((a) => a.id === aJustif && a.eleveId === eleve.id) : undefined;
 
+  const ligneBilan = (label: string, valeur: string, ton?: string) => (
+    <div className="flex items-center justify-between gap-3 border-t border-papier-ligne/80 py-2.5 first:border-t-0">
+      <dt className="text-[14px] text-encre-doux">{label}</dt>
+      <dd className={cn('font-display text-[16px] font-bold chiffres', ton)}>{valeur}</dd>
+    </div>
+  );
+
   return (
     <>
-      <Titre
-        titre="Présences et absences"
-        texte={`${eleve.prenom} · ${eleve.classe} · ${t.label}`}
-        action={
-          <label className="w-full sm:w-auto">
+      <Titre titre="Présences et absences" texte={`${eleve.prenom} · ${eleve.classe}`} />
+
+      {/* 1. Aujourd'hui : la réponse tout de suite */}
+      <section className="mb-8 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6" aria-labelledby="pres-auj">
+        <p className="text-[13px] text-encre-pale">{aujourdhui ? `${dateLongue(jourAff).replace(/^./, (c) => c.toUpperCase())} · mis à jour à ${hm(isoMinuteLocal(new Date()))}` : `Aujourd’hui · prochains cours ${dateLongue(jourAff)}`}</p>
+        <h2 id="pres-auj" className={cn('mt-1 flex items-start gap-2 font-display text-[21px] font-bold leading-snug tracking-[-0.015em] sm:text-[24px]', reponse.ton)}>
+          {reponse.ton === 'text-valide-700' && <Check className="mt-1 size-6 shrink-0" aria-hidden />}
+          {reponse.ton === 'text-stylo' && <AlertTriangle className="mt-1 size-6 shrink-0" aria-hidden />}
+          <span>{reponse.texte}</span>
+        </h2>
+        {aujourdhui && coursAuj.length > 0 && (
+          <p className="mt-1 text-[14px] text-encre-doux">
+            {appelsFaits} cours sur {coursAuj.length} contrôlé{appelsFaits > 1 ? 's' : ''} par l’appel{restants.length ? ` · le prochain commence à ${bornes(restants[0].c.plage).texteDebut}` : ''}
+          </p>
+        )}
+        {coursAuj.length > 0 && (
+          <ul className="mt-4 grid gap-2 sm:grid-cols-3 sm:gap-3">
+            {coursAuj.map((x) => {
+              const b = bornes(x.c.plage);
+              const now = maintenantDans(x.c, isoJour(jourAff));
+              const signale = x.etat === 'absent' || x.etat === 'retard';
+              return (
+                <li key={x.c.id} className={cn('flex items-center gap-3 rounded-2xl p-3 ring-1 ring-inset sm:flex-col sm:items-start sm:gap-1 sm:p-4', now ? 'bg-brand-50/70 ring-2 ring-brand-700' : signale ? 'bg-stylo-50/50 ring-2 ring-stylo/30' : x.etat === 'present' ? 'bg-valide-50/50 ring-valide/25' : 'bg-white ring-papier-ligne')}>
+                  <span className="w-12 shrink-0 font-display text-[14px] font-bold text-brand-700 chiffres sm:w-auto">{b.texteDebut}<span className="hidden sm:inline"> – {b.texteFin}</span>{now && <span className="hidden sm:inline"> · maintenant</span>}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold sm:text-[15.5px]">{x.c.matiere}</span>
+                    <span className="hidden text-[13px] text-encre-doux sm:block">{x.appelLe ? `${x.c.prof} · appel à ${hm(x.appelLe)}` : `${x.c.prof} · ${x.c.salle}`}</span>
+                  </span>
+                  {aujourdhui ? <span className="sm:mt-2"><Pastille e={x} fille={fille} /></span> : <span className="text-[12.5px] font-bold text-encre-pale">À venir</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {absNonJustAuj?.absence && (
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-stylo-50/60 px-4 py-3">
+            <p className="flex-1 text-[14px] text-encre-doux">Signalé par {absNonJustAuj.prof} à {absNonJustAuj.appelLe && hm(absNonJustAuj.appelLe)}. {elle} n’a pas encore de justification.</p>
+            <Button size="sm" onClick={() => setAJustif(absNonJustAuj.absence!.id)}>Justifier</Button>
+          </div>
+        )}
+      </section>
+
+      {/* 2. La semaine, cours par cours, avec le bilan en heures */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-[19px] font-bold tracking-[-0.015em]">{titreSemaine}</h2>
+        <div className="flex items-center gap-2">
+          <button className="grid size-10 cursor-pointer place-items-center rounded-xl bg-white shadow-feuille hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => (setDecalage(decalage - 1), setJourOuvert(null))} disabled={decalage <= minDecalage} aria-label="Semaine précédente"><ChevronLeft className="size-5" aria-hidden /></button>
+          <p className="min-w-32 text-center font-display text-[15px] font-bold chiffres">{fmt(lundi, lundi.getMonth() === vendredi.getMonth() ? false : true)} – {fmt(vendredi)}</p>
+          <button className="grid size-10 cursor-pointer place-items-center rounded-xl bg-white shadow-feuille hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => (setDecalage(decalage + 1), setJourOuvert(null))} disabled={decalage >= 0} aria-label="Semaine suivante"><ChevronRight className="size-5" aria-hidden /></button>
+        </div>
+      </div>
+      <div className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-[1.75fr_1fr] [&>*]:min-w-0">
+        {/* Grille (écran large) */}
+        <section className="hidden self-start rounded-[22px] bg-white p-4 shadow-feuille md:block">
+          <div className="grid grid-cols-[96px_repeat(5,minmax(0,1fr))] gap-1.5">
+            <span />
+            {semaine.map((j) => (
+              <p key={j.iso} className={cn('rounded-xl px-1 py-1.5 text-center text-[13px] font-bold', j.iso === isoAuj ? 'bg-brand-700 text-white' : 'text-encre-doux')}>
+                {j.jour}<span className={cn('block text-[11.5px] font-medium', j.iso === isoAuj ? 'text-white/75' : 'text-encre-pale')}>{j.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>
+              </p>
+            ))}
+            {plages.map((p) => (
+              <div key={p} className="contents">
+                <p className="flex items-center text-[12.5px] font-semibold text-encre-doux chiffres">{p}</p>
+                {semaine.map((j) => {
+                  const x = j.cours.find((k) => k.c.plage === p);
+                  if (!x) return <div key={j.iso} className="grid min-h-16 place-items-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-papier)_0_8px,white_8px_16px)] text-[11.5px] text-encre-pale ring-1 ring-inset ring-papier-ligne/60">Pas de cours</div>;
+                  const now = maintenantDans(x.c, j.iso);
+                  const col = COULEURS[x.etat];
+                  return (
+                    <div key={j.iso} className={cn('min-h-16 min-w-0 rounded-xl px-2.5 py-2', col.case, now && 'ring-2 ring-inset ring-brand-700')} title={`${x.c.matiere} · ${col.texte(fille, x.minutesRetard)}`}>
+                      <p className="break-words text-[13px] font-bold leading-tight text-encre [hyphens:auto]" lang="fr">{x.c.matiere}</p>
+                      <p className="mt-0.5 text-[12px] font-medium leading-tight">{col.texte(fille, x.minutesRetard)}{now ? ' · en cours' : ''}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-encre-doux">
+            {(['present', 'absent', 'retard', 'a_venir'] as EtatCours[]).map((k) => <li key={k} className="flex items-center gap-1.5"><span className={cn('size-2.5 rounded-full', COULEURS[k].point)} />{k === 'retard' ? 'En retard' : COULEURS[k].texte(fille)}</li>)}
+          </ul>
+        </section>
+
+        {/* Jour par jour (téléphone) */}
+        <ul className="flex flex-col gap-2 md:hidden">
+          {semaine.map((j) => {
+            const ph = phraseJour(j.cours, fille);
+            const ouvert = jourOuvert === j.iso;
+            return (
+              <li key={j.iso} className={cn('rounded-2xl bg-white shadow-feuille', j.iso === isoAuj && 'ring-2 ring-inset ring-brand-700')}>
+                <button className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left" aria-expanded={ouvert} onClick={() => setJourOuvert(ouvert ? null : j.iso)}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{j.jour} {j.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}{j.iso === isoAuj ? ' · aujourd’hui' : ''}</span>
+                    <span className={cn('block text-[13px] font-semibold', ph.ton)}>{ph.texte}</span>
+                  </span>
+                  <span className="flex gap-1" aria-hidden>{j.cours.map((x) => <span key={x.c.id} className={cn('size-3 rounded-full', COULEURS[x.etat].point)} />)}</span>
+                  <ChevronDown className={cn('size-4 text-encre-pale transition-transform', ouvert && 'rotate-180')} aria-hidden />
+                </button>
+                {ouvert && (
+                  <ul className="flex flex-col gap-1.5 border-t border-papier-ligne px-4 py-3">
+                    {j.cours.map((x) => (
+                      <li key={x.c.id} className="flex items-center gap-3 text-[14px]">
+                        <span className="w-11 font-display font-bold text-brand-700 chiffres">{bornes(x.c.plage).texteDebut}</span>
+                        <span className="min-w-0 flex-1 truncate">{x.c.matiere}</span>
+                        <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-bold', COULEURS[x.etat].case)}>{COULEURS[x.etat].texte(fille, x.minutesRetard)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Bilan de la semaine */}
+        <Bloc titre="Bilan de la semaine">
+          <p className="-mt-3 mb-2 text-[13px] text-encre-doux">{bilanEnvoye ? 'Envoyé en notification le vendredi à 18:00' : 'Envoyé aussi en notification vendredi à 18:00'}</p>
+          <dl>
+            {ligneBilan('Heures de cours prévues', fmtH(bil.prevues))}
+            {ligneBilan('Heures de présence', fmtH(bil.presence), 'text-valide-700')}
+            {ligneBilan('Heures d’absence', fmtH(bil.absence), bil.absence ? 'text-stylo' : undefined)}
+            {ligneBilan('Retards', bil.retards ? `${bil.retards} · ${bil.minRetard} min` : '0')}
+            {bil.aVenir > 0 && ligneBilan('Encore à venir', fmtH(bil.aVenir), 'text-encre-pale')}
+            {bil.sansAppel > 0 && ligneBilan('Cours sans appel enregistré', String(bil.sansAppel), 'text-encre-pale')}
+          </dl>
+          {aJustifierSem.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-2">
+              {aJustifierSem.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-orange-50 px-4 py-3">
+                  <p className="min-w-0 flex-1 text-[13.5px] text-[#6B3A00]">{a.type === 'retard' ? 'Retard' : 'Absence'} à justifier : {dateCourte(a.date).toLowerCase()}, {a.matiere !== '—' ? a.matiere : 'journée'}</p>
+                  <Button size="sm" variant="secondary" onClick={() => setAJustif(a.id)}>{statutParent(etat, a) === 'refusee' ? 'Renvoyer' : 'Justifier'}</Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bloc>
+      </div>
+
+      {/* 3. Le trimestre et l'historique */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-[19px] font-bold tracking-[-0.015em]">Depuis la rentrée</h2>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <label className="flex-1 sm:flex-none">
             <span className="sr-only">Période</span>
-            <select className="field-input sm:w-48" value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))}>
+            <select className="field-input sm:w-44" value={trimestre} onChange={(e) => setTrimestre(Number(e.target.value))}>
               {TRIMESTRES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
             </select>
           </label>
-        }
-      />
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Button variant="secondary" icon={historique ? ChevronDown : ChevronRight} onClick={() => setHistorique(!historique)} aria-expanded={historique}>{historique ? 'Masquer l’historique' : 'Voir l’historique'}</Button>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Chiffre label="Taux de présence" valeur={taux === null ? '—' : `${taux} %`} />
         <Chiffre label="Heures d’absence" valeur={`${heures} h`} />
         <Chiffre label="Retards" valeur={liste.length - absences.length} />
         <Chiffre label="Non justifiées" valeur={nonJustifiees} alerte={nonJustifiees > 0} />
       </div>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
-        <Bloc titre="Historique">
+      {historique && (
+        <Bloc titre={`Historique · ${t.label}`} className="mt-4">
           {liste.length === 0 ? (
             <p className="rounded-xl bg-papier px-4 py-6 text-center text-[15px] text-encre-doux">Aucune absence ni aucun retard sur ce trimestre. Bravo à {eleve.prenom} !</p>
           ) : (
@@ -475,11 +730,8 @@ export function PresencesParent() {
             </ul>
           )}
         </Bloc>
-        <div className="flex flex-col gap-4">
-          <BlocAujourdhui titreCourt />
-          <p className="px-1 text-[13px] leading-relaxed text-encre-doux">Une absence est comptée quand l’enseignant la signale à l’appel. Une erreur ? Contactez le secrétariat : seule l’école peut corriger un appel.</p>
-        </div>
-      </div>
+      )}
+      <p className="mt-4 px-1 text-[13px] leading-relaxed text-encre-doux">Une absence est comptée quand l’enseignant la signale à l’appel. Une erreur ? Contactez le secrétariat : seule l’école peut corriger un appel.</p>
       {absenceJ && <Justifier a={absenceJ} fille={fille} prenom={eleve.prenom} onClose={() => setAJustif(null)} />}
     </>
   );
