@@ -24,7 +24,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Button, Gauge, Grade, Modal, Pill, Segmented, useToast } from '@/components/kit';
 import { ecole, fcfa, note } from '@/data/demo';
-import { bulletins, calendrier, echeancier, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, type Paiement, type TypeNotif } from '@/data/parent';
+import { anneesPrecedentes, bulletins, calendrier, echeancier, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, trimestresNotes, type LigneNote, type Paiement, type TypeNotif } from '@/data/parent';
 import { AlertesDuJour, BlocAujourdhui, useAvisParent } from './ScolariteParent';
 import { useEnfant } from './EspaceParent';
 import { PaiementEnLigne } from './PaiementEnLigne';
@@ -325,76 +325,208 @@ export function InformationsScolaires() {
 export function NotesBulletins() {
   const { enfant } = useEnfant();
   const toast = useToast();
-  const [seq, setSeq] = useState<'s1' | 's2'>('s2');
-  const lignes = notesParEnfant[enfant.id];
-  const moy = moyenne(lignes, seq);
-  const enAttente = lignes.filter((l) => l[seq] === null).length;
-  const liste = bulletins.filter((b) => b.enfant === enfant.id);
-  const groupes: [1 | 2 | 3, string][] = [[1, '1er groupe'], [2, '2e groupe'], [3, '3e groupe']];
+  const auj = new Date().toISOString().slice(0, 10);
+  const etatTri = (t: (typeof trimestresNotes)[number]) => (auj > t.fin ? 'termine' : auj >= t.debut ? 'en_cours' : 'a_venir');
+  const courant = (trimestresNotes.find((t) => etatTri(t) !== 'termine') ?? trimestresNotes[2]).id;
+  const [triId, setTriId] = useState(courant);
+  const [vue, setVue] = useState<'s1' | 's2' | 't'>('t');
+  const tri = trimestresNotes.find((t) => t.id === triId)!;
+  // Seul le 1er trimestre a des notes publiées dans la démonstration
+  const lignes = tri.id === 1 ? notesParEnfant[enfant.id] : [];
+  const [sa, sb] = tri.sequences;
+  const moyTri = (l: LigneNote) => (l.s2 === null ? l.s1 : (l.s1 + l.s2) / 2);
+  const moyGenTri = () => {
+    const c = lignes.reduce((s, l) => s + l.coef, 0);
+    return c ? lignes.reduce((s, l) => s + moyTri(l) * l.coef, 0) / c : 0;
+  };
+  const enAttente = lignes.filter((l) => l.s2 === null);
+  const provisoire = enAttente.length > 0;
+  const annee = bulletins.filter((b) => b.enfant === enfant.id && b.annee === ecole.annee);
+  const precedents = bulletins.filter((b) => b.enfant === enfant.id && b.annee !== ecole.annee);
+  const bilans = anneesPrecedentes[enfant.id] ?? [];
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const r = rangs[enfant.id];
+  const val = (l: LigneNote) => (vue === 's1' ? l.s1 : vue === 's2' ? l.s2 : moyTri(l));
+  const moyVue = vue === 't' ? moyGenTri() : moyenne(lignes, vue);
+  const Valeur = ({ v, prov }: { v: number | null; prov?: boolean }) => (v === null ? <span className="text-[13px] text-encre-pale">À venir</span> : <span className="inline-flex flex-col items-end"><Grade value={v} />{prov && <span className="text-[11px] text-encre-pale">provisoire</span>}</span>);
 
   return (
     <>
-      <Titre titre="Notes et bulletins" texte={`Les notes de ${enfant.prenom} sont publiées après validation par l’établissement.`} />
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Bloc>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-[19px] font-bold">1er trimestre</h2>
-            <Segmented label="Séquence" value={seq} onChange={setSeq} options={[{ value: 's1', label: 'Séquence 1' }, { value: 's2', label: 'Séquence 2' }]} />
-          </div>
+      <Titre titre="Notes et bulletins" texte={`${enfant.prenom} · ${enfant.classe} · année ${ecole.annee}. Les notes sont publiées après validation par l’établissement.`} />
 
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-brand-50 px-5 py-4">
-            <div>
-              <p className="text-sm text-encre-doux">Moyenne {seq === 's2' && enAttente ? 'provisoire' : 'de la séquence'}</p>
-              <p className="font-display text-[36px] font-extrabold leading-none tracking-[-0.03em] text-brand-800 chiffres">{note(moy)}<span className="text-base font-semibold text-encre-doux">/20</span></p>
+      {/* Les 3 trimestres de l'année */}
+      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Trimestre">
+        {trimestresNotes.map((t) => {
+          const e = etatTri(t);
+          const on = t.id === triId;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTriId(t.id)}
+              className={cn(
+                'min-w-0 cursor-pointer rounded-2xl p-3 text-left transition-colors sm:p-4',
+                on ? 'bg-brand-700 text-white shadow-feuille sm:bg-brand-50 sm:text-encre sm:ring-2 sm:ring-inset sm:ring-brand-700' : 'bg-white ring-1 ring-inset ring-papier-ligne hover:ring-brand-200',
+                !on && e === 'a_venir' && 'sm:bg-[repeating-linear-gradient(135deg,white_0_10px,var(--color-papier)_10px_20px)]',
+              )}
+            >
+              <span className="block truncate text-[13px] font-bold sm:text-base">
+                <span className="sm:hidden">{t.court}</span>
+                <span className="hidden sm:inline">{t.libelle}{e === 'en_cours' ? ' · en cours' : ''}</span>
+              </span>
+              <span className={cn('block truncate text-[11px] sm:hidden', on ? 'text-white/75' : 'text-encre-pale')}>{e === 'en_cours' ? 'en cours' : e === 'termine' ? 'terminé' : t.quand.replace('À partir d’', '').replace('À partir du ', '').replace(' 2027', '')}</span>
+              <span className="hidden text-[13px] text-encre-doux sm:block">{t.quand}</span>
+              <span className="mt-2 hidden flex-wrap gap-1.5 sm:flex">
+                {t.sequences.map((n, i) => {
+                  const fait = t.id === 1 && (i === 0 || !notesParEnfant[enfant.id].some((l) => l.s2 === null));
+                  const cours = e === 'en_cours' && !fait;
+                  return <span key={n} className={cn('rounded-full px-2.5 py-0.5 text-xs font-bold', fait ? 'bg-valide/10 text-valide' : cours ? 'bg-brand-700 text-white' : 'bg-papier-2 text-encre-doux')}>Séq. {n}{fait ? ' ✓' : cours ? ' en cours' : ''}</span>;
+                })}
+                <span className="rounded-full bg-papier-2 px-2.5 py-0.5 text-xs font-bold text-encre-doux">{t.bulletin}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+        {lignes.length === 0 ? (
+          <Bloc>
+            <div className="mx-auto max-w-md py-8 text-center">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700"><CalendarDays className="size-6" aria-hidden /></span>
+              <h2 className="mt-4 font-display text-[19px] font-bold">Le {tri.libelle} n’a pas commencé</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">
+                Il commence le <b className="text-encre">{new Date(tri.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Les notes des <b className="text-encre">séquences {sa} et {sb}</b> apparaîtront ici dès que l’école les publie, puis le bulletin du {tri.libelle}{tri.id === 3 ? ' avec le bilan de l’année' : ''}.
+              </p>
+              <p className="mt-3 text-[13px] text-encre-pale">Vous recevrez une notification à chaque nouvelle note.</p>
             </div>
-            {seq === 's1' ? (
-              <p className="text-sm text-encre-doux">Rang <b className="text-encre">{rangs[enfant.id].s1[0]}e sur {rangs[enfant.id].s1[1]}</b><br />Moyenne de la classe {note(rangs[enfant.id].moyClasse)}</p>
-            ) : (
-              <p className="text-sm text-encre-doux">{enAttente ? `${enAttente} matière${enAttente > 1 ? 's' : ''} en attente de notes` : 'Toutes les notes sont publiées'}</p>
-            )}
-          </div>
+          </Bloc>
+        ) : (
+          <Bloc>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-[19px] font-bold">{tri.libelle}</h2>
+              {provisoire && <p className="text-[13px] text-encre-doux">{enAttente.length} matière{enAttente.length > 1 ? 's' : ''} en attente de note ({enAttente.map((l) => l.matiere).join(', ')}, séq. {sb})</p>}
+            </div>
 
-          {groupes.map(([g, label]) => (
-            <div key={g} className="mb-3 last:mb-0">
-              <p className="mb-1 text-[13px] font-semibold text-encre-doux">{label}</p>
-              <ul className="divide-y divide-papier-ligne/70">
-                {lignes.filter((l) => l.groupe === g).map((l) => {
-                  const v = l[seq];
+            {/* Téléphone : séquence par séquence, ou le trimestre */}
+            <div className="sm:hidden">
+              <Segmented label="Afficher" value={vue} onChange={setVue} options={[{ value: 's1', label: `Séq. ${sa}` }, { value: 's2', label: `Séq. ${sb}` }, { value: 't', label: 'Trimestre' }]} />
+              <div className="my-4 rounded-2xl bg-brand-50 px-4 py-3">
+                <p className="text-[13px] text-encre-doux">{vue === 't' ? `Moyenne du ${tri.libelle}` : `Moyenne de la séquence ${vue === 's1' ? sa : sb}`}{(vue !== 's1' && provisoire) ? ' (provisoire)' : ''}</p>
+                <p className="font-display text-[32px] font-extrabold leading-tight text-brand-800 chiffres">{note(moyVue)}<span className="text-base font-semibold text-encre-doux">/20</span></p>
+                <p className="text-[13px] text-encre-doux">{vue === 's1' ? `Rang ${r.s1[0]}e sur ${r.s1[1]} · moyenne de la classe ${note(r.moyClasse)}` : vue === 's2' ? 'Rang après validation des notes' : 'Le rang du trimestre figure sur le bulletin'}</p>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {lignes.map((l) => (
+                  <li key={l.matiere} className="flex items-center gap-3 rounded-2xl px-3.5 py-3 ring-1 ring-inset ring-papier-ligne">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{l.matiere}</p>
+                      <p className="truncate text-xs text-encre-doux">coef. {l.coef}{vue === 't' ? ` · séq. ${sa} : ${note(l.s1)} · séq. ${sb} : ${l.s2 === null ? 'à venir' : note(l.s2)}` : ` · ${l.prof}`}</p>
+                    </div>
+                    <Valeur v={val(l)} prov={vue === 't' && l.s2 === null} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Écran large : tableau complet du trimestre */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[560px] text-sm">
+                <caption className="sr-only">Notes du {tri.libelle}</caption>
+                <thead>
+                  <tr className="whitespace-nowrap text-[12.5px] text-encre-doux">
+                    <th className="px-3 py-2 text-left font-semibold">Matière</th>
+                    <th className="px-3 py-2 text-right font-semibold">Coef.</th>
+                    <th className="px-3 py-2 text-right font-semibold">Séquence {sa}</th>
+                    <th className="px-3 py-2 text-right font-semibold">Séquence {sb}</th>
+                    <th className="rounded-t-xl bg-brand-50 px-3 py-2 text-right font-semibold">Moyenne du trimestre</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lignes.map((l) => (
+                    <tr key={l.matiere} className="border-t border-papier-ligne/80">
+                      <td className="px-3 py-2.5"><p className="font-semibold">{l.matiere}</p><p className="text-xs text-encre-doux">{l.prof}</p></td>
+                      <td className="px-3 py-2.5 text-right chiffres">{l.coef}</td>
+                      <td className="px-3 py-2.5 text-right"><Valeur v={l.s1} /></td>
+                      <td className="px-3 py-2.5 text-right"><Valeur v={l.s2} /></td>
+                      <td className="bg-brand-50 px-3 py-2.5 text-right"><Valeur v={moyTri(l)} prov={l.s2 === null} /></td>
+                    </tr>
+                  ))}
+                  <tr className="border-t border-papier-ligne/80 bg-papier font-bold">
+                    <td className="px-3 py-3">Moyenne générale</td>
+                    <td />
+                    <td className="px-3 py-3 text-right"><Valeur v={moyenne(lignes, 's1')} /></td>
+                    <td className="px-3 py-3 text-right"><Valeur v={moyenne(lignes, 's2')} prov={provisoire} /></td>
+                    <td className="bg-brand-100/70 px-3 py-3 text-right"><Valeur v={moyGenTri()} prov={provisoire} /></td>
+                  </tr>
+                  <tr className="border-t border-papier-ligne/80">
+                    <td className="px-3 py-3">Rang <span className="block text-xs font-normal text-encre-doux">Moyenne de la classe à la séq. {sa} : {note(r.moyClasse)}</span></td>
+                    <td />
+                    <td className="px-3 py-3 text-right font-bold">{r.s1[0]}e / {r.s1[1]}</td>
+                    <td className="px-3 py-3 text-right text-[13px] text-encre-pale">après validation</td>
+                    <td className="rounded-b-xl bg-brand-50 px-3 py-3 text-right text-[13px] text-encre-pale">sur le bulletin</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </Bloc>
+        )}
+
+        <Bloc titre={`Bulletins ${ecole.annee}`}>
+          <p className="-mt-3 mb-4 text-[13px] text-encre-doux">Un bulletin par trimestre</p>
+          <ul className="flex flex-col gap-2.5">
+            {trimestresNotes.map((t) => {
+              const b = annee.find((x) => x.periode === t.libelle);
+              const publie = b?.etat === 'publie';
+              return (
+                <li key={t.id} className={cn('rounded-2xl bg-papier p-4', !b && 'opacity-70')}>
+                  <div className="flex items-start gap-3">
+                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl bg-white', publie ? 'text-brand-700' : 'text-encre-pale')}><FileBadge2 className="size-5" aria-hidden /></span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{t.id === 3 ? '3e trimestre et bilan de l’année' : t.libelle}</p>
+                      <p className="text-[13px] text-encre-doux">{b ? b.date : 'À venir'} · séquences {t.sequences.join(' et ')}{t.id === 3 ? ', moyenne annuelle et décision de fin d’année' : ''}</p>
+                      {publie && <p className="mt-1 text-[13px]">Moyenne <b className="chiffres">{note(b.moyenne!)}</b> · rang <b>{b.rang}</b></p>}
+                    </div>
+                  </div>
+                  {publie && <Button size="sm" variant="secondary" icon={Download} className="mt-3 w-full" onClick={() => toast(`Bulletin du ${b.periode} ${b.annee} téléchargé (PDF).`)}>Télécharger le bulletin</Button>}
+                </li>
+              );
+            })}
+          </ul>
+
+          {bilans.length > 0 && (
+            <>
+              <h3 className="mb-2 mt-6 font-display text-base font-bold">Années précédentes</h3>
+              <ul className="flex flex-col gap-2.5">
+                {bilans.map((a) => {
+                  const liste = precedents.filter((b) => b.annee === a.annee).sort((x, y) => x.periode.localeCompare(y.periode));
+                  const open = ouverte === a.annee;
                   return (
-                    <li key={l.matiere} className="flex items-center gap-3 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold">{l.matiere} <span className="text-xs font-medium text-encre-pale">coef. {l.coef}</span></p>
-                        <p className="truncate text-[13px] text-encre-doux">{l.prof}</p>
-                      </div>
-                      {v === null ? <Pill tone="neutre" dot={false}>À venir</Pill> : <Grade value={v} />}
+                    <li key={a.annee} className="rounded-2xl bg-papier p-4">
+                      <button className="flex w-full cursor-pointer items-center gap-3 text-left" aria-expanded={open} onClick={() => setOuverte(open ? null : a.annee)}>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold">{a.annee} · {liste.length} bulletin{liste.length > 1 ? 's' : ''}</p>
+                          <p className="text-[13px] text-encre-doux">Moyenne annuelle <b className="chiffres text-encre">{note(a.moyenne)}</b> · {a.decision}</p>
+                        </div>
+                        <span className="text-sm font-semibold text-brand-700">{open ? 'Masquer' : 'Voir'}</span>
+                      </button>
+                      {open && (
+                        <ul className="mt-3 flex flex-col gap-2 border-t border-papier-ligne pt-3">
+                          {liste.map((b) => (
+                            <li key={b.id} className="flex items-center gap-3">
+                              <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{b.periode}</p><p className="text-xs text-encre-doux">Moyenne {note(b.moyenne!)} · rang {b.rang}</p></div>
+                              <Button size="sm" variant="quiet" icon={Download} onClick={() => toast(`Bulletin du ${b.periode} ${b.annee} téléchargé (PDF).`)}>PDF</Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   );
                 })}
               </ul>
-            </div>
-          ))}
-        </Bloc>
-
-        <Bloc titre="Bulletins">
-          <ul className="flex flex-col gap-3">
-            {liste.map((b) => (
-              <li key={b.id} className="rounded-2xl bg-papier p-4">
-                <div className="flex items-start gap-3">
-                  <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', b.etat === 'publie' ? 'bg-white text-brand-700' : 'bg-white text-encre-pale')}><FileBadge2 className="size-5" aria-hidden /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{b.periode}, {b.annee}</p>
-                    <p className="text-[13px] text-encre-doux">{b.date}</p>
-                    {b.etat === 'publie' && <p className="mt-1 text-[13px]">Moyenne <b className="chiffres">{note(b.moyenne!)}</b> · rang <b>{b.rang}</b></p>}
-                  </div>
-                </div>
-                {b.etat === 'publie' && (
-                  <Button size="sm" variant="secondary" icon={Download} className="mt-3 w-full" onClick={() => toast(`Bulletin du ${b.periode} ${b.annee} téléchargé (PDF).`)}>
-                    Télécharger le bulletin
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+            </>
+          )}
           <p className="mt-4 text-[13px] text-encre-doux">Un bulletin publié ne change plus. En cas de correction, une nouvelle version est publiée et vous êtes prévenu.</p>
         </Bloc>
       </div>

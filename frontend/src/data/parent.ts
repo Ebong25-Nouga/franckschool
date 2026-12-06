@@ -69,7 +69,21 @@ export const bulletins = [
   { id: 2, enfant: 1, periode: '3e trimestre', annee: '2025-2026', etat: 'publie' as const, date: 'Publié le 26 juin 2026', moyenne: 12.84, rang: '9e/42' },
   { id: 3, enfant: 1, periode: '2e trimestre', annee: '2025-2026', etat: 'publie' as const, date: 'Publié le 3 avril 2026', moyenne: 12.1, rang: '11e/42' },
   { id: 4, enfant: 2, periode: '1er trimestre', annee: '2026-2027', etat: 'a_venir' as const, date: 'Disponible vers le 12 décembre' },
+  { id: 5, enfant: 1, periode: '1er trimestre', annee: '2025-2026', etat: 'publie' as const, date: 'Publié le 19 décembre 2025', moyenne: 12.46, rang: '10e/42' },
 ];
+
+/** Trimestres de l'année en cours (structure camerounaise : 2 séquences par trimestre). */
+export const trimestresNotes = [
+  { id: 1, libelle: '1er trimestre', court: '1er trim.', debut: '2026-09-07', fin: '2026-12-18', quand: 'Septembre → 18 décembre', sequences: [1, 2] as const, bulletin: 'Bulletin vers le 12 déc.' },
+  { id: 2, libelle: '2e trimestre', court: '2e trim.', debut: '2027-01-04', fin: '2027-03-26', quand: 'À partir du 4 janvier 2027', sequences: [3, 4] as const, bulletin: 'Bulletin' },
+  { id: 3, libelle: '3e trimestre', court: '3e trim.', debut: '2027-04-05', fin: '2027-06-18', quand: 'À partir d’avril 2027', sequences: [5, 6] as const, bulletin: 'Bulletin + bilan de l’année' },
+];
+
+/** Bilan des années précédentes, par enfant. */
+export const anneesPrecedentes: Record<number, { annee: string; moyenne: number; decision: string }[]> = {
+  1: [{ annee: '2025-2026', moyenne: 12.47, decision: 'Admise en 4ème' }],
+  2: [],
+};
 
 /* ---------- Paiements ---------- */
 export const echeancier: Record<number, { libelle: string; montant: number; limite: string; paye: number }[]> = {
