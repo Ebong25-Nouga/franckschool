@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -192,6 +192,10 @@ Les années ne sont jamais supprimées : elles passent par les statuts `preparat
 - Le fichier PDF est accompagné de son **empreinte SHA-256** pour prouver qu'il n'a pas été modifié.
 - *(v1.1)* La mise en page vient de la table `modeles_bulletin` (une ligne par version du modèle de chaque école). `bulletins.modele_bulletin_id` garde la version utilisée : un bulletin publié se réimprime à l'identique même si l'administrateur change le modèle ensuite.
 - *(v1.1)* Un bulletin est produit **par trimestre** uniquement ; celui du 3e trimestre porte en plus la moyenne et le rang annuels et la décision de fin d'année.
+
+- *(v1.10, décision 061)* **Le relevé.** L'enseignant et l'administration travaillent sur un **relevé** : une matière, une classe, une séquence. Ce n'est **pas une table** : c'est l'ensemble des `evaluations` de même `matiere_id` et `periode_id` (la matière appartient à la classe). Soumettre, valider ou demander une correction change **le statut de toutes ces évaluations en une seule transaction** (`soumise`, `validee`, `rejetee` avec `motif_rejet` = commentaire de l'administration). Une évaluation `rejetee` redevient modifiable par son enseignant seulement, puis est soumise à nouveau. L'état affiché « À saisir / Brouillon / Soumise / À corriger / Validée » se calcule à partir de ces statuts.
+- *(v1.10)* **Historique du relevé.** Chaque étape (soumission, correction demandée avec commentaire, nouvelle soumission, validation) est une ligne de `journal_activites` (action, auteur, date, motif) ; chaque note changée après la première soumission passe par `historique_notes` (ancienne et nouvelle valeur). Aucune table ajoutée.
+- *(v1.10)* **Rouvrir une note déjà validée** (un parent signale une erreur) : seul l'administrateur peut repasser le relevé de `validee` à `rejetee`, avec un motif obligatoire ; même circuit ensuite. Les parents reçoivent la notification `NotesPubliees` à chaque validation ; si une note déjà publiée change, la nouvelle validation les prévient de nouveau.
 
 **Calculs (système camerounais).** Moyenne de séquence par matière → moyenne de trimestre (moyenne des 2 séquences) → moyenne générale pondérée par les coefficients → rang dans la classe (ex æquo gérés). Les barèmes (note maximale, seuil de réussite, appréciations) sont dans `parametres_etablissements`.
 
@@ -1201,6 +1205,7 @@ Le parent ne voit que **ses enfants** (`eleve_tuteurs.acces_espace_parent`), et 
 | `JustificationTraitee` | la secrétaire accepte ou refuse la justification | Présences et absences |
 | `EmploiTempsModifie` | la secrétaire modifie ou ajoute un cours **avec la case « Prévenir les parents de la classe » cochée** (cochée par défaut) | Emploi du temps |
 | `EmploiTempsDisponible` | le premier cours d'une classe est créé (case cochée) | Emploi du temps |
+| `NotesPubliees` | *(ajouté le 06/12/2026, décision 061)* l'administration valide un relevé : les parents de la classe sont prévenus que les notes de la matière et de la séquence sont disponibles | Notes et bulletins |
 | `BilanHebdomadaire` | *(ajouté le 06/12/2026, décision 060)* chaque vendredi à 18:00, une tâche planifiée Laravel envoie à chaque parent le bilan de la semaine de chaque enfant : heures de cours prévues, heures de présence, heures d'absence, retards (calculés depuis `emplois_temps`, `appels` et `appel_signalements`, rien n'est stocké en plus) | Présences et absences |
 
 Les notifications aux parents restent dans l'application. Le SMS n'est envoyé que si l'école active `parametres_etablissements.options.sms_absence_parents` (crédit SMS de l'école, `notification_envois`).
@@ -1344,9 +1349,11 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    B["Brouillon<br/>le professeur saisit"] --> S["Soumise"]
-    S -->|Validation| V["Validée"]
-    S -->|Rejet avec motif| B
+    B["Brouillon<br/>le professeur saisit"] --> S["Soumise<br/>notes verrouillées"]
+    S -->|Validation| V["Validée<br/>parents prévenus"]
+    S -->|Correction demandée<br/>avec commentaire| R["À corriger<br/>(rejetee)"]
+    R -->|Nouvelle soumission| S
+    V -.->|Rouvrir avec motif<br/>administrateur| R
     V --> L["Verrouillée<br/>séquence close"]
     L --> G["Bulletin généré<br/>version 1, publié"]
     L -.->|Correction autorisée<br/>+ historique_notes| C["Note corrigée"]
@@ -1504,5 +1511,6 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D15 | *(v1.7)* Tables `evenements_securite` (ajout seul) et `adresses_bloquees`, colonne `utilisateurs.bloque_jusqu_au` ; protections calculées sans table — **validées par le propriétaire le 03/12/2026** (maquette Centre de sécurité) | 4.14 |
 | D16 | *(v1.8)* Table `telechargements_sauvegardes` : lien unique de 15 minutes lié à l'adresse IP, jeton haché, mot de passe du ZIP jamais enregistré — **validée par le propriétaire le 03/12/2026** (maquette Téléchargement des sauvegardes) | 4.15 |
 | D17 | *(v1.9)* Table `justifications_absences` (motif, message, pièce jointe, décision de la secrétaire avec motif de refus) ; colonnes `emplois_temps.modifie_le` et `changement` ; 4 types de notifications aux parents ; option SMS d'absence désactivée par défaut — **validée par le propriétaire le 04/12/2026** (maquettes Emploi du temps et Présences de l'espace parent) | 4.6, 4.16 |
+| D18 | *(v1.10)* Circuit des notes par **relevé** (matière × classe × séquence) = les évaluations de même matière et séquence, dont le statut change ensemble ; commentaire de correction dans `evaluations.motif_rejet` ; étapes dans `journal_activites`, notes changées dans `historique_notes` ; notification `NotesPubliees` ; rouvrir une note validée réservé à l'administrateur — **aucune nouvelle table** — **validé par le propriétaire le 06/12/2026** (maquette du lot enseignant) | 3.5, 4.4, 5.7 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).

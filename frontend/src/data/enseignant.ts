@@ -67,6 +67,7 @@ export const profils: Record<string, ProfilEnseignant> = {
     classePrincipale: null,
     affectations: [
       { classe: '2nde C', matiere: 'Physique-Chimie', coef: 4, effectif: 39, heures: 4, salle: 'Laboratoire', moyenne: 11.2 },
+      { classe: '6ème B', matiere: 'Physique-Chimie', coef: 3, effectif: 38, heures: 2, salle: 'Laboratoire', moyenne: 11.6 },
       { classe: '1ère D', matiere: 'Physique-Chimie', coef: 4, effectif: 37, heures: 4, salle: 'Laboratoire', moyenne: 12.05 },
       { classe: 'Tle C', matiere: 'Physique-Chimie', coef: 5, effectif: 35, heures: 5, salle: 'Laboratoire', moyenne: 9.7 },
     ],

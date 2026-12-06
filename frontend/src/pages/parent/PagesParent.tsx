@@ -92,7 +92,7 @@ function useToutesNotifications(luesCarnet: number[]) {
   const avis = useAvisParent(enfants.map((e) => e.id));
   const carnet: NotifAffichee[] = notificationsParent.map((n) => ({ ...n, lu: luesCarnet.includes(n.id), cle: `${cleJour(n.jour)}T${n.quand}` }));
   const ecole: NotifAffichee[] = avis.liste.map((a) => ({
-    id: 10000 + a.id, avis: a.id, enfant: a.enfant, type: a.type === 'emploi' ? 'emploi' : a.type === 'bilan' ? 'bilan' : 'absence', titre: a.titre, texte: a.texte,
+    id: 10000 + a.id, avis: a.id, enfant: a.enfant, type: a.type === 'emploi' ? 'emploi' : a.type === 'bilan' ? 'bilan' : a.type === 'notes' ? 'note' : 'absence', titre: a.titre, texte: a.texte,
     quand: a.quand.slice(11, 16), jour: libelleJour(a.quand.slice(0, 10)), lu: avis.lus.includes(a.id), cle: a.quand, lien: a.lien,
   }));
   return { liste: [...ecole, ...carnet].sort((x, y) => y.cle.localeCompare(x.cle)), marquerAvis: avis.marquer };

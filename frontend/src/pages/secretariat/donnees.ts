@@ -143,7 +143,7 @@ export interface Justification {
 export interface AvisParent {
   id: number;
   quand: string;
-  type: 'emploi' | 'absence' | 'justification' | 'bilan';
+  type: 'emploi' | 'absence' | 'justification' | 'bilan' | 'notes';
   /** Destinataires : les parents d'un élève, ou de toute une classe */
   eleveId?: number;
   classe?: string;
@@ -269,6 +269,8 @@ export interface Releve {
   relance?: string;
   /** Circuit de validation : soumission, correction demandée, nouvelle soumission, validation */
   historique: EtapeValidation[];
+  /** Notes saisies par l'enseignant, clé « n° d'évaluation:id de l'élève » (« 12,5 », « ABS »). Absent = notes d'exemple. */
+  valeurs?: Record<string, string>;
 }
 /** État des bulletins d'une classe pour une période (clé « classe|période »). */
 export interface EtatBulletin {
@@ -382,7 +384,7 @@ export interface Etat {
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 10;
+export const VERSION_DONNEES = 11;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -691,6 +693,15 @@ export function etatInitial(): Etat {
     aCorriger.historique = [
       { quand: isoMinute(ilYa(3, 16, 40)), action: 'Soumission', par: aCorriger.prof },
       { quand: isoMinute(ilYa(2, 9, 5)), action: 'Correction demandée', par: 'Jean-Pierre Manga', commentaire: 'Deux notes semblent inversées (lignes 7 et 8). Merci de vérifier avec les copies.' },
+    ];
+  }
+  // M. ESSOMBA (profil de démonstration) : son relevé de 3ème A lui est revenu avec un commentaire
+  const essomba = s2.find((r) => r.classe === '3ème A' && r.prof === 'M. ESSOMBA');
+  if (essomba) {
+    Object.assign(essomba, { statut: 'correction', notes: essomba.attendu, evaluations: essomba.evaluations.length ? essomba.evaluations : ['Composition'] });
+    essomba.historique = [
+      { quand: isoMinute(ilYa(2, 17, 25)), action: 'Soumission', par: essomba.prof },
+      { quand: isoMinute(ilYa(1, 10, 15)), action: 'Correction demandée', par: 'Jean-Pierre Manga', commentaire: 'Les notes des lignes 2 et 3 semblent inversées. Merci de vérifier avec les copies.' },
     ];
   }
   const resoumise = s2.find((r) => r.statut === 'soumise' && r.classe === 'Tle C') ?? s2.find((r) => r.statut === 'soumise');

@@ -18,7 +18,7 @@ import { useSecretariat, visibles } from '../secretariat/store';
 type Onglet = 'a_valider' | 'corrections' | 'validees' | 'historique';
 
 export default function NotesValidation() {
-  const { etat, modifier, utilisateur } = useSecretariat();
+  const { etat, modifier, utilisateur, avertirParents } = useSecretariat();
   const toast = useToast();
   const [onglet, setOnglet] = useState<Onglet>('a_valider');
   const [sequence, setSequence] = useState('Séquence 2');
@@ -38,6 +38,8 @@ export default function NotesValidation() {
 
   const valider = (x: Releve) => {
     modifier('releves', x.id, { statut: 'validee', historique: [...x.historique, { quand: isoMinute(new Date()), action: 'Validation', par: utilisateur }] }, { operation: 'Validation', module: 'Notes', element: `${x.matiere}, ${x.classe}, séquence ${x.sequence}`, apres: `${x.notes} notes validées` });
+    // Les parents de la classe voient les nouvelles notes (décision 061)
+    avertirParents({ type: 'notes', classe: x.classe, titre: 'Nouvelles notes', texte: `Les notes de ${x.matiere} de la séquence ${x.sequence} sont disponibles.`, lien: '/parent/notes' });
     // La classe est-elle maintenant complète ?
     const mats = visibles(etat.matieres).filter((m) => m.classe === x.classe);
     const complete = mats.every((m) => m.nom === x.matiere || etat.releves.find((y) => y.classe === x.classe && y.matiere === m.nom && y.sequence === x.sequence)?.statut === 'validee');

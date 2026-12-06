@@ -8,6 +8,7 @@ import { EnAttenteValidation, MoyennesMatiere, ResultatsClasse, SuiviSaisies } f
 import EspaceEnseignant from './pages/enseignant/EspaceEnseignant';
 import * as Ens from './pages/enseignant/PagesEnseignant';
 import FaireAppel, { AppelsClasse } from './pages/enseignant/Appel';
+import { ListeEleves as ListeElevesEns, MesClasses as MesClassesEns, MesNotes as MesNotesEns } from './pages/enseignant/MesNotes';
 import EspaceParent from './pages/parent/EspaceParent';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { TableauPlateforme } from './pages/plateforme/Plateforme';
@@ -165,12 +166,13 @@ export default function App() {
             <Route element={<Protege espaces={['prof']}><EspaceEnseignant /></Protege>}>
               <Route path="/enseignant" element={<Ens.Accueil />} />
               <Route path="/enseignant/profil" element={<Ens.MonProfil />} />
-              <Route path="/enseignant/classes" element={<Ens.MesClasses />} />
-              <Route path="/enseignant/matieres" element={<Ens.MesMatieres />} />
-              <Route path="/enseignant/eleves" element={<Ens.ListesEleves />} />
-              <Route path="/enseignant/notes" element={<Ens.SaisieNotes />} />
-              <Route path="/enseignant/notes-soumises" element={<Ens.NotesSoumises />} />
-              <Route path="/enseignant/corrections" element={<Ens.DemandesCorrection />} />
+              <Route path="/enseignant/classes" element={<MesClassesEns />} />
+              <Route path="/enseignant/eleves" element={<ListeElevesEns />} />
+              <Route path="/enseignant/notes" element={<MesNotesEns />} />
+              {/* Anciennes adresses : pages regroupées dans « Mes classes » et « Mes notes » (décision 061) */}
+              <Route path="/enseignant/matieres" element={<Navigate to="/enseignant/classes" replace />} />
+              <Route path="/enseignant/notes-soumises" element={<Navigate to="/enseignant/notes" replace />} />
+              <Route path="/enseignant/corrections" element={<Navigate to="/enseignant/notes" replace />} />
               <Route path="/enseignant/appel" element={<FaireAppel />} />
               <Route path="/enseignant/emploi-du-temps" element={<Ens.EmploiDuTemps />} />
               <Route path="/enseignant/notifications" element={<Ens.Notifications />} />

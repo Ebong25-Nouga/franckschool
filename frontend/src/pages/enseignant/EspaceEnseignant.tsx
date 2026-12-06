@@ -4,16 +4,13 @@ import {
   BookMarked,
   CalendarDays,
   ChevronRight,
-  ClipboardCheck,
   ClipboardPen,
   Gauge as IconeJauge,
   Home,
   Hourglass,
   LineChart,
-  ListChecks,
   LogOut,
   Menu,
-  MessageSquareWarning,
   Settings,
   Star,
   UserCheck,
@@ -29,9 +26,9 @@ import { useAuth } from '@/auth';
 import EnteteBureau, { type ResultatRecherche } from '@/components/EnteteBureau';
 import { Avatar } from '@/components/kit';
 import { ecole } from '@/data/demo';
-import { demandesCorrection, elevesDe, notificationsEnseignant, profils, type ProfilEnseignant } from '@/data/enseignant';
+import { elevesDe, notificationsEnseignant, profils, type ProfilEnseignant } from '@/data/enseignant';
 import logoFranck from '@/assets/logo-franck.svg';
-import { SecretariatProvider } from '../secretariat/store';
+import { SecretariatProvider, useSecretariat } from '../secretariat/store';
 
 /* =========================================================
  * Enseignant connecté et permissions
@@ -88,6 +85,14 @@ function ListeLiens({ liens, sombre, onNavigate }: { liens: Lien[]; sombre?: boo
 }
 
 export default function EspaceEnseignant() {
+  return (
+    <SecretariatProvider>
+      <Espace />
+    </SecretariatProvider>
+  );
+}
+
+function Espace() {
   const { session, deconnexion } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
@@ -98,21 +103,24 @@ export default function EspaceEnseignant() {
   const profil = profils[cle];
   const titulaire = perms.find((p) => p.startsWith('classe_principale:'))?.slice(18) ?? (perms.length ? null : profil.classePrincipale);
 
-  const corrections = demandesCorrection.filter((d) => d.prof === cle && d.statut === 'a_traiter').length;
+  // Badge « Mes notes » : relevés renvoyés par l'administration (données partagées)
+  const { etat } = useSecretariat();
+  const cleProf = `${profil.civilite} ${profil.nom}`;
+  const corrections = etat.releves.filter((r) => r.statut === 'correction' && (r.prof === cleProf || r.prof.startsWith(`${cleProf} `))).length;
   const nonLues = notificationsEnseignant.filter((n) => (n.prof === cle || n.prof === 'tous') && !n.lu).length;
 
   const communs: Lien[] = [
     { to: '/enseignant', label: 'Accueil', icon: Home },
-    { to: '/enseignant/profil', label: 'Mon profil', icon: UserRound },
     { to: '/enseignant/classes', label: 'Mes classes', icon: BookMarked },
-    { to: '/enseignant/matieres', label: 'Mes matières', icon: ListChecks },
-    { to: '/enseignant/eleves', label: 'Listes des élèves', icon: Users2 },
-    { to: '/enseignant/notes', label: 'Saisie des notes', icon: ClipboardPen },
-    { to: '/enseignant/notes-soumises', label: 'Notes soumises', icon: ClipboardCheck },
-    { to: '/enseignant/corrections', label: 'Demandes de correction', icon: MessageSquareWarning, badge: corrections },
+    { to: '/enseignant/notes', label: 'Mes notes', icon: ClipboardPen, badge: corrections },
     { to: '/enseignant/appel', label: 'Faire l’appel', icon: UserCheck },
     { to: '/enseignant/emploi-du-temps', label: 'Emploi du temps', icon: CalendarDays },
     { to: '/enseignant/notifications', label: 'Notifications', icon: Bell, badge: nonLues },
+    { to: '/enseignant/profil', label: 'Mon profil', icon: UserRound },
+  ];
+  // Pages hors menu (ouvertes depuis une autre page), pour le titre de l'en-tête
+  const horsMenu: Lien[] = [
+    { to: '/enseignant/eleves', label: 'Liste des élèves', icon: Users2 },
     { to: '/enseignant/parametres', label: 'Paramètres', icon: Settings },
   ];
   const classePrincipale: Lien[] = titulaire
@@ -153,7 +161,6 @@ export default function EspaceEnseignant() {
     );
 
   return (
-    <SecretariatProvider>
     <EnseignantCtx.Provider value={{ profil, cle, titulaire }}>
       <div className="min-h-dvh bg-papier lg:pl-[288px]">
         {/* Barre latérale (ordinateur) */}
@@ -246,10 +253,10 @@ export default function EspaceEnseignant() {
           espace="Espace enseignant"
           largeur="max-w-[1160px]"
           accueil="/enseignant"
-          page={[...communs, ...classePrincipale].find((l) => l.to === loc.pathname && l.to !== '/enseignant')?.label ?? ''}
+          page={[...communs, ...horsMenu, ...classePrincipale].find((l) => l.to === loc.pathname && l.to !== '/enseignant')?.label ?? ''}
           placeholder="Rechercher un élève, une classe, une page…"
           rechercher={(q): ResultatRecherche[] => {
-            const r: ResultatRecherche[] = [...communs, ...classePrincipale].filter((l) => l.label.toLowerCase().includes(q)).map((l) => ({ id: 'p' + l.to, groupe: 'Pages', label: l.label, to: l.to, icone: l.icon }));
+            const r: ResultatRecherche[] = [...communs, ...horsMenu, ...classePrincipale].filter((l) => l.label.toLowerCase().includes(q)).map((l) => ({ id: 'p' + l.to, groupe: 'Pages', label: l.label, to: l.to, icone: l.icon }));
             const classes = [...new Set(profil.affectations.map((a) => a.classe))];
             classes.filter((c) => c.toLowerCase().includes(q)).forEach((c) => r.push({ id: 'c' + c, groupe: 'Mes classes', label: c, detail: profil.affectations.filter((a) => a.classe === c).map((a) => a.matiere).join(', '), to: `/enseignant/eleves?classe=${encodeURIComponent(c)}`, icone: BookMarked }));
             classes.forEach((c) =>
@@ -275,6 +282,5 @@ export default function EspaceEnseignant() {
         </main>
       </div>
     </EnseignantCtx.Provider>
-    </SecretariatProvider>
   );
 }
