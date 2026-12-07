@@ -5,6 +5,7 @@ namespace App\Socle\Ecole;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder;
 use LogicException;
 
 /**
@@ -45,6 +46,18 @@ trait AppartientAUneEcole
                 throw new LogicException('Changement d\'école interdit pour '.class_basename($modele).'.');
             }
         });
+    }
+
+    /**
+     * Les écritures en masse (update, insert, upsert, increment...) ne déclenchent
+     * pas les événements ci-dessus : ConstructeurEcole les vérifie à leur place.
+     *
+     * @param  Builder  $query
+     * @return ConstructeurEcole<static>
+     */
+    public function newEloquentBuilder($query): ConstructeurEcole
+    {
+        return new ConstructeurEcole($query);
     }
 
     /** @return BelongsTo<Etablissement, $this> */

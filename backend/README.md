@@ -64,6 +64,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Un fichier privé ne sort que par `TelechargementControle`, qui vérifie la personne, l'école courante, son compte, la règle du document (`DocumentPrive`) et le chemin. Tout refus répond 404.
 - Le disque `public` est réservé au logo des écoles (visible sans connexion).
 
+## Séparation des écoles
+
+- Un modèle qui porte `etablissement_id` utilise le trait `AppartientAUneEcole` : il ne lit, ne crée et ne modifie que dans l'école courante, y compris les écritures en masse (`update`, `insert`, `upsert`, `increment`…, vérifiées par `ConstructeurEcole`).
+- Les requêtes directes `DB::table(...)` ne sont pas filtrées : elles doivent toujours préciser `etablissement_id` à la main.
+- L'école d'une demande est fixée une seule fois (`EcoleCourante::fixer`). Pour un travail ponctuel dans une autre école, la plateforme utilise `dans()`.
+- Une tâche de fond retrouve l'école dans laquelle elle a été lancée (`EcoleDesTachesDeFond`). Écrire `Tache::dispatch()` comme une instruction, pas comme la valeur renvoyée par une fonction : la tâche part en file au moment où cette instruction se termine.
+
 ## Où est le code
 
 | Dossier | Contenu |

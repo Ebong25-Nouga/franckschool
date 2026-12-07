@@ -8,6 +8,7 @@ use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Ecole\EcoleCourante;
+use App\Socle\Ecole\EcoleDesTachesDeFond;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Events\QueryExecuted;
@@ -65,5 +66,8 @@ class AppServiceProvider extends ServiceProvider
                 $this->app->make(DroitsEffectifs::class)->oublier();
             }
         });
+
+        // Chaque tâche de fond retrouve l'école dans laquelle elle a été lancée.
+        EcoleDesTachesDeFond::brancher();
     }
 }

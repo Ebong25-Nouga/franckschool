@@ -3,6 +3,7 @@
 namespace App\Socle\Ecole;
 
 use Closure;
+use LogicException;
 
 /**
  * Mémorise l'école dans laquelle la demande en cours travaille.
@@ -18,8 +19,22 @@ class EcoleCourante
 
     private int $sansFiltre = 0;
 
-    public function fixer(?int $etablissementId): void
+    /**
+     * Fixe l'école de la demande (ou de la tâche de fond). Une seule fois : un code
+     * qui voudrait ensuite passer dans une autre école est arrêté. Pour un travail
+     * ponctuel dans une autre école, la plateforme utilise dans(), qui remet
+     * l'école d'origine à la fin.
+     */
+    public function fixer(int $etablissementId): void
     {
+        if ($this->etablissementId !== null && $this->etablissementId !== $etablissementId) {
+            throw new LogicException(sprintf(
+                'École déjà fixée (%d) : impossible de passer à l\'école %d pendant la même demande.',
+                $this->etablissementId,
+                $etablissementId,
+            ));
+        }
+
         $this->etablissementId = $etablissementId;
     }
 
