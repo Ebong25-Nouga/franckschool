@@ -4,6 +4,7 @@ namespace App\Domaines\Acces\Actions;
 
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Socle\BaseDeDonnees\InsertionIdempotente;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -11,6 +12,11 @@ use LogicException;
 /**
  * Donne à un utilisateur un compte dans l'école courante (administrateur, secrétaire,
  * professeur ou parent) et le rôle de l'école qui porte le même nom.
+ *
+ * Peut être appelée deux fois sans effet de bord : un compte ou un rôle déjà présent
+ * est laissé tel quel (un compte désactivé n'est pas réactivé en silence). Toute autre
+ * erreur de la base (utilisateur inconnu, valeur refusée, rôle d'une autre école)
+ * remonte, et la transaction annule tout ce qui a été écrit.
  */
 class AjouterMembre
 {
@@ -34,10 +40,12 @@ class AjouterMembre
         DB::transaction(function () use ($utilisateur, $typeCompte, $auteur, $etablissementId, $codeRole) {
             $maintenant = now();
 
-            DB::table('etablissement_utilisateurs')->insertOrIgnore([
+            // Index unique uq_etab_util_type : un seul compte par école, personne et type.
+            InsertionIdempotente::inserer('etablissement_utilisateurs', [
                 'etablissement_id' => $etablissementId,
                 'utilisateur_id' => $utilisateur->id,
                 'type_compte' => $typeCompte,
+            ], [
                 'statut' => 'actif',
                 'date_debut' => $maintenant->toDateString(),
                 'cree_par' => $auteur?->id,
@@ -48,10 +56,13 @@ class AjouterMembre
             // Le filtre par école garantit que le rôle trouvé est celui de l'école courante.
             $role = Role::where('code', $codeRole)->firstOrFail();
 
-            DB::table('utilisateur_roles')->insertOrIgnore([
+            // Index unique uq_util_roles ; la clé composite fk_util_roles_role_meme_ecole
+            // refuse toujours un rôle d'une autre école.
+            InsertionIdempotente::inserer('utilisateur_roles', [
                 'etablissement_id' => $etablissementId,
                 'utilisateur_id' => $utilisateur->id,
                 'role_id' => $role->id,
+            ], [
                 'attribue_par' => $auteur?->id,
                 'created_at' => $maintenant,
                 'updated_at' => $maintenant,

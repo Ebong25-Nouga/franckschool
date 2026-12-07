@@ -73,15 +73,25 @@ class DemoSeeder extends Seeder
                 ->whereIn('code', collect(PermissionsSeeder::SECRETAIRE)->flatMap(fn ($d) => array_keys($d))->reject(fn ($c) => $c === 'supprimer'))
                 ->pluck('id');
 
-            foreach ($droits as $permissionId) {
-                DB::table('utilisateur_permissions')->insertOrIgnore([
-                    'etablissement_id' => $etoiles->id,
-                    'utilisateur_id' => $nadine->id,
-                    'permission_id' => $permissionId,
-                    'attribue_par' => $super->id,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+            // Seuls les droits qui manquent sont ajoutés (relancer le seeder ne crée pas
+            // de doublon), en une seule insertion normale : une erreur remonte.
+            $dejaDonnes = DB::table('utilisateur_permissions')
+                ->where('etablissement_id', $etoiles->id)
+                ->where('utilisateur_id', $nadine->id)
+                ->pluck('permission_id');
+
+            $maintenant = now();
+            $manquants = $droits->diff($dejaDonnes)->map(fn (int $permissionId) => [
+                'etablissement_id' => $etoiles->id,
+                'utilisateur_id' => $nadine->id,
+                'permission_id' => $permissionId,
+                'attribue_par' => $super->id,
+                'created_at' => $maintenant,
+                'updated_at' => $maintenant,
+            ]);
+
+            if ($manquants->isNotEmpty()) {
+                DB::table('utilisateur_permissions')->insert($manquants->values()->all());
             }
         });
     }
