@@ -216,7 +216,6 @@ export interface DiscussionProps {
   /** Demande confirmée : décompte et journal */
   onConfirmer: (texte: string, fichiers: Fichier[]) => void;
   /** Jauge en bas de la liste des discussions : demandes restantes ou crédit */
-  jauge?: { titre: string; detail: string; part: number; alerte?: boolean };
   confidentialite: string;
   noteDemo: string;
   /** Marges négatives pour que la discussion occupe toute la hauteur (selon l'espace et la taille d'écran) */
@@ -419,15 +418,6 @@ export function Discussion(p: DiscussionProps) {
         ))}
       </div>
       <div className="rounded-xl bg-papier p-3 text-[12.5px] leading-relaxed text-encre-doux">
-        {p.jauge && (
-          <div className="mb-2.5 border-b border-papier-ligne pb-2.5">
-            <p className={clsx('text-[14px] font-bold chiffres', p.jauge.alerte ? 'text-stylo' : 'text-encre')}>{p.jauge.titre}</p>
-            <p>{p.jauge.detail}</p>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-papier-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.jauge.part * 100)} aria-label={p.jauge.titre}>
-              <span className={clsx('block h-full rounded-full', p.jauge.alerte ? 'bg-stylo' : 'bg-brand-700')} style={{ width: `${Math.max(0, Math.min(1, p.jauge.part)) * 100}%` }} />
-            </div>
-          </div>
-        )}
         <p className="flex items-center gap-1.5 font-semibold text-encre"><ShieldCheck className="size-3.5 text-valide" aria-hidden />Vos données restent protégées</p>
         {p.confidentialite}
       </div>

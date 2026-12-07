@@ -193,7 +193,6 @@ export default function AssistantPlateforme() {
         suggestions={SUGGESTIONS}
         preparer={preparer}
         bloque={bloque}
-        jauge={{ titre: `Crédit DeepSeek : ${dollars(ia.solde)}`, detail: bas ? 'Crédit bas : pensez à le recharger.' : 'Pour toute la plateforme, hors quotas des écoles.', part: Math.min(1, ia.solde / Math.max(ia.alerte * 4, 1)), alerte: bas }}
         compteur={<span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', bas ? 'bg-stylo-50 text-stylo-700' : 'bg-brand-50 text-brand-800')} title="Crédit DeepSeek restant pour toute la plateforme"><span className="hidden sm:inline">Crédit </span>{dollars(ia.solde)}</span>}
         cout={<>Coût estimé : <b className="text-encre">≈ {COUT_DEMANDE} FCFA</b>, pris sur le crédit DeepSeek ({dollars(ia.solde)}). Hors quotas des écoles.</>}
         onConfirmer={(texte, fichiers) => {

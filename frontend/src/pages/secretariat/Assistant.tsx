@@ -170,7 +170,6 @@ export default function Assistant() {
         suggestions={SUGGESTIONS}
         preparer={(t, f) => preparer(t, f, etat)}
         bloque={bloque}
-        jauge={ia.acces ? { titre: `${restant} demande${restant > 1 ? 's' : ''} restante${restant > 1 ? 's' : ''}`, detail: `${periode.charAt(0).toUpperCase() + periode.slice(1)} pour l’école, sur ${quota}`, part: quota ? restant / quota : 0, alerte: restant <= 3 } : undefined}
         compteur={ia.acces && (
           <span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', restant === 0 ? 'bg-stylo-50 text-stylo-700' : restant <= 3 ? 'bg-orange-50 text-orange' : 'bg-brand-50 text-brand-800')} title={`Demandes restantes ${periode} pour toute l’école`}>
             {restant} / {quota}<span className="hidden sm:inline"> {periode}</span>
