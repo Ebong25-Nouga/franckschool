@@ -21,7 +21,8 @@ use LogicException;
  */
 class AjouterMembre
 {
-    private const ROLE_PAR_TYPE = [
+    /** Rôle du système correspondant à chaque type de compte (utilisé aussi par DroitsEffectifs). */
+    public const ROLE_PAR_TYPE = [
         'administrateur' => 'admin_etablissement',
         'secretaire' => 'secretaire',
         'professeur' => 'professeur',

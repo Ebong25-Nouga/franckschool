@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Acces\Modeles;
 
+use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use Database\Factories\UtilisateurFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -79,57 +79,24 @@ class Utilisateur extends Authenticatable
         return $this->statut === 'actif';
     }
 
-    /** L'utilisateur a-t-il un compte actif dans cette école (n'importe quel type) ? */
+    /**
+     * L'utilisateur a-t-il, en ce moment, un compte valide dans cette école ?
+     * Mêmes règles que aLaPermission() : voir DroitsEffectifs.
+     */
     public function estMembreDe(int $etablissementId): bool
     {
-        return DB::table('etablissement_utilisateurs')
-            ->where('utilisateur_id', $this->id)
-            ->where('etablissement_id', $etablissementId)
-            ->where('statut', 'actif')
-            ->exists();
+        return app(DroitsEffectifs::class)->estMembreDe($this, $etablissementId);
     }
 
     /**
-     * Droits effectifs (audit § 3.2) : permissions de ses rôles dans cette école
-     * + permissions données directement, à condition d'avoir un compte actif dans l'école.
-     * Le Super Admin a toutes les permissions de portée « plateforme », et aucune
-     * permission d'école sans y avoir un compte.
+     * Droits effectifs (audit § 3.2, constat R6) : permissions de ses rôles dans
+     * cette école + permissions données directement, si son compte et l'école
+     * sont valides. Le Super Admin a les permissions de portée « plateforme »,
+     * et aucune permission d'école sans y avoir un compte. Calcul et règles :
+     * DroitsEffectifs (2 requêtes par personne et par école, puis 0).
      */
     public function aLaPermission(string $code, ?int $etablissementId = null): bool
     {
-        if (! $this->estActif()) {
-            return false;
-        }
-
-        $permission = DB::table('permissions')->where('code', $code)->first(['id', 'portee']);
-
-        if ($permission === null) {
-            return false;
-        }
-
-        if ($permission->portee === 'plateforme') {
-            return $this->est_super_admin;
-        }
-
-        if ($etablissementId === null || ! $this->estMembreDe($etablissementId)) {
-            return false;
-        }
-
-        $directe = DB::table('utilisateur_permissions')
-            ->where('utilisateur_id', $this->id)
-            ->where('etablissement_id', $etablissementId)
-            ->where('permission_id', $permission->id)
-            ->exists();
-
-        if ($directe) {
-            return true;
-        }
-
-        return DB::table('utilisateur_roles as ur')
-            ->join('role_permissions as rp', 'rp.role_id', '=', 'ur.role_id')
-            ->where('ur.utilisateur_id', $this->id)
-            ->where('ur.etablissement_id', $etablissementId)
-            ->where('rp.permission_id', $permission->id)
-            ->exists();
+        return app(DroitsEffectifs::class)->aLaPermission($this, $code, $etablissementId);
     }
 }

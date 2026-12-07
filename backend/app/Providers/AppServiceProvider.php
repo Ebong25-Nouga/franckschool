@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
@@ -9,6 +10,10 @@ use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Une école courante par demande (ou par tâche en file d'attente), jamais partagée.
         $this->app->scoped(EcoleCourante::class);
+
+        // Droits calculés gardés en mémoire le temps d'une demande ou d'une tâche.
+        $this->app->scoped(DroitsEffectifs::class);
     }
 
     public function boot(): void
@@ -44,5 +52,18 @@ class AppServiceProvider extends ServiceProvider
         // Tout modèle utilisé dans une relation polymorphique doit avoir un nom
         // stable : un modèle absent de la liste provoque une erreur immédiate.
         Relation::enforceMorphMap(self::CORRESPONDANCE_MODELES);
+
+        // Jamais de droit périmé : toute écriture sur une table de droits, ou
+        // toute transaction annulée, efface les droits gardés en mémoire.
+        DB::listen(function (QueryExecuted $requete) {
+            if ($this->app->resolved(DroitsEffectifs::class) && DroitsEffectifs::requeteModifieLesDroits($requete->sql)) {
+                $this->app->make(DroitsEffectifs::class)->oublier();
+            }
+        });
+        Event::listen(TransactionRolledBack::class, function () {
+            if ($this->app->resolved(DroitsEffectifs::class)) {
+                $this->app->make(DroitsEffectifs::class)->oublier();
+            }
+        });
     }
 }
