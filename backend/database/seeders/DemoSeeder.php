@@ -9,16 +9,37 @@ use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Données d'essai : la même école et les mêmes comptes que la démo React
  * (frontend/src/auth.tsx). Mot de passe de tous les comptes : « motdepasse ».
- * Jamais lancé en production.
+ *
+ * Ces comptes, dont un Super Admin, ont un mot de passe connu : ils ne sont créés
+ * que sur un poste de travail (local) ou pendant les tests (testing). Partout
+ * ailleurs (staging, production, ou tout autre nom), ils sont refusés, même si
+ * ce seeder est lancé directement avec « db:seed --class=DemoSeeder ».
  */
 class DemoSeeder extends Seeder
 {
+    /** Seuls environnements où les comptes de démonstration peuvent exister. */
+    public const ENVIRONNEMENTS_AUTORISES = ['local', 'testing'];
+
+    public static function estAutorise(): bool
+    {
+        return app()->environment(self::ENVIRONNEMENTS_AUTORISES);
+    }
+
     public function run(EcoleCourante $ecole, CreerEtablissement $creer, AjouterMembre $ajouter): void
     {
+        if (! self::estAutorise()) {
+            throw new RuntimeException(sprintf(
+                'Données de démonstration refusées dans l\'environnement « %s » : autorisées seulement en %s.',
+                app()->environment(),
+                implode(' et ', self::ENVIRONNEMENTS_AUTORISES),
+            ));
+        }
+
         $super = $this->compte('Ebong', 'Franck', 'super@franckschool.cm');
         $super->forceFill(['est_super_admin' => true])->save();
 
