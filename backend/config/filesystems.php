@@ -33,11 +33,16 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Fermé (audit technique R7) : pas de routes automatiques GET/PUT
+            // storage/{chemin}, ni de liens signés. Un fichier privé ne sort que
+            // par App\Socle\Fichiers\TelechargementControle, qui vérifie les droits.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
 
+        // Réservé à ce qui peut être vu sans connexion : le logo des écoles
+        // (page de connexion de l'école). Jamais de document d'élève ici.
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

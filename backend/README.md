@@ -57,6 +57,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Temps métier : `Africa/Douala`, toujours via `App\Socle\Temps\HeureLocale` (`aujourdhui()`, `bornesJournee()`, `echeanceDepassee()`, `versLocal()` pour l'affichage).
 - Colonnes `DATE` : dates civiles `AAAA-MM-JJ`, écrites et comparées telles quelles, jamais converties.
 
+## Fichiers privés
+
+- Bulletins, reçus, justificatifs, photos : disque privé `local` (`storage/app/private`), rangés par `RangementFichiers` dans `etablissements/{id}/{catégorie}/{nom au hasard}`.
+- Aucune adresse directe : les routes automatiques `storage/{chemin}` et les liens signés sont désactivés (`'serve' => false`).
+- Un fichier privé ne sort que par `TelechargementControle`, qui vérifie la personne, l'école courante, son compte, la règle du document (`DocumentPrive`) et le chemin. Tout refus répond 404.
+- Le disque `public` est réservé au logo des écoles (visible sans connexion).
+
 ## Où est le code
 
 | Dossier | Contenu |
