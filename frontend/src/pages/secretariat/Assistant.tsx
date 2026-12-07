@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import { useState } from 'react';
-import { Discussion, type Conversation, type Fichier, type Preparation } from '@/components/assistant/Discussion';
-import { Titre } from '@/components/espace';
+import { Discussion, type Conversation, type Fichier, type Preparation, type Suggestion } from '@/components/assistant/Discussion';
 import { ecole, etablissements } from '@/data/demo';
 import { accesIA, compterDemandeIA, COUT_DEMANDE } from '../plateforme/IA';
 import { montant, nomEleve } from './commun';
@@ -21,9 +20,14 @@ import { aujourdhui, useSecretariat, visibles } from './store';
  */
 
 const CLE = 'fs.assistant';
-const VERSION = 2;
+const VERSION = 3;
 const ECOLE_ID = etablissements.find((e) => e.nom === ecole.nom)?.id ?? 1;
-const SUGGESTIONS = ['Quels élèves ont encore un reste à payer ?', 'Résume les absences non justifiées par classe', 'Combien la caisse a-t-elle encaissé ce mois ?', 'Rédige un rappel de paiement pour les parents'];
+const SUGGESTIONS: Suggestion[] = [
+  { categorie: 'Paiements', question: 'Quels élèves ont encore un reste à payer ?' },
+  { categorie: 'Absences', question: 'Résume les absences non justifiées par classe' },
+  { categorie: 'Caisse', question: 'Combien la caisse a-t-elle encaissé ce mois ?' },
+  { categorie: 'Rédiger', question: 'Rédige un rappel de paiement pour les parents' },
+];
 
 function exemples(): Conversation[] {
   const hier = new Date(Date.now() - 86400000).toISOString();
@@ -92,7 +96,8 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
         tableau: l.length ? { colonnes: ['Élève', 'Classe', 'Reste à payer'], lignes: l.slice(0, 8).map((x) => [nomEleve(x.e), x.e.classe, montant(x.reste)]), total: l.length > 8 ? `et ${l.length - 8} autre${l.length - 8 > 1 ? 's' : ''}` : undefined } : undefined,
         fin: l.length ? 'Je peux rédiger un rappel de paiement pour leurs parents : vous l’enverrez vous-même.' : undefined,
         sources: 'Élèves, Caisse',
-        suite: l.length ? { label: 'Rédiger le rappel', question: 'Rédige un rappel de paiement pour les parents' } : undefined,
+        lien: l.length ? { label: 'Ouvrir la Caisse', to: '/secretariat/caisse' } : undefined,
+        suites: l.length ? [{ label: 'Rédiger le rappel aux parents', question: 'Rédige un rappel de paiement pour les parents' }, ...(classe ? [] : [{ label: `Seulement la ${l[0].e.classe}`, question: `Quels élèves de ${l[0].e.classe} ont un reste à payer ?` }])] : undefined,
       },
     };
   }
@@ -110,6 +115,8 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
         tableau: l.length ? { colonnes: ['Classe', 'Absences', 'Retards'], lignes } : undefined,
         fin: l.length ? `La classe la plus concernée est **${lignes[0][0]}**.` : undefined,
         sources: 'Absences et retards',
+        lien: l.length ? { label: 'Ouvrir Absences et retards', to: '/secretariat/absences' } : undefined,
+        suites: l.length ? [{ label: `Détail de la ${lignes[0][0]}`, question: `Absences non justifiées de la ${lignes[0][0]}` }, { label: 'Rédiger un message aux parents concernés', question: 'Rédige un message aux parents pour justifier les absences' }] : undefined,
       },
     };
   }
@@ -126,6 +133,8 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
         intro: ops.length ? `Ce mois-ci, la caisse a encaissé **${montant(total)}** en **${ops.length}** opération${ops.length > 1 ? 's' : ''} :` : 'Aucun encaissement ce mois-ci pour le moment.',
         tableau: ops.length ? { colonnes: ['Moyen', 'Opérations', 'Montant'], lignes: [...par].sort((a, b) => b[1].m - a[1].m).map(([mo, x]) => [mo, String(x.n), montant(x.m)]) } : undefined,
         sources: 'Caisse',
+        lien: { label: 'Ouvrir la Caisse', to: '/secretariat/caisse' },
+        suites: [{ label: 'Qui doit encore payer ?', question: 'Quels élèves ont encore un reste à payer ?' }],
       },
     };
   }
@@ -150,10 +159,8 @@ export default function Assistant() {
   const bloque = !ia.actif ? 'L’assistant est momentanément coupé par Franck School.' : !ia.acces ? 'L’assistant IA n’est pas inclus dans la formule de votre école.' : restant === 0 ? `Quota atteint : plus aucune demande ${periode}. De nouveau disponible ${ia.acces.periode === 'semaine' ? 'lundi' : 'demain'}.` : null;
 
   return (
-    <>
-      <div className="hidden lg:block"><Titre titre="Assistant IA" texte="Posez une question sur l’école ou joignez un fichier. L’assistant prépare, vous décidez : il n’envoie, n’encaisse et ne modifie rien." /></div>
-      <Discussion
-        bord="-mx-4 -mb-20 -mt-6 sm:-mx-6"
+    <Discussion
+        bord="-mx-4 -mb-20 -mt-6 sm:-mx-6 lg:mx-0 lg:-mb-16 lg:-mt-5 lg:h-[calc(100dvh-101px)]"
         cle={CLE}
         version={VERSION}
         exemples={exemples}
@@ -163,6 +170,7 @@ export default function Assistant() {
         suggestions={SUGGESTIONS}
         preparer={(t, f) => preparer(t, f, etat)}
         bloque={bloque}
+        jauge={ia.acces ? { titre: `${restant} demande${restant > 1 ? 's' : ''} restante${restant > 1 ? 's' : ''}`, detail: `${periode.charAt(0).toUpperCase() + periode.slice(1)} pour l’école, sur ${quota}`, part: quota ? restant / quota : 0, alerte: restant <= 3 } : undefined}
         compteur={ia.acces && (
           <span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', restant === 0 ? 'bg-stylo-50 text-stylo-700' : restant <= 3 ? 'bg-orange-50 text-orange' : 'bg-brand-50 text-brand-800')} title={`Demandes restantes ${periode} pour toute l’école`}>
             {restant} / {quota}<span className="hidden sm:inline"> {periode}</span>
@@ -177,6 +185,5 @@ export default function Assistant() {
         confidentialite="Les noms des élèves et des parents sont remplacés par des codes avant l’envoi."
         noteDemo="Démonstration : les réponses sont calculées sur les données de l’école, les fichiers ne sont pas lus."
       />
-    </>
   );
 }

@@ -28,3 +28,9 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | A3 | Paiement mensuel seulement, ou aussi par année ou par trimestre (avec remise) ? | — |
 | A4 | Essai gratuit, délai de grâce à l'expiration, passage en consultation seule | Proposé : 30 jours d'essai, 15 jours de grâce, aucune donnée supprimée |
 | A5 | Noms des offres | Essentiel / Établissement / Groupe scolaire, ou autres |
+
+## Assistant IA (07/12/2026)
+
+| N° | Question | Piste |
+|---|---|---|
+| IA1 | Où garder les discussions de l'assistant (secrétaire, Super Admin) ? Aujourd'hui sur l'appareil de la personne : perdues si elle change d'ordinateur ou de navigateur. | Proposé : garder sur l'appareil (aucune donnée d'élève stockée côté serveur en plus) ; sinon une table `ia_discussions` (utilisateur, titre, messages, suppression par la personne, effacement après 90 jours) |

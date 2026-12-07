@@ -1,8 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useAuth } from '@/auth';
-import { Discussion, type Conversation, type Fichier, type Preparation } from '@/components/assistant/Discussion';
-import { PageHeader } from '@/components/kit';
+import { Discussion, type Conversation, type Fichier, type Preparation, type Suggestion } from '@/components/assistant/Discussion';
 import { lienValable, lireAdministrateurs } from '@/lib/administrateurs';
 import { lireTarifs } from '@/lib/formules';
 import { maintenant } from '@/lib/horloge';
@@ -22,8 +21,13 @@ import { COUT_DEMANDE, compterDemandePlateforme, creditIA, usageIA } from './IA'
  */
 
 const CLE = 'fs.assistant.plateforme';
-const VERSION = 1;
-const SUGGESTIONS = ['Quelles écoles arrivent à échéance ?', 'Combien la plateforme rapporte par mois ?', 'Quelles demandes d’inscription attendent ?', 'Quels administrateurs n’ont pas la double authentification ?', 'Comment les écoles utilisent l’IA ?'];
+const VERSION = 2;
+const SUGGESTIONS: Suggestion[] = [
+  { categorie: 'Échéances', question: 'Quelles écoles arrivent à échéance ?' },
+  { categorie: 'Revenus', question: 'Combien la plateforme rapporte par mois ?' },
+  { categorie: 'Demandes', question: 'Quelles demandes d’inscription attendent ?' },
+  { categorie: 'IA', question: 'Comment les écoles utilisent l’IA ?' },
+];
 
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} FCFA`;
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -86,7 +90,8 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
         tableau: aEcheance.length ? { colonnes: ['École', 'Formule', 'Échéance'], lignes: aEcheance.map((e) => { const j = joursAvant(e.echeance); return [e.nom, e.formule, `${jour(e.echeance)} · ${j < 0 ? `échue depuis ${-j} j` : j === 0 ? 'aujourd’hui' : `dans ${j} j`}`]; }) } : undefined,
         fin: aEcheance.length ? 'Je peux rédiger une relance pour la plus proche : vous l’enverrez vous-même.' : undefined,
         sources: 'Établissements, Abonnements',
-        suite: aEcheance.length ? { label: 'Rédiger la relance', question: 'Rédige une relance pour l’école la plus proche de son échéance' } : undefined,
+        lien: aEcheance.length ? { label: 'Ouvrir Abonnements', to: '/plateforme/abonnements' } : undefined,
+        suites: aEcheance.length ? [{ label: 'Rédiger la relance', question: 'Rédige une relance pour l’école la plus proche de son échéance' }] : undefined,
       },
     };
   }
@@ -106,6 +111,8 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
         tableau: { colonnes: ['École', 'Formule', 'Par mois'], lignes: payantes.sort((a, b) => b.prix - a.prix).map((x) => [x.e.nom, x.e.formule, `${fcfa(x.prix)}${x.devis ? ' (devis)' : ''}`]) },
         fin: `${essais ? `**${essais}** école${essais > 1 ? 's' : ''} en essai ne paie${essais > 1 ? 'nt' : ''} pas encore. ` : ''}Les écoles suspendues ou expirées ne sont pas comptées. Montant mensuel de référence, avant remises de durée.`,
         sources: 'Établissements, Formules et tarifs',
+        lien: { label: 'Ouvrir Paiements et revenus', to: '/plateforme/paiements' },
+        suites: [{ label: 'Écoles proches de l’échéance', question: 'Quelles écoles arrivent à échéance ?' }],
       },
     };
   }
@@ -134,6 +141,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
         fin: `Votre propre assistant a fait **${c.demandes}** demande${c.demandes > 1 ? 's' : ''} ce mois-ci, hors quotas des écoles.`,
         sources: 'Intelligence artificielle',
         lien: { label: 'Ouvrir la page IA', to: '/plateforme/ia' },
+        suites: [{ label: 'Comptes à surveiller', question: 'Quels administrateurs n’ont pas la double authentification ?' }],
       },
     };
   }
@@ -175,10 +183,8 @@ export default function AssistantPlateforme() {
   const bas = ia.solde < ia.alerte;
   const bloque = !ia.actif ? 'L’IA est coupée pour toute la plateforme. Réactivez-la dans la page Intelligence artificielle.' : ia.solde <= 0 ? 'Le crédit DeepSeek est épuisé. Rechargez-le pour utiliser l’assistant.' : null;
   return (
-    <>
-      <div className="hidden lg:block"><PageHeader title="Assistant IA" lead="Posez une question sur la plateforme ou joignez un fichier. L’assistant prépare, vous décidez : il n’envoie et ne modifie rien." /></div>
-      <Discussion
-        bord="-mx-4 -mb-16 -mt-7 sm:-mx-6"
+    <Discussion
+        bord="-mx-4 -mb-16 -mt-7 sm:-mx-6 lg:mx-0 lg:-mb-12 lg:-mt-6 lg:h-[calc(100dvh-97px)]"
         cle={CLE}
         version={VERSION}
         exemples={exemples}
@@ -187,6 +193,7 @@ export default function AssistantPlateforme() {
         suggestions={SUGGESTIONS}
         preparer={preparer}
         bloque={bloque}
+        jauge={{ titre: `Crédit DeepSeek : ${dollars(ia.solde)}`, detail: bas ? 'Crédit bas : pensez à le recharger.' : 'Pour toute la plateforme, hors quotas des écoles.', part: Math.min(1, ia.solde / Math.max(ia.alerte * 4, 1)), alerte: bas }}
         compteur={<span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', bas ? 'bg-stylo-50 text-stylo-700' : 'bg-brand-50 text-brand-800')} title="Crédit DeepSeek restant pour toute la plateforme"><span className="hidden sm:inline">Crédit </span>{dollars(ia.solde)}</span>}
         cout={<>Coût estimé : <b className="text-encre">≈ {COUT_DEMANDE} FCFA</b>, pris sur le crédit DeepSeek ({dollars(ia.solde)}). Hors quotas des écoles.</>}
         onConfirmer={(texte, fichiers) => {
@@ -197,6 +204,5 @@ export default function AssistantPlateforme() {
         confidentialite="Les noms des personnes sont remplacés par des codes avant l’envoi à DeepSeek."
         noteDemo="Démonstration : les réponses sont calculées sur les données de la plateforme, les fichiers ne sont pas lus."
       />
-    </>
   );
 }

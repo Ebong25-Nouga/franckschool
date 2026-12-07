@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { ArrowDown, ArrowUp, ArrowUpRight, Bot, CalendarClock, Check, Copy, FileSpreadsheet, FileText, Image as ImageIcon, Inbox, Lock, Menu, MessageSquare, Paperclip, PenLine, Plus, Search, SendHorizontal, ShieldCheck, Sparkles, SquarePen, Wallet, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, Bot, CalendarClock, Check, Copy, Download, FileSpreadsheet, FileText, Image as ImageIcon, Inbox, Lock, Menu, MessageSquare, MoreHorizontal, Paperclip, PenLine, Pencil, Plus, Search, SendHorizontal, ShieldCheck, Sparkles, SquarePen, Trash2, Wallet, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Feuille, useToast } from '@/components/kit';
@@ -18,14 +18,15 @@ export interface Reponse {
   brouillon?: string;
   fin?: string;
   sources: string;
-  /** Question proposée pour continuer, envoyée telle quelle */
-  suite?: { label: string; question: string };
+  /** Questions proposées pour continuer (1 ou 2), adaptées à la réponse */
+  suites?: { label: string; question: string }[];
   /** Page à ouvrir */
   lien?: { label: string; to: string };
 }
 export interface Message { id: number; role: 'moi' | 'ia'; texte?: string; fichiers?: Fichier[]; reponse?: Reponse; quand: string }
 export interface Conversation { id: number; titre: string; maj: string; messages: Message[] }
 export interface Preparation { plan: string[]; reponse: Reponse }
+export interface Suggestion { categorie: string; question: string }
 
 interface Stock { v: number; conversations: Conversation[] }
 interface Attente extends Preparation { texte: string; fichiers: Fichier[] }
@@ -34,11 +35,6 @@ const TAILLE_MAX = 10 * 1024 * 1024;
 const FORMATS = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg';
 
 const heure = () => new Date().toISOString();
-const quandCourt = (iso: string) => {
-  const d = new Date(iso);
-  const j = d.toDateString() === new Date().toDateString() ? 'Aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-  return `${j} · ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
-};
 const heureOuJour = (iso: string) => {
   const d = new Date(iso);
   return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -96,7 +92,23 @@ function Puce({ icon: Ic, children, onClick, fort }: { icon?: typeof Copy; child
   );
 }
 
-function VueReponse({ r, onQuestion }: { r: Reponse; onQuestion: (q: string) => void }) {
+/** Colonne de chiffres (montants, nombres) : alignée à droite */
+const estChiffre = (v: string) => /^[\d\s\u202f\u00a0.,/%+-]+(FCFA|\$|h|j)?$/i.test(v.trim()) || /FCFA|\$$/.test(v);
+const colonnesChiffres = (t: Tableau) => t.colonnes.map((_, j) => j > 0 && t.lignes.length > 0 && t.lignes.every((l) => estChiffre(l[j] ?? '')));
+
+/** Télécharge le tableau en CSV (ouvert directement par Excel : séparateur « ; », accents conservés). */
+function telechargerTableau(t: Tableau, titre: string) {
+  const cell = (v: string) => `"${v.replace(/\*\*/g, '').replace(/"/g, '""')}"`;
+  const csv = '\ufeff' + [t.colonnes, ...t.lignes].map((l) => l.map(cell).join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${titre.replace(/[^\p{L}\p{N} -]/gu, '').trim().slice(0, 50) || 'tableau'}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function VueReponse({ r, titre, onQuestion }: { r: Reponse; titre: string; onQuestion: (q: string) => void }) {
   const toast = useToast();
   const nav = useNavigate();
   const [copie, setCopie] = useState(false);
@@ -110,20 +122,21 @@ function VueReponse({ r, onQuestion }: { r: Reponse; onQuestion: (q: string) => 
       toast('Copie impossible sur cet appareil. Sélectionnez le texte à la main.');
     }
   };
+  const droite = r.tableau ? colonnesChiffres(r.tableau) : [];
   return (
     <BulleIA>
       <p className="text-encre">{riche(r.intro)}</p>
       {r.tableau && (
         <div className="mt-2.5 overflow-hidden rounded-[14px] ring-1 ring-papier-ligne lg:rounded-xl">
           <table className="hidden w-full text-left text-[13.5px] lg:table">
-            <thead className="bg-papier text-xs text-encre-doux"><tr>{r.tableau.colonnes.map((c, i) => <th key={c} className={clsx('px-3 py-2 font-semibold', i > 0 && i === r.tableau!.colonnes.length - 1 && 'text-right')}>{c}</th>)}</tr></thead>
-            <tbody>{r.tableau.lignes.map((l, i) => <tr key={i} className="border-t border-papier-ligne">{l.map((c, j) => <td key={j} className={clsx('px-3 py-2', j === 0 ? 'font-semibold text-encre' : 'chiffres', j > 0 && j === l.length - 1 && 'whitespace-nowrap text-right')}>{c}</td>)}</tr>)}</tbody>
+            <thead className="bg-papier text-xs text-encre-doux"><tr>{r.tableau.colonnes.map((c, i) => <th key={c} className={clsx('px-3 py-2 font-semibold', droite[i] && 'text-right')}>{c}</th>)}</tr></thead>
+            <tbody>{r.tableau.lignes.map((l, i) => <tr key={i} className="border-t border-papier-ligne">{l.map((c, j) => <td key={j} className={clsx('px-3 py-2', j === 0 ? 'font-semibold text-encre' : 'chiffres', (droite[j] || (j > 0 && j === l.length - 1)) && 'whitespace-nowrap', droite[j] && 'text-right')}>{c}</td>)}</tr>)}</tbody>
           </table>
           <ul className="divide-y divide-papier-ligne lg:hidden">
             {r.tableau.lignes.map((l, i) => {
               const fin = l[l.length - 1];
               const ton = l.length > 1 ? tonDelai(fin) : null;
-              const milieu = l.slice(1, -1).join(' · ');
+              const milieu = l.slice(1, -1).map((v, k) => (droite[k + 1] ? `${r.tableau!.colonnes[k + 1]} : ${v}` : v)).join(' · ');
               return (
                 <li key={i} className="flex items-center justify-between gap-3 px-3 py-2.5">
                   <span className="min-w-0">
@@ -132,7 +145,7 @@ function VueReponse({ r, onQuestion }: { r: Reponse; onQuestion: (q: string) => 
                   </span>
                   {l.length > 1 && (ton
                     ? <span className={clsx('shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold', ton)}>{fin.includes('·') ? fin.split('·').pop()!.trim() : fin}</span>
-                    : <b className="max-w-[45%] shrink-0 text-right text-[13px] font-semibold text-encre chiffres">{fin}</b>)}
+                    : <span className="max-w-[45%] shrink-0 text-right"><b className="block text-[13px] font-semibold text-encre chiffres">{fin}</b>{droite[l.length - 1] && l.length > 2 && <span className="block text-[11.5px] text-encre-pale">{r.tableau!.colonnes[l.length - 1]}</span>}</span>)}
                 </li>
               );
             })}
@@ -145,14 +158,19 @@ function VueReponse({ r, onQuestion }: { r: Reponse; onQuestion: (q: string) => 
       <p className="mt-2 text-xs text-encre-pale">Sources : {r.sources}</p>
       <div className="mt-2.5 hidden flex-wrap gap-1.5 lg:flex">
         <Button size="sm" variant="secondary" icon={copie ? Check : Copy} onClick={copier}>{copie ? 'Copié' : 'Copier'}</Button>
-        {r.suite && <Button size="sm" variant="secondary" icon={Sparkles} onClick={() => onQuestion(r.suite!.question)}>{r.suite.label}</Button>}
-        {r.lien && <Button size="sm" variant="secondary" onClick={() => nav(r.lien!.to)}>{r.lien.label}</Button>}
+        {r.tableau && <Button size="sm" variant="secondary" icon={Download} onClick={() => telechargerTableau(r.tableau!, titre)}>Télécharger en Excel</Button>}
+        {r.lien && <Button size="sm" variant="secondary" iconRight={ArrowUpRight} onClick={() => nav(r.lien!.to)}>{r.lien.label}</Button>}
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5 lg:hidden">
         <Puce icon={copie ? Check : Copy} onClick={copier}>{copie ? 'Copié' : 'Copier'}</Puce>
-        {r.suite && <Puce icon={Sparkles} fort onClick={() => onQuestion(r.suite!.question)}>{r.suite.label}</Puce>}
+        {r.tableau && <Puce icon={Download} onClick={() => telechargerTableau(r.tableau!, titre)}>Excel</Puce>}
         {r.lien && <Puce icon={ArrowUpRight} onClick={() => nav(r.lien!.to)}>{r.lien.label}</Puce>}
       </div>
+      {r.suites && r.suites.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Questions de suite">
+          {r.suites.map((x) => <Puce key={x.question} icon={Sparkles} fort onClick={() => onQuestion(x.question)}>{x.label}</Puce>)}
+        </div>
+      )}
     </BulleIA>
   );
 }
@@ -186,7 +204,8 @@ export interface DiscussionProps {
   prenom: string;
   texteAccueil: string;
   accueil?: ReactNode;
-  suggestions: string[];
+  /** 4 suggestions affichées en cartes sur l'écran d'accueil */
+  suggestions: Suggestion[];
   preparer: (texte: string, fichiers: Fichier[]) => Preparation;
   /** Raison pour laquelle on ne peut pas poser de question (quota, IA coupée…) */
   bloque: string | null;
@@ -196,9 +215,11 @@ export interface DiscussionProps {
   cout: ReactNode;
   /** Demande confirmée : décompte et journal */
   onConfirmer: (texte: string, fichiers: Fichier[]) => void;
+  /** Jauge en bas de la liste des discussions : demandes restantes ou crédit */
+  jauge?: { titre: string; detail: string; part: number; alerte?: boolean };
   confidentialite: string;
   noteDemo: string;
-  /** Marges négatives pour que la discussion occupe tout l'écran sur mobile et tablette (selon l'espace) */
+  /** Marges négatives pour que la discussion occupe toute la hauteur (selon l'espace et la taille d'écran) */
   bord?: string;
 }
 
@@ -214,7 +235,11 @@ export function Discussion(p: DiscussionProps) {
     return { v: p.version, conversations: p.exemples() };
   };
   const [stock, setStock] = useState<Stock>(lire);
-  const [courante, setCourante] = useState<number | null>(() => stock.conversations[0]?.id ?? null);
+  // On arrive toujours sur une nouvelle discussion : une question ne s'ajoute jamais à une ancienne discussion sans rapport
+  const [courante, setCourante] = useState<number | null>(null);
+  const [menuConv, setMenuConv] = useState<number | null>(null);
+  const [renomme, setRenomme] = useState<{ id: number; titre: string } | null>(null);
+  const [aSupprimer, setASupprimer] = useState<number | null>(null);
   const [texte, setTexte] = useState('');
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
   const [attente, setAttente] = useState<Attente | null>(null);
@@ -314,29 +339,79 @@ export function Discussion(p: DiscussionProps) {
     toast('Demande annulée : elle n’est pas décomptée.');
   };
 
+  const renommer = () => {
+    if (!renomme) return;
+    const titre = renomme.titre.replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (titre) setStock((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === renomme.id ? { ...c, titre } : c)) }));
+    setRenomme(null);
+  };
+  const supprimer = (id: number) => {
+    setStock((s) => ({ ...s, conversations: s.conversations.filter((c) => c.id !== id) }));
+    if (courante === id) nouvelle();
+    setASupprimer(null);
+    setMenuConv(null);
+    toast('Discussion supprimée.');
+  };
+
   const t = q.trim().toLowerCase();
   const convs = stock.conversations.filter((c) => !t || c.titre.toLowerCase().includes(t));
 
-  const vueListe = (parDate = false) => (
+  const vueListe = (feuille = false) => (
     <div className="flex h-full min-h-0 flex-col gap-3 p-3.5">
-      <Button icon={Plus} onClick={nouvelle} className={parDate ? 'min-h-12 rounded-[14px]' : undefined}>Nouvelle discussion</Button>
+      <Button icon={Plus} onClick={nouvelle} className={feuille ? 'min-h-12 rounded-[14px]' : undefined}>Nouvelle discussion</Button>
       <label className="relative block">
         <span className="sr-only">Chercher une discussion</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={parDate ? 'Chercher une discussion' : 'Chercher'} className="field-input min-h-10 pl-9 text-[14px]" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une discussion" className="field-input min-h-10 pl-9 text-[14px]" />
       </label>
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
         {convs.length === 0 && <p className="px-2 py-6 text-center text-[13px] text-encre-doux">Aucune discussion.</p>}
-        {(parDate ? groupes(convs) : [{ titre: '', convs }]).map((g) => (
-          <div key={g.titre || 'toutes'}>
-            {g.titre && <p className="mx-1 mb-1 mt-3 text-[11.5px] font-bold uppercase tracking-[0.06em] text-encre-pale first:mt-1">{g.titre}</p>}
+        {groupes(convs).map((g) => (
+          <div key={g.titre}>
+            <p className="mx-1 mb-1 mt-3 text-[11.5px] font-bold uppercase tracking-[0.06em] text-encre-pale first:mt-1">{g.titre}</p>
             <ul className="space-y-0.5">
               {g.convs.map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => (setCourante(c.id), setAttente(null), setListe(false))} aria-current={c.id === courante} className={clsx('w-full cursor-pointer rounded-[10px] px-3 text-left', parDate ? 'flex min-h-11 items-center justify-between gap-3 py-2' : 'py-2.5', c.id === courante ? 'bg-brand-50' : 'hover:bg-papier')}>
-                    <span className={clsx('block min-w-0 truncate font-semibold', parDate ? 'text-[14.5px]' : 'text-[13.5px]', c.id === courante ? 'text-brand-800' : 'text-encre')}>{c.titre}</span>
-                    <span className="shrink-0 text-xs text-encre-pale">{parDate ? heureOuJour(c.maj) : quandCourt(c.maj)}</span>
-                  </button>
+                <li key={c.id} className="group relative">
+                  {renomme?.id === c.id ? (
+                    <form onSubmit={(e) => (e.preventDefault(), renommer())} className="px-1 py-1">
+                      <label className="sr-only" htmlFor={`renommer-${c.id}`}>Nouveau titre</label>
+                      <input id={`renommer-${c.id}`} autoFocus value={renomme.titre} maxLength={60} onChange={(e) => setRenomme({ id: c.id, titre: e.target.value })} onBlur={renommer} onKeyDown={(e) => e.key === 'Escape' && setRenomme(null)} className="field-input min-h-10 text-[14px]" />
+                    </form>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => (setCourante(c.id), setAttente(null), setListe(false))} aria-current={c.id === courante} className={clsx('flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] py-2 pl-3 pr-10 text-left', c.id === courante ? 'bg-brand-50' : 'hover:bg-papier')}>
+                        <span className={clsx('block min-w-0 flex-1 truncate font-semibold', feuille ? 'text-[14.5px]' : 'text-[13.5px]', c.id === courante ? 'text-brand-800' : 'text-encre')}>{c.titre}</span>
+                        {feuille && <span className="shrink-0 text-xs text-encre-pale">{heureOuJour(c.maj)}</span>}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => (setMenuConv(menuConv === c.id ? null : c.id), setASupprimer(null))}
+                        aria-label={`Actions pour « ${c.titre} »`}
+                        aria-expanded={menuConv === c.id}
+                        className={clsx('absolute right-1 top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-encre-doux hover:bg-white hover:text-encre', menuConv === c.id || c.id === courante || feuille ? 'opacity-100' : 'opacity-0 focus:opacity-100 group-hover:opacity-100')}
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden />
+                      </button>
+                      {menuConv === c.id && (
+                        <div className="absolute right-1 top-full z-10 mt-1 w-52 rounded-xl bg-white p-1 shadow-leve ring-1 ring-papier-ligne" role="menu">
+                          {aSupprimer === c.id ? (
+                            <div className="p-2 text-[13px]">
+                              <p className="text-encre">Supprimer cette discussion ?</p>
+                              <div className="mt-2 flex gap-1.5">
+                                <button type="button" role="menuitem" onClick={() => supprimer(c.id)} className="min-h-9 flex-1 cursor-pointer rounded-lg bg-stylo px-2 font-semibold text-white hover:bg-stylo-700">Supprimer</button>
+                                <button type="button" role="menuitem" onClick={() => setASupprimer(null)} className="min-h-9 flex-1 cursor-pointer rounded-lg bg-papier px-2 font-semibold text-encre">Non</button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <button type="button" role="menuitem" onClick={() => (setRenomme({ id: c.id, titre: c.titre }), setMenuConv(null))} className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13.5px] font-medium text-encre hover:bg-papier"><Pencil className="size-4 text-encre-doux" aria-hidden />Renommer</button>
+                              <button type="button" role="menuitem" onClick={() => setASupprimer(c.id)} className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13.5px] font-medium text-stylo hover:bg-stylo-50"><Trash2 className="size-4" aria-hidden />Supprimer</button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
@@ -344,6 +419,15 @@ export function Discussion(p: DiscussionProps) {
         ))}
       </div>
       <div className="rounded-xl bg-papier p-3 text-[12.5px] leading-relaxed text-encre-doux">
+        {p.jauge && (
+          <div className="mb-2.5 border-b border-papier-ligne pb-2.5">
+            <p className={clsx('text-[14px] font-bold chiffres', p.jauge.alerte ? 'text-stylo' : 'text-encre')}>{p.jauge.titre}</p>
+            <p>{p.jauge.detail}</p>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-papier-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.jauge.part * 100)} aria-label={p.jauge.titre}>
+              <span className={clsx('block h-full rounded-full', p.jauge.alerte ? 'bg-stylo' : 'bg-brand-700')} style={{ width: `${Math.max(0, Math.min(1, p.jauge.part)) * 100}%` }} />
+            </div>
+          </div>
+        )}
         <p className="flex items-center gap-1.5 font-semibold text-encre"><ShieldCheck className="size-3.5 text-valide" aria-hidden />Vos données restent protégées</p>
         {p.confidentialite}
       </div>
@@ -357,7 +441,7 @@ export function Discussion(p: DiscussionProps) {
     <>
       <section
         className={clsx(
-          'flex h-[calc(100dvh-64px)] min-h-[480px] overflow-hidden bg-white lg:m-0 lg:h-[calc(100dvh-240px)] lg:max-h-[820px] lg:min-h-[560px] lg:rounded-[22px] lg:shadow-feuille',
+          'flex h-[calc(100dvh-64px)] min-h-[480px] overflow-hidden bg-white lg:min-h-[560px] lg:rounded-[22px] lg:shadow-feuille',
           p.bord,
         )}
         style={hauteur ? { height: hauteur } : undefined}
@@ -365,11 +449,11 @@ export function Discussion(p: DiscussionProps) {
         <aside className="hidden w-[270px] shrink-0 border-r border-papier-ligne lg:block" aria-label="Mes discussions">{vueListe()}</aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b border-papier-ligne px-3 py-2.5 sm:px-5 lg:gap-2.5 lg:py-3">
+          <div className="flex items-center gap-2 border-b border-papier-ligne px-3 py-2.5 sm:px-5 lg:gap-2.5 lg:px-7 lg:py-3.5">
             <button type="button" onClick={() => setListe(true)} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[12px] ring-1 ring-papier-ligne hover:bg-papier lg:hidden" aria-label="Mes discussions"><Menu className="size-4" aria-hidden /></button>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold text-encre">{conv?.titre ?? (vide ? 'Assistant IA' : 'Nouvelle discussion')}</p>
-              <p className="truncate text-xs text-encre-pale">{conv ? `${messages.length} message${messages.length > 1 ? 's' : ''}` : 'Nouvelle discussion'}</p>
+              <p className="truncate text-[15px] font-semibold text-encre">{conv?.titre ?? 'Nouvelle discussion'}</p>
+              <p className="truncate text-xs text-encre-pale lg:hidden">{conv ? `${messages.length} message${messages.length > 1 ? 's' : ''}` : 'Assistant IA'}</p>
             </div>
             {p.compteur}
             <button type="button" onClick={nouvelle} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-[12px] ring-1 ring-papier-ligne hover:bg-papier lg:hidden" aria-label="Nouvelle discussion" title="Nouvelle discussion"><SquarePen className="size-4" aria-hidden /></button>
@@ -377,36 +461,30 @@ export function Discussion(p: DiscussionProps) {
 
           <div className="relative flex min-h-0 flex-1 flex-col">
             <div ref={fil} onScroll={suivre} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
-              <div className={clsx('mx-auto w-full max-w-[560px] space-y-5 lg:max-w-none', vide && 'flex min-h-full flex-col lg:block')}>
+              <div className={clsx('mx-auto w-full max-w-[560px] space-y-5 lg:max-w-[820px]', vide && 'flex min-h-full flex-col')}>
                 {vide && (
-                  <>
-                    <div className="lg:hidden">
-                      <span className="grid size-[52px] place-items-center rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white"><Sparkles className="size-6" aria-hidden /></span>
-                      <p className="mt-4 font-display text-2xl font-semibold text-encre">Bonjour {p.prenom} 👋</p>
+                  <div className="flex min-h-full flex-col lg:mx-auto lg:max-w-[760px] lg:justify-center lg:pb-6">
+                    <div className="lg:text-center">
+                      <span className="grid size-[52px] place-items-center rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white lg:mx-auto"><Sparkles className="size-6" aria-hidden /></span>
+                      <p className="mt-4 font-display text-2xl font-semibold text-encre lg:text-[26px]">Bonjour {p.prenom}, que voulez-vous préparer ?</p>
                       <p className="mt-1.5 text-[15px] leading-relaxed text-encre-doux">{p.texteAccueil}</p>
                       {p.accueil}
-                      <p className="mt-3 flex items-start gap-1.5 text-[12.5px] text-encre-pale"><MessageSquare className="mt-0.5 size-3.5 shrink-0" aria-hidden />{p.noteDemo}</p>
                     </div>
                     {!p.bloque && (
-                      <div className="mt-auto grid grid-cols-2 gap-2.5 pt-4 lg:hidden" aria-label="Suggestions">
+                      <div className="mt-auto grid grid-cols-2 gap-2.5 pt-5 lg:mt-7 lg:gap-3" aria-label="Suggestions">
                         {p.suggestions.slice(0, 4).map((s) => {
-                          const Ic = iconeSuggestion(s);
+                          const Ic = iconeSuggestion(`${s.categorie} ${s.question}`);
                           return (
-                            <button key={s} type="button" onClick={() => envoyer(s)} className="flex min-h-[92px] cursor-pointer flex-col items-start gap-2 rounded-2xl bg-white p-3 text-left text-[13.5px] font-medium leading-snug text-encre ring-1 ring-papier-ligne transition-colors hover:bg-brand-50/50 hover:ring-brand-200">
-                              <span className="grid size-7 place-items-center rounded-lg bg-brand-50 text-brand-700"><Ic className="size-4" aria-hidden /></span>
-                              {s}
+                            <button key={s.question} type="button" onClick={() => envoyer(s.question)} className="flex min-h-[92px] cursor-pointer flex-col items-start gap-1.5 rounded-2xl bg-white p-3 text-left text-[13.5px] font-medium leading-snug text-encre ring-1 ring-papier-ligne transition-colors hover:bg-brand-50/50 hover:ring-brand-200 lg:min-h-0 lg:px-4 lg:py-3.5 lg:text-[14.5px]">
+                              <span className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.05em] text-brand-700"><span className="grid size-6 place-items-center rounded-md bg-brand-50"><Ic className="size-3.5" aria-hidden /></span>{s.categorie}</span>
+                              {s.question}
                             </button>
                           );
                         })}
                       </div>
                     )}
-                    <div className="mx-auto hidden max-w-md pt-4 text-center lg:block">
-                      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-brand-700 to-brand-500 text-white"><Bot className="size-6" aria-hidden /></span>
-                      <p className="mt-4 font-display text-xl font-semibold text-encre">Bonjour {p.prenom} 👋</p>
-                      <p className="mt-1.5 text-[14.5px] text-encre-doux">{p.texteAccueil}</p>
-                      {p.accueil}
-                    </div>
-                  </>
+                    <p className="mt-4 flex items-start gap-1.5 text-[12.5px] text-encre-pale lg:justify-center"><MessageSquare className="mt-0.5 size-3.5 shrink-0" aria-hidden />{p.noteDemo}</p>
+                  </div>
                 )}
 
                 {messages.map((m) =>
@@ -418,7 +496,7 @@ export function Discussion(p: DiscussionProps) {
                       </div>
                     </div>
                   ) : (
-                    m.reponse && <VueReponse key={m.id} r={m.reponse} onQuestion={(s) => envoyer(s)} />
+                    m.reponse && <VueReponse key={m.id} r={m.reponse} titre={conv?.titre ?? 'tableau'} onQuestion={(s) => envoyer(s)} />
                   ),
                 )}
 
@@ -430,17 +508,15 @@ export function Discussion(p: DiscussionProps) {
                         {attente.texte && <p className="whitespace-pre-line rounded-[20px_20px_6px_20px] bg-brand-700 px-4 py-2.5 text-[15px] text-white lg:rounded-[16px_16px_4px_16px] lg:text-[14.5px]">{attente.texte}</p>}
                       </div>
                     </div>
-                    <BulleIA>
-                      <div className="rounded-2xl bg-brand-50/70 p-3.5 ring-1 ring-brand-200 sm:p-4" role="group" aria-label="Confirmer la demande">
-                        <p className="font-semibold text-encre">Voici ce que je vais faire :</p>
-                        <ul className="mt-1.5 space-y-1">{attente.plan.map((x) => <li key={x} className="flex gap-2"><Check className="mt-1 size-3.5 shrink-0 text-brand-700" aria-hidden />{x}</li>)}</ul>
-                        <p className="mt-2.5 text-[13.5px]">{p.cout}</p>
-                        <div className="mt-3 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
-                          <Button onClick={confirmer} icon={Check}>Confirmer</Button>
-                          <Button variant="secondary" onClick={annuler}>Annuler</Button>
-                        </div>
+                    <div className="flex flex-col gap-3 rounded-2xl bg-brand-50/60 p-3.5 ring-1 ring-brand-200 sm:flex-row sm:items-center sm:gap-4" role="group" aria-label="Confirmer la demande">
+                      <p className="min-w-0 flex-1 text-[14px] leading-relaxed text-encre-doux">
+                        Je vais <b className="font-semibold text-encre">{attente.plan.map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join(', puis ')}</b>. {p.cout}
+                      </p>
+                      <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+                        <Button size="sm" onClick={confirmer} icon={Check}>Confirmer</Button>
+                        <Button size="sm" variant="secondary" onClick={annuler}>Annuler</Button>
                       </div>
-                    </BulleIA>
+                    </div>
                   </>
                 )}
 
@@ -461,14 +537,8 @@ export function Discussion(p: DiscussionProps) {
             )}
           </div>
 
-          {!p.bloque && peutEcrire && (
-            <div className="hidden gap-1.5 overflow-x-auto px-6 pb-2 lg:flex" aria-label="Suggestions">
-              {p.suggestions.map((s) => <button key={s} type="button" onClick={() => envoyer(s)} className="shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-brand-50 px-3 py-1.5 text-[12.5px] font-semibold text-brand-800 hover:bg-brand-100">{s}</button>)}
-            </div>
-          )}
-
-          <div className="px-3 pb-3 pt-2 sm:px-5 lg:border-t lg:border-papier-ligne lg:pt-2.5">
-            <div className="mx-auto w-full max-w-[560px] lg:max-w-none">
+          <div className="px-3 pb-3 pt-2 sm:px-5 lg:pb-3.5 lg:pt-2.5">
+            <div className="mx-auto w-full max-w-[560px] lg:max-w-[820px]">
               {p.bloque ? (
                 <p className="flex items-start gap-2 rounded-xl bg-papier px-3.5 py-3 text-[14px] text-encre-doux" role="status"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{p.bloque}</p>
               ) : (
@@ -502,15 +572,13 @@ export function Discussion(p: DiscussionProps) {
                     </button>
                   </form>
                   <p className="mt-1.5 text-center text-[11.5px] text-encre-pale sm:hidden">L’assistant peut se tromper. Vérifiez avant d’agir.</p>
-                  <p className="mt-1.5 hidden text-center text-[11.5px] text-encre-pale sm:block">📎 ou glisser-déposer : PDF, Word, Excel, CSV, image · 10 Mo · 3 fichiers max</p>
+                  <p className="mt-1.5 hidden text-center text-[11.5px] text-encre-pale sm:block">L’assistant prépare, vous décidez. Fichiers : PDF, Word, Excel, image · 10 Mo · 3 au plus.</p>
                 </>
               )}
             </div>
           </div>
         </div>
       </section>
-
-      <p className="mt-3 hidden items-center gap-1.5 text-[12.5px] text-encre-doux lg:flex"><MessageSquare className="size-3.5" aria-hidden />{p.noteDemo}</p>
 
       {liste && <Feuille titre="Mes discussions" onClose={() => setListe(false)}>{vueListe(true)}</Feuille>}
     </>
