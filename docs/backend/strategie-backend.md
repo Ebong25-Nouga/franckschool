@@ -1,9 +1,9 @@
 ---
 title: "FRANCK SCHOOL — Stratégie du back-end"
-subtitle: "Organisation, règles de travail et ordre des lots — Version 1.1"
+subtitle: "Organisation, règles de travail et ordre des lots — Version 1.2"
 couverture: "Stratégie du back-end"
 date: "7 décembre 2026"
-pied: "FRANCK SCHOOL — Stratégie du back-end V1.1"
+pied: "FRANCK SCHOOL — Stratégie du back-end V1.2"
 sources_mermaid: "non"
 ---
 
@@ -11,8 +11,8 @@ sources_mermaid: "non"
 
 | Élément | Description |
 |---|---|
-| Version | 1.1 — rôles et droits écrits dans le projet (07/12/2026) · 1.0 — proposition initiale (07/12/2026) |
-| Statut | **Première partie du lot 0 lancée** (décision 063) : MySQL, structure du code, vérification GitHub, tables d'accès. La suite attend l'accord du propriétaire |
+| Version | 1.2 — connexion et branchement des écrans en dernier (07/12/2026) · 1.1 — rôles et droits écrits dans le projet (07/12/2026) · 1.0 — proposition initiale (07/12/2026) |
+| Statut | **Lot 0 fait** (décision 063) ; connexion déplacée en dernier, lot 9 (décision 064) |
 | Base de travail | Audit de la base de données v1.10 (`docs/base-de-donnees/audit-bd-v1.md`), journal des décisions (001 à 062), liste `docs/backend/a-faire-backend.md` (B1 à B43) |
 | Existant | Dossier `backend/` : Laravel 13 installé le 22/11/2026 (commit `2b1ab5c`), Sanctum, langue française, MySQL ; aucune table métier |
 
@@ -134,7 +134,7 @@ Chaque domaine contient les mêmes rangements :
 Aujourd'hui, les écrans lisent des données de démonstration enregistrées dans le navigateur. Le branchement se fait **écran par écran**, sans tout casser :
 
 1. Un client API unique (`frontend/src/api/`) : adresse du serveur, cookie Sanctum, traduction des erreurs `401`, `403`, `422` en messages à l'écran.
-2. Pour chaque lot, les écrans concernés passent des données de démonstration aux vraies données.
+2. Au lot 9, après la connexion, les écrans de chaque lot passent des données de démonstration aux vraies données (décision 064).
 3. **La démo publiée continue de fonctionner** : une version « démonstration » de l'application garde les données de démonstration, la version normale utilise l'API.
 4. À la fin de chaque lot, les données de démonstration de ce lot sont retirées de la version normale ; elles deviennent les **données d'essai** du back-end (*seeders*), pour tester avec les mêmes écoles, élèves et classes qu'aujourd'hui.
 
@@ -166,7 +166,7 @@ Un lot est **terminé** quand : tous ses tests passent, les écrans concernés f
 
 ```mermaid
 flowchart TD
-  L0["Lot 0 : Socle<br/>connexion, rôles, isolation"] --> L1["Lot 1 : Structure de l'école"]
+  L0["Lot 0 : Socle<br/>tables d'accès, rôles, isolation"] --> L1["Lot 1 : Structure de l'école"]
   L1 --> L2["Lot 2 : Élèves et inscriptions"]
   L2 --> L3["Lot 3 : Vie scolaire"]
   L2 --> L4["Lot 4 : Notes et bulletins"]
@@ -177,11 +177,12 @@ flowchart TD
   L0 --> L7["Lot 7 : Plateforme<br/>(Super Admin)"]
   L6 --> L8["Lot 8 : Paiement en ligne,<br/>IA, sauvegardes, sécurité"]
   L7 --> L8
+  L8 --> L9["Lot 9 : Connexion<br/>et branchement des écrans"]
 ```
 
 | Lot | Contenu | Tables (audit) | Écrans branchés |
 |---|---|---|---|
-| **0. Socle** | Structure du code, vérification GitHub, base MySQL de test ; connexion par e-mail **ou** téléphone, déconnexion, blocage après essais ratés ; rôles et permissions ; filtre par école ; journal | `etablissements`, `utilisateurs`, `etablissement_utilisateurs`, `roles`, `permissions`, `role_permissions`, `utilisateur_roles`, `utilisateur_permissions`, `sessions`, `historique_connexions`, `journal_activites`, tables techniques Laravel | Connexion, choix de l'espace selon le rôle, Mon compte (partie identité et mot de passe) |
+| **0. Socle** *(fait, décision 063)* | Structure du code, vérification GitHub, base MySQL de test ; rôles et permissions ; filtre par école | `etablissements`, `utilisateurs`, `etablissement_utilisateurs`, `roles`, `permissions`, `role_permissions`, `utilisateur_roles`, `utilisateur_permissions`, `sessions`, tables techniques Laravel | Aucun (les écrans sont branchés au lot 9) |
 | **1. Structure de l'école** | Paramètres, années et séquences, classes, matières, enseignants, emplois du temps | `parametres_etablissements`, `annees_scolaires`, `periodes_scolaires`, `classes`, `matieres`, `professeurs`, `professeur_matieres`, `emplois_temps` | Paramètres de l'école, Classes, Matières, Enseignants, Emplois du temps |
 | **2. Élèves** | Élèves, parents et tuteurs, inscriptions, changements de classe, anciennes années, photos | `tuteurs`, `eleves`, `eleve_tuteurs`, `inscriptions`, `changements_classe` | Élèves, Inscriptions, Parents et tuteurs, Anciennes années, accès des parents |
 | **3. Vie scolaire** | Appel en classe, absences et retards, justifications des parents | `appels`, `appel_signalements`, `absences_retards`, `justifications_absences` | Appels des enseignants, Absences et retards, Présences (parent), Appel (enseignant) |
@@ -190,6 +191,9 @@ flowchart TD
 | **6. Notifications** | Notifications dans l'application, envois SMS et e-mail en arrière-plan, nouvel essai automatique | `notifications`, `notification_envois`, `modeles_emails` | Cloches de tous les espaces, préférences, « Prévenir les parents » |
 | **7. Plateforme** | Écoles et comptes administrateurs (lien d'activation, décision 047), formules, abonnements et échéances (décision 045), paiements des écoles, paramètres de la plateforme | `plans_abonnements`, `abonnements`, `paiements_abonnements`, `paiement_abonnement_evenements`, `historique_abonnements`, `configurations_plateforme`, `integrations` | Espace Super Admin : Écoles, Abonnements, Paiements et revenus, Paramètres |
 | **8. Services extérieurs et sécurité** | Paiement en ligne MTN MoMo / Orange Money, IA (clé côté serveur, quotas de la décision 044), sauvegardes, centre de sécurité, supervision | `notifications_prestataires`, `ia_acces`, `ia_demandes`, `sauvegardes`, `restaurations`, `telechargements_sauvegardes`, `evenements_securite`, `adresses_bloquees`, `mesures`, `incidents`, `anciens_mots_de_passe` | Payer en ligne, Assistant IA, Sauvegardes, Sécurité, Supervision |
+| **9. Connexion et branchement** *(en dernier, décision 064)* | Connexion par e-mail **ou** téléphone, déconnexion, blocage après essais ratés, journal des connexions, Mon compte ; puis branchement des écrans React de tous les lots sur l'API | `historique_connexions`, `journal_activites` | Connexion, choix de l'espace selon le rôle, Mon compte, puis tous les écrans |
+
+**Connexion en dernier (décision 064).** Jusqu'au lot 9, chaque lot livre ses tables, ses routes et ses tests ; les tests simulent une personne connectée (administrateur, secrétaire, enseignant, parent) pour vérifier les droits et la séparation des écoles. Les écrans React gardent leurs données de démonstration jusqu'au lot 9, où la connexion est faite puis les écrans sont branchés.
 
 **Pourquoi cet ordre.** Chaque lot s'appuie sur le précédent : on ne peut pas inscrire un élève sans classe, ni noter un élève qui n'est pas inscrit. Les lots 3, 4 et 5 sont indépendants entre eux : leur ordre peut changer selon vos priorités. Le paiement en ligne et l'IA viennent en dernier parce qu'ils dépendent de contrats avec des prestataires extérieurs.
 
@@ -216,5 +220,5 @@ flowchart TD
 # 10. Ce qui se passe après validation
 
 1. Décision enregistrée dans le journal des décisions.
-2. **Lot 0** : contrat d'API de la connexion, structure des dossiers, MySQL de test, vérification GitHub, tables d'accès, connexion par e-mail ou téléphone, isolation des écoles avec ses tests, branchement de l'écran de connexion.
+2. **Lot 0** (fait) : structure des dossiers, MySQL de test, vérification GitHub, tables d'accès, isolation des écoles avec ses tests. La connexion est déplacée au lot 9.
 3. Compte rendu à la fin du lot, comme pour les interfaces.
