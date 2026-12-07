@@ -40,6 +40,17 @@ vendor/bin/pint --test # mise en forme du code
 
 Les mêmes vérifications tournent sur GitHub à chaque envoi (`.github/workflows/verification.yml`).
 
+## Noms stables des modèles
+
+Les colonnes `*_type` des relations polymorphiques (jetons Sanctum, notifications…) contiennent un nom stable (`utilisateur`, `etablissement`…), défini dans `AppServiceProvider::CORRESPONDANCE_MODELES`. Tout nouveau modèle doit y être ajouté (un test le vérifie) ; un nom déjà utilisé ne doit jamais changer.
+
+Si une base contient encore des noms complets de classes (données antérieures), les convertir après déploiement :
+
+```bash
+php artisan modeles:convertir-types              # simulation : affiche ce qui serait converti
+php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
+```
+
 ## Où est le code
 
 | Dossier | Contenu |
