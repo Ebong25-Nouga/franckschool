@@ -8,12 +8,12 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
 | Framework | Laravel 13 (PHP 8.3+) |
-| Statut | **Proposition soumise à validation du propriétaire** — aucune migration n'est créée avant accord |
+| Statut | **Validé** ; les migrations sont écrites lot par lot depuis le 07/12/2026 (décision 063). Les valeurs autorisées d'une colonne (statut, type…) sont aussi contrôlées par MySQL (contraintes CHECK) |
 
 **Règle de lecture.** Chaque modification est présentée avec : le problème constaté, la solution proposée, la justification, et l'impact. Les décisions métier déjà validées par le propriétaire (caisse, circuit de remboursement, matières rattachées à la classe, etc.) sont respectées et ne sont pas remises en cause.
 
@@ -149,7 +149,9 @@ ALTER TABLE inscriptions
 - Le **Super Administrateur** est identifié par `utilisateurs.est_super_admin`. Ce drapeau **ne peut pas** être attribué depuis l'interface d'une école : un administrateur d'école ne peut donc jamais se donner les droits de la plateforme.
 - Un administrateur d'école ne peut attribuer que des rôles et permissions **de portée établissement**, et uniquement dans son école.
 
-**Implémentation recommandée.** Le paquet **spatie/laravel-permission** (le plus utilisé pour Laravel) gère exactement ce besoin, avec le mode *teams* où l'équipe = l'établissement. Ses noms de tables sont configurables : on conserve donc **les noms de la conception** (`roles`, `permissions`, `role_permissions`, `utilisateur_roles`, `utilisateur_permissions`).
+~~**Implémentation recommandée.**~~ *(remplacée en v1.11)* Le paquet **spatie/laravel-permission** (le plus utilisé pour Laravel) gère exactement ce besoin, avec le mode *teams* où l'équipe = l'établissement. Ses noms de tables sont configurables : on conserve donc **les noms de la conception** (`roles`, `permissions`, `role_permissions`, `utilisateur_roles`, `utilisateur_permissions`).
+
+*(v1.11, décision 063)* **Implémentation retenue : écrite dans le projet**, sans le paquet spatie. Ce paquet impose ses propres colonnes (`name`, `guard_name`, `model_type`) et ne permet pas la clé composite `(etablissement_id, role_id)` qui empêche MySQL d'attribuer un rôle d'une autre école. Les tables restent exactement celles ci-dessous. Les rôles modèles (`etablissement_id` NULL) sont **copiés** dans chaque nouvelle école ; seul un rôle de l'école peut être attribué. Les codes des permissions de secrétaire sont ceux de l'écran « Utilisateurs et droits » (`eleves`, `caisse`…), ceux de l'administrateur sont de la forme `module.action` (`notes.valider`).
 Référence : documentation spatie/laravel-permission, sections « Teams permissions » et « Direct permissions ».
 
 ## 3.3 Années scolaires
@@ -319,7 +321,7 @@ Unique : `(etablissement_id, utilisateur_id, type_compte)`. Un professeur peut a
 | description | TEXT | N | |
 | est_systeme | BOOLEAN | | Non supprimable |
 
-Unique : `(etablissement_id, code)`.
+Unique : `(etablissement_id, code)`. *(v1.11)* MySQL acceptant plusieurs `NULL` dans un index unique, la colonne générée `etablissement_cle = IFNULL(etablissement_id, 0)` porte l'unicité `(etablissement_cle, code)`, ce qui la garantit aussi pour les rôles modèles ; index unique `(etablissement_id, id)`, cible de la clé composite de `utilisateur_roles`.
 
 ### permissions — *conservée*
 
@@ -334,7 +336,7 @@ Unique : `(etablissement_id, code)`.
 `role_id` FK, `permission_id` FK — clé primaire `(role_id, permission_id)`.
 
 ### utilisateur_roles — *conservée*
-`etablissement_id` FK, `utilisateur_id` FK, `role_id` FK, `attribue_par` FK — unique `(etablissement_id, utilisateur_id, role_id)`.
+`etablissement_id` FK, `utilisateur_id` FK, `role_id` FK, `attribue_par` FK — unique `(etablissement_id, utilisateur_id, role_id)`. *(v1.11)* Clé étrangère composite `(etablissement_id, role_id)` → `roles (etablissement_id, id)`.
 
 ### utilisateur_permissions — **ajoutée** (constat C2)
 `etablissement_id` FK, `utilisateur_id` FK, `permission_id` FK, `attribue_par` FK — unique `(etablissement_id, utilisateur_id, permission_id)`.

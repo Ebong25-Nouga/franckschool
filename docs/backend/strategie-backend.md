@@ -1,9 +1,9 @@
 ---
 title: "FRANCK SCHOOL — Stratégie du back-end"
-subtitle: "Organisation, règles de travail et ordre des lots — Version 1.0"
+subtitle: "Organisation, règles de travail et ordre des lots — Version 1.1"
 couverture: "Stratégie du back-end"
 date: "7 décembre 2026"
-pied: "FRANCK SCHOOL — Stratégie du back-end V1.0"
+pied: "FRANCK SCHOOL — Stratégie du back-end V1.1"
 sources_mermaid: "non"
 ---
 
@@ -11,8 +11,8 @@ sources_mermaid: "non"
 
 | Élément | Description |
 |---|---|
-| Version | 1.0 — proposition initiale (07/12/2026) |
-| Statut | **Proposition soumise à validation du propriétaire** : aucun code du back-end n'est écrit avant accord |
+| Version | 1.1 — rôles et droits écrits dans le projet (07/12/2026) · 1.0 — proposition initiale (07/12/2026) |
+| Statut | **Première partie du lot 0 lancée** (décision 063) : MySQL, structure du code, vérification GitHub, tables d'accès. La suite attend l'accord du propriétaire |
 | Base de travail | Audit de la base de données v1.10 (`docs/base-de-donnees/audit-bd-v1.md`), journal des décisions (001 à 062), liste `docs/backend/a-faire-backend.md` (B1 à B43) |
 | Existant | Dossier `backend/` : Laravel 13 installé le 22/11/2026 (commit `2b1ab5c`), Sanctum, langue française, MySQL ; aucune table métier |
 
@@ -27,12 +27,12 @@ sources_mermaid: "non"
 | Rôle du back-end | **API seulement** (JSON). Les écrans restent dans React | Les interfaces sont terminées ; Laravel ne produit que les données, les PDF et les envois |
 | Connexion | **Laravel Sanctum, mode « application web » par cookie de session** | Plus sûr qu'un jeton stocké dans le navigateur ; gère la déconnexion, le blocage après essais ratés, les appareils connectés (décision 054) |
 | Une base pour toutes les écoles | **Oui**, chaque table métier porte `etablissement_id` | Décidé dans l'audit (§ 3.1) : protection dans MySQL (clés composites) **et** dans Laravel (filtre automatique) |
-| Rôles et droits | **spatie/laravel-permission**, mode « équipes » (équipe = école) | Recommandé par l'audit (§ 3.2) : rôles + permissions personnalisées par secrétaire |
+| Rôles et droits | **Écrits dans le projet**, sur les tables de l'audit (décision 063) | Rôles + permissions personnalisées par secrétaire (audit § 3.2). Le paquet spatie, d'abord prévu, impose ses propres colonnes et empêche la clé composite qui protège les écoles |
 | Tâches longues | **File d'attente Laravel** dans la base (table `jobs`) | SMS, e-mails, PDF, sauvegardes partent en arrière-plan ; pas besoin de Redis pour commencer |
 | Fichiers | **Disque privé** (hors du dossier public), téléchargement par une route qui vérifie les droits | Audit § 3.7 : photos, justificatifs, reçus, bulletins |
 | Clés secrètes | **Uniquement sur le serveur** (fichier `.env` ou table `integrations` chiffrée) | Clés IA, SMS, Mobile Money, e-mail ne passent jamais par le navigateur |
 | Tests | **Pest** sur une vraie base **MySQL** | SQLite ne gère pas les clés composites et colonnes générées de l'audit : un test sur SQLite pourrait réussir alors que la vraie base refuse |
-| Qualité du code | **Pint** (mise en forme), **Larastan** (vérification des types), **GitHub Actions** (tests à chaque envoi) | Les erreurs sont trouvées avant d'arriver en production |
+| Qualité du code | **Pint** (mise en forme), **Larastan** (vérification des types, à ajouter : point ouvert S6), **GitHub Actions** (tests à chaque envoi) | Les erreurs sont trouvées avant d'arriver en production |
 | Dépôt | **Un seul dépôt** : `frontend/` et `backend/` côte à côte | Un changement d'API et l'écran qui l'utilise partent dans le même commit |
 
 # 2. Vue d'ensemble

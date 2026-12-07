@@ -34,3 +34,12 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | N° | Question | Piste |
 |---|---|---|
 | IA1 | Où garder les discussions de l'assistant (secrétaire, Super Admin) ? Aujourd'hui sur l'appareil de la personne : perdues si elle change d'ordinateur ou de navigateur. | Proposé : garder sur l'appareil (aucune donnée d'élève stockée côté serveur en plus) ; sinon une table `ia_discussions` (utilisateur, titre, messages, suppression par la personne, effacement après 90 jours) |
+
+## Back-end (07/12/2026)
+
+| # | Question | Pistes |
+|---|---|---|
+| S1 | Hébergement du serveur | Proposé : un serveur VPS Linux (4 Go de mémoire au début), choisi à la fin du lot 2 |
+| S2 | Adresses de l'application et de l'API | Proposé : même domaine, par exemple `app.franckschool.cm` et `api.franckschool.cm` (connexion par cookie) ; acheter le domaine avant la mise en ligne |
+| S5 | Ordre des lots 3, 4 et 5 | Proposé : vie scolaire, notes, puis caisse |
+| S6 | Larastan (vérification des types du code PHP) | Prévu dans la stratégie mais pas installé : le téléchargement de phpstan est refusé depuis l'environnement de travail. À ajouter dans la vérification GitHub seulement, ou depuis un poste qui y a accès |

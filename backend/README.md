@@ -1,58 +1,51 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FRANCK SCHOOL — back-end
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API Laravel 13 qui sert l'application React (`../frontend`). La stratégie (organisation,
+méthode, ordre des lots) est dans `../docs/backend/strategie-backend.md` ; le modèle de
+données dans `../docs/base-de-donnees/audit-bd-v1.md`.
 
-## About Laravel
+## Installer sur un poste de travail
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Prérequis : PHP 8.3 (extensions `pdo_mysql`, `mbstring`, `bcmath`, `intl`), Composer, MySQL 8.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```sql
+CREATE DATABASE franckschool      CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE franckschool_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'franckschool'@'localhost' IDENTIFIED BY 'franckschool';
+GRANT ALL ON franckschool.*      TO 'franckschool'@'localhost';
+GRANT ALL ON franckschool_test.* TO 'franckschool'@'localhost';
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed
+```
 
-## Contributing
+Le mot de passe `franckschool` ne sert qu'au poste de travail : en production, le fichier
+`.env` du serveur a ses propres accès, jamais enregistrés dans Git.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`--seed` installe le catalogue des permissions, les rôles modèles et, hors production,
+l'école de démonstration « Collège Bilingue Les Étoiles » avec les comptes de la démo React
+(`admin@etoiles.cm`, `secretaire@etoiles.cm`, `prof@etoiles.cm`, `prof.fotso@etoiles.cm`,
+`parent@etoiles.cm`, `super@franckschool.cm`), mot de passe `motdepasse`.
 
-## Code of Conduct
+## Vérifier
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+vendor/bin/pest        # tests, sur la base MySQL franckschool_test
+vendor/bin/pint --test # mise en forme du code
+```
 
-## Security Vulnerabilities
+Les mêmes vérifications tournent sur GitHub à chaque envoi (`.github/workflows/verification.yml`).
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Où est le code
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Dossier | Contenu |
+|---|---|
+| `app/Domaines/<Domaine>/` | Le code d'un domaine de l'audit : `Modeles/`, `Actions/` (une action métier par classe), puis `Controleurs/`, `Requetes/`, `Regles/`, `Ressources/` au fil des lots |
+| `app/Socle/Ecole/` | Séparation des écoles : école courante, filtre automatique `etablissement_id` |
+| `database/migrations/` | Tables, dans l'ordre des lots |
+| `database/seeders/` | Catalogue des permissions, rôles modèles, données d'essai |
+| `tests/Feature/` | Tests par domaine ; `Socle/IsolationDesEcolesTest.php` prouve qu'une école ne voit pas les données d'une autre |

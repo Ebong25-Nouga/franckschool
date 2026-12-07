@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Domaines\Etablissement\Modeles;
+
+use App\Domaines\Acces\Modeles\Utilisateur;
+use Database\Factories\EtablissementFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * Une école cliente de la plateforme.
+ *
+ * @property int $id
+ * @property string $code
+ * @property string $nom
+ * @property string $statut
+ */
+class Etablissement extends Model
+{
+    /** @use HasFactory<EtablissementFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $table = 'etablissements';
+
+    protected $fillable = [
+        'code', 'nom', 'sigle', 'type', 'sous_systeme', 'adresse', 'ville', 'region',
+        'telephone', 'email', 'logo_chemin', 'couleur_principale', 'statut',
+    ];
+
+    protected static function newFactory(): EtablissementFactory
+    {
+        return EtablissementFactory::new();
+    }
+
+    /** @return BelongsToMany<Utilisateur, $this> */
+    public function utilisateurs(): BelongsToMany
+    {
+        return $this->belongsToMany(Utilisateur::class, 'etablissement_utilisateurs', 'etablissement_id', 'utilisateur_id')
+            ->withPivot(['type_compte', 'statut', 'date_debut', 'date_fin', 'cree_par'])
+            ->withTimestamps();
+    }
+
+    public function estActif(): bool
+    {
+        return $this->statut === 'actif';
+    }
+}

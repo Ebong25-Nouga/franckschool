@@ -1,0 +1,74 @@
+name: Vérification
+
+# Lancée à chaque envoi sur GitHub et à chaque demande de fusion.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Back-end (Laravel, tests sur MySQL)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: franckschool_test
+          MYSQL_USER: franckschool
+          MYSQL_PASSWORD: franckschool
+          MYSQL_ROOT_PASSWORD: racine
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: franckschool
+      DB_PASSWORD: franckschool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, bcmath, intl
+          coverage: none
+      - name: Dépendances PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Configuration
+        run: cp .env.example .env && php artisan key:generate
+      - name: Mise en forme du code (Pint)
+        run: vendor/bin/pint --test
+      - name: Tests (Pest)
+        run: vendor/bin/pest
+
+  frontend:
+    name: Front-end (React, types et règles)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Dépendances
+        run: npm ci
+      - name: Vérification des types
+        run: npx tsc -p tsconfig.app.json --noEmit
+      - name: Règles du code (ESLint)
+        run: npx eslint src
