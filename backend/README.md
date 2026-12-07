@@ -51,6 +51,12 @@ php artisan modeles:convertir-types              # simulation : affiche ce qui s
 php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 ```
 
+## Dates et heures
+
+- Instants (`created_at`, `expires_at`…) : enregistrés en UTC (application et session MySQL). Pour enregistrer un instant, utiliser `now()` ou `->utc()` : Eloquent écrit l'heure telle quelle, sans conversion.
+- Temps métier : `Africa/Douala`, toujours via `App\Socle\Temps\HeureLocale` (`aujourdhui()`, `bornesJournee()`, `echeanceDepassee()`, `versLocal()` pour l'affichage).
+- Colonnes `DATE` : dates civiles `AAAA-MM-JJ`, écrites et comparées telles quelles, jamais converties.
+
 ## Où est le code
 
 | Dossier | Contenu |

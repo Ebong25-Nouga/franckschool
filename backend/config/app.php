@@ -65,6 +65,8 @@ return [
     |
     */
 
+    // Toujours UTC : les instants sont enregistrés en UTC. Le fuseau métier
+    // (Africa/Douala) s'applique explicitement via App\Socle\Temps\HeureLocale.
     'timezone' => 'UTC',
 
     /*

@@ -6,6 +6,7 @@ use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Socle\BaseDeDonnees\InsertionIdempotente;
 use App\Socle\Ecole\EcoleCourante;
+use App\Socle\Temps\HeureLocale;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -47,7 +48,8 @@ class AjouterMembre
                 'type_compte' => $typeCompte,
             ], [
                 'statut' => 'actif',
-                'date_debut' => $maintenant->toDateString(),
+                // Date civile à Douala, pas en UTC (sinon la veille entre 00h et 01h).
+                'date_debut' => HeureLocale::aujourdhui(),
                 'cree_par' => $auteur?->id,
                 'created_at' => $maintenant,
                 'updated_at' => $maintenant,
