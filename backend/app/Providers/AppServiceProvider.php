@@ -6,6 +6,8 @@ use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Enseignants\Modeles\Professeur;
+use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
@@ -47,6 +49,8 @@ class AppServiceProvider extends ServiceProvider
         'serie' => Serie::class,
         'classe' => Classe::class,
         'matiere' => Matiere::class,
+        'professeur' => Professeur::class,
+        'professeur_matiere' => ProfesseurMatiere::class,
     ];
 
     public function register(): void

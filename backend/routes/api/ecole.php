@@ -9,6 +9,7 @@
 
 use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\ClassesController;
+use App\Http\Controllers\Ecole\EnseignantsController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
@@ -38,4 +39,15 @@ Route::get('classes/{classe}/matieres', [MatieresController::class, 'lister']);
 Route::middleware('droit:matieres')->group(function () {
     Route::post('classes/{classe}/matieres', [MatieresController::class, 'creer']);
     Route::put('classes/{classe}/matieres/{matiere}', [MatieresController::class, 'modifier'])->scopeBindings();
+});
+
+// Lot 1c : enseignants (fiche, contrat, heures), matières assurées.
+// Le professeur principal se choisit dans la classe (PUT classes/{classe}).
+Route::middleware('droit:enseignants')->group(function () {
+    Route::get('enseignants', [EnseignantsController::class, 'lister']);
+    Route::post('enseignants', [EnseignantsController::class, 'creer']);
+    Route::get('enseignants/{professeur}', [EnseignantsController::class, 'afficher']);
+    Route::put('enseignants/{professeur}', [EnseignantsController::class, 'modifier']);
+    Route::post('enseignants/{professeur}/matieres', [EnseignantsController::class, 'affecter']);
+    Route::delete('enseignants/{professeur}/matieres/{matiere}', [EnseignantsController::class, 'retirer']);
 });

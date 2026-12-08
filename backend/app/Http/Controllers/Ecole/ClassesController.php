@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
 
 /**
  * Page « Classes » : classes d'une année (l'année active si rien n'est
- * précisé). Lecture : tout membre de l'école. Création et modification :
+ * précisé), avec leur professeur principal (étape 1c).
+ * Lecture : tout membre de l'école. Création et modification :
  * droit « classes ».
  */
 class ClassesController extends Controller
@@ -25,7 +26,7 @@ class ClassesController extends Controller
             : AnneeScolaire::where('statut', 'active')->first();
 
         $classes = $annee === null ? collect() : Classe::where('annee_scolaire_id', $annee->id)
-            ->with('niveau', 'serie')
+            ->with('niveau', 'serie', 'professeurPrincipal.compte')
             ->withCount('matieres')->withSum('matieres', 'coefficient')
             ->get()
             ->sortBy([fn ($a, $b) => [$a->niveau->sous_systeme, $a->niveau->enseignement, $a->niveau->ordre, $a->nom]
@@ -67,6 +68,7 @@ class ClassesController extends Controller
         return [
             'serie_id' => ['sometimes', 'nullable', 'integer'],
             'salle' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'professeur_principal_id' => ['sometimes', 'nullable', 'integer'],
         ];
     }
 
@@ -87,6 +89,10 @@ class ClassesController extends Controller
             'serie' => $classe->serie?->only(['id', 'libelle']),
             'salle' => $classe->salle,
             'capacite' => $classe->capacite,
+            'professeur_principal' => $classe->professeurPrincipal === null ? null : [
+                'id' => $classe->professeurPrincipal->id,
+                'nom' => $classe->professeurPrincipal->nomAffiche(),
+            ],
             'nombre_matieres' => (int) ($classe->matieres_count ?? $classe->matieres()->count()),
             'total_coefficients' => (float) ($classe->matieres_sum_coefficient ?? $classe->matieres()->sum('coefficient')),
         ];

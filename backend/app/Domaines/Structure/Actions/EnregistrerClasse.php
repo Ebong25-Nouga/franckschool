@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Structure\Actions;
 
+use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
@@ -37,6 +38,7 @@ class EnregistrerClasse
 
         $niveau = $this->niveau($donnees, $classe);
         $this->verifierSerie($donnees, $classe, $niveau);
+        $principal = $this->professeurPrincipal($donnees, $classe);
 
         if (array_key_exists('nom', $donnees)) {
             $donnees['nom'] = trim(preg_replace('/\s+/u', ' ', $donnees['nom']) ?? '');
@@ -50,15 +52,49 @@ class EnregistrerClasse
 
         try {
             if ($classe === null) {
-                return Classe::create([...$donnees, 'annee_scolaire_id' => $annee->id])->load('niveau', 'serie');
+                return Classe::create([...$donnees, 'annee_scolaire_id' => $annee->id])->load('niveau', 'serie', 'professeurPrincipal.compte');
             }
 
             $classe->update($donnees);
 
-            return $classe->load('niveau', 'serie');
-        } catch (UniqueConstraintViolationException) {
+            return $classe->load('niveau', 'serie', 'professeurPrincipal.compte');
+        } catch (UniqueConstraintViolationException $erreur) {
+            // Le message contient aussi la requête SQL : on cherche le NOM de l'index.
+            if ($principal !== null && str_contains($erreur->getMessage(), 'uq_classes_annee_pp_actif')) {
+                $autre = Classe::where('annee_scolaire_id', $annee->id)->where('professeur_principal_id', $principal->id)->value('nom');
+                throw ValidationException::withMessages(['professeur_principal_id' => "{$principal->nomAffiche()} est déjà professeur principal de la {$autre} en {$annee->libelle}."]);
+            }
+
             throw ValidationException::withMessages(['nom' => "La classe {$donnees['nom']} existe déjà en {$annee->libelle}."]);
         }
+    }
+
+    /**
+     * Le professeur principal est un enseignant actif de l'école (un enseignant
+     * désactivé depuis peut rester sur sa classe, mais pas être choisi).
+     *
+     * @param  array<string, mixed>  $donnees
+     */
+    private function professeurPrincipal(array $donnees, ?Classe $classe): ?Professeur
+    {
+        $id = array_key_exists('professeur_principal_id', $donnees) ? $donnees['professeur_principal_id'] : $classe?->professeur_principal_id;
+
+        if ($id === null) {
+            return null;
+        }
+
+        if ($classe !== null && $id === $classe->professeur_principal_id) {
+            return $classe->professeurPrincipal;
+        }
+
+        $professeur = Professeur::with('compte')->find($id)
+            ?? throw ValidationException::withMessages(['professeur_principal_id' => 'Cet enseignant n\'existe pas dans votre école.']);
+
+        if (! $professeur->estActif()) {
+            throw ValidationException::withMessages(['professeur_principal_id' => "{$professeur->nomAffiche()} : enseignant désactivé. Choisissez un enseignant actif."]);
+        }
+
+        return $professeur;
     }
 
     /** @param  array<string, mixed>  $donnees */

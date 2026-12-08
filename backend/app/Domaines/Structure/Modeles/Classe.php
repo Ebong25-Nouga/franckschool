@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Structure\Modeles;
 
+use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Socle\Ecole\AppartientAUneEcole;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $nom
  * @property string|null $salle
  * @property int $capacite
+ * @property int|null $professeur_principal_id
+ * @property-read Professeur|null $professeurPrincipal
  * @property-read Niveau $niveau
  * @property-read Serie|null $serie
  * @property-read AnneeScolaire $annee
@@ -32,11 +35,11 @@ class Classe extends Model
 
     protected $table = 'classes';
 
-    protected $fillable = ['annee_scolaire_id', 'niveau_id', 'serie_id', 'nom', 'salle', 'capacite'];
+    protected $fillable = ['annee_scolaire_id', 'niveau_id', 'serie_id', 'nom', 'salle', 'capacite', 'professeur_principal_id'];
 
     protected function casts(): array
     {
-        return ['capacite' => 'integer', 'niveau_id' => 'integer', 'serie_id' => 'integer', 'annee_scolaire_id' => 'integer'];
+        return ['capacite' => 'integer', 'niveau_id' => 'integer', 'serie_id' => 'integer', 'annee_scolaire_id' => 'integer', 'professeur_principal_id' => 'integer'];
     }
 
     /** @return BelongsTo<AnneeScolaire, $this> */
@@ -55,6 +58,16 @@ class Classe extends Model
     public function serie(): BelongsTo
     {
         return $this->belongsTo(Serie::class);
+    }
+
+    /**
+     * Un professeur principal par classe ; une classe principale par enseignant et par année.
+     *
+     * @return BelongsTo<Professeur, $this>
+     */
+    public function professeurPrincipal(): BelongsTo
+    {
+        return $this->belongsTo(Professeur::class, 'professeur_principal_id');
     }
 
     /** @return HasMany<Matiere, $this> */

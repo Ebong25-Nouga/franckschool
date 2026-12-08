@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.15 — liste des niveaux et des séries de la plateforme (`niveaux`, `series`), classes reliées à un niveau et une série (`niveau_id`, `serie_id`), noms de classe et codes de matière libérés par la corbeille (décision 067, 08/12/2026) · 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.16 — enseignants : civilité et heures par semaine sur `professeurs`, une matière n'a qu'un enseignant en cours (`matiere_en_cours`), une seule classe principale par enseignant et par année (`pp_actif`), clés composites vers l'école (décision 068, 08/12/2026) · 1.15 — liste des niveaux et des séries de la plateforme (`niveaux`, `series`), classes reliées à un niveau et une série (`niveau_id`, `serie_id`), noms de classe et codes de matière libérés par la corbeille (décision 067, 08/12/2026) · 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -414,10 +414,11 @@ Même principe : `sous_systeme`, `enseignement`, `libelle` (`A`, `C`, `D`, `E`, 
 | nom_actif | VARCHAR(50) | générée | *(v1.15)* `nom` tant que la classe n'est pas à la corbeille |
 | salle | VARCHAR(50) | N | Fixe pour l'année (décision 066) |
 | capacite | SMALLINT | `CHECK` 1 à 120 | |
-| professeur_principal_id | BIGINT | FK composite N | → `professeurs` (ajoutée à l'étape 1c) |
+| professeur_principal_id | BIGINT | FK composite N | → `professeurs` de la même école *(v1.16)* |
+| pp_actif | BIGINT | générée | *(v1.16)* `professeur_principal_id` tant que la classe n'est pas à la corbeille |
 | deleted_at | TIMESTAMP | N | |
 
-Unique : `(etablissement_id, annee_scolaire_id, nom_actif)` et `(etablissement_id, id)`. Une classe ne change pas d'année ; celles d'une année archivée ne changent plus.
+Unique : `(etablissement_id, annee_scolaire_id, nom_actif)`, *(v1.16)* `(etablissement_id, annee_scolaire_id, pp_actif)` (une classe principale par enseignant et par année) et `(etablissement_id, id)`. Une classe ne change pas d'année ; celles d'une année archivée ne changent plus.
 
 ### matieres — *conservée (rattachée à la classe, choix du propriétaire)*
 
@@ -433,18 +434,20 @@ Unique : `(etablissement_id, annee_scolaire_id, nom_actif)` et `(etablissement_i
 
 Unique : *(v1.15)* `(classe_id, code_actif)` (code libéré par la corbeille) et `(etablissement_id, id)`. Clé composite `(etablissement_id, classe_id) → classes`. `CHECK` : code de 2 à 6 lettres majuscules, `0 < coefficient ≤ 10`, groupe 1 à 3. L'API accepte un coefficient entier de 1 à 10 (comme l'interface).
 
-### professeurs — *conservée*
+### professeurs — *conservée, complétée* (v1.16)
 
 | Colonne | Type | Contraintes | Note |
 |---|---|---|---|
-| etablissement_id, utilisateur_id | BIGINT | FK | |
-| matricule | VARCHAR(30) | N | |
-| specialite | VARCHAR(100) | N | |
-| type_contrat | VARCHAR(20) | | `permanent`, `vacataire` |
+| etablissement_id, utilisateur_id | BIGINT | FK composite | Le compte doit être de la même école (décision 066) |
+| civilite | VARCHAR(5) | `CHECK` | *(v1.16)* `M.`, `Mme`, `Mlle` |
+| matricule | VARCHAR(30) | N | Unique dans l'école s'il est rempli |
+| specialite | VARCHAR(100) | N | Obligatoire dans le formulaire |
+| type_contrat | VARCHAR(20) | `CHECK` | `permanent`, `vacataire` |
+| heures_par_semaine | TINYINT | `CHECK` 1 à 40 | *(v1.16)* |
 | date_embauche | DATE | N | |
-| statut | VARCHAR(20) | | `actif`, `inactif` |
+| statut | VARCHAR(20) | `CHECK` | `actif`, `inactif` |
 
-Unique : `(etablissement_id, utilisateur_id)`.
+Unique : `(etablissement_id, utilisateur_id)`, `(etablissement_id, matricule)`, `(etablissement_id, id)`. Le nom, le téléphone et l'e-mail restent sur le compte : une personne enseignante et parent dans la même école n'a qu'un compte.
 
 ### professeur_matieres — *conservée*
 
@@ -454,6 +457,8 @@ Unique : `(etablissement_id, utilisateur_id)`.
 | date_debut | DATE | | |
 | date_fin | DATE | N | Remplacement en cours d'année |
 | attribue_par | BIGINT | FK | |
+
+*(v1.16)* Clés composites vers `professeurs` et `matieres` de la même école. **Une matière n'a qu'un enseignant en cours** : colonne générée `matiere_en_cours` (= `matiere_id` tant que `date_fin` est vide) unique ; `CHECK date_fin ≥ date_debut`. Un remplacement termine l'ancienne affectation le jour même (décision 068).
 
 **Modification :** la colonne « année scolaire » est **retirée** car elle se déduit de `matiere → classe → annee_scolaire`. La stocker en double créerait un risque d'incohérence. L'historique reste complet grâce aux dates.
 

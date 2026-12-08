@@ -109,6 +109,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Classe (`EnregistrerClasse`) : année active ou en préparation, niveau et série proposés à l'école et assortis, nom unique dans l'année, capacité 1 à 120. Matière (`EnregistrerMatiere`) : code de 2 à 6 lettres, en majuscules, unique dans la classe ; coefficient entier 1 à 10 ; groupe 1 à 3.
 - Une classe ou une matière à la corbeille libère son nom ou son code (`nom_actif`, `code_actif`).
 
+## Enseignants (lot 1c)
+
+- Un enseignant = un compte de l'école (`utilisateurs`) + sa fiche (`professeurs` : civilité, contrat, heures par semaine 1 à 40). `EnregistrerEnseignant` réutilise le compte d'une personne de la même école qui a déjà ce téléphone ou cet e-mail (décision 066), sinon il en crée un (sans mot de passe connu avant le lot 9).
+- `professeur_matieres` : une matière a un seul enseignant en cours (`matiere_en_cours` unique) ; `AffecterMatieres` demande `remplacer: true` pour changer d'enseignant, termine l'ancienne affectation le jour même et garde l'historique. Rien ne change dans une année archivée.
+- `classes.professeur_principal_id` : un enseignant actif de l'école, une seule classe principale par année (`uq_classes_annee_pp_actif`).
+- Un enseignant qui assure encore des matières ou une classe principale ne peut pas être désactivé.
+
 ## Où est le code
 
 | Dossier | Contenu |
