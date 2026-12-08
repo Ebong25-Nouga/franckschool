@@ -34,6 +34,7 @@ import {
   Users2,
   Wallet,
   X,
+  Layers,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -77,6 +78,7 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/administrateurs', label: 'Administrateurs d’écoles', icon: UserCog },
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
+            { to: '/plateforme/niveaux', label: 'Niveaux et séries', icon: Layers },
             { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
             { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: nombreAVerifier() },

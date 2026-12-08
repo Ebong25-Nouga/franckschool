@@ -17,6 +17,7 @@ import Demandes from './pages/plateforme/Demandes';
 import Statistiques from './pages/plateforme/Statistiques';
 import Journal from './pages/plateforme/Journal';
 import Formules from './pages/plateforme/Formules';
+import Niveaux from './pages/plateforme/Niveaux';
 import Abonnements from './pages/plateforme/Abonnements';
 import Paiements from './pages/plateforme/Paiements';
 import NotificationsPlateforme from './pages/plateforme/Notifications';
@@ -81,6 +82,7 @@ export default function App() {
             {/* Interface 2 — Administration centrale */}
             <Route element={<Protege espaces={['super']}><AppShell /></Protege>}>
               <Route path="/plateforme" element={<TableauPlateforme />} />
+              <Route path="/plateforme/niveaux" element={<Niveaux />} />
               <Route path="/plateforme/demandes" element={<Demandes />} />
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
               <Route path="/plateforme/etablissements/nouveau" element={<NouvelEtablissement />} />
