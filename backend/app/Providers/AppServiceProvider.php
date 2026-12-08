@@ -16,6 +16,7 @@ use App\Domaines\Structure\Modeles\Niveau;
 use App\Domaines\Structure\Modeles\ParametresEtablissement;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Domaines\Structure\Modeles\Serie;
+use App\Domaines\VieScolaire\Modeles\Cours;
 use App\Socle\Ecole\EcoleCourante;
 use App\Socle\Ecole\EcoleDesTachesDeFond;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         'matiere' => Matiere::class,
         'professeur' => Professeur::class,
         'professeur_matiere' => ProfesseurMatiere::class,
+        'cours' => Cours::class,
     ];
 
     public function register(): void

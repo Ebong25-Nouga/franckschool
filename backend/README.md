@@ -116,6 +116,12 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - `classes.professeur_principal_id` : un enseignant actif de l'école, une seule classe principale par année (`uq_classes_annee_pp_actif`).
 - Un enseignant qui assure encore des matières ou une classe principale ne peut pas être désactivé.
 
+## Emplois du temps (lot 1d)
+
+- `emplois_temps` (modèle `VieScolaire\Modeles\Cours`) : matière d'une classe (clé composite qui garantit que la matière est bien de la classe), jour 1 à 6, heures entre 06:00 et 20:00. Pas de colonne enseignant ni salle : l'enseignant vient de `professeur_matieres`, la salle de la classe.
+- `ConflitsHoraires` : une classe, un cours à la fois ; un enseignant, une classe à la fois (même année). Utilisé par `EnregistrerCours` (sous verrou de la classe puis de l'enseignant) et par `AffecterMatieres`.
+- Écriture : droit `emplois` (la secrétaire ; l'administrateur consulte, décision 036). Déplacement : `prevenir_parents` (vrai par défaut) remplit `modifie_le` et `changement`. Suppression douce.
+
 ## Où est le code
 
 | Dossier | Contenu |

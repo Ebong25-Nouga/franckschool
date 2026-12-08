@@ -9,6 +9,7 @@
 
 use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\ClassesController;
+use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\NiveauxController;
@@ -50,4 +51,14 @@ Route::middleware('droit:enseignants')->group(function () {
     Route::put('enseignants/{professeur}', [EnseignantsController::class, 'modifier']);
     Route::post('enseignants/{professeur}/matieres', [EnseignantsController::class, 'affecter']);
     Route::delete('enseignants/{professeur}/matieres/{matiere}', [EnseignantsController::class, 'retirer']);
+});
+
+// Étape 1d : emplois du temps (une grille par classe ; celle de l'enseignant
+// s'en déduit). Seule la secrétaire qui a le droit « emplois » les crée
+// (décision 036 : l'administrateur consulte et imprime).
+Route::get('emplois-du-temps', [EmploisDuTempsController::class, 'lister']);
+Route::middleware('droit:emplois')->group(function () {
+    Route::post('emplois-du-temps', [EmploisDuTempsController::class, 'creer']);
+    Route::put('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'modifier']);
+    Route::delete('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'supprimer']);
 });

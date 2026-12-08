@@ -6,6 +6,8 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
 use App\Domaines\Structure\Modeles\Matiere;
+use App\Domaines\VieScolaire\ConflitsHoraires;
+use App\Domaines\VieScolaire\Modeles\Cours;
 use App\Socle\Temps\HeureLocale;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -19,9 +21,13 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  *   confirmation (« remplacer ») : l'ancienne affectation se termine
  *   aujourd'hui, la nouvelle commence aujourd'hui ; l'historique reste.
  * - Rien ne change dans une année archivée, ni pour un enseignant désactivé.
+ * - L'enseignant ne doit pas avoir deux cours au même moment : les cours de
+ *   la matière sont comparés à son emploi du temps (étape 1d, décision 069).
  */
 class AffecterMatieres
 {
+    public function __construct(private readonly ConflitsHoraires $conflits) {}
+
     public function affecter(Professeur $professeur, Matiere $matiere, bool $remplacer, ?Utilisateur $auteur = null): ProfesseurMatiere
     {
         if (! $professeur->estActif()) {
@@ -38,6 +44,8 @@ class AffecterMatieres
                 if ($actuelle?->professeur_id === $professeur->id) {
                     return $actuelle;
                 }
+
+                $this->verifierEmploiDuTemps($professeur, $matiere);
 
                 if ($actuelle !== null) {
                     if (! $remplacer) {
@@ -70,6 +78,22 @@ class AffecterMatieres
 
         if ($nombre === 0) {
             throw new ConflictHttpException('Cet enseignant n\'assure pas cette matière.');
+        }
+    }
+
+    /** Refuse si un cours de la matière tombe pendant un autre cours de l'enseignant. */
+    private function verifierEmploiDuTemps(Professeur $professeur, Matiere $matiere): void
+    {
+        Professeur::whereKey($professeur->id)->lockForUpdate()->first();
+
+        foreach (Cours::where('matiere_id', $matiere->id)->orderBy('jour_semaine')->orderBy('heure_debut')->get() as $cours) {
+            $ailleurs = $this->conflits->pourLEnseignant($professeur, $matiere->classe->annee_scolaire_id,
+                $cours->jour_semaine, $cours->heure_debut, $cours->heure_fin, saufMatiere: $matiere->id);
+
+            if ($ailleurs !== null) {
+                throw new ConflictHttpException("{$professeur->nomAffiche()} a déjà cours {$ailleurs->creneau()} ({$ailleurs->matiere->nom} en {$ailleurs->classe->nom}), "
+                    ."au même moment que {$this->libelle($matiere)}. Changez d'abord l'emploi du temps.");
+            }
         }
     }
 

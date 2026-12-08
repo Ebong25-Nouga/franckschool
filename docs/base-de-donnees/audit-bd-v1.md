@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.16 — enseignants : civilité et heures par semaine sur `professeurs`, une matière n'a qu'un enseignant en cours (`matiere_en_cours`), une seule classe principale par enseignant et par année (`pp_actif`), clés composites vers l'école (décision 068, 08/12/2026) · 1.15 — liste des niveaux et des séries de la plateforme (`niveaux`, `series`), classes reliées à un niveau et une série (`niveau_id`, `serie_id`), noms de classe et codes de matière libérés par la corbeille (décision 067, 08/12/2026) · 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.17 — emplois du temps : la matière d'un cours est forcément de sa classe (clé composite), heures entre 06:00 et 20:00, `professeur_id` et `salle` retirés (déduits de `professeur_matieres` et de la classe), cours retirés gardés à la corbeille (décision 069, 08/12/2026) · 1.16 — enseignants : civilité et heures par semaine sur `professeurs`, une matière n'a qu'un enseignant en cours (`matiere_en_cours`), une seule classe principale par enseignant et par année (`pp_actif`), clés composites vers l'école (décision 068, 08/12/2026) · 1.15 — liste des niveaux et des séries de la plateforme (`niveaux`, `series`), classes reliées à un niveau et une série (`niveau_id`, `serie_id`), noms de classe et codes de matière libérés par la corbeille (décision 067, 08/12/2026) · 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -462,19 +462,19 @@ Unique : `(etablissement_id, utilisateur_id)`, `(etablissement_id, matricule)`, 
 
 **Modification :** la colonne « année scolaire » est **retirée** car elle se déduit de `matiere → classe → annee_scolaire`. La stocker en double créerait un risque d'incohérence. L'historique reste complet grâce aux dates.
 
-### emplois_temps — *conservée, incluse (décision du 24/11/2026)*
+### emplois_temps — *conservée, simplifiée* (v1.17)
 
 | Colonne | Type | Contraintes | Note |
 |---|---|---|---|
-| etablissement_id, classe_id, matiere_id | BIGINT | FK composites | |
-| professeur_id | BIGINT | FK N | |
-| jour_semaine | TINYINT | | 1 = lundi … 6 = samedi |
-| heure_debut, heure_fin | TIME | | |
-| salle | VARCHAR(50) | N | |
-| modifie_le | DATETIME | N | *(v1.9)* Dernière modification **annoncée aux parents** (jour, horaire, matière ou salle) |
-| changement | VARCHAR(255) | N | *(v1.9)* Ce qui a changé, lu par le parent : ex. « Avant : vendredi 13:00 – 15:00 » |
+| etablissement_id, classe_id | BIGINT | FK composite | Classe de la même école |
+| matiere_id | BIGINT | FK composite | *(v1.17)* `(etablissement_id, classe_id, matiere_id)` → `matieres` : la matière est forcément **de cette classe** |
+| jour_semaine | TINYINT | `CHECK` 1 à 6 | 1 = lundi … 6 = samedi |
+| heure_debut, heure_fin | TIME | `CHECK` | *(v1.17)* fin après début, entre 06:00 et 20:00 |
+| modifie_le | DATETIME | N | *(v1.9)* Dernière modification **annoncée aux parents** (jour, horaire ou matière) |
+| changement | VARCHAR(255) | N | *(v1.9)* Ce qui a changé, lu par le parent : ex. « Avant : Mathématiques, lundi 07:30 – 09:30 » |
+| deleted_at | TIMESTAMP | N | *(v1.17)* Cours retiré : les appels (lot 3) gardent leur cours |
 
-Index : `(etablissement_id, classe_id, jour_semaine)` et `(etablissement_id, professeur_id, jour_semaine)`. Les chevauchements (même classe ou même professeur au même moment) sont refusés par l'application.
+*(v1.17)* **Colonnes retirées : `professeur_id` et `salle`.** L'enseignant se lit dans `professeur_matieres` (affectation en cours) : un remplacement met l'emploi du temps à jour tout seul, sans risque d'incohérence. La salle est celle de la classe pour toute l'année (décision 066). Index : `(etablissement_id, classe_id, jour_semaine)` ; unique `(etablissement_id, id)`. Les chevauchements (même classe, ou même enseignant la même année, au même moment) sont refusés par l'application sous verrou, aussi quand on confie une matière à un enseignant (décision 069). Deux cours qui se suivent ne se chevauchent pas. Pour cette clé, `matieres` reçoit l'unique `(etablissement_id, classe_id, id)`.
 
 ## 4.3 Élèves, tuteurs et inscriptions
 
