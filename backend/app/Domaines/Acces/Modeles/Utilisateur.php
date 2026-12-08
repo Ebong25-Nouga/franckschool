@@ -4,6 +4,7 @@ namespace App\Domaines\Acces\Modeles;
 
 use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Etablissement\Modeles\Etablissement;
+use App\Socle\Contacts\CastTelephone;
 use Database\Factories\UtilisateurFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -53,6 +54,8 @@ class Utilisateur extends Authenticatable
             'two_factor_recovery_codes' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
             'bloque_jusqu_au' => 'datetime',
+            'telephone' => CastTelephone::class,
+            'telephone_secours' => CastTelephone::class,
         ];
     }
 

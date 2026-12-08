@@ -3,6 +3,7 @@
 namespace App\Domaines\Etablissement\Modeles;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Socle\Contacts\CastTelephone;
 use Database\Factories\EtablissementFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,11 @@ class Etablissement extends Model
         'code', 'nom', 'sigle', 'type', 'sous_systeme', 'adresse', 'ville', 'region',
         'telephone', 'email', 'logo_chemin', 'couleur_principale', 'statut',
     ];
+
+    protected function casts(): array
+    {
+        return ['telephone' => CastTelephone::class];
+    }
 
     protected static function newFactory(): EtablissementFactory
     {

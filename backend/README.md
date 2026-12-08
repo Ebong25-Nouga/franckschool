@@ -71,6 +71,12 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - L'école d'une demande est fixée une seule fois (`EcoleCourante::fixer`). Pour un travail ponctuel dans une autre école, la plateforme utilise `dans()`.
 - Une tâche de fond retrouve l'école dans laquelle elle a été lancée (`EcoleDesTachesDeFond`). Écrire `Tache::dispatch()` comme une instruction, pas comme la valeur renvoyée par une fonction : la tâche part en file au moment où cette instruction se termine.
 
+## Téléphones et comptes supprimés
+
+- Tout numéro de téléphone est enregistré sous la forme `+237XXXXXXXXX` (9 chiffres commençant par 6 ou 2), quelle que soit la saisie (`677 12 34 56`, `+237 677123456`…) : `App\Socle\Contacts\Telephone`, appliqué aux colonnes par `CastTelephone`. Un numéro invalide est refusé.
+- Un compte supprimé (corbeille) libère son e-mail et son téléphone : l'unicité porte sur les colonnes calculées `email_actif` et `telephone_actif`. L'ancien compte reste en base, intact.
+- Un futur contrôle de formulaire « e-mail déjà utilisé » doit donc ignorer les comptes supprimés (`whereNull('deleted_at')`).
+
 ## Où est le code
 
 | Dossier | Contenu |

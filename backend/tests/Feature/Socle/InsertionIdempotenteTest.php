@@ -56,7 +56,7 @@ it('fait remonter un doublon sur un autre index unique que celui attendu', funct
     InsertionIdempotente::inserer('utilisateurs', ['telephone' => '+237699111222'], [
         'nom' => 'X', 'prenom' => 'Y', 'email' => 'deja@ecole.cm', 'password' => 'x',
     ]);
-})->throws(UniqueConstraintViolationException::class, 'utilisateurs_email_unique');
+})->throws(UniqueConstraintViolationException::class, 'uq_utilisateurs_email_actif');
 
 it('tolère une ligne créée au même moment par une autre demande', function () {
     // Une seconde connexion joue l'autre demande : elle enregistre la même ligne
