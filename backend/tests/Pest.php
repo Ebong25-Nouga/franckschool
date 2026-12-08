@@ -5,6 +5,7 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Actions\CreerEtablissement;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Ecole\EcoleCourante;
+use Database\Seeders\NiveauxEtSeriesSeeder;
 use Database\Seeders\PermissionsSeeder;
 use Database\Seeders\RolesModelesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,10 +19,10 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
-/** Catalogue des permissions et rôles modèles, comme sur une vraie installation. */
+/** Catalogue des permissions, rôles modèles, niveaux et séries, comme sur une vraie installation. */
 function preparerCatalogue(): void
 {
-    test()->seed([PermissionsSeeder::class, RolesModelesSeeder::class]);
+    test()->seed([PermissionsSeeder::class, RolesModelesSeeder::class, NiveauxEtSeriesSeeder::class]);
 }
 
 /** Crée une école complète (avec ses rôles copiés des modèles). */

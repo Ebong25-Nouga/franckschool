@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Domaines\Structure\Actions;
+
+use App\Domaines\Etablissement\Modeles\Etablissement;
+use App\Domaines\Structure\Modeles\AnneeScolaire;
+use App\Domaines\Structure\Modeles\Classe;
+use App\Domaines\Structure\Modeles\Niveau;
+use App\Domaines\Structure\Modeles\Serie;
+use App\Socle\Ecole\EcoleCourante;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+
+/**
+ * Crée ou modifie une classe de l'école courante (décisions 066 et 067).
+ *
+ * - L'année doit être active ou en préparation ; une classe ne change pas d'année.
+ * - Le niveau et la série viennent de la liste de la plateforme, pour la
+ *   section et l'enseignement de l'école ; la série va avec le niveau
+ *   (« 1ère » + « D », « Lower Sixth » + « Science »).
+ * - Pas deux classes du même nom dans la même année.
+ */
+class EnregistrerClasse
+{
+    public function __construct(private EcoleCourante $ecole) {}
+
+    /** @param  array{annee_scolaire_id?: int, niveau_id?: int, serie_id?: int|null, nom?: string, salle?: string|null, capacite?: int}  $donnees */
+    public function executer(array $donnees, ?Classe $classe = null): Classe
+    {
+        $annee = $classe?->annee ?? AnneeScolaire::find($donnees['annee_scolaire_id'] ?? null)
+            ?? throw ValidationException::withMessages(['annee_scolaire_id' => 'Année scolaire introuvable.']);
+
+        if (! $annee->estModifiable()) {
+            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses classes ne changent plus.");
+        }
+
+        $niveau = $this->niveau($donnees, $classe);
+        $this->verifierSerie($donnees, $classe, $niveau);
+
+        if (array_key_exists('nom', $donnees)) {
+            $donnees['nom'] = trim(preg_replace('/\s+/u', ' ', $donnees['nom']) ?? '');
+        }
+
+        if (array_key_exists('salle', $donnees)) {
+            $donnees['salle'] = trim((string) $donnees['salle']) === '' ? null : trim((string) $donnees['salle']);
+        }
+
+        unset($donnees['annee_scolaire_id']);
+
+        try {
+            if ($classe === null) {
+                return Classe::create([...$donnees, 'annee_scolaire_id' => $annee->id])->load('niveau', 'serie');
+            }
+
+            $classe->update($donnees);
+
+            return $classe->load('niveau', 'serie');
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['nom' => "La classe {$donnees['nom']} existe déjà en {$annee->libelle}."]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $donnees */
+    private function niveau(array $donnees, ?Classe $classe): Niveau
+    {
+        $id = $donnees['niveau_id'] ?? $classe?->niveau_id;
+
+        // Une classe garde son niveau même s'il a été désactivé depuis.
+        if ($classe !== null && $id === $classe->niveau_id) {
+            return $classe->niveau;
+        }
+
+        $niveau = Niveau::pourLEcole($this->ecoleCourante())->where('actif', true)->find($id);
+
+        return $niveau ?? throw ValidationException::withMessages(['niveau_id' => 'Ce niveau n\'est pas proposé à votre école.']);
+    }
+
+    /** @param  array<string, mixed>  $donnees */
+    private function verifierSerie(array $donnees, ?Classe $classe, Niveau $niveau): void
+    {
+        $id = array_key_exists('serie_id', $donnees) ? $donnees['serie_id'] : $classe?->serie_id;
+
+        if ($id === null) {
+            return;
+        }
+
+        $serie = ($classe !== null && $id === $classe->serie_id)
+            ? $classe->serie
+            : Serie::pourLEcole($this->ecoleCourante())->where('actif', true)->find($id);
+
+        if ($serie === null) {
+            throw ValidationException::withMessages(['serie_id' => 'Cette série n\'est pas proposée à votre école.']);
+        }
+
+        if ($serie->sous_systeme !== $niveau->sous_systeme || $serie->enseignement !== $niveau->enseignement) {
+            throw ValidationException::withMessages(['serie_id' => "La série {$serie->libelle} ne va pas avec le niveau {$niveau->libelle}."]);
+        }
+    }
+
+    private function ecoleCourante(): Etablissement
+    {
+        return Etablissement::whereKey($this->ecole->id())->firstOrFail();
+    }
+}

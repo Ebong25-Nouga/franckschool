@@ -8,6 +8,9 @@
  */
 
 use App\Http\Controllers\Ecole\AnneesScolairesController;
+use App\Http\Controllers\Ecole\ClassesController;
+use App\Http\Controllers\Ecole\MatieresController;
+use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,4 +23,19 @@ Route::middleware('droit:annees.gerer')->group(function () {
     Route::post('annees', [AnneesScolairesController::class, 'creer']);
     Route::put('annees/{annee}/sequences', [AnneesScolairesController::class, 'modifierSequences']);
     Route::post('annees/{annee}/activer', [AnneesScolairesController::class, 'activer']);
+});
+
+// Lot 1b : classes et matières (niveaux et séries de la liste de la plateforme).
+Route::get('niveaux', [NiveauxController::class, 'lister']);
+
+Route::get('classes', [ClassesController::class, 'lister']);
+Route::middleware('droit:classes')->group(function () {
+    Route::post('classes', [ClassesController::class, 'creer']);
+    Route::put('classes/{classe}', [ClassesController::class, 'modifier']);
+});
+
+Route::get('classes/{classe}/matieres', [MatieresController::class, 'lister']);
+Route::middleware('droit:matieres')->group(function () {
+    Route::post('classes/{classe}/matieres', [MatieresController::class, 'creer']);
+    Route::put('classes/{classe}/matieres/{matiere}', [MatieresController::class, 'modifier'])->scopeBindings();
 });

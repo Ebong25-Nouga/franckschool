@@ -43,3 +43,9 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | S2 | Adresses de l'application et de l'API | Proposé : même domaine, par exemple `app.franckschool.cm` et `api.franckschool.cm` (connexion par cookie) ; acheter le domaine avant la mise en ligne |
 | S5 | Ordre des lots 3, 4 et 5 | Proposé : vie scolaire, notes, puis caisse |
 | S6 | Larastan (vérification des types du code PHP) | Prévu dans la stratégie mais pas installé : le téléchargement de phpstan est refusé depuis l'environnement de travail. À ajouter dans la vérification GitHub seulement, ou depuis un poste qui y a accès |
+
+## Régime anglophone (08/12/2026)
+
+| # | Question | Pistes |
+|---|---|---|
+| A1 | Fonctionnement complet d'une école anglophone (décision 067) | Déjà connu : séries Arts, Commercial, Science ; tout en anglais (écrans, messages, documents). À préciser par le propriétaire : nombre de Terms et d'évaluations par Term et leur nom ; notes (sur combien, seuil de réussite, lettres ou appréciations) ; contenu du Report card et rang ; règles de passage ; vocabulaire (Principal, Class master, Fees…) ; école bilingue : une langue par personne ou les deux |

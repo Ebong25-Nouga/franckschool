@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.15 — liste des niveaux et des séries de la plateforme (`niveaux`, `series`), classes reliées à un niveau et une série (`niveau_id`, `serie_id`), noms de classe et codes de matière libérés par la corbeille (décision 067, 08/12/2026) · 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -384,20 +384,40 @@ Unique : `(annee_scolaire_id, type, numero)`. Structure camerounaise par défaut
 
 *(v1.14)* Clés composites : `(etablissement_id, annee_scolaire_id) → annees_scolaires (etablissement_id, id)` (la période est dans l'école de son année) et `(annee_scolaire_id, parent_id) → periodes_scolaires (annee_scolaire_id, id)` (une séquence est rangée dans un trimestre **de la même année**). `CHECK` : type, statut, numéro de 1 à 6, `date_fin ≥ date_debut`. Les dates d'une séquence terminée ne changent plus ; celles des trimestres et de l'année suivent les séquences (`ModifierDatesSequences`).
 
-### classes — *conservée*
+### niveaux — **ajoutée** (v1.15, décision 067)
+
+Liste commune à la plateforme, modifiée seulement par le Super Admin (page « Niveaux et séries »). Remplie à l'installation avec les niveaux camerounais (`NiveauxEtSeriesSeeder`) ; jamais supprimée : un niveau qui ne sert plus est désactivé.
+
+| Colonne | Type | Contraintes | Note |
+|---|---|---|---|
+| sous_systeme | VARCHAR(20) | | `francophone`, `anglophone` |
+| enseignement | VARCHAR(30) | | `maternelle`, `primaire`, `secondaire_general`, `secondaire_technique` |
+| libelle | VARCHAR(30) | | `4e`, `Form 1`, `CM2`… |
+| cycle | VARCHAR(10) | N | `premier`, `second` (secondaire) |
+| ordre | SMALLINT | | Ordre dans l'enseignement (passage en classe supérieure, plus tard) |
+| actif | BOOLEAN | défaut 1 | Désactivé : plus proposé aux nouvelles classes |
+
+Unique : `(sous_systeme, enseignement, libelle)`. Une école voit les niveaux de sa section (les deux si `bilingue`) et de son enseignement (tous si `complexe`). La section et l'enseignement d'un niveau ne changent plus après sa création.
+
+### series — **ajoutée** (v1.15, décision 067)
+
+Même principe : `sous_systeme`, `enseignement`, `libelle` (`A`, `C`, `D`, `E`, `TI` ; `Arts`, `Commercial`, `Science`), `actif`. Unique : `(sous_systeme, enseignement, libelle)`. Les séries du technique sont ajoutées par le Super Admin.
+
+### classes — *conservée, reliée à la liste des niveaux* (v1.15)
 
 | Colonne | Type | Contraintes | Note |
 |---|---|---|---|
 | etablissement_id, annee_scolaire_id | BIGINT | FK composite | |
-| nom | VARCHAR(50) | | `4ème A` |
-| niveau | VARCHAR(20) | I | `6eme`, `5eme`, `4eme`, `3eme`, `2nde`, `1ere`, `tle` |
-| serie | VARCHAR(10) | N | `A`, `C`, `D`, `TI`… |
-| salle | VARCHAR(50) | N | |
-| capacite | SMALLINT | N | |
-| professeur_principal_id | BIGINT | FK composite N | → `professeurs` |
+| niveau_id | BIGINT | FK | *(v1.15)* → `niveaux` (remplace le texte `niveau`) ; le cycle vient du niveau |
+| serie_id | BIGINT | FK N | *(v1.15)* → `series` (remplace le texte `serie`) ; même section et même enseignement que le niveau |
+| nom | VARCHAR(50) | | `4e A` |
+| nom_actif | VARCHAR(50) | générée | *(v1.15)* `nom` tant que la classe n'est pas à la corbeille |
+| salle | VARCHAR(50) | N | Fixe pour l'année (décision 066) |
+| capacite | SMALLINT | `CHECK` 1 à 120 | |
+| professeur_principal_id | BIGINT | FK composite N | → `professeurs` (ajoutée à l'étape 1c) |
 | deleted_at | TIMESTAMP | N | |
 
-Unique : `(etablissement_id, annee_scolaire_id, nom)`.
+Unique : `(etablissement_id, annee_scolaire_id, nom_actif)` et `(etablissement_id, id)`. Une classe ne change pas d'année ; celles d'une année archivée ne changent plus.
 
 ### matieres — *conservée (rattachée à la classe, choix du propriétaire)*
 
@@ -411,7 +431,7 @@ Unique : `(etablissement_id, annee_scolaire_id, nom)`.
 | ordre_affichage | SMALLINT | | Ordre sur le bulletin |
 | deleted_at | TIMESTAMP | N | |
 
-Unique : `(classe_id, code)`.
+Unique : *(v1.15)* `(classe_id, code_actif)` (code libéré par la corbeille) et `(etablissement_id, id)`. Clé composite `(etablissement_id, classe_id) → classes`. `CHECK` : code de 2 à 6 lettres majuscules, `0 < coefficient ≤ 10`, groupe 1 à 3. L'API accepte un coefficient entier de 1 à 10 (comme l'interface).
 
 ### professeurs — *conservée*
 

@@ -7,12 +7,12 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Catalogue indispensable à toutes les installations (permissions, rôles modèles),
+     * Catalogue indispensable à toutes les installations (permissions, rôles modèles, niveaux et séries),
      * puis données de démonstration seulement en local et pendant les tests.
      */
     public function run(): void
     {
-        $this->call([PermissionsSeeder::class, RolesModelesSeeder::class]);
+        $this->call([PermissionsSeeder::class, RolesModelesSeeder::class, NiveauxEtSeriesSeeder::class]);
 
         if (DemoSeeder::estAutorise()) {
             $this->call(DemoSeeder::class);

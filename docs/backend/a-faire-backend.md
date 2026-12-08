@@ -96,6 +96,8 @@ Dernière mise à jour : 08/12/2026.
 | # | À faire | Interface concernée | Décision |
 |---|---|---|---|
 | B44 | **Fait (étape 1a)** : paramètres de l'école (`GET`/`PUT /api/v1/{ecole}/parametres`, modification réservée au droit `parametres.gerer`) ; années scolaires avec 3 trimestres et 6 séquences (`GET`/`POST /annees`, `PUT /annees/{annee}/sequences`, `POST /annees/{annee}/activer`, droit `annees.gerer`) | Paramètres, Années scolaires | 003, 033 |
-| B45 | Étape 1b : classes (niveau + série, cycle calculé, salle fixe pour l'année, capacité) et matières (code unique par classe, coefficient, groupe) | Classes, Matières | 066 |
+| B45 | **Fait (étape 1b)** : liste des niveaux et des séries de la plateforme (`/api/v1/plateforme/niveaux-et-series`, `niveaux`, `series`, Super Admin) ; niveaux proposés à l'école (`GET /niveaux`) ; classes (`GET`/`POST /classes`, `PUT /classes/{classe}`, droit `classes`) et matières (`GET`/`POST /classes/{classe}/matieres`, `PUT …/matieres/{matiere}`, droit `matieres`). Reste au lot 2 : capacité ≥ effectif, et masquer ou supprimer une classe sans élèves | Classes, Matières, Super Admin | 066, 067 |
 | B46 | Étape 1c : enseignants (civilité, heures par semaine, contrat) et matières enseignées | Enseignants | 016, 066 |
 | B47 | Étape 1d : emplois du temps (B21) | Emploi du temps | 036, 037, 066 |
+| B48 | Page « Niveaux et séries » de l'espace Super Admin (dessin React, puis branchement sur l'API faite en 1b) | Super Admin | 067 |
+| B49 | Régime anglophone complet, entièrement en anglais (point ouvert A1) | Toute l'application | 067 |

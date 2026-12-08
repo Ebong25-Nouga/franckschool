@@ -102,6 +102,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Première année d'une école : active. Les suivantes : « en préparation » (une seule), libellé obligatoirement l'année qui suit, début après la fin de l'année en cours. Activation (`ActiverAnneeScolaire`) seulement après la fin de l'année en cours ; l'ancienne est archivée, jamais supprimée.
 - Une séquence terminée (date de fin passée, heure de Douala) ne change plus de dates. Une année archivée ne change plus.
 
+## Niveaux, séries, classes et matières (lot 1b)
+
+- `niveaux` et `series` : liste commune à la plateforme (décision 067), modifiée seulement par le Super Admin (`/api/v1/plateforme/...`), remplie par `NiveauxEtSeriesSeeder` (relançable : ajoute ce qui manque, n'écrase rien). Jamais de suppression : `actif = false`.
+- Une école ne voit que `Niveau::pourLEcole($ecole)` : sa section (les deux si bilingue) et son enseignement (tous si complexe).
+- Classe (`EnregistrerClasse`) : année active ou en préparation, niveau et série proposés à l'école et assortis, nom unique dans l'année, capacité 1 à 120. Matière (`EnregistrerMatiere`) : code de 2 à 6 lettres, en majuscules, unique dans la classe ; coefficient entier 1 à 10 ; groupe 1 à 3.
+- Une classe ou une matière à la corbeille libère son nom ou son code (`nom_actif`, `code_actif`).
+
 ## Où est le code
 
 | Dossier | Contenu |
