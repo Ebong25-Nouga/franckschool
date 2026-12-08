@@ -68,6 +68,15 @@ final class DroitsEffectifs
             && $this->typesValides($utilisateur->id, $etablissementId) !== [];
     }
 
+    /**
+     * Peut-il entrer dans l'espace de la plateforme (/api/v1/plateforme) ?
+     * Super Admin avec un compte utilisable (un compte bloqué n'a aucun droit, P3).
+     */
+    public function peutGererLaPlateforme(Utilisateur $utilisateur): bool
+    {
+        return $utilisateur->est_super_admin && self::compteUtilisable($utilisateur);
+    }
+
     /** Efface la mémoire : les prochains calculs relisent la base. */
     public function oublier(): void
     {

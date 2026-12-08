@@ -64,6 +64,15 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Un fichier privé ne sort que par `TelechargementControle`, qui vérifie la personne, l'école courante, son compte, la règle du document (`DocumentPrive`) et le chemin. Tout refus répond 404.
 - Le disque `public` est réservé au logo des écoles (visible sans connexion).
 
+## API
+
+- Deux espaces, tous deux en `/api/v1` (`routes/api.php`) :
+  - `/api/v1/plateforme/...` : Super Admin seulement (`ReserveALaPlateforme`), sans école ; routes dans `routes/api/plateforme.php` ;
+  - `/api/v1/{ecole}/...` : une école d'après son lien (`franckschool.cm/etoiles` → `/api/v1/etoiles/...`). `FixerEcoleDuLien` vérifie que la personne y a un compte valide (sinon 404) et fixe l'école avant la recherche des éléments de l'adresse ; routes dans `routes/api/ecole.php`.
+- Lien d'une école (`etablissements.slug`, `NomCourt`) : proposé à partir du sigle ou du nom, modifiable avant la création, puis fixe. Mots réservés : `NomCourt::RESERVES`.
+- Réponses au format standard Laravel. Erreurs toujours en JSON et en français (`ErreursApi`) : `{ "message": "…" }`, plus `errors` pour une erreur de saisie (422). Jamais de nom interne ni de détail technique en production.
+- Le site React (`FRONTEND_URL`) est le seul autorisé à appeler l'API depuis un navigateur (`config/cors.php`), avec le cookie Sanctum (connexion au lot 9).
+
 ## Séparation des écoles
 
 - Un modèle qui porte `etablissement_id` utilise le trait `AppartientAUneEcole` : il ne lit, ne crée et ne modifie que dans l'école courante, y compris les écritures en masse (`update`, `insert`, `upsert`, `increment`…, vérifiées par `ConstructeurEcole`).

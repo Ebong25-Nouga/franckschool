@@ -1,5 +1,10 @@
 <?php
 
+use App\Socle\Http\ErreursApi;
+use App\Socle\Http\FixerEcoleDuLien;
+use App\Socle\Http\ForcerReponseJson;
+use App\Socle\Http\ReserveALaPlateforme;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,10 +18,27 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Le site React se connectera par cookie Sanctum (lot 9).
+        $middleware->statefulApi();
+
+        // Toute adresse /api/... répond en JSON.
+        $middleware->api(prepend: [ForcerReponseJson::class]);
+
+        $middleware->alias([
+            'ecole' => FixerEcoleDuLien::class,
+            'plateforme' => ReserveALaPlateforme::class,
+        ]);
+
+        // L'école est fixée juste après la connexion et AVANT la recherche des
+        // éléments de l'adresse ({eleve}, {classe}…), pour qu'ils soient cherchés
+        // seulement dans cette école.
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, FixerEcoleDuLien::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => ErreursApi::concerne($request));
+
+        // Erreurs en français, sans nom interne (voir ErreursApi).
+        $exceptions->render(fn (Throwable $erreur, Request $request) => ErreursApi::concerne($request)
+            ? ErreursApi::reponse($erreur)
+            : null);
     })->create();

@@ -56,7 +56,7 @@ Dernière mise à jour : 25/11/2026.
 
 | # | À faire | Interface concernée | Décision |
 |---|---|---|---|
-| B23 | Chaque établissement a un **nom court unique** (`etablissements.slug`, exemple `etoiles`). Le lien `franckschool.cm/etoiles` ouvre la connexion de cette école (nom, logo, couleur) | Connexion de l'école | 022 |
+| B23 | Chaque établissement a un **nom court unique** (`etablissements.slug`, exemple `etoiles`). Le lien `franckschool.cm/etoiles` ouvre la connexion de cette école (nom, logo, couleur). **Fait côté serveur (étape B, 08/12/2026)** : colonne, création automatique modifiable, API `/api/v1/<lien>/...` ; reste la page de connexion (lot 9) et la case du formulaire Super Admin (lot 7) | Connexion de l'école | 022, 065 |
 | B24 | Compte parent : identifiant = téléphone, **unique par établissement** (contrainte unique `etablissement_id` + `telephone`). Le même numéro dans une autre école est un autre compte | Parents et tuteurs | 022, 024 |
 | B25 | Code provisoire de 6 chiffres : montré une seule fois à la secrétaire, enregistré **chiffré**, expire après 7 jours, changement obligatoire à la première connexion ; « Nouveau code » rend l'ancien inutilisable | Remise de l'accès | 023 |
 | B26 | Enregistrer la remise de l'accès : date, secrétaire, moyen (WhatsApp ou en personne), première connexion ; tout au journal | Parents et tuteurs | 023 |

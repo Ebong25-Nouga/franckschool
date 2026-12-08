@@ -45,6 +45,8 @@ class DemoSeeder extends Seeder
 
         $etoiles = Etablissement::where('code', 'CBE-YDE')->first() ?? $creer->executer([
             'code' => 'CBE-YDE',
+            // Même lien que la démo React : franckschool.cm/etoiles
+            'slug' => 'etoiles',
             'nom' => 'Collège Bilingue Les Étoiles',
             'sigle' => 'Les Étoiles',
             'type' => 'secondaire_general',

@@ -18,11 +18,15 @@ return [
     |
     */
 
+    // Le site React (FRONTEND_URL, ex. localhost:5173 ou franckschool.cm) est
+    // toujours ajouté : c'est lui qui se connecte par cookie (lot 9).
     'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
-        '%s%s',
+        '%s%s%s',
         'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
         Sanctum::currentApplicationUrlWithPort(),
-        // Sanctum::currentRequestHost(),
+        ($hote = parse_url((string) env('FRONTEND_URL', 'http://localhost:5173'), PHP_URL_HOST))
+            ? ','.$hote.(($port = parse_url((string) env('FRONTEND_URL', 'http://localhost:5173'), PHP_URL_PORT)) ? ':'.$port : '')
+            : '',
     ))),
 
     /*

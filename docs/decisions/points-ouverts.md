@@ -16,7 +16,7 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | E8 | Saisie sans connexion internet (envoi au retour du réseau) | Reporté (décision 043) : PWA + offline-first + IndexedDB, ou serveur local dans l’école |
 | E9 | Imprimer une fiche de notes vierge par classe (PDF) | — |
 | E10 | Progression générale de la classe au fil des séquences (titulaire) | Graphique par séquence |
-| E11 | Professeur dans plusieurs établissements : choix de l'école | Sélecteur après connexion |
+| E11 | ~~Professeur dans plusieurs établissements : choix de l'école~~ **Réglé (décision 065)** : l'école est celle du lien utilisé pour se connecter, sans liste à choisir | — |
 | E12 | Afficher le coefficient et le matricule de l'élève sur l'écran de saisie | Petites améliorations |
 
 ## Abonnements (30/11/2026)

@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+ * Commandes et tâches planifiées du projet (sauvegardes, rappels
+ * d'abonnement…), ajoutées avec leurs lots.
+ */
