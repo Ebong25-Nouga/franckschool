@@ -66,7 +66,7 @@ export default function Niveaux() {
           const series = seriesDe(c, section, en);
           return (
             <Panel key={en} className="flex flex-col overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-5 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-5 sm:px-6">
                 <div className="min-w-0">
                   <h2 className="text-[17px] font-semibold">{label}</h2>
                   <p className="mt-0.5 text-[13px] text-encre-doux">
@@ -84,13 +84,13 @@ export default function Niveaux() {
                   return (
                     <li key={n.id}>
                       {nouveauCycle && (
-                        <p className="bg-papier/60 px-5 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-encre-doux sm:px-6">{CYCLES[n.cycle as Cycle]}</p>
+                        <p className="bg-papier/60 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-encre-doux sm:px-6">{CYCLES[n.cycle as Cycle]}</p>
                       )}
-                      <div className={clsx('flex items-center gap-3 border-b border-papier-ligne/60 px-5 py-2.5 sm:px-6', !n.actif && 'bg-papier/40')}>
-                        <span className={clsx('grid size-7 shrink-0 place-items-center rounded-lg text-[12.5px] font-bold chiffres', n.actif ? 'bg-brand-50 text-brand-800' : 'bg-papier-2 text-encre-pale')}>
+                      <div className={clsx('flex items-center gap-2 border-b border-papier-ligne/60 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5', !n.actif && 'bg-papier/40')}>
+                        <span className={clsx('hidden size-7 shrink-0 place-items-center min-[400px]:grid rounded-lg text-[12.5px] font-bold chiffres', n.actif ? 'bg-brand-50 text-brand-800' : 'bg-papier-2 text-encre-pale')}>
                           {i + 1}
                         </span>
-                        <span className={clsx('min-w-0 flex-1 truncate font-semibold', !n.actif && 'text-encre-pale line-through decoration-encre-pale/50')}>{n.libelle}</span>
+                        <span className={clsx('min-w-0 flex-1 break-words font-semibold leading-snug', !n.actif && 'text-encre-pale line-through decoration-encre-pale/50')}>{n.libelle}</span>
                         {!n.actif && <Pill tone="neutre" dot={false}>Désactivé</Pill>}
                         <div className="flex shrink-0 items-center gap-0.5">
                           <IconButton icon={ArrowUp} label={`Monter ${n.libelle}`} onClick={i === 0 ? undefined : () => setC((x) => deplacer(x, n.id, -1))} className={i === 0 ? 'invisible' : undefined} />
@@ -102,11 +102,11 @@ export default function Niveaux() {
                     </li>
                   );
                 })}
-                {!niveaux.length && <li className="px-5 py-6 text-center text-[13.5px] text-encre-doux sm:px-6">Aucun niveau pour l’instant.</li>}
+                {!niveaux.length && <li className="px-4 py-6 text-center text-[13.5px] text-encre-doux sm:px-6">Aucun niveau pour l’instant.</li>}
               </ol>
 
               {estSecondaire(en) && (
-                <div className="mt-auto px-5 py-4 sm:px-6">
+                <div className="mt-auto px-4 py-4 sm:px-6">
                   <div className="mb-2.5 flex items-center justify-between gap-3">
                     <p className="text-[13.5px] font-semibold">Séries</p>
                     <button type="button" onClick={() => setEdition({ type: 'serie', enseignement: en, serie: null })} className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
