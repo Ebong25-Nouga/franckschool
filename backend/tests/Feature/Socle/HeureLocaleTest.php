@@ -94,7 +94,7 @@ it('laisse une échéance valable toute la journée locale', function (string $i
 it('enregistre une colonne DATE telle quelle et un TIMESTAMP en UTC', function () {
     preparerCatalogue();
     $etablissement = creerEcole();
-    $utilisateur = Utilisateur::factory()->create();
+    $utilisateur = Utilisateur::factory()->deLEcole($etablissement)->create();
     $instant = utc('2026-12-07 23:30:00'); // 00h30 le 8 à Douala
 
     DB::table('etablissement_utilisateurs')->insert([
@@ -138,7 +138,7 @@ it('date une adhésion au jour de Douala, même entre 00h00 et 01h00', function 
     $this->travelTo(utc('2026-12-07 23:30:00')); // 00h30 le 8 à Douala
     preparerCatalogue();
     $etablissement = creerEcole();
-    $utilisateur = Utilisateur::factory()->create();
+    $utilisateur = Utilisateur::factory()->deLEcole($etablissement)->create();
 
     ecole()->dans($etablissement->id, fn () => app(AjouterMembre::class)->executer($utilisateur, 'professeur', null));
 

@@ -39,6 +39,12 @@ class AjouterMembre
         $codeRole = self::ROLE_PAR_TYPE[$typeCompte]
             ?? throw new LogicException("Type de compte inconnu : {$typeCompte}.");
 
+        // Un compte par école (décision 066) : la clé composite
+        // fk_etablissement_utilisateurs_compte_meme_ecole le refuserait aussi.
+        if ($utilisateur->etablissement_id !== $etablissementId) {
+            throw new LogicException('Ce compte appartient à une autre école : créez un nouveau compte dans cette école.');
+        }
+
         DB::transaction(function () use ($utilisateur, $typeCompte, $auteur, $etablissementId, $codeRole) {
             $maintenant = now();
 

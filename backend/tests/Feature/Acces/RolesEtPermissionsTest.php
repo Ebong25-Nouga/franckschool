@@ -48,7 +48,7 @@ it('refuse deux rôles modèles avec le même code', function () {
 it('donne tous les droits de l\'école à l\'administrateur, et seulement dans son école', function () {
     $a = creerEcole();
     $b = creerEcole();
-    $admin = Utilisateur::factory()->create();
+    $admin = Utilisateur::factory()->deLEcole($a)->create();
 
     ecole()->dans($a->id, fn () => app(AjouterMembre::class)->executer($admin, 'administrateur'));
 
@@ -61,7 +61,7 @@ it('donne tous les droits de l\'école à l\'administrateur, et seulement dans s
 it('ne donne à la secrétaire que les droits cochés pour elle, dans son école', function () {
     $a = creerEcole();
     $b = creerEcole();
-    $nadine = Utilisateur::factory()->create();
+    $nadine = Utilisateur::factory()->deLEcole($a)->create();
 
     ecole()->dans($a->id, fn () => app(AjouterMembre::class)->executer($nadine, 'secretaire'));
     expect($nadine->aLaPermission('caisse', $a->id))->toBeFalse();
@@ -76,7 +76,7 @@ it('ne donne à la secrétaire que les droits cochés pour elle, dans son école
 
 it('retire tous les droits quand le compte ou le rattachement à l\'école est désactivé', function () {
     $a = creerEcole();
-    $admin = Utilisateur::factory()->create();
+    $admin = Utilisateur::factory()->deLEcole($a)->create();
     ecole()->dans($a->id, fn () => app(AjouterMembre::class)->executer($admin, 'administrateur'));
 
     DB::table('etablissement_utilisateurs')->where('utilisateur_id', $admin->id)->update(['statut' => 'desactive']);
@@ -89,15 +89,14 @@ it('retire tous les droits quand le compte ou le rattachement à l\'école est d
 
 it('ne donne au Super Admin aucun droit d\'école sans compte dans cette école', function () {
     $a = creerEcole();
-    $super = Utilisateur::factory()->create();
-    $super->forceFill(['est_super_admin' => true])->save();
+    $super = Utilisateur::factory()->superAdmin()->create();
 
     expect($super->aLaPermission('caisse', $a->id))->toBeFalse();
 });
 
 it('refuse une permission inconnue', function () {
     $a = creerEcole();
-    $admin = Utilisateur::factory()->create();
+    $admin = Utilisateur::factory()->deLEcole($a)->create();
     ecole()->dans($a->id, fn () => app(AjouterMembre::class)->executer($admin, 'administrateur'));
 
     expect($admin->aLaPermission('tout.faire', $a->id))->toBeFalse();

@@ -84,7 +84,15 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 
 - Tout numéro de téléphone est enregistré sous la forme `+237XXXXXXXXX` (9 chiffres commençant par 6 ou 2), quelle que soit la saisie (`677 12 34 56`, `+237 677123456`…) : `App\Socle\Contacts\Telephone`, appliqué aux colonnes par `CastTelephone`. Un numéro invalide est refusé.
 - Un compte supprimé (corbeille) libère son e-mail et son téléphone : l'unicité porte sur les colonnes calculées `email_actif` et `telephone_actif`. L'ancien compte reste en base, intact.
-- Un futur contrôle de formulaire « e-mail déjà utilisé » doit donc ignorer les comptes supprimés (`whereNull('deleted_at')`).
+- Un futur contrôle de formulaire « e-mail déjà utilisé » doit donc ignorer les comptes supprimés (`whereNull('deleted_at')`) et ne regarder **que l'école courante** (décision 066).
+
+## Un compte par école (décision 066)
+
+- Chaque compte (`utilisateurs.etablissement_id`) appartient à **une** école ; le Super Admin à aucune. Le même e-mail ou téléphone peut exister dans plusieurs écoles (comptes séparés), mais une seule fois **dans** une école.
+- Un nouveau compte prend l'école courante ; l'école d'un compte ne change jamais (`Utilisateur::booted`). Un Super Admin se crée avec `est_super_admin` dès la création (fabrique : `->superAdmin()`).
+- `Utilisateur` n'a pas de filtre automatique par école (la connexion doit retrouver la personne avant de connaître l'école) : toute recherche de compte côté école doit filtrer `etablissement_id` (exemple : `DemoSeeder::compte`).
+- MySQL refuse un accès, un rôle ou un droit donné hors de l'école du compte (clés composites `fk_*_compte_meme_ecole`).
+- Tests : `Utilisateur::factory()->deLEcole($ecole)` ; sans école précisée, l'école courante, sinon une nouvelle école.
 
 ## Où est le code
 

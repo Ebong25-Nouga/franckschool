@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 beforeEach(function () {
     preparerCatalogue();
     $this->ecole = creerEcole();
-    $this->utilisateur = Utilisateur::factory()->create();
+    $this->utilisateur = Utilisateur::factory()->deLEcole($this->ecole)->create();
     $this->cle = fn (string $type = 'professeur') => [
         'etablissement_id' => $this->ecole->id,
         'utilisateur_id' => $this->utilisateur->id,
@@ -43,20 +43,20 @@ it('fait remonter une clé étrangère violée', function () {
         'utilisateur_id' => 999999,
         'type_compte' => 'professeur',
     ]);
-})->throws(QueryException::class, 'etablissement_utilisateurs_utilisateur_id_foreign');
+})->throws(QueryException::class, 'foreign key constraint fails');
 
 it('fait remonter une contrainte CHECK violée', function () {
     InsertionIdempotente::inserer('etablissement_utilisateurs', ($this->cle)('directeur'));
 })->throws(QueryException::class, 'chk_etab_util_type');
 
 it('fait remonter un doublon sur un autre index unique que celui attendu', function () {
-    Utilisateur::factory()->create(['email' => 'deja@ecole.cm']);
+    Utilisateur::factory()->deLEcole($this->ecole)->create(['email' => 'deja@ecole.cm']);
 
     // La ligne cherchée (ce téléphone) n'existe pas, mais l'e-mail est déjà pris.
-    InsertionIdempotente::inserer('utilisateurs', ['telephone' => '+237699111222'], [
+    InsertionIdempotente::inserer('utilisateurs', ['etablissement_id' => $this->ecole->id, 'telephone' => '+237699111222'], [
         'nom' => 'X', 'prenom' => 'Y', 'email' => 'deja@ecole.cm', 'password' => 'x',
     ]);
-})->throws(UniqueConstraintViolationException::class, 'uq_utilisateurs_email_actif');
+})->throws(UniqueConstraintViolationException::class, 'uq_utilisateurs_ecole_email_actif');
 
 it('tolère une ligne créée au même moment par une autre demande', function () {
     // Une seconde connexion joue l'autre demande : elle enregistre la même ligne

@@ -24,7 +24,7 @@ beforeEach(function () {
 
 function membre(Etablissement $ecole, string $type, ?Utilisateur $u = null): Utilisateur
 {
-    $u ??= Utilisateur::factory()->create();
+    $u ??= Utilisateur::factory()->deLEcole($ecole)->create();
     ecole()->dans($ecole->id, fn () => app(AjouterMembre::class)->executer($u, $type));
 
     return $u;
@@ -47,10 +47,7 @@ function compte(Utilisateur $u, Etablissement $ecole, string $type): Builder
 
 function superAdmin(): Utilisateur
 {
-    $super = Utilisateur::factory()->create();
-    $super->forceFill(['est_super_admin' => true])->save();
-
-    return $super;
+    return Utilisateur::factory()->superAdmin()->create();
 }
 
 /** Permission de plateforme créée pour le test (le catalogue n'en contient pas encore). */
@@ -112,12 +109,12 @@ it('bloque une école supprimée et rouvre l’accès quand elle redevient activ
 
 it('ne touche pas aux autres écoles quand une école est bloquée', function () {
     $admin = membre($this->a, 'administrateur');
-    membre($this->b, 'administrateur', $admin);
+    $adminB = membre($this->b, 'administrateur');
 
     $this->a->forceFill(['statut' => 'suspendu'])->save();
 
     expect($admin->aLaPermission('caisse', $this->a->id))->toBeFalse()
-        ->and($admin->aLaPermission('caisse', $this->b->id))->toBeTrue();
+        ->and($adminB->aLaPermission('caisse', $this->b->id))->toBeTrue();
 });
 
 // ── Comptes : actif, désactivé, bloqué, supprimé ───────────────────────────
@@ -223,13 +220,14 @@ it('donne au Super Admin les droits de plateforme, même si une école est bloqu
         ->and($admin->aLaPermission($code, $this->a->id))->toBeFalse();
 });
 
-it('ne donne au Super Admin les droits d’une école qu’avec un compte valide', function () {
+it('ne donne jamais au Super Admin les droits d’une école : il n’y a pas de compte (décision 066)', function () {
     $super = superAdmin();
-    expect($super->aLaPermission('caisse', $this->a->id))->toBeFalse();
 
-    membre($this->a, 'administrateur', $super);
-    expect($super->aLaPermission('caisse', $this->a->id))->toBeTrue()
-        ->and($super->aLaPermission('caisse', $this->b->id))->toBeFalse();
+    expect(fn () => membre($this->a, 'administrateur', $super))
+        ->toThrow(LogicException::class, 'appartient à une autre école');
+
+    expect($super->aLaPermission('caisse', $this->a->id))->toBeFalse()
+        ->and($super->estMembreDe($this->a->id))->toBeFalse();
 });
 
 it('retire tout au Super Admin bloqué ou désactivé', function () {
@@ -249,7 +247,9 @@ it('ne laisse passer aucun droit d’une école à l’autre', function () {
     $admin = membre($this->a, 'administrateur');
     $secretaire = membre($this->a, 'secretaire');
     cocher($secretaire, $this->a, 'caisse');
-    membre($this->b, 'parent', $secretaire);
+    // Même personne inscrite aussi dans l'école B : un autre compte (décision 066).
+    $memePersonneB = membre($this->b, 'parent', Utilisateur::factory()->deLEcole($this->b)
+        ->create(['email' => $secretaire->email, 'telephone' => $secretaire->telephone]));
 
     // Les deux écoles sont calculées dans la même requête : mémoire séparée.
     expect($admin->aLaPermission('caisse', $this->a->id))->toBeTrue()
@@ -257,7 +257,10 @@ it('ne laisse passer aucun droit d’une école à l’autre', function () {
         ->and($secretaire->aLaPermission('caisse', $this->a->id))->toBeTrue()
         ->and($secretaire->aLaPermission('caisse', $this->b->id))->toBeFalse()
         ->and($admin->aLaPermission('caisse'))->toBeFalse()
-        ->and($admin->estMembreDe($this->b->id))->toBeFalse();
+        ->and($admin->estMembreDe($this->b->id))->toBeFalse()
+        ->and($memePersonneB->aLaPermission('caisse', $this->b->id))->toBeFalse()
+        ->and($memePersonneB->aLaPermission('caisse', $this->a->id))->toBeFalse()
+        ->and($secretaire->estMembreDe($this->b->id))->toBeFalse();
 });
 
 it('ignore un rôle d’une autre école même inscrit à tort', function () {

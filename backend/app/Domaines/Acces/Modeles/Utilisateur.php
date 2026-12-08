@@ -5,6 +5,7 @@ namespace App\Domaines\Acces\Modeles;
 use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Contacts\CastTelephone;
+use App\Socle\Ecole\EcoleCourante;
 use Database\Factories\UtilisateurFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,14 +13,18 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use LogicException;
 
 /**
- * Un compte de connexion. Le lien avec les écoles passe par etablissement_utilisateurs.
+ * Un compte de connexion, rattaché à une seule école (etablissement_id), sauf le
+ * Super Admin. Les accès (administrateur, secrétaire, professeur, parent) passent
+ * par etablissement_utilisateurs, toujours dans l'école du compte.
  *
  * est_super_admin n'est jamais modifiable par un formulaire (absent de $fillable) :
  * une école ne peut pas donner les droits de la plateforme (audit § 3.2).
  *
  * @property int $id
+ * @property int|null $etablissement_id
  * @property string $nom
  * @property string $prenom
  * @property string|null $email
@@ -45,6 +50,7 @@ class Utilisateur extends Authenticatable
     protected function casts(): array
     {
         return [
+            'etablissement_id' => 'integer',
             'password' => 'hashed',
             'est_super_admin' => 'boolean',
             'email_verified_at' => 'datetime',
@@ -62,6 +68,39 @@ class Utilisateur extends Authenticatable
     protected static function newFactory(): UtilisateurFactory
     {
         return UtilisateurFactory::new();
+    }
+
+    /**
+     * Un compte par école (décision 066) : un nouveau compte prend l'école
+     * courante ; le Super Admin n'en a aucune. L'école d'un compte ne change
+     * jamais : une personne qui arrive dans une autre école y reçoit un
+     * nouveau compte, et aucune école ne voit les comptes des autres.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Utilisateur $utilisateur) {
+            if ($utilisateur->est_super_admin) {
+                if ($utilisateur->etablissement_id !== null) {
+                    throw new LogicException('Le Super Admin n\'appartient à aucune école.');
+                }
+
+                return;
+            }
+
+            $ecoleCourante = app(EcoleCourante::class)->id();
+            $utilisateur->etablissement_id ??= $ecoleCourante
+                ?? throw new LogicException('Aucune école courante : impossible de créer un compte.');
+
+            if ($ecoleCourante !== null && $utilisateur->etablissement_id !== $ecoleCourante) {
+                throw new LogicException('Création refusée : ce compte appartiendrait à une autre école.');
+            }
+        });
+
+        static::updating(function (Utilisateur $utilisateur) {
+            if ($utilisateur->isDirty(['etablissement_id', 'est_super_admin'])) {
+                throw new LogicException('L\'école d\'un compte et le rôle de Super Admin ne changent pas après la création.');
+            }
+        });
     }
 
     public function nomComplet(): string

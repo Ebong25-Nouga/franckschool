@@ -19,7 +19,7 @@ it('ne garde plus la table users de l\'installation du 22/11', function () {
 });
 
 it('refuse un utilisateur sans e-mail ni téléphone', function () {
-    DB::table('utilisateurs')->insert(['nom' => 'X', 'prenom' => 'Y', 'password' => 'x']);
+    DB::table('utilisateurs')->insert(['nom' => 'X', 'prenom' => 'Y', 'password' => 'x', 'est_super_admin' => true]);
 })->throws(QueryException::class, 'chk_utilisateurs_identifiant');
 
 it('accepte un utilisateur avec seulement un téléphone', function () {
@@ -28,9 +28,9 @@ it('accepte un utilisateur avec seulement un téléphone', function () {
     expect($u->fresh()->telephone)->toBe('+237699000001');
 });
 
-it('refuse deux comptes avec le même e-mail ou le même téléphone', function (array $doublon) {
-    Utilisateur::factory()->create(['email' => 'a@ecole.cm', 'telephone' => '+237699000002']);
-    Utilisateur::factory()->create($doublon);
+it('refuse deux comptes avec le même e-mail ou le même téléphone dans la même école', function (array $doublon) {
+    $premier = Utilisateur::factory()->create(['email' => 'a@ecole.cm', 'telephone' => '+237699000002']);
+    Utilisateur::factory()->deLEcole($premier->etablissement_id)->create($doublon);
 })->with([
     'même e-mail' => [['email' => 'a@ecole.cm']],
     'même téléphone' => [['telephone' => '+237699000002']],
@@ -60,7 +60,7 @@ it('refuse un type d\'école ou un type de compte inconnu', function () {
 
     preparerCatalogue();
     $ecole = creerEcole();
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($ecole)->create();
 
     DB::table('etablissement_utilisateurs')->insert([
         'etablissement_id' => $ecole->id, 'utilisateur_id' => $u->id, 'type_compte' => 'directeur',
@@ -70,7 +70,7 @@ it('refuse un type d\'école ou un type de compte inconnu', function () {
 it('permet à une personne d\'être professeur et parent dans la même école, mais pas deux fois professeur', function () {
     preparerCatalogue();
     $ecole = creerEcole();
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($ecole)->create();
     $ligne = fn (string $type) => ['etablissement_id' => $ecole->id, 'utilisateur_id' => $u->id, 'type_compte' => $type];
 
     DB::table('etablissement_utilisateurs')->insert($ligne('professeur'));

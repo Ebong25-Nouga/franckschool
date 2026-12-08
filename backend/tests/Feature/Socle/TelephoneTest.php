@@ -57,10 +57,10 @@ it('enregistre le téléphone d\'un utilisateur sous la forme normale', function
 });
 
 it('reconnaît le même numéro tapé de deux façons différentes comme un doublon', function () {
-    Utilisateur::factory()->create(['telephone' => '677123456']);
+    $premier = Utilisateur::factory()->create(['telephone' => '677123456']);
 
-    Utilisateur::factory()->create(['telephone' => '+237 6 77 12 34 56']);
-})->throws(QueryException::class, 'uq_utilisateurs_telephone_actif');
+    Utilisateur::factory()->deLEcole($premier->etablissement_id)->create(['telephone' => '+237 6 77 12 34 56']);
+})->throws(QueryException::class, 'uq_utilisateurs_ecole_telephone_actif');
 
 it('n\'enregistre pas un utilisateur avec un numéro invalide', function () {
     $avant = Utilisateur::count();

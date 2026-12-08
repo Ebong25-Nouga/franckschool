@@ -62,7 +62,7 @@ it('refuse de déplacer un rôle vers une autre école', function () {
 })->throws(LogicException::class, 'Changement d\'école interdit');
 
 it('laisse MySQL refuser un rôle de l\'école B attribué dans l\'école A', function () {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
     $roleB = ecole()->dans($this->b->id, fn () => Role::where('code', 'admin_etablissement')->first());
 
     // Même si le code de Laravel se trompait, la clé composite bloque l'enregistrement.
@@ -74,7 +74,7 @@ it('laisse MySQL refuser un rôle de l\'école B attribué dans l\'école A', fu
 })->throws(QueryException::class, 'fk_util_roles_role_meme_ecole');
 
 it('laisse MySQL refuser un rôle modèle attribué directement dans une école', function () {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
 
     DB::table('utilisateur_roles')->insert([
         'etablissement_id' => $this->a->id,

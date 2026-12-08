@@ -56,7 +56,7 @@ function deposer(Etablissement $ecole, string $contenu = '%PDF bulletin'): strin
 
 function personne(Etablissement $ecole, string $type, array $droits = []): Utilisateur
 {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($ecole)->create();
     ecole()->dans($ecole->id, fn () => app(AjouterMembre::class)->executer($u, $type));
 
     foreach ($droits as $code) {
@@ -162,12 +162,11 @@ it('refuse une personne d’une autre école, même avec le même droit', functi
 });
 
 it('refuse sans école courante ou dans une autre école que celle du document', function () {
-    $partout = personne($this->a, 'secretaire', ['bulletins']);
-    ecole()->dans($this->b->id, fn () => app(AjouterMembre::class)->executer($partout, 'administrateur'));
+    $secretaireA = personne($this->a, 'secretaire', ['bulletins']);
 
-    expect(telecharger($this->document, $partout, null))->toBeNull()
-        ->and(telecharger($this->document, $partout, $this->b))->toBeNull()
-        ->and(telecharger($this->document, $partout, $this->a))->not->toBeNull();
+    expect(telecharger($this->document, $secretaireA, null))->toBeNull()
+        ->and(telecharger($this->document, $secretaireA, $this->b))->toBeNull()
+        ->and(telecharger($this->document, $secretaireA, $this->a))->not->toBeNull();
 });
 
 it('refuse quand l’école n’est pas à jour ou le compte bloqué', function () {
@@ -180,8 +179,7 @@ it('refuse quand l’école n’est pas à jour ou le compte bloqué', function 
 });
 
 it('refuse le Super Admin sans compte dans l’école', function () {
-    $super = Utilisateur::factory()->create();
-    $super->forceFill(['est_super_admin' => true])->save();
+    $super = Utilisateur::factory()->superAdmin()->create();
 
     expect(telecharger($this->document, $super, $this->a))->toBeNull();
 });

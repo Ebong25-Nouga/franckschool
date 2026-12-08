@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -279,9 +279,10 @@ Le fonctionnement de la caisse est **considéré comme terminé** et n'est pas m
 
 | Colonne | Type | Contraintes | Note |
 |---|---|---|---|
+| etablissement_id | BIGINT | FK N | *(v1.13)* École du compte, fixée à la création ; vide seulement pour le Super Admin (décision 066) |
 | nom, prenom | VARCHAR(100) | | |
-| email | VARCHAR(150) | U, N | |
-| telephone | VARCHAR(20) | U, N | Connexion possible par téléphone |
+| email | VARCHAR(150) | U école, N | |
+| telephone | VARCHAR(20) | U école, N | Connexion possible par téléphone |
 | password | VARCHAR(255) | | Haché |
 | est_super_admin | BOOLEAN | défaut 0 | Non modifiable depuis une école |
 | statut | VARCHAR(20) | | `actif`, `desactive` |
@@ -301,6 +302,8 @@ Contrainte : au moins un des deux, `email` ou `telephone`.
 
 *(v1.12)* L'unicité de `email` et `telephone` ne compte que les comptes non supprimés (colonnes calculées `email_actif`, `telephone_actif`) : un compte supprimé libère son e-mail et son téléphone. Les téléphones sont enregistrés sous la forme `+237XXXXXXXXX`.
 
+*(v1.13, décision 066)* **Un compte par école.** L'e-mail et le téléphone sont uniques **dans une école** : `UNIQUE (etablissement_cle, email_actif)` et `UNIQUE (etablissement_cle, telephone_actif)`, où `etablissement_cle = IFNULL(etablissement_id, 0)` (colonne générée ; 0 = Super Admin). La même personne inscrite dans deux écoles a deux comptes séparés, avec deux codes. Contrainte `CHECK` : un Super Admin n'a pas d'école, tout autre compte en a une. L'école d'un compte ne change jamais.
+
 ### etablissement_utilisateurs — *conservée*
 
 | Colonne | Type | Contraintes | Note |
@@ -312,7 +315,7 @@ Contrainte : au moins un des deux, `email` ou `telephone`.
 | date_debut, date_fin | DATE | N | |
 | cree_par | BIGINT | FK N | |
 
-Unique : `(etablissement_id, utilisateur_id, type_compte)`. Un professeur peut ainsi travailler dans **plusieurs écoles**, et une même personne peut être professeur et parent.
+Unique : `(etablissement_id, utilisateur_id, type_compte)`. Une même personne peut être professeur et parent **dans son école**. *(v1.13)* Clé étrangère composite `(etablissement_id, utilisateur_id) → utilisateurs (etablissement_id, id)`, aussi sur `utilisateur_roles` et `utilisateur_permissions` : un accès, un rôle ou un droit n'est donné que dans l'école du compte. Un professeur qui travaille dans plusieurs écoles a un compte dans chacune (décision 066).
 
 ### roles — *conservée*
 

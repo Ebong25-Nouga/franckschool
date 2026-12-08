@@ -23,7 +23,7 @@ use Laravel\Sanctum\Sanctum;
 
 function membreDe(Etablissement $ecole, string $type, array $attributs = []): Utilisateur
 {
-    $utilisateur = Utilisateur::factory()->create($attributs);
+    $utilisateur = Utilisateur::factory()->deLEcole($ecole)->create($attributs);
     ecole()->dans($ecole->id, fn () => app(AjouterMembre::class)->executer($utilisateur, $type));
 
     // Relu en entier, comme Laravel le fait pour la personne connectée.
@@ -107,8 +107,7 @@ it('demande d\'être connecté avant tout', function () {
 });
 
 it('ne fait pas entrer le Super Admin dans une école où il n\'a pas de compte', function () {
-    $super = Utilisateur::factory()->create();
-    $super->forceFill(['est_super_admin' => true])->save();
+    $super = Utilisateur::factory()->superAdmin()->create();
     Sanctum::actingAs($super->fresh());
 
     $this->getJson('/api/v1/etoiles/essai')->assertNotFound();
@@ -140,8 +139,7 @@ it('sert deux personnes de deux écoles l\'une après l\'autre sans les mélange
 // ─── Espace plateforme ─────────────────────────────────────────────────────
 
 it('ouvre l\'espace plateforme au Super Admin, sans aucune donnée d\'école', function () {
-    $super = Utilisateur::factory()->create();
-    $super->forceFill(['est_super_admin' => true])->save();
+    $super = Utilisateur::factory()->superAdmin()->create();
     Sanctum::actingAs($super->fresh());
 
     $this->getJson('/api/v1/plateforme/essai')->assertOk()->assertExactJson(['ecole' => null, 'roles_visibles' => 0]);
@@ -156,8 +154,7 @@ it('refuse l\'espace plateforme à un administrateur d\'école', function () {
 });
 
 it('refuse l\'espace plateforme à un Super Admin dont le compte est bloqué', function () {
-    $super = Utilisateur::factory()->create(['bloque_jusqu_au' => now()->addHour()]);
-    $super->forceFill(['est_super_admin' => true])->save();
+    $super = Utilisateur::factory()->superAdmin()->create(['bloque_jusqu_au' => now()->addHour()]);
     Sanctum::actingAs($super->fresh());
 
     $this->getJson('/api/v1/plateforme/essai')->assertForbidden();

@@ -14,7 +14,7 @@ it('libère l\'e-mail et le téléphone d\'un compte supprimé', function () {
     $ancien = Utilisateur::factory()->create(['email' => 'parent.revenu@exemple.cm', 'telephone' => '677123456']);
     $ancien->delete();
 
-    $nouveau = Utilisateur::factory()->create(['email' => 'parent.revenu@exemple.cm', 'telephone' => '677123456']);
+    $nouveau = Utilisateur::factory()->deLEcole($ancien->etablissement_id)->create(['email' => 'parent.revenu@exemple.cm', 'telephone' => '677123456']);
 
     expect($nouveau->exists)->toBeTrue()
         ->and(DB::table('utilisateurs')->where('email', 'parent.revenu@exemple.cm')->count())->toBe(2);
@@ -23,7 +23,7 @@ it('libère l\'e-mail et le téléphone d\'un compte supprimé', function () {
 it('garde l\'ancien compte supprimé intact, avec son e-mail et son téléphone', function () {
     $ancien = Utilisateur::factory()->create(['email' => 'ancien@exemple.cm', 'telephone' => '677123456']);
     $ancien->delete();
-    Utilisateur::factory()->create(['email' => 'ancien@exemple.cm', 'telephone' => '677123456']);
+    Utilisateur::factory()->deLEcole($ancien->etablissement_id)->create(['email' => 'ancien@exemple.cm', 'telephone' => '677123456']);
 
     $relu = Utilisateur::withTrashed()->find($ancien->id);
 
@@ -33,23 +33,23 @@ it('garde l\'ancien compte supprimé intact, avec son e-mail et son téléphone'
         ->and($relu->nomComplet())->toBe($ancien->nomComplet());
 });
 
-it('refuse toujours deux comptes actifs avec le même e-mail', function () {
-    Utilisateur::factory()->create(['email' => 'double@exemple.cm']);
-    Utilisateur::factory()->create(['email' => 'double@exemple.cm']);
-})->throws(QueryException::class, 'uq_utilisateurs_email_actif');
+it('refuse toujours deux comptes actifs avec le même e-mail dans la même école', function () {
+    $ancien = Utilisateur::factory()->create(['email' => 'double@exemple.cm']);
+    Utilisateur::factory()->deLEcole($ancien->etablissement_id)->create(['email' => 'double@exemple.cm']);
+})->throws(QueryException::class, 'uq_utilisateurs_ecole_email_actif');
 
-it('refuse toujours deux comptes actifs avec le même téléphone', function () {
-    Utilisateur::factory()->create(['telephone' => '699000001']);
-    Utilisateur::factory()->create(['telephone' => '699000001']);
-})->throws(QueryException::class, 'uq_utilisateurs_telephone_actif');
+it('refuse toujours deux comptes actifs avec le même téléphone dans la même école', function () {
+    $ancien = Utilisateur::factory()->create(['telephone' => '699000001']);
+    Utilisateur::factory()->deLEcole($ancien->etablissement_id)->create(['telephone' => '699000001']);
+})->throws(QueryException::class, 'uq_utilisateurs_ecole_telephone_actif');
 
 it('refuse de restaurer un compte dont l\'e-mail a été repris entre-temps', function () {
     $ancien = Utilisateur::factory()->create(['email' => 'repris@exemple.cm']);
     $ancien->delete();
-    Utilisateur::factory()->create(['email' => 'repris@exemple.cm']);
+    Utilisateur::factory()->deLEcole($ancien->etablissement_id)->create(['email' => 'repris@exemple.cm']);
 
     $ancien->restore();
-})->throws(QueryException::class, 'uq_utilisateurs_email_actif');
+})->throws(QueryException::class, 'uq_utilisateurs_ecole_email_actif');
 
 it('restaure normalement un compte dont l\'e-mail est encore libre', function () {
     $ancien = Utilisateur::factory()->create(['email' => 'libre@exemple.cm']);

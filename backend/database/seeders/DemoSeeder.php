@@ -40,8 +40,10 @@ class DemoSeeder extends Seeder
             ));
         }
 
-        $super = $this->compte('Ebong', 'Franck', 'super@franckschool.cm');
-        $super->forceFill(['est_super_admin' => true])->save();
+        $super = Utilisateur::whereNull('etablissement_id')->where('email', 'super@franckschool.cm')->first()
+            ?? Utilisateur::make(['nom' => 'Ebong', 'prenom' => 'Franck', 'email' => 'super@franckschool.cm', 'password' => 'motdepasse', 'statut' => 'actif'])
+                ->forceFill(['est_super_admin' => true]);
+        $super->save();
 
         $etoiles = Etablissement::where('code', 'CBE-YDE')->first() ?? $creer->executer([
             'code' => 'CBE-YDE',
@@ -70,7 +72,7 @@ class DemoSeeder extends Seeder
             }
 
             // Comme dans la démo : tous les droits de secrétaire sauf « Supprimer ».
-            $nadine = Utilisateur::where('email', 'secretaire@etoiles.cm')->firstOrFail();
+            $nadine = Utilisateur::where('etablissement_id', $etoiles->id)->where('email', 'secretaire@etoiles.cm')->firstOrFail();
             $droits = DB::table('permissions')
                 ->whereIn('code', collect(PermissionsSeeder::SECRETAIRE)->flatMap(fn ($d) => array_keys($d))->reject(fn ($c) => $c === 'supprimer'))
                 ->pluck('id');
@@ -100,7 +102,8 @@ class DemoSeeder extends Seeder
 
     private function compte(string $nom, string $prenom, string $email): Utilisateur
     {
-        return Utilisateur::firstOrCreate(['email' => $email], [
+        // Un compte par école (décision 066) : on cherche dans l'école courante seulement.
+        return Utilisateur::firstOrCreate(['etablissement_id' => app(EcoleCourante::class)->id(), 'email' => $email], [
             'nom' => $nom,
             'prenom' => $prenom,
             'password' => 'motdepasse',

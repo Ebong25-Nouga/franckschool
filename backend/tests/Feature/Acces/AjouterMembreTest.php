@@ -18,7 +18,7 @@ beforeEach(function () {
     preparerCatalogue();
     $this->a = creerEcole();
     $this->b = creerEcole();
-    $this->auteur = Utilisateur::factory()->create();
+    $this->auteur = Utilisateur::factory()->deLEcole($this->a)->create();
 });
 
 function ajouter(int $ecoleId, Utilisateur $u, string $type, ?Utilisateur $auteur = null): void
@@ -37,7 +37,7 @@ function rolesDe(Utilisateur $u): Collection
 }
 
 it('crée le compte et le rôle de l\'école courante', function () {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
 
     ajouter($this->a->id, $u, 'secretaire', $this->auteur);
 
@@ -55,7 +55,7 @@ it('crée le compte et le rôle de l\'école courante', function () {
 });
 
 it('peut être appelée deux fois sans doublon ni erreur', function () {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
 
     ajouter($this->a->id, $u, 'professeur');
     $avant = comptesDe($u)->sole();
@@ -68,7 +68,7 @@ it('peut être appelée deux fois sans doublon ni erreur', function () {
 });
 
 it('ne réactive pas en silence un compte désactivé', function () {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
     ajouter($this->a->id, $u, 'secretaire');
     DB::table('etablissement_utilisateurs')->where('utilisateur_id', $u->id)->update(['statut' => 'desactive']);
 
@@ -77,32 +77,56 @@ it('ne réactive pas en silence un compte désactivé', function () {
     expect(comptesDe($u)->sole()->statut)->toBe('desactive');
 });
 
-it('accepte la même personne comme professeur et parent, et dans deux écoles', function () {
-    $u = Utilisateur::factory()->create();
+it('accepte la même personne comme professeur et parent dans son école', function () {
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
 
     ajouter($this->a->id, $u, 'professeur');
     ajouter($this->a->id, $u, 'parent');
-    ajouter($this->b->id, $u, 'professeur');
 
-    expect(comptesDe($u))->toHaveCount(3)
-        ->and(rolesDe($u))->toHaveCount(3)
-        ->and(rolesDe($u)->where('etablissement_id', $this->b->id))->toHaveCount(1);
+    expect(comptesDe($u))->toHaveCount(2)
+        ->and(rolesDe($u))->toHaveCount(2)
+        ->and(rolesDe($u)->pluck('etablissement_id')->unique()->all())->toBe([$this->a->id]);
+});
+
+it('refuse de donner un accès dans une autre école que celle du compte (décision 066)', function () {
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
+
+    expect(fn () => ajouter($this->b->id, $u, 'professeur'))
+        ->toThrow(LogicException::class, 'appartient à une autre école');
+
+    expect(comptesDe($u))->toHaveCount(0);
+});
+
+it('fait refuser par MySQL un accès, un rôle ou un droit hors de l\'école du compte', function () {
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
+    $roleB = ecole()->dans($this->b->id, fn () => Role::where('code', 'professeur')->value('id'));
+    $permission = DB::table('permissions')->where('portee', 'etablissement')->value('id');
+    $lignes = [
+        'etablissement_utilisateurs' => ['type_compte' => 'professeur', 'statut' => 'actif'],
+        'utilisateur_roles' => ['role_id' => $roleB],
+        'utilisateur_permissions' => ['permission_id' => $permission],
+    ];
+
+    foreach ($lignes as $table => $ligne) {
+        expect(fn () => DB::table($table)->insert(['etablissement_id' => $this->b->id, 'utilisateur_id' => $u->id] + $ligne))
+            ->toThrow(QueryException::class, "fk_{$table}_compte_meme_ecole");
+    }
 });
 
 it('fait remonter un utilisateur inconnu et n\'écrit rien', function () {
-    $fantome = Utilisateur::factory()->make();
+    $fantome = Utilisateur::factory()->deLEcole($this->a)->make();
     $fantome->id = 999999;
 
     expect(fn () => ajouter($this->a->id, $fantome, 'parent'))
-        ->toThrow(QueryException::class, 'etablissement_utilisateurs_utilisateur_id_foreign');
+        ->toThrow(QueryException::class, 'foreign key constraint fails');
 
     expect(DB::table('etablissement_utilisateurs')->count())->toBe(0)
         ->and(DB::table('utilisateur_roles')->count())->toBe(0);
 });
 
 it('fait remonter un auteur inconnu et n\'écrit rien', function () {
-    $u = Utilisateur::factory()->create();
-    $fantome = Utilisateur::factory()->make();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
+    $fantome = Utilisateur::factory()->deLEcole($this->a)->make();
     $fantome->id = 999999;
 
     expect(fn () => ajouter($this->a->id, $u, 'parent', $fantome))
@@ -114,7 +138,7 @@ it('fait remonter un auteur inconnu et n\'écrit rien', function () {
 it('annule le compte déjà écrit si le rôle manque dans l\'école', function () {
     // École créée sans ses rôles modèles : le compte s'insère, puis le rôle est introuvable.
     $sansRoles = Etablissement::factory()->create();
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($sansRoles)->create();
 
     expect(fn () => ajouter($sansRoles->id, $u, 'secretaire'))->toThrow(ModelNotFoundException::class);
 
@@ -123,7 +147,7 @@ it('annule le compte déjà écrit si le rôle manque dans l\'école', function 
 });
 
 it('refuse un type de compte inconnu avant toute écriture', function () {
-    $u = Utilisateur::factory()->create();
+    $u = Utilisateur::factory()->deLEcole($this->a)->create();
 
     expect(fn () => ajouter($this->a->id, $u, 'directeur'))->toThrow(LogicException::class, 'Type de compte inconnu');
 
