@@ -1,6 +1,7 @@
 <?php
 
 use App\Socle\Http\ErreursApi;
+use App\Socle\Http\ExigerLeDroit;
 use App\Socle\Http\FixerEcoleDuLien;
 use App\Socle\Http\ForcerReponseJson;
 use App\Socle\Http\ReserveALaPlateforme;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'ecole' => FixerEcoleDuLien::class,
             'plateforme' => ReserveALaPlateforme::class,
+            'droit' => ExigerLeDroit::class,
         ]);
 
         // L'école est fixée juste après la connexion et AVANT la recherche des

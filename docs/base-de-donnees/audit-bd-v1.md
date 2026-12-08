@@ -8,7 +8,7 @@ date: "24 novembre 2026"
 
 | Élément | Description |
 |---|---|
-| Version | 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
+| Version | 1.14 — paramètres de l'école (`devise`, `autorisation_ouverture`), au plus une année en préparation (`marqueur_preparation`), séquences rangées dans un trimestre de la même année (clé composite), migrations du lot 1a (08/12/2026) · 1.13 — un compte par école (`utilisateurs.etablissement_id`, unicité de l'e-mail et du téléphone par école), décision 066 (08/12/2026) · 1.12 — lien de chaque école (`etablissements.slug`), e-mail et téléphone libérés par un compte supprimé (`email_actif`, `telephone_actif`) (08/12/2026) · 1.11 — rôles et permissions écrits dans le projet (sans le paquet spatie), contraintes CHECK sur les valeurs autorisées, premières migrations créées (07/12/2026) · 1.10 — circuit des notes par relevé entre l'enseignant, l'administration et le parent, sans nouvelle table (06/12/2026) · 1.9 — emploi du temps et présences dans l'espace parent, justification des absences par le parent (04/12/2026) · 1.8 — téléchargement des sauvegardes par lien temporaire (03/12/2026) · 1.7 — Centre de sécurité de la plateforme (03/12/2026) · 1.6 — Mon compte du Super Admin et supervision technique (03/12/2026) · 1.5 — sauvegardes et restaurations de la plateforme (03/12/2026) · 1.4 — notifications globales, paramètres de la plateforme et tables de l'IA (03/12/2026) · 1.3 — abonnements de la plateforme et paiements des écoles (02/12/2026) · 1.2 — ajout de l'appel en classe par les enseignants (29/11/2026) · 1.1 — ajout du modèle de bulletin et des bulletins trimestriels (28/11/2026) · 1.0 — audit initial (24/11/2026) |
 | Date | 24 novembre 2026 |
 | Documents analysés | *Document maître V1.0* et *Documentation de la base de données V1* (copies dans `docs/references/`) |
 | Base cible | MySQL 8.0, moteur InnoDB, encodage `utf8mb4` |
@@ -167,6 +167,8 @@ UNIQUE KEY uq_annee_active (etablissement_id, marqueur_active)
 
 Les années ne sont jamais supprimées : elles passent par les statuts `preparation → active → cloturee → archivee`.
 
+*(v1.14)* Même colonne générée pour l'année en préparation (`marqueur_preparation`, `uq_annee_preparation`) : au plus une à la fois. La première année d'une école est créée active ; les suivantes en préparation, puis activées après la fin de l'année en cours (l'ancienne passe en `archivee`).
+
 ## 3.4 Scolarité : inscriptions, redoublements, transferts
 
 **Problème.** « Une inscription par élève et par année » est la bonne règle, mais elle ne dit pas ce qui se passe quand l'élève **change de classe** en cours d'année, **quitte** l'école ou est **exclu**.
@@ -269,9 +271,13 @@ Le fonctionnement de la caisse est **considéré comme terminé** et n'est pas m
 | seuil_reussite | DECIMAL(5,2) | défaut 10 | |
 | prefixe_matricule | VARCHAR(10) | N | |
 | prefixe_recu | VARCHAR(10) | N | |
+| devise | VARCHAR(150) | N | *(v1.14)* Devise de l'école, imprimée sur les documents (ex. « Travail – Discipline – Réussite ») |
+| autorisation_ouverture | VARCHAR(150) | N | *(v1.14)* Référence de l'arrêté d'ouverture, imprimée sur les documents officiels |
 | signature_chemin, cachet_chemin | VARCHAR(255) | N | |
 | bareme_appreciations | JSON | | Ex. `[{"min":16,"libelle":"Très bien"}, …]` |
 | options | JSON | N | Réglages futurs sans migration. *(v1.9)* Clé `sms_absence_parents` (booléen, **désactivé par défaut**) : prévenir aussi les parents par SMS en cas d'absence |
+
+*(v1.14)* Créée avec l'école (`CreerEtablissement`), avec les valeurs par défaut. Contrainte `CHECK chk_parametres_notes` : `note_maximale > 0` et `0 ≤ seuil_reussite ≤ note_maximale`.
 
 *(v1.1)* L'ancienne colonne `entete_bulletin` est retirée : l'en-tête et toute la mise en page du bulletin sont dans `modeles_bulletin` (§ 4.4). Le logo, le nom, le signataire et le barème des appréciations restent ici et dans `etablissements` : ils ne sont pas enregistrés deux fois.
 
@@ -358,8 +364,9 @@ Unique : `(etablissement_id, code)`. *(v1.11)* MySQL acceptant plusieurs `NULL` 
 | date_debut, date_fin | DATE | | |
 | statut | VARCHAR(20) | | `preparation`, `active`, `cloturee`, `archivee` |
 | marqueur_active | TINYINT | générée | Voir § 3.3 |
+| marqueur_preparation | TINYINT | générée | *(v1.14)* Même principe : au plus une année en préparation par école |
 
-Uniques : `(etablissement_id, libelle)` et `(etablissement_id, marqueur_active)`.
+Uniques : `(etablissement_id, libelle)`, `(etablissement_id, marqueur_active)`, *(v1.14)* `(etablissement_id, marqueur_preparation)` et `(etablissement_id, id)` (cible des clés composites). `CHECK` : statut autorisé, `date_fin > date_debut`, libellé `AAAA-AAAA`.
 
 ### periodes_scolaires — *conservée*
 
@@ -374,6 +381,8 @@ Uniques : `(etablissement_id, libelle)` et `(etablissement_id, marqueur_active)`
 | statut | VARCHAR(20) | | `ouverte`, `saisie_close`, `cloturee` |
 
 Unique : `(annee_scolaire_id, type, numero)`. Structure camerounaise par défaut : 3 trimestres, 2 séquences chacun.
+
+*(v1.14)* Clés composites : `(etablissement_id, annee_scolaire_id) → annees_scolaires (etablissement_id, id)` (la période est dans l'école de son année) et `(annee_scolaire_id, parent_id) → periodes_scolaires (annee_scolaire_id, id)` (une séquence est rangée dans un trimestre **de la même année**). `CHECK` : type, statut, numéro de 1 à 6, `date_fin ≥ date_debut`. Les dates d'une séquence terminée ne changent plus ; celles des trimestres et de l'année suivent les séquences (`ModifierDatesSequences`).
 
 ### classes — *conservée*
 

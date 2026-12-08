@@ -70,6 +70,7 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
   - `/api/v1/plateforme/...` : Super Admin seulement (`ReserveALaPlateforme`), sans école ; routes dans `routes/api/plateforme.php` ;
   - `/api/v1/{ecole}/...` : une école d'après son lien (`franckschool.cm/etoiles` → `/api/v1/etoiles/...`). `FixerEcoleDuLien` vérifie que la personne y a un compte valide (sinon 404) et fixe l'école avant la recherche des éléments de l'adresse ; routes dans `routes/api/ecole.php`.
 - Lien d'une école (`etablissements.slug`, `NomCourt`) : proposé à partir du sigle ou du nom, modifiable avant la création, puis fixe. Mots réservés : `NomCourt::RESERVES`.
+- Droits sur une route d'école : `->middleware('droit:annees.gerer')` (`ExigerLeDroit`) ; sans le droit dans l'école du lien → 403.
 - Réponses au format standard Laravel. Erreurs toujours en JSON et en français (`ErreursApi`) : `{ "message": "…" }`, plus `errors` pour une erreur de saisie (422). Jamais de nom interne ni de détail technique en production.
 - Le site React (`FRONTEND_URL`) est le seul autorisé à appeler l'API depuis un navigateur (`config/cors.php`), avec le cookie Sanctum (connexion au lot 9).
 
@@ -93,6 +94,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - `Utilisateur` n'a pas de filtre automatique par école (la connexion doit retrouver la personne avant de connaître l'école) : toute recherche de compte côté école doit filtrer `etablissement_id` (exemple : `DemoSeeder::compte`).
 - MySQL refuse un accès, un rôle ou un droit donné hors de l'école du compte (clés composites `fk_*_compte_meme_ecole`).
 - Tests : `Utilisateur::factory()->deLEcole($ecole)` ; sans école précisée, l'école courante, sinon une nouvelle école.
+
+## Paramètres et années scolaires (lot 1a)
+
+- Chaque école a une ligne `parametres_etablissements` (note sur 20, réussite à 10 par défaut), créée avec l'école.
+- Une année = 3 trimestres de 2 séquences. On donne les dates des 6 séquences ; celles des trimestres et de l'année en sont déduites (`CalendrierDesSequences`, `CreerAnneeScolaire`).
+- Première année d'une école : active. Les suivantes : « en préparation » (une seule), libellé obligatoirement l'année qui suit, début après la fin de l'année en cours. Activation (`ActiverAnneeScolaire`) seulement après la fin de l'année en cours ; l'ancienne est archivée, jamais supprimée.
+- Une séquence terminée (date de fin passée, heure de Douala) ne change plus de dates. Une année archivée ne change plus.
 
 ## Où est le code
 

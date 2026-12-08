@@ -1,5 +1,7 @@
 <?php
 
+use App\Domaines\Acces\Actions\AjouterMembre;
+use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Actions\CreerEtablissement;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Ecole\EcoleCourante;
@@ -31,4 +33,20 @@ function creerEcole(array $donnees = []): Etablissement
 function ecole(): EcoleCourante
 {
     return app(EcoleCourante::class);
+}
+
+/** Compte d'une école, avec le rôle de son type (administrateur, secretaire, professeur, parent). */
+function membreDe(Etablissement $ecole, string $type, array $attributs = []): Utilisateur
+{
+    $utilisateur = Utilisateur::factory()->deLEcole($ecole)->create($attributs);
+    ecole()->dans($ecole->id, fn () => app(AjouterMembre::class)->executer($utilisateur, $type));
+
+    // Relu en entier, comme Laravel le fait pour la personne connectée.
+    return $utilisateur->fresh();
+}
+
+/** Chaque appel HTTP part d'une mémoire vide, comme une vraie demande. */
+function nouvelleDemande(): void
+{
+    app()->forgetScopedInstances();
 }

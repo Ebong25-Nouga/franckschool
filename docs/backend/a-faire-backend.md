@@ -3,7 +3,7 @@
 Liste tenue à jour pendant la conception des interfaces. Chaque point a été décidé avec le propriétaire ;
 l'interface existe déjà dans le frontend, avec des données ou un fonctionnement simulés.
 
-Dernière mise à jour : 25/11/2026.
+Dernière mise à jour : 08/12/2026.
 
 ## Paiements et reçus
 
@@ -49,7 +49,7 @@ Dernière mise à jour : 25/11/2026.
 | B18 | Saisie des notes : brouillon, soumission à l'administration, verrouillage après soumission, notes renvoyées avec motif | Saisie des notes, Notes soumises | Audit BD § 3.5 |
 | B19 | Demandes de correction : créées par l'administration, corrigées par l'enseignant concerné uniquement, justification conservée (`historique_notes`), validation par l'administration | Demandes de correction | 016 |
 | B20 | Calculs pour le titulaire : moyennes générales provisoires, moyennes par matière, état de saisie par matière, enseignants en retard | Ma classe principale | 016 |
-| B21 | Emploi du temps : fonctionnement à définir (actuellement provisoire, données d'exemple) | Emploi du temps | À définir |
+| B21 | Emploi du temps : fonctionnement défini (secrétaire avec le droit, conflits de classe et d'enseignant bloqués, pas de contrôle de salle) ; à coder à l'étape 1d | Emploi du temps | 036, 037, 066 |
 | B22 | Générer le PDF de l’emploi du temps de l’enseignant (bouton « Télécharger en PDF » déjà en place) | Emploi du temps | Demande du 25/11 |
 
 ## Accès des parents (décisions 022 à 024, 28/11/2026)
@@ -91,3 +91,11 @@ Dernière mise à jour : 25/11/2026.
 ## Circuit des notes par relevé (décision 061)
 
 - **B43 — Relevés de notes** : API « mes relevés » de l'enseignant (évaluations groupées par matière et séquence, avec état calculé et nombre de notes saisies) ; actions **en une transaction** sur toutes les évaluations du relevé : soumettre (toutes les notes saisies et entre 0 et le barème, sinon refus), valider, demander une correction (commentaire obligatoire → `motif_rejet`), soumettre à nouveau, rouvrir (administrateur seulement, motif obligatoire). Le serveur refuse toute modification d'une note `soumise` ou `validee` par l'enseignant ; chaque étape dans `journal_activites`, chaque note changée après la première soumission dans `historique_notes`. À la validation : notification `NotesPubliees` aux parents de la classe (file d'attente). Remplace B18 et B19 (pages regroupées dans « Mes notes »).
+
+## Structure de l'école — lot 1 (08/12/2026)
+| # | À faire | Interface concernée | Décision |
+|---|---|---|---|
+| B44 | **Fait (étape 1a)** : paramètres de l'école (`GET`/`PUT /api/v1/{ecole}/parametres`, modification réservée au droit `parametres.gerer`) ; années scolaires avec 3 trimestres et 6 séquences (`GET`/`POST /annees`, `PUT /annees/{annee}/sequences`, `POST /annees/{annee}/activer`, droit `annees.gerer`) | Paramètres, Années scolaires | 003, 033 |
+| B45 | Étape 1b : classes (niveau + série, cycle calculé, salle fixe pour l'année, capacité) et matières (code unique par classe, coefficient, groupe) | Classes, Matières | 066 |
+| B46 | Étape 1c : enseignants (civilité, heures par semaine, contrat) et matières enseignées | Enseignants | 016, 066 |
+| B47 | Étape 1d : emplois du temps (B21) | Emploi du temps | 036, 037, 066 |

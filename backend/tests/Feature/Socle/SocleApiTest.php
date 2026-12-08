@@ -1,9 +1,7 @@
 <?php
 
-use App\Domaines\Acces\Actions\AjouterMembre;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
-use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Etablissement\NomCourt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -20,21 +18,6 @@ use Laravel\Sanctum\Sanctum;
  *
  * Les routes d'essai reprennent exactement la structure de routes/api.php.
  */
-
-function membreDe(Etablissement $ecole, string $type, array $attributs = []): Utilisateur
-{
-    $utilisateur = Utilisateur::factory()->deLEcole($ecole)->create($attributs);
-    ecole()->dans($ecole->id, fn () => app(AjouterMembre::class)->executer($utilisateur, $type));
-
-    // Relu en entier, comme Laravel le fait pour la personne connectée.
-    return $utilisateur->fresh();
-}
-
-/** Chaque appel HTTP part d'une mémoire vide, comme une vraie demande. */
-function nouvelleDemande(): void
-{
-    app()->forgetScopedInstances();
-}
 
 beforeEach(function () {
     preparerCatalogue();

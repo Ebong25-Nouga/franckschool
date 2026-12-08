@@ -7,6 +7,9 @@ use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
+use App\Domaines\Structure\Modeles\AnneeScolaire;
+use App\Domaines\Structure\Modeles\ParametresEtablissement;
+use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Socle\Ecole\EcoleCourante;
 use App\Socle\Ecole\EcoleDesTachesDeFond;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
         'etablissement' => Etablissement::class,
         'role' => Role::class,
         'permission' => Permission::class,
+        'parametres_etablissement' => ParametresEtablissement::class,
+        'annee_scolaire' => AnneeScolaire::class,
+        'periode_scolaire' => PeriodeScolaire::class,
     ];
 
     public function register(): void
