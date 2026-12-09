@@ -111,12 +111,14 @@ export interface Appel {
   signales: Signale[];
 }
 export const jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'] as const;
-export const plages = ['07:30 – 09:30', '10:00 – 12:00', '13:00 – 15:00'] as const;
+/** Heures des cours de départ (données d'exemple). Ensuite, la secrétaire tape les heures qu'elle veut. */
+const plagesDeDepart = ['07:30 – 08:25', '08:25 – 09:20', '10:00 – 10:55', '10:55 – 11:50', '13:00 – 13:55', '13:55 – 14:50'];
 export interface Creneau {
   id: number;
   classe: string;
   jour: (typeof jours)[number];
-  plage: (typeof plages)[number];
+  /** Heures du cours, au format « HH:MM – HH:MM » (par exemple « 07:30 – 08:25 ») */
+  plage: string;
   matiere: string;
   prof: string;
   salle: string;
@@ -395,8 +397,87 @@ export interface Etat {
   connexions: Connexion[];
 }
 
+/* ---------------- Heures des cours (libres) ---------------- */
+/** « 07:30 » → 450 minutes */
+export const enMinutes = (h: string | undefined): number => {
+  // Une heure mal écrite (donnée ancienne) ne doit pas faire planter la page
+  const [a, b] = (h ?? '').split(':').map(Number);
+  return Number.isFinite(a) && Number.isFinite(b) ? a * 60 + b : 0;
+};
+/** 450 minutes → « 07:30 » */
+export const enHeure = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** « 07:30 – 08:25 » → ['07:30', '08:25'] */
+export const bornesPlage = (plage: string): [string, string] => {
+  const [d, f] = plage.split(' – ');
+  return [d ?? '', f ?? d ?? ''];
+};
+export const plageDe = (debut: string, fin: string): string => `${debut} – ${fin}`;
+/** Vrai si les deux moments se chevauchent. Se toucher (08:25 – 08:25) n'est pas un chevauchement. */
+export const seCroisent = (d1: string, f1: string, d2: string, f2: string): boolean => enMinutes(d1) < enMinutes(f2) && enMinutes(d2) < enMinutes(f1);
+/** Durée en texte : 55 → « 55 min », 120 → « 2 h », 150 → « 2 h 30 » */
+export const texteDuree = (minutes: number): string => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+};
+export const dureePlage = (plage: string): number => {
+  const [d, f] = bornesPlage(plage);
+  return Math.max(0, enMinutes(f) - enMinutes(d));
+};
+
+/** Une ligne de la grille : un morceau de la journée entre deux heures où quelque chose commence ou finit. */
+export interface LigneHoraire {
+  debut: string;
+  fin: string;
+}
+/**
+ * Lignes de la grille, tirées des vrais horaires (cours et pauses).
+ * Exemple : cours 07:30–08:25 et 07:30–09:20, pause 09:30–10:00 → 07:30–08:25, 08:25–09:20, 09:30–10:00.
+ * Un moment où il n'y a rien, aucun jour, ne prend pas de ligne.
+ */
+export function lignesHoraires(moments: { debut: string; fin: string }[]): LigneHoraire[] {
+  const valides = moments.filter((x) => enMinutes(x.fin) > enMinutes(x.debut));
+  const heures = [...new Set(valides.flatMap((x) => [enMinutes(x.debut), enMinutes(x.fin)]))].sort((a, b) => a - b);
+  return heures
+    .slice(0, -1)
+    .map((h, i) => ({ debut: enHeure(h), fin: enHeure(heures[i + 1]) }))
+    .filter((l) => valides.some((x) => seCroisent(l.debut, l.fin, x.debut, x.fin)));
+}
+/** Une case d'une colonne (un jour) : un élément sur une ou plusieurs lignes, ou un vide. */
+export interface CaseJour<T> {
+  ligne: number;
+  nb: number;
+  element?: T;
+}
+/**
+ * Découpe la colonne d'un jour : chaque élément prend les lignes qu'il couvre,
+ * les lignes libres qui se suivent forment une seule case vide.
+ */
+export function casesDuJour<T>(lignes: LigneHoraire[], elements: { debut: string; fin: string; element: T }[]): CaseJour<T>[] {
+  const prises = lignes.map(() => false);
+  const cases: CaseJour<T>[] = [];
+  [...elements]
+    .sort((a, b) => enMinutes(a.debut) - enMinutes(b.debut))
+    .forEach((x) => {
+      const couvertes = lignes.map((_, i) => i).filter((i) => !prises[i] && seCroisent(lignes[i].debut, lignes[i].fin, x.debut, x.fin));
+      if (!couvertes.length) return;
+      // Les lignes couvertes se suivent ; on s'arrête au premier trou (données anciennes qui se chevauchent)
+      const suite = couvertes.filter((i, k) => i === couvertes[0] + k);
+      suite.forEach((i) => (prises[i] = true));
+      cases.push({ ligne: suite[0], nb: suite.length, element: x.element });
+    });
+  lignes.forEach((_, i) => {
+    if (prises[i]) return;
+    const precedente = cases.find((c) => !c.element && c.ligne + c.nb === i);
+    if (precedente) precedente.nb += 1;
+    else cases.push({ ligne: i, nb: 1 });
+  });
+  return cases.sort((a, b) => a.ligne - b.ligne);
+}
+
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 12;
+export const VERSION_DONNEES = 13;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -478,9 +559,9 @@ export function etatInitial(): Etat {
     { id: 1, eleveId: 5, type: 'absence', date: isoJour(ilYa(0)), creneau: '07:30 – 12:00', matiere: 'Mathématiques, Anglais', statut: 'non_justifiee', auteur: 'Nadine Ekotto', etat: 'actif' },
     { id: 2, eleveId: 10, type: 'retard', date: isoJour(ilYa(0)), creneau: '07:52', matiere: 'Français', duree: '22 min', statut: 'non_justifiee', auteur: 'Nadine Ekotto', etat: 'actif' },
     { id: 3, eleveId: 8, type: 'absence', date: isoJour(ilYa(1)), creneau: 'Journée', matiere: '—', statut: 'justifiee', motif: 'Certificat médical', auteur: 'Paul Biyong', etat: 'actif' },
-    { id: 4, eleveId: 15, type: 'absence', date: isoJour(ilYa(1)), creneau: '13:00 – 15:00', matiere: 'SVT', statut: 'en_attente', motif: 'Mot du parent à vérifier', auteur: 'Nadine Ekotto', etat: 'actif' },
+    { id: 4, eleveId: 15, type: 'absence', date: isoJour(ilYa(1)), creneau: '13:00 – 13:55', matiere: 'SVT', statut: 'en_attente', motif: 'Mot du parent à vérifier', auteur: 'Nadine Ekotto', etat: 'actif' },
     { id: 5, eleveId: 22, type: 'retard', date: isoJour(ilYa(3)), creneau: '07:45', matiere: 'Philosophie', duree: '15 min', statut: 'justifiee', motif: 'Embouteillage signalé', auteur: 'Nadine Ekotto', etat: 'actif' },
-    { id: 6, eleveId: 3, type: 'absence', date: isoJour(ilYa(4)), creneau: '07:30 – 09:30', matiere: 'SVT', statut: 'non_justifiee', auteur: 'Paul Biyong', etat: 'actif' },
+    { id: 6, eleveId: 3, type: 'absence', date: isoJour(ilYa(4)), creneau: '07:30 – 08:25', matiere: 'SVT', statut: 'non_justifiee', auteur: 'Paul Biyong', etat: 'actif' },
     { id: 7, eleveId: 31, type: 'absence', date: isoJour(ilYa(6)), creneau: 'Journée', matiere: '—', statut: 'non_justifiee', auteur: 'Nadine Ekotto', etat: 'actif' },
   ];
 
@@ -491,8 +572,8 @@ export function etatInitial(): Etat {
     const ms = matieres.filter((m) => m.classe === classe);
     const salle = classes.find((c) => c.nom === classe)!.salle;
     jours.forEach((jour, j) =>
-      plages.forEach((plage, p) => {
-        const m = ms[(j * plages.length + p + decalage) % ms.length];
+      plagesDeDepart.forEach((plage, p) => {
+        const m = ms[(j * plagesDeDepart.length + p + decalage) % ms.length];
         creneaux.push({ id: idCr++, classe, jour, plage, matiere: m.nom, prof: m.prof, salle });
       }),
     );
@@ -501,17 +582,29 @@ export function etatInitial(): Etat {
   remplir('3ème A', 3);
   remplir('4ème A', 5);
   // 4ème A : pas de cours le mercredi après-midi ; un cours déplacé la veille (signalé aux parents)
-  creneaux.splice(creneaux.findIndex((c) => c.classe === '4ème A' && c.jour === 'Mercredi' && c.plage === '13:00 – 15:00'), 1);
-  const deplace = creneaux.find((c) => c.classe === '4ème A' && c.jour === 'Jeudi' && c.plage === '13:00 – 15:00')!;
-  Object.assign(deplace, { modifieLe: isoMinute(ilYa(1, 16, 40)), changement: 'Avant : vendredi 13:00 – 15:00' });
+  ['13:00 – 13:55', '13:55 – 14:50'].forEach((plage) => creneaux.splice(creneaux.findIndex((c) => c.classe === '4ème A' && c.jour === 'Mercredi' && c.plage === plage), 1));
+  const deplace = creneaux.find((c) => c.classe === '4ème A' && c.jour === 'Jeudi' && c.plage === '13:00 – 13:55')!;
+  Object.assign(deplace, { modifieLe: isoMinute(ilYa(1, 16, 40)), changement: 'Avant : vendredi 13:00 – 13:55' });
+  // 4ème A : le jeudi matin, un cours long de 07:30 à 09:20 (les heures sont libres)
+  const long = creneaux.find((c) => c.classe === '4ème A' && c.jour === 'Jeudi' && c.plage === '07:30 – 08:25')!;
+  creneaux.splice(creneaux.findIndex((c) => c.classe === '4ème A' && c.jour === 'Jeudi' && c.plage === '08:25 – 09:20'), 1);
+  long.plage = '07:30 – 09:20';
   // Mathématiques : plus d'heures, donc plusieurs cours le même jour pour M. ESSOMBA
-  const maths = (classe: string, jour: Creneau['jour'], plage: Creneau['plage']) => {
+  const maths = (classe: string, jour: Creneau['jour'], plage: string) => {
     const c = creneaux.find((x) => x.classe === classe && x.jour === jour && x.plage === plage)!;
     Object.assign(c, { matiere: 'Mathématiques', prof: 'M. ESSOMBA' });
   };
-  maths('Tle C', 'Lundi', '10:00 – 12:00');
-  maths('Tle C', 'Jeudi', '13:00 – 15:00');
-  maths('3ème A', 'Mardi', '13:00 – 15:00');
+  maths('Tle C', 'Lundi', '10:00 – 10:55');
+  maths('Tle C', 'Jeudi', '13:00 – 13:55');
+  maths('3ème A', 'Mardi', '13:00 – 13:55');
+  // Un enseignant ne peut pas être dans deux classes en même temps : on échange les matières qui se chevauchent
+  const memeMoment = (a: Creneau, b: Creneau) => a.id !== b.id && a.jour === b.jour && seCroisent(...bornesPlage(a.plage), ...bornesPlage(b.plage));
+  const libre = (c: Creneau, prof: string) => !creneaux.some((x) => x.prof === prof && x.classe !== c.classe && memeMoment(x, c));
+  creneaux.forEach((c) => {
+    if (libre(c, c.prof)) return;
+    const echange = creneaux.find((d) => d.classe === c.classe && d.prof !== c.prof && d !== deplace && libre(c, d.prof) && libre(d, c.prof));
+    if (echange) [c.matiere, c.prof, echange.matiere, echange.prof] = [echange.matiere, echange.prof, c.matiere, c.prof];
+  });
 
   // Appels déjà faits les jours passés de la semaine (un cours laissé sans appel, pour l'exemple)
   const appels: Appel[] = [];
@@ -567,10 +660,10 @@ export function etatInitial(): Etat {
     absences.push({ id, date: isoJour(d), auteur, etat: 'actif', ...a });
     return id;
   };
-  const aRetard = histo(4, { eleveId: 1, type: 'retard', creneau: '07:30 – 09:30', matiere: 'Mathématiques', duree: '15 min', statut: 'en_attente', motif: 'Transport' });
+  const aRetard = histo(4, { eleveId: 1, type: 'retard', creneau: '07:30 – 08:25', matiere: 'Mathématiques', duree: '15 min', statut: 'en_attente', motif: 'Transport' });
   const aJournee = histo(15, { eleveId: 1, type: 'absence', creneau: 'Journée', matiere: '—', statut: 'justifiee', motif: 'Maladie (certificat médical)' }, 'Nadine Ekotto');
-  const aAnglais = histo(24, { eleveId: 1, type: 'absence', creneau: '13:00 – 15:00', matiere: 'Anglais', statut: 'justifiee', motif: 'Raison familiale' }, 'Mme ABENA Lucie');
-  const aRefus = histo(32, { eleveId: 1, type: 'retard', creneau: '07:30 – 09:30', matiere: 'Mathématiques', duree: '10 min', statut: 'non_justifiee' });
+  const aAnglais = histo(24, { eleveId: 1, type: 'absence', creneau: '13:00 – 13:55', matiere: 'Anglais', statut: 'justifiee', motif: 'Raison familiale' }, 'Mme ABENA Lucie');
+  const aRefus = histo(32, { eleveId: 1, type: 'retard', creneau: '07:30 – 08:25', matiere: 'Mathématiques', duree: '10 min', statut: 'non_justifiee' });
 
   // 4ème A : appels des semaines passées depuis la rentrée (le parent revoit chaque semaine)
   const rentree = new Date('2026-09-07T00:00');
@@ -621,15 +714,15 @@ export function etatInitial(): Etat {
     if (ven >= rentree) {
       const appelsSem = appels.filter((x) => x.classe === '4ème A' && x.date >= isoJour(lun) && x.date <= isoJour(ven));
       const sig = appelsSem.flatMap((x) => x.signales.filter((s) => s.eleveId === 1));
-      const abs = sig.filter((s) => s.statut === 'absent').length * 2;
+      // Minutes réelles de chaque cours (les heures sont libres)
+      const absMin = appelsSem.filter((x) => x.signales.some((s) => s.eleveId === 1 && s.statut === 'absent')).reduce((t, x) => t + dureePlage(x.plage), 0);
       const ret = sig.filter((s) => s.statut === 'retard');
-      const prevues = appelsSem.length * 2;
+      const prevuesMin = appelsSem.reduce((t, x) => t + dureePlage(x.plage), 0);
       const minRet = ret.reduce((t, s) => t + (s.minutes ?? 0), 0);
-      const presMin = (prevues - abs) * 60 - minRet;
-      const hTxt = (mn: number) => `${Math.floor(mn / 60)} h${mn % 60 ? ` ${String(mn % 60).padStart(2, '0')}` : ''}`;
+      const presMin = prevuesMin - absMin - minRet;
       const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
       ven.setHours(18, 0, 0, 0);
-      avisParents.push({ id: 2, quand: isoMinute(ven), type: 'bilan', eleveId: 1, titre: 'Bilan de la semaine', texte: `Semaine du ${fmt(lun)} au ${fmt(ven)} : Marie-Claire a été présente ${hTxt(presMin)} sur ${prevues} h de cours${abs ? `, ${abs} h d’absence` : ', aucune absence'}${ret.length ? `, ${ret.length} retard${ret.length > 1 ? 's' : ''}` : ''}.`, lien: '/parent/presences' });
+      avisParents.push({ id: 2, quand: isoMinute(ven), type: 'bilan', eleveId: 1, titre: 'Bilan de la semaine', texte: `Semaine du ${fmt(lun)} au ${fmt(ven)} : Marie-Claire a été présente ${texteDuree(presMin)} sur ${texteDuree(prevuesMin)} de cours${absMin ? `, ${texteDuree(absMin)} d’absence` : ', aucune absence'}${ret.length ? `, ${ret.length} retard${ret.length > 1 ? 's' : ''}` : ''}.`, lien: '/parent/presences' });
     }
   }
 

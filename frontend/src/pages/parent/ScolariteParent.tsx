@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Feuille, Modal, Pill, useToast } from '@/components/kit';
 import { entete, html, imprimer } from '@/lib/imprimer';
-import { isoJour, isoMinute as isoMinuteLocal, jours, MOTIFS_JUSTIFICATION, plages, type Absence, type Creneau, type Etat, type Justification } from '../secretariat/donnees';
+import { bornesPlage, casesDuJour, dureePlage, isoJour, isoMinute as isoMinuteLocal, jours, lignesHoraires, MOTIFS_JUSTIFICATION, texteDuree, type Absence, type Creneau, type Etat, type Justification } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
 import { useEnfant } from './EspaceParent';
 
@@ -27,6 +27,11 @@ const minutes = (hhmm: string) => {
 const bornes = (plage: string) => {
   const [a, b] = plage.split(' – ');
   return { debut: minutes(a), fin: minutes(b ?? a), texteDebut: a, texteFin: b ?? '' };
+};
+/** « 07:30 – 08:25 » → { debut: '07:30', fin: '08:25' }, pour placer un cours dans la grille. */
+const momentDe = (plage: string) => {
+  const [debut, fin] = bornesPlage(plage);
+  return { debut, fin };
 };
 /** Jour de la semaine (Lundi…Vendredi) d'une date ; undefined le week-end. */
 export const jourDe = (d: Date) => jours[(d.getDay() + 6) % 7] as Jour | undefined;
@@ -247,7 +252,9 @@ export function EmploiDuTempsParent() {
   const [semaine, setSemaine] = useState(false);
   if (!eleve) return null;
   const fille = eleve.sexe === 'F';
-  const cellule = (j: string, p: string) => creneaux.find((c) => c.jour === j && c.plage === p);
+  // Lignes de la grille : les vraies heures des cours de la classe ; un cours long prend plusieurs lignes
+  const lignes = lignesHoraires(creneaux.map((c) => momentDe(c.plage)));
+  const colonnes = jours.map((j) => casesDuJour(lignes, creneaux.filter((c) => c.jour === j).map((c) => ({ ...momentDe(c.plage), element: c }))));
   const majLe = creneaux.map((c) => c.modifieLe).filter(Boolean).sort().at(-1);
   const changements = creneaux.filter((c) => c.modifieLe && c.changement && recent(c.modifieLe)).sort((a, b) => b.modifieLe!.localeCompare(a.modifieLe!));
   const enCours = aujourdhui ? coursDuJour(etat, eleve.id, eleve.classe, date).find((x) => x.etat === 'en_cours' || (x.appelLe && bornes(x.c.plage).fin > new Date().getHours() * 60 + new Date().getMinutes()))?.c.id : undefined;
@@ -277,7 +284,7 @@ export function EmploiDuTempsParent() {
     imprimer(`Emploi du temps ${eleve.classe}`, `${entete(`Emploi du temps de la ${eleve.classe}`)}
       <p>${html(`${eleve.prenom} ${eleve.nom}`)} · ${html(classe?.salle ?? '')} · ${creneaux.length} cours par semaine</p>
       <table><tr><th>Horaire</th>${jours.map((j) => `<th>${j}</th>`).join('')}</tr>
-      ${plages.map((p) => `<tr><th>${p}</th>${jours.map((j) => { const c = cellule(j, p); return `<td>${c ? `<b>${html(c.matiere)}</b><br/>${html(c.prof)}<br/><small>${html(c.salle)}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}
+      ${lignes.map((l, i) => `<tr><th>${l.debut} – ${l.fin}</th>${colonnes.map((col) => col.filter((k) => k.ligne === i).map((k) => { const c = k.element; return `<td${k.nb > 1 ? ` rowspan="${k.nb}"` : ''}>${c ? `<b>${html(c.matiere)}</b><br/>${html(c.prof)}<br/><small>${html(c.salle)} · ${html(c.plage)}</small>` : ''}</td>`; }).join('')).join('')}</tr>`).join('')}
       </table>`);
 
   return (
@@ -295,40 +302,42 @@ export function EmploiDuTempsParent() {
       ))}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Chiffre label="Cours par semaine" valeur={creneaux.length} />
-        <Chiffre label="Heures par semaine" valeur={`${creneaux.length * 2} h`} />
+        <Chiffre label="Heures par semaine" valeur={texteDuree(creneaux.reduce((t, c) => t + dureePlage(c.plage), 0))} />
         <Chiffre label="Matières" valeur={new Set(creneaux.map((c) => c.matiere)).size} />
         <Chiffre label="Professeur principal" valeur={<span className="text-[17px]">{classe?.pp ?? '—'}</span>} />
       </div>
 
       {/* Grand écran : la semaine en grille */}
       <section className="hidden rounded-[22px] bg-white p-4 shadow-feuille xl:block">
-        <div className="grid grid-cols-[96px_repeat(5,minmax(0,1fr))] gap-2">
-          <span />
-          {jours.map((j) => (
-            <p key={j} className={cn('rounded-xl px-2 py-2 text-center text-sm font-bold', j === jourActuel && aujourdhui ? 'bg-brand-700 text-white' : 'text-encre-doux')}>
+        <div className="grid grid-cols-[96px_repeat(5,minmax(0,1fr))] gap-2" style={lignes.length ? { gridTemplateRows: `auto repeat(${lignes.length}, minmax(56px, auto))` } : undefined}>
+          <span style={{ gridRow: 1, gridColumn: 1 }} />
+          {jours.map((j, d) => (
+            <p key={j} style={{ gridRow: 1, gridColumn: d + 2 }} className={cn('rounded-xl px-2 py-2 text-center text-sm font-bold', j === jourActuel && aujourdhui ? 'bg-brand-700 text-white' : 'text-encre-doux')}>
               {j}{j === jourActuel && aujourdhui ? ' · aujourd’hui' : ''}
             </p>
           ))}
-          {plages.map((p) => (
-            <div key={p} className="contents">
-              <p className="flex items-center text-[13px] font-semibold text-encre-doux chiffres">{p}</p>
-              {jours.map((j) => {
-                const c = cellule(j, p);
-                if (!c) return <div key={j} className="grid min-h-24 place-items-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-papier)_0_8px,white_8px_16px)] text-xs text-encre-pale ring-1 ring-inset ring-papier-ligne/60">Pas de cours</div>;
-                const actif = c.id === enCours;
-                const modifie = c.modifieLe && c.changement && recent(c.modifieLe);
-                return (
-                  <div key={j} className={cn('relative min-h-24 rounded-xl p-3', actif ? 'bg-brand-700 text-white' : j === jourActuel && aujourdhui ? 'bg-brand-50 ring-1 ring-inset ring-brand-200' : 'bg-papier', modifie && 'ring-2 ring-inset ring-[#F5B94A]')}>
-                    {actif && <span className="absolute right-2 top-2 rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-brand-700">En cours</span>}
-                    {modifie && !actif && <span className="absolute right-2 top-2 rounded-full bg-orange-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B45309]">Modifié</span>}
-                    <p className={cn('pr-12 text-[14px] font-bold leading-snug', actif ? 'text-white' : 'text-encre')}>{c.matiere}</p>
-                    <p className={cn('mt-1 text-xs', actif ? 'text-brand-100' : 'text-encre-doux')}>{c.prof}</p>
-                    <p className={cn('text-xs', actif ? 'text-brand-100' : 'text-encre-pale')}>{c.salle}</p>
-                  </div>
-                );
-              })}
-            </div>
+          {lignes.map((l, i) => (
+            <p key={`${l.debut}|${l.fin}`} style={{ gridRow: i + 2, gridColumn: 1 }} className="flex items-center text-[13px] font-semibold text-encre-doux chiffres">{l.debut} – {l.fin}</p>
           ))}
+          {colonnes.map((col, d) =>
+            col.map((k) => {
+              const j = jours[d];
+              const place = { gridRow: `${k.ligne + 2} / span ${k.nb}`, gridColumn: d + 2 };
+              const c = k.element;
+              if (!c) return <div key={`${j}|${k.ligne}`} style={place} className="grid min-h-14 place-items-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-papier)_0_8px,white_8px_16px)] text-xs text-encre-pale ring-1 ring-inset ring-papier-ligne/60">Pas de cours</div>;
+              const actif = c.id === enCours;
+              const modifie = c.modifieLe && c.changement && recent(c.modifieLe);
+              return (
+                <div key={c.id} style={place} className={cn('relative min-h-14 rounded-xl p-3', actif ? 'bg-brand-700 text-white' : j === jourActuel && aujourdhui ? 'bg-brand-50 ring-1 ring-inset ring-brand-200' : 'bg-papier', modifie && 'ring-2 ring-inset ring-[#F5B94A]')}>
+                  {actif && <span className="absolute right-2 top-2 rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-brand-700">En cours</span>}
+                  {modifie && !actif && <span className="absolute right-2 top-2 rounded-full bg-orange-50 px-2 py-0.5 text-[10.5px] font-bold text-[#B45309]">Modifié</span>}
+                  <p className={cn('pr-12 text-[14px] font-bold leading-snug', actif ? 'text-white' : 'text-encre')}>{c.matiere}</p>
+                  <p className={cn('mt-1 text-xs', actif ? 'text-brand-100' : 'text-encre-doux')}>{c.prof}</p>
+                  <p className={cn('text-xs', actif ? 'text-brand-100' : 'text-encre-pale')}>{c.salle} · <span className="chiffres">{c.plage}</span></p>
+                </div>
+              );
+            }),
+          )}
         </div>
       </section>
 
@@ -380,15 +389,14 @@ const trimestreActuel = () => {
   const auj = isoJour(new Date());
   return (TRIMESTRES.find((t) => auj <= t.fin) ?? TRIMESTRES[2]).id;
 };
-/** Durée d'une absence en heures (« Journée » : tous les cours du jour). */
-function heuresAbsence(a: Absence, creneaux: Creneau[]) {
+/** Minutes de cours d'un jour de la semaine, avec les vraies durées des cours. */
+const minutesDuJour = (creneaux: Creneau[], j: Jour | undefined) => creneaux.filter((c) => c.jour === j).reduce((t, c) => t + dureePlage(c.plage), 0);
+/** Durée d'une absence en minutes (« Journée » : tous les cours du jour). */
+function minutesAbsence(a: Absence, creneaux: Creneau[]) {
   if (a.type === 'retard') return 0;
-  if (a.creneau === 'Journée') {
-    const j = jourDe(new Date(`${a.date}T12:00`));
-    return creneaux.filter((c) => c.jour === j).length * 2 || 6;
-  }
+  if (a.creneau === 'Journée') return minutesDuJour(creneaux, jourDe(new Date(`${a.date}T12:00`))) || 6 * 60;
   const b = bornes(a.creneau);
-  return Math.max(1, Math.round((b.fin - b.debut) / 60));
+  return Math.max(0, b.fin - b.debut);
 }
 const dateCourte = (iso: string) => {
   const d = new Date(`${iso}T12:00`);
@@ -416,19 +424,19 @@ const fmtH = (mn: number) => (mn <= 0 ? '0 h' : `${Math.floor(mn / 60)} h${mn % 
 const PREMIER_LUNDI = lundiDe(new Date(`${TRIMESTRES[0].debut}T12:00`));
 
 type JourSemaine = { jour: Jour; date: Date; iso: string; cours: CoursDuJour[] };
-/** Bilan en heures d'une liste de cours (2 h par cours). */
+/** Bilan en minutes d'une liste de cours, avec la vraie durée de chaque cours. */
 function bilan(cours: CoursDuJour[]) {
-  const n = (e: EtatCours[]) => cours.filter((x) => e.includes(x.etat)).length;
+  const duree = (e: EtatCours[]) => cours.filter((x) => e.includes(x.etat)).reduce((t, x) => t + dureePlage(x.c.plage), 0);
   const retards = cours.filter((x) => x.etat === 'retard');
   const minRetard = retards.reduce((s, x) => s + (x.minutesRetard ?? 0), 0);
   return {
-    prevues: cours.length * 120,
-    presence: n(['present']) * 120 + retards.length * 120 - minRetard,
-    absence: n(['absent']) * 120,
+    prevues: cours.reduce((t, x) => t + dureePlage(x.c.plage), 0),
+    presence: duree(['present', 'retard']) - minRetard,
+    absence: duree(['absent']),
     retards: retards.length,
     minRetard,
-    aVenir: n(['a_venir', 'en_cours']) * 120,
-    sansAppel: n(['sans_appel']),
+    aVenir: duree(['a_venir', 'en_cours']),
+    sansAppel: cours.filter((x) => x.etat === 'sans_appel').length,
   };
 }
 const COULEURS: Record<EtatCours, { case: string; point: string; texte: (f: boolean, r?: number) => string }> = {
@@ -509,6 +517,8 @@ export function PresencesParent() {
     const date = plusJours(lundi, i);
     return { jour, date, iso: isoJour(date), cours: coursDuJour(etat, eleve.id, eleve.classe, date) };
   });
+  const lignesSemaine = lignesHoraires(semaine.flatMap((j) => j.cours.map((x) => momentDe(x.c.plage))));
+  const colonnesSemaine = semaine.map((j) => casesDuJour(lignesSemaine, j.cours.map((x) => ({ ...momentDe(x.c.plage), element: x }))));
   const bil = bilan(semaine.flatMap((j) => j.cours));
   const isoAuj = isoJour(new Date());
   const vendredi = plusJours(lundi, 4);
@@ -522,11 +532,11 @@ export function PresencesParent() {
 
   /* ----- Le trimestre ----- */
   const absences = liste.filter((a) => a.type === 'absence');
-  const heures = absences.reduce((s, a) => s + heuresAbsence(a, creneaux), 0);
+  const minutesAbs = absences.reduce((s, a) => s + minutesAbsence(a, creneaux), 0);
   let prevues = 0;
   const fin = new Date(`${(isoJour(new Date()) < t.fin ? isoJour(new Date()) : t.fin)}T12:00`);
-  for (let d = new Date(`${t.debut}T12:00`); d <= fin; d.setDate(d.getDate() + 1)) prevues += creneaux.filter((c) => c.jour === jourDe(d)).length * 2;
-  const taux = prevues ? Math.max(0, Math.round((1 - heures / prevues) * 100)) : null;
+  for (let d = new Date(`${t.debut}T12:00`); d <= fin; d.setDate(d.getDate() + 1)) prevues += minutesDuJour(creneaux, jourDe(d));
+  const taux = prevues ? Math.max(0, Math.round((1 - minutesAbs / prevues) * 100)) : null;
   const nonJustifiees = liste.filter((a) => a.statut === 'non_justifiee').length;
   const absenceJ = aJustif ? etat.absences.find((a) => a.id === aJustif && a.eleveId === eleve.id) : undefined;
 
@@ -593,30 +603,32 @@ export function PresencesParent() {
       <div className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-[1.75fr_1fr] [&>*]:min-w-0">
         {/* Grille (écran large) */}
         <section className="hidden self-start rounded-[22px] bg-white p-4 shadow-feuille md:block">
-          <div className="grid grid-cols-[96px_repeat(5,minmax(0,1fr))] gap-1.5">
-            <span />
-            {semaine.map((j) => (
-              <p key={j.iso} className={cn('rounded-xl px-1 py-1.5 text-center text-[13px] font-bold', j.iso === isoAuj ? 'bg-brand-700 text-white' : 'text-encre-doux')}>
+          <div className="grid grid-cols-[96px_repeat(5,minmax(0,1fr))] gap-1.5" style={lignesSemaine.length ? { gridTemplateRows: `auto repeat(${lignesSemaine.length}, minmax(48px, auto))` } : undefined}>
+            <span style={{ gridRow: 1, gridColumn: 1 }} />
+            {semaine.map((j, d) => (
+              <p key={j.iso} style={{ gridRow: 1, gridColumn: d + 2 }} className={cn('rounded-xl px-1 py-1.5 text-center text-[13px] font-bold', j.iso === isoAuj ? 'bg-brand-700 text-white' : 'text-encre-doux')}>
                 {j.jour}<span className={cn('block text-[11.5px] font-medium', j.iso === isoAuj ? 'text-white/75' : 'text-encre-pale')}>{j.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>
               </p>
             ))}
-            {plages.map((p) => (
-              <div key={p} className="contents">
-                <p className="flex items-center text-[12.5px] font-semibold text-encre-doux chiffres">{p}</p>
-                {semaine.map((j) => {
-                  const x = j.cours.find((k) => k.c.plage === p);
-                  if (!x) return <div key={j.iso} className="grid min-h-16 place-items-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-papier)_0_8px,white_8px_16px)] text-[11.5px] text-encre-pale ring-1 ring-inset ring-papier-ligne/60">Pas de cours</div>;
-                  const now = maintenantDans(x.c, j.iso);
-                  const col = COULEURS[x.etat];
-                  return (
-                    <div key={j.iso} className={cn('min-h-16 min-w-0 rounded-xl px-2.5 py-2', col.case, now && 'ring-2 ring-inset ring-brand-700')} title={`${x.c.matiere} · ${col.texte(fille, x.minutesRetard)}`}>
-                      <p className="break-words text-[13px] font-bold leading-tight text-encre [hyphens:auto]" lang="fr">{x.c.matiere}</p>
-                      <p className="mt-0.5 text-[12px] font-medium leading-tight">{col.texte(fille, x.minutesRetard)}{now ? ' · en cours' : ''}</p>
-                    </div>
-                  );
-                })}
-              </div>
+            {lignesSemaine.map((l, i) => (
+              <p key={`${l.debut}|${l.fin}`} style={{ gridRow: i + 2, gridColumn: 1 }} className="flex items-center text-[12.5px] font-semibold text-encre-doux chiffres">{l.debut} – {l.fin}</p>
             ))}
+            {colonnesSemaine.map((col, d) =>
+              col.map((k) => {
+                const j = semaine[d];
+                const place = { gridRow: `${k.ligne + 2} / span ${k.nb}`, gridColumn: d + 2 };
+                const x = k.element;
+                if (!x) return <div key={`${j.iso}|${k.ligne}`} style={place} className="grid min-h-12 place-items-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-papier)_0_8px,white_8px_16px)] text-[11.5px] text-encre-pale ring-1 ring-inset ring-papier-ligne/60">Pas de cours</div>;
+                const now = maintenantDans(x.c, j.iso);
+                const col2 = COULEURS[x.etat];
+                return (
+                  <div key={`${j.iso}|${x.c.id}`} style={place} className={cn('min-h-12 min-w-0 rounded-xl px-2.5 py-2', col2.case, now && 'ring-2 ring-inset ring-brand-700')} title={`${x.c.matiere} · ${x.c.plage} · ${col2.texte(fille, x.minutesRetard)}`}>
+                    <p className="break-words text-[13px] font-bold leading-tight text-encre [hyphens:auto]" lang="fr">{x.c.matiere}</p>
+                    <p className="mt-0.5 text-[12px] font-medium leading-tight">{col2.texte(fille, x.minutesRetard)}{now ? ' · en cours' : ''}</p>
+                  </div>
+                );
+              }),
+            )}
           </div>
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-encre-doux">
             {(['present', 'absent', 'retard', 'a_venir'] as EtatCours[]).map((k) => <li key={k} className="flex items-center gap-1.5"><span className={cn('size-2.5 rounded-full', COULEURS[k].point)} />{k === 'retard' ? 'En retard' : COULEURS[k].texte(fille)}</li>)}
@@ -693,7 +705,7 @@ export function PresencesParent() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Chiffre label="Taux de présence" valeur={taux === null ? '—' : `${taux} %`} />
-        <Chiffre label="Heures d’absence" valeur={`${heures} h`} />
+        <Chiffre label="Heures d’absence" valeur={fmtH(minutesAbs)} />
         <Chiffre label="Retards" valeur={liste.length - absences.length} />
         <Chiffre label="Non justifiées" valeur={nonJustifiees} alerte={nonJustifiees > 0} />
       </div>
@@ -713,7 +725,7 @@ export function PresencesParent() {
                       <p className="w-28 shrink-0 text-[14.5px] font-semibold">{dateCourte(a.date)}</p>
                       <div className="min-w-0">
                         <p className="text-[14.5px]">{a.creneau}{a.matiere && a.matiere !== '—' ? ` · ${a.matiere}` : ''}</p>
-                        <p className="text-[13px] text-encre-doux">{a.type === 'retard' ? `Retard · ${a.duree ?? ''}` : `Absence · ${heuresAbsence(a, creneaux)} h`}</p>
+                        <p className="text-[13px] text-encre-doux">{a.type === 'retard' ? `Retard · ${a.duree ?? ''}` : `Absence · ${fmtH(minutesAbsence(a, creneaux))}`}</p>
                         {st === 'refusee' && j?.motifRefus && <p className="text-[13px] text-[#B45309]">Refusée par l’école : « {j.motifRefus} »</p>}
                         {(st === 'justifiee' || st === 'en_attente') && (a.motif || j) && <p className="text-[13px] text-encre-pale">{st === 'en_attente' ? `Envoyée le ${jjmm(j?.envoyeLe ?? a.date)} · ` : ''}{a.motif ?? j?.motif}</p>}
                       </div>
