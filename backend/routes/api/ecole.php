@@ -12,6 +12,7 @@ use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
+use App\Http\Controllers\Ecole\InscriptionsController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
@@ -81,4 +82,12 @@ Route::middleware('droit:parents')->group(function () {
     Route::get('tuteurs', [TuteursController::class, 'lister']);
     Route::get('tuteurs/{tuteur}', [TuteursController::class, 'afficher']);
     Route::put('tuteurs/{tuteur}', [TuteursController::class, 'modifier']);
+});
+
+// Étape 2b : inscriptions et réinscriptions (décision 071) ; une inscription
+// par élève et par année, garantie par la base.
+Route::middleware('droit:inscriptions')->group(function () {
+    Route::get('inscriptions', [InscriptionsController::class, 'lister']);
+    Route::post('inscriptions', [InscriptionsController::class, 'creer']);
+    Route::get('inscriptions/a-reinscrire', [InscriptionsController::class, 'aReinscrire']);
 });

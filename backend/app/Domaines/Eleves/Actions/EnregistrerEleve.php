@@ -4,6 +4,7 @@ namespace App\Domaines\Eleves\Actions;
 
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Socle\Ecole\EcoleCourante;
+use App\Socle\Temps\HeureLocale;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,8 +15,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * Ajoute ou modifie un élève de l'école courante, avec ses parents
  * (audit § 4.3, décisions 025, 066 et 070).
  *
- * - Matricule donné par l'école, ou fabriqué : code de l'école + année +
- *   numéro qui se suit (CBE26-0001, CBE26-0002…), jamais réutilisé.
+ * - Matricule donné par l'école, ou fabriqué : préfixe de l'école (ses
+ *   paramètres, sinon son code) + année + numéro qui se suit (CBE26-0001, CBE26-0002…), jamais réutilisé.
  * - Un élève qui a déjà une fiche (même nom, même prénom, même date de
  *   naissance) n'en reçoit pas une deuxième.
  * - Au moins un parent, un seul tuteur principal (le premier si aucun
@@ -42,10 +43,11 @@ class EnregistrerEleve
         return $this->traduireDoublons(fn () => DB::transaction(function () use ($donnees, $principal) {
             // Une création à la fois par école : le numéro du matricule ne se dédouble pas.
             $codeEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->lockForUpdate()->value('code');
+            $prefixeChoisi = DB::table('parametres_etablissements')->where('etablissement_id', $this->ecole->id())->value('prefixe_matricule');
             $this->verifierQuIlNExistePas($donnees);
 
             $eleve = new Eleve(array_intersect_key($donnees, array_flip(self::CHAMPS_FICHE)));
-            $eleve->matricule = $donnees['matricule'] ?? $this->prochainMatricule($codeEcole);
+            $eleve->matricule = $donnees['matricule'] ?? $this->prochainMatricule($prefixeChoisi ?: $codeEcole);
             $eleve->statut = 'actif';
             $eleve->save();
 
@@ -127,11 +129,14 @@ class EnregistrerEleve
         }
     }
 
-    /** CBE26-0007 : code de l'école (6 caractères au plus), année, numéro suivant. */
+    /**
+     * CBE26-0007 : préfixe choisi par l'école dans ses paramètres (sinon son
+     * code, 6 caractères au plus), année à Douala, numéro suivant.
+     */
     private function prochainMatricule(string $codeEcole): string
     {
         $code = substr(preg_replace('/[^A-Z0-9]/', '', Str::upper(Str::ascii($codeEcole))) ?? '', 0, 6);
-        $prefixe = ($code === '' ? 'EL' : $code).now()->format('y').'-';
+        $prefixe = ($code === '' ? 'EL' : $code).HeureLocale::maintenant()->format('y').'-';
 
         // Les élèves supprimés comptent aussi : un matricule n'est jamais redonné.
         $dernier = Eleve::withTrashed()

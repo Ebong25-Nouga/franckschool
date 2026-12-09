@@ -6,6 +6,7 @@ use App\Domaines\Eleves\Actions\EnregistrerEleve;
 use App\Domaines\Eleves\Actions\GererTuteurs;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\EleveTuteur;
+use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Eleves\Modeles\Tuteur;
 use App\Http\Controllers\Controller;
 use App\Socle\Contacts\RegleTelephone;
@@ -28,6 +29,9 @@ class ElevesController extends Controller
 
     private const PARENTS_MAX = 4;
 
+    /** Ce qu'il faut charger pour afficher la fiche complète. */
+    private const RELATIONS_FICHE = ['tuteurs', 'inscriptionEnCours.classe', 'inscriptions.annee', 'inscriptions.classe'];
+
     public function lister(Request $request): JsonResponse
     {
         $filtres = $request->validate([
@@ -42,7 +46,7 @@ class ElevesController extends Controller
                 $motif = '%'.addcslashes(trim($texte), '%_\\').'%';
                 $requete->where(fn ($ou) => $ou->where('nom', 'like', $motif)->orWhere('prenom', 'like', $motif)->orWhere('matricule', 'like', $motif));
             })
-            ->with('tuteurs')
+            ->with('tuteurs', 'inscriptionEnCours.classe')
             ->orderBy('nom')->orderBy('prenom')
             ->paginate((int) ($filtres['par_page'] ?? self::PAR_PAGE));
 
@@ -54,37 +58,34 @@ class ElevesController extends Controller
 
     public function afficher(Eleve $eleve): JsonResponse
     {
-        return response()->json(['data' => self::presenter($eleve->load('tuteurs'), detail: true)]);
+        return response()->json(['data' => self::presenter($eleve->load(self::RELATIONS_FICHE), detail: true)]);
     }
 
     public function creer(Request $request, EnregistrerEleve $action): JsonResponse
     {
-        $donnees = $request->validate([
-            ...$this->reglesFiche(obligatoire: true),
-            'tuteurs' => ['required', 'array', 'min:1', 'max:'.self::PARENTS_MAX],
-            'tuteurs.*' => ['array'],
-            'tuteurs.*.tuteur_id' => ['nullable', 'integer'],
-            'tuteurs.*.nom' => ['required_without:tuteurs.*.tuteur_id', 'nullable', 'string', 'max:100'],
-            'tuteurs.*.prenom' => ['nullable', 'string', 'max:100'],
-            'tuteurs.*.telephone' => ['required_without:tuteurs.*.tuteur_id', 'nullable', 'string', 'max:30', new RegleTelephone],
-            'tuteurs.*.telephone_secondaire' => ['nullable', 'string', 'max:30', new RegleTelephone],
-            'tuteurs.*.email' => ['nullable', 'email:rfc', 'max:150'],
-            'tuteurs.*.profession' => ['nullable', 'string', 'max:100'],
-            'tuteurs.*.adresse' => ['nullable', 'string', 'max:255'],
-            ...$this->reglesLien('tuteurs.*.'),
-        ], $this->messages());
+        $donnees = $request->validate(self::reglesNouvelEleve(''), self::messages(''));
 
         [$eleve, $repris] = $action->creer($donnees);
 
         return response()->json([
-            'data' => self::presenter($eleve->load('tuteurs'), detail: true),
+            'data' => self::presenter($eleve->load(self::RELATIONS_FICHE), detail: true),
             'parents_repris' => $repris,
         ], 201);
     }
 
+    /**
+     * Fiche d'un nouvel élève envoyée dans « eleve » (page Inscriptions).
+     *
+     * @return array<string, mixed>
+     */
+    public static function validerNouvelEleve(Request $request): array
+    {
+        return $request->validate(self::reglesNouvelEleve('eleve.'), self::messages('eleve.'))['eleve'];
+    }
+
     public function modifier(Request $request, Eleve $eleve, EnregistrerEleve $action): JsonResponse
     {
-        $donnees = $request->validate($this->reglesFiche(obligatoire: false), $this->messages());
+        $donnees = $request->validate(self::reglesFiche('', obligatoire: false), self::messages(''));
 
         return $this->afficher($action->modifier($eleve, $donnees));
     }
@@ -101,8 +102,8 @@ class ElevesController extends Controller
             'email' => ['nullable', 'email:rfc', 'max:150'],
             'profession' => ['nullable', 'string', 'max:100'],
             'adresse' => ['nullable', 'string', 'max:255'],
-            ...$this->reglesLien(''),
-        ], $this->messages());
+            ...self::reglesLien(''),
+        ], self::messages(''));
 
         if ($eleve->tuteurs()->count() >= self::PARENTS_MAX) {
             return response()->json(['message' => 'Un élève a au plus '.self::PARENTS_MAX.' parents ou tuteurs.'], 422);
@@ -111,7 +112,7 @@ class ElevesController extends Controller
         [, $repris] = $action->lier($eleve, $donnees);
 
         return response()->json([
-            'data' => self::presenter($eleve->load('tuteurs'), detail: true),
+            'data' => self::presenter($eleve->load(self::RELATIONS_FICHE), detail: true),
             'parent_repris' => $repris,
         ], 201);
     }
@@ -122,7 +123,7 @@ class ElevesController extends Controller
             'lien' => ['sometimes', 'required', Rule::in(EleveTuteur::LIENS)],
             'est_principal' => ['sometimes', 'boolean'],
             'acces_espace_parent' => ['sometimes', 'boolean'],
-        ], $this->messages());
+        ], self::messages(''));
 
         $action->modifierLien($eleve, $tuteur, $donnees);
 
@@ -136,28 +137,52 @@ class ElevesController extends Controller
         return response()->noContent();
     }
 
-    /** @return array<string, list<mixed>> */
-    private function reglesFiche(bool $obligatoire): array
+    /**
+     * Fiche + parents d'un nouvel élève ; $p = préfixe des champs ('' ou 'eleve.').
+     *
+     * @return array<string, list<mixed>>
+     */
+    private static function reglesNouvelEleve(string $p): array
     {
-        $requis = $obligatoire ? ['required'] : ['sometimes', 'required'];
-
         return [
-            'matricule' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\/-]+$/'],
-            'nom' => [...$requis, 'string', 'max:100'],
-            'prenom' => [...$requis, 'string', 'max:100'],
-            'sexe' => [...$requis, Rule::in(Eleve::SEXES)],
-            'date_naissance' => [...$requis, 'date_format:Y-m-d', 'before:today', 'after:1980-01-01'],
-            'lieu_naissance' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'nationalite' => ['sometimes', 'nullable', 'string', 'max:60'],
-            'adresse' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'informations_medicales' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            // Le statut change avec les départs et les fins d'année (étape 2c).
-            'statut' => ['prohibited'],
+            ...($p === '' ? [] : [rtrim($p, '.') => ['required', 'array']]),
+            ...self::reglesFiche($p, obligatoire: true),
+            $p.'tuteurs' => ['required', 'array', 'min:1', 'max:'.self::PARENTS_MAX],
+            $p.'tuteurs.*' => ['array'],
+            $p.'tuteurs.*.tuteur_id' => ['nullable', 'integer'],
+            $p.'tuteurs.*.nom' => ['required_without:'.$p.'tuteurs.*.tuteur_id', 'nullable', 'string', 'max:100'],
+            $p.'tuteurs.*.prenom' => ['nullable', 'string', 'max:100'],
+            $p.'tuteurs.*.telephone' => ['required_without:'.$p.'tuteurs.*.tuteur_id', 'nullable', 'string', 'max:30', new RegleTelephone],
+            $p.'tuteurs.*.telephone_secondaire' => ['nullable', 'string', 'max:30', new RegleTelephone],
+            $p.'tuteurs.*.email' => ['nullable', 'email:rfc', 'max:150'],
+            $p.'tuteurs.*.profession' => ['nullable', 'string', 'max:100'],
+            $p.'tuteurs.*.adresse' => ['nullable', 'string', 'max:255'],
+            ...self::reglesLien($p.'tuteurs.*.'),
         ];
     }
 
     /** @return array<string, list<mixed>> */
-    private function reglesLien(string $prefixe): array
+    private static function reglesFiche(string $p, bool $obligatoire): array
+    {
+        $requis = $obligatoire ? ['required'] : ['sometimes', 'required'];
+
+        return [
+            $p.'matricule' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\/-]+$/'],
+            $p.'nom' => [...$requis, 'string', 'max:100'],
+            $p.'prenom' => [...$requis, 'string', 'max:100'],
+            $p.'sexe' => [...$requis, Rule::in(Eleve::SEXES)],
+            $p.'date_naissance' => [...$requis, 'date_format:Y-m-d', 'before:today', 'after:1980-01-01'],
+            $p.'lieu_naissance' => ['sometimes', 'nullable', 'string', 'max:100'],
+            $p.'nationalite' => ['sometimes', 'nullable', 'string', 'max:60'],
+            $p.'adresse' => ['sometimes', 'nullable', 'string', 'max:255'],
+            $p.'informations_medicales' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            // Le statut change avec les départs et les fins d'année (étape 2c).
+            $p.'statut' => ['prohibited'],
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private static function reglesLien(string $prefixe): array
     {
         return [
             $prefixe.'lien' => ['required', Rule::in(EleveTuteur::LIENS)],
@@ -167,28 +192,29 @@ class ElevesController extends Controller
     }
 
     /** @return array<string, string> */
-    private function messages(): array
+    private static function messages(string $p): array
     {
         $lien = 'Lien : père, mère, tuteur, tutrice, oncle, tante, grand-parent, frère ou sœur, autre.';
+        $parent = 'Donnez au moins un parent ou tuteur.';
 
         return [
-            'sexe.in' => 'Sexe : M ou F.',
-            'date_naissance.date_format' => 'Date de naissance : au format AAAA-MM-JJ (ex. 2013-03-12).',
-            'date_naissance.before' => 'La date de naissance doit être passée.',
-            'date_naissance.after' => 'Date de naissance trop ancienne.',
-            'matricule.regex' => 'Matricule : lettres, chiffres, tirets et barres obliques seulement.',
-            'statut.prohibited' => 'Le statut change avec un départ ou la fin d\'année, pas depuis la fiche.',
-            'tuteurs.required' => 'Donnez au moins un parent ou tuteur.',
-            'tuteurs.min' => 'Donnez au moins un parent ou tuteur.',
-            'tuteurs.max' => 'Un élève a au plus '.self::PARENTS_MAX.' parents ou tuteurs.',
-            'tuteurs.*.nom.required_without' => 'Nom du parent obligatoire.',
-            'tuteurs.*.telephone.required_without' => 'Téléphone du parent obligatoire.',
+            $p.'sexe.in' => 'Sexe : M ou F.',
+            $p.'date_naissance.date_format' => 'Date de naissance : au format AAAA-MM-JJ (ex. 2013-03-12).',
+            $p.'date_naissance.before' => 'La date de naissance doit être passée.',
+            $p.'date_naissance.after' => 'Date de naissance trop ancienne.',
+            $p.'matricule.regex' => 'Matricule : lettres, chiffres, tirets et barres obliques seulement.',
+            $p.'statut.prohibited' => 'Le statut change avec un départ ou la fin d\'année, pas depuis la fiche.',
+            $p.'tuteurs.required' => $parent,
+            $p.'tuteurs.min' => $parent,
+            $p.'tuteurs.max' => 'Un élève a au plus '.self::PARENTS_MAX.' parents ou tuteurs.',
+            $p.'tuteurs.*.nom.required_without' => 'Nom du parent obligatoire.',
+            $p.'tuteurs.*.telephone.required_without' => 'Téléphone du parent obligatoire.',
+            $p.'tuteurs.*.lien.in' => $lien,
+            $p.'tuteurs.*.lien.required' => 'Précisez le lien avec l\'élève.',
             'nom.required_without' => 'Nom du parent obligatoire.',
             'telephone.required_without' => 'Téléphone du parent obligatoire.',
             'lien.in' => $lien,
-            'tuteurs.*.lien.in' => $lien,
             'lien.required' => 'Précisez le lien avec l\'élève.',
-            'tuteurs.*.lien.required' => 'Précisez le lien avec l\'élève.',
         ];
     }
 
@@ -208,6 +234,10 @@ class ElevesController extends Controller
             'lieu_naissance' => $eleve->lieu_naissance,
             'statut' => $eleve->statut,
             'tuteur_principal' => $principal === null ? null : self::presenterParent($principal),
+            'classe_actuelle' => $eleve->inscriptionEnCours === null ? null : [
+                'id' => $eleve->inscriptionEnCours->classe->id,
+                'nom' => $eleve->inscriptionEnCours->classe->nom,
+            ],
         ];
 
         if (! $detail) {
@@ -220,6 +250,15 @@ class ElevesController extends Controller
             'adresse' => $eleve->adresse,
             'informations_medicales' => $eleve->informations_medicales,
             'tuteurs' => $tuteurs->map(fn (Tuteur $t) => self::presenterParent($t))->all(),
+            'scolarite' => $eleve->inscriptions
+                ->sortByDesc(fn (Inscription $i) => $i->annee->date_debut)
+                ->map(fn (Inscription $i) => [
+                    'annee' => $i->annee->libelle,
+                    'classe' => $i->classe->nom,
+                    'statut_eleve' => $i->statut_eleve,
+                    'statut' => $i->statut,
+                    'decision_fin_annee' => $i->decision_fin_annee,
+                ])->values()->all(),
         ];
     }
 

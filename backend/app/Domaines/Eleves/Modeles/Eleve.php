@@ -5,6 +5,8 @@ namespace App\Domaines\Eleves\Modeles;
 use App\Socle\Ecole\AppartientAUneEcole;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -59,6 +61,30 @@ class Eleve extends Model
             ->as('lien')
             ->withPivot(['id', 'etablissement_id', 'lien', 'est_principal', 'acces_espace_parent'])
             ->withTimestamps();
+    }
+
+    /** @return HasMany<Inscription, $this> */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class);
+    }
+
+    /**
+     * Inscription de l'année en cours (année active), si l'élève y occupe une place.
+     *
+     * @return HasOne<Inscription, $this>
+     */
+    public function inscriptionEnCours(): HasOne
+    {
+        return $this->hasOne(Inscription::class)
+            ->enCours()
+            ->whereHas('annee', fn ($annee) => $annee->where('statut', 'active'));
+    }
+
+    /** Ancien élève ou transféré qui revient : il redevient actif ; un exclu ne revient pas. */
+    public function peutEtreInscrit(): bool
+    {
+        return $this->statut !== 'exclu';
     }
 
     /** « NGONO Marie » */

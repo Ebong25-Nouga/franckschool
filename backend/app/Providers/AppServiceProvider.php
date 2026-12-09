@@ -8,6 +8,7 @@ use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\EleveTuteur;
+use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Eleves\Modeles\Tuteur;
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
@@ -59,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         'eleve' => Eleve::class,
         'tuteur' => Tuteur::class,
         'eleve_tuteur' => EleveTuteur::class,
+        'inscription' => Inscription::class,
     ];
 
     public function register(): void

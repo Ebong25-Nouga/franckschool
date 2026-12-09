@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Structure\Modeles;
 
+use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Socle\Ecole\AppartientAUneEcole;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +41,18 @@ class Classe extends Model
     protected function casts(): array
     {
         return ['capacite' => 'integer', 'niveau_id' => 'integer', 'serie_id' => 'integer', 'annee_scolaire_id' => 'integer', 'professeur_principal_id' => 'integer'];
+    }
+
+    /** @return HasMany<Inscription, $this> */
+    public function inscriptions(): HasMany
+    {
+        return $this->hasMany(Inscription::class);
+    }
+
+    /** Élèves qui occupent une place (inscription en attente ou active). */
+    public function effectif(): int
+    {
+        return $this->inscriptions()->enCours()->count();
     }
 
     /** @return BelongsTo<AnneeScolaire, $this> */

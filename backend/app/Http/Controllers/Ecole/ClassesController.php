@@ -27,7 +27,7 @@ class ClassesController extends Controller
 
         $classes = $annee === null ? collect() : Classe::where('annee_scolaire_id', $annee->id)
             ->with('niveau', 'serie', 'professeurPrincipal.compte')
-            ->withCount('matieres')->withSum('matieres', 'coefficient')
+            ->withCount(['matieres', 'inscriptions as effectif_compte' => fn ($inscriptions) => $inscriptions->enCours()])->withSum('matieres', 'coefficient')
             ->get()
             ->sortBy([fn ($a, $b) => [$a->niveau->sous_systeme, $a->niveau->enseignement, $a->niveau->ordre, $a->nom]
                 <=> [$b->niveau->sous_systeme, $b->niveau->enseignement, $b->niveau->ordre, $b->nom]])
@@ -89,6 +89,7 @@ class ClassesController extends Controller
             'serie' => $classe->serie?->only(['id', 'libelle']),
             'salle' => $classe->salle,
             'capacite' => $classe->capacite,
+            'effectif' => (int) ($classe->getAttributes()['effectif_compte'] ?? $classe->effectif()),
             'professeur_principal' => $classe->professeurPrincipal === null ? null : [
                 'id' => $classe->professeurPrincipal->id,
                 'nom' => $classe->professeurPrincipal->nomAffiche(),

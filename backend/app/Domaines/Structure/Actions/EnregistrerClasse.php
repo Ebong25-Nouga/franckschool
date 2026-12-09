@@ -10,6 +10,7 @@ use App\Domaines\Structure\Modeles\Niveau;
 use App\Domaines\Structure\Modeles\Serie;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -55,7 +56,12 @@ class EnregistrerClasse
                 return Classe::create([...$donnees, 'annee_scolaire_id' => $annee->id])->load('niveau', 'serie', 'professeurPrincipal.compte');
             }
 
-            $classe->update($donnees);
+            DB::transaction(function () use ($classe, $donnees) {
+                // Même verrou que les inscriptions : l'effectif ne bouge pas pendant la vérification.
+                Classe::whereKey($classe->id)->lockForUpdate()->value('id');
+                $this->verifierCapacite($classe, $donnees['capacite'] ?? null);
+                $classe->update($donnees);
+            });
 
             return $classe->load('niveau', 'serie', 'professeurPrincipal.compte');
         } catch (UniqueConstraintViolationException $erreur) {
@@ -66,6 +72,20 @@ class EnregistrerClasse
             }
 
             throw ValidationException::withMessages(['nom' => "La classe {$donnees['nom']} existe déjà en {$annee->libelle}."]);
+        }
+    }
+
+    /** La capacité ne descend pas sous le nombre d'élèves déjà inscrits. */
+    private function verifierCapacite(Classe $classe, ?int $capacite): void
+    {
+        if ($capacite === null || $capacite >= $classe->capacite) {
+            return;
+        }
+
+        $effectif = $classe->effectif();
+
+        if ($capacite < $effectif) {
+            throw new ConflictHttpException("La {$classe->nom} a déjà {$effectif} élèves : sa capacité ne peut pas descendre à {$capacite}.");
         }
     }
 

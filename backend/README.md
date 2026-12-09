@@ -129,6 +129,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - `eleve_tuteurs` : clés composites vers l'école, un seul tuteur principal par élève (`principal_de` unique) ; le seul parent et le principal ne se retirent pas (409).
 - Droits : `eleves` pour les élèves et leurs liens, `parents` pour la page des parents. La classe vient avec l'inscription (lot 2b).
 
+## Inscriptions (lot 2b)
+
+- `inscriptions` (modèle `Eleves\Modeles\Inscription`) : une par élève et par année (`uq_inscriptions_eleve_annee`) ; la classe est forcément de l'année (clé composite vers `classes`).
+- `InscrireEleve` : année modifiable (sinon 409), classe verrouillée et pas pleine (409), élève connu non exclu ou nouvelle fiche via `EnregistrerEleve` (erreurs rangées sous `eleve.…`), `statut_eleve` tiré de l'historique, le tout dans une transaction.
+- Effectif d'une classe = inscriptions `en_attente` ou `active` ; `EnregistrerClasse` refuse une capacité plus basse (409).
+- `GET /inscriptions/a-reinscrire?annee_scolaire_id=…` : les élèves de l'année précédente, les déjà réinscrits à la fin. Droit `inscriptions`.
+
 ## Où est le code
 
 | Dossier | Contenu |
