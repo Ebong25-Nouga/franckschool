@@ -104,7 +104,7 @@ it('inscrit Marie NGONO, nouvelle élève, en 6e A pour 2025-2026', function () 
 
     $fiche = $this->getJson('/api/v1/etoiles/eleves/'.$reponse->json('data.eleve.id'))->assertOk()->json('data');
     expect($fiche['classe_actuelle'])->toBe(['id' => $this->sixiemeA['id'], 'nom' => '6e A'])
-        ->and($fiche['scolarite'])->toBe([['annee' => '2025-2026', 'classe' => '6e A', 'statut_eleve' => 'nouveau', 'statut' => 'active', 'decision_fin_annee' => null]])
+        ->and($fiche['scolarite'])->toBe([['annee' => '2025-2026', 'classe' => '6e A', 'statut_eleve' => 'nouveau', 'statut' => 'active', 'decision_fin_annee' => null, 'date_sortie' => null, 'motif_sortie' => null, 'changements' => []]])
         ->and($fiche['tuteurs'][0]['telephone'])->toBe('+237677123456');
 
     $classes = $this->getJson('/api/v1/etoiles/classes?annee='.$this->an1->id)->assertOk()->json('data');

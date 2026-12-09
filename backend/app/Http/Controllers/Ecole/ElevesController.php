@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Ecole;
 
+use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Actions\EnregistrerEleve;
+use App\Domaines\Eleves\Actions\GererParcours;
 use App\Domaines\Eleves\Actions\GererTuteurs;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\EleveTuteur;
@@ -30,7 +32,7 @@ class ElevesController extends Controller
     private const PARENTS_MAX = 4;
 
     /** Ce qu'il faut charger pour afficher la fiche complète. */
-    private const RELATIONS_FICHE = ['tuteurs', 'inscriptionEnCours.classe', 'inscriptions.annee', 'inscriptions.classe'];
+    private const RELATIONS_FICHE = ['tuteurs', 'inscriptionEnCours.classe', 'inscriptions.annee', 'inscriptions.classe', 'inscriptions.changements.ancienneClasse', 'inscriptions.changements.nouvelleClasse'];
 
     public function lister(Request $request): JsonResponse
     {
@@ -133,6 +135,20 @@ class ElevesController extends Controller
     public function retirerTuteur(Eleve $eleve, Tuteur $tuteur, GererTuteurs $action): Response
     {
         $action->retirer($eleve, $tuteur);
+
+        return response()->noContent();
+    }
+
+    /** Fiche créée par erreur : à la corbeille, avec son motif (décision 072). */
+    public function supprimer(Request $request, Eleve $eleve, GererParcours $action): Response
+    {
+        $donnees = $request->validate(['motif' => ['required', 'string', 'min:5', 'max:500']], [
+            'motif.required' => 'Dites pourquoi vous supprimez cette fiche.',
+            'motif.min' => 'Dites pourquoi vous supprimez cette fiche (au moins 5 caractères).',
+        ]);
+
+        $auteur = $request->user();
+        $action->supprimerFiche($eleve, $donnees['motif'], $auteur instanceof Utilisateur ? $auteur : null);
 
         return response()->noContent();
     }
@@ -258,6 +274,9 @@ class ElevesController extends Controller
                     'statut_eleve' => $i->statut_eleve,
                     'statut' => $i->statut,
                     'decision_fin_annee' => $i->decision_fin_annee,
+                    'date_sortie' => $i->date_sortie?->format('Y-m-d'),
+                    'motif_sortie' => $i->motif_sortie,
+                    'changements' => InscriptionsController::presenterChangements($i),
                 ])->values()->all(),
         ];
     }

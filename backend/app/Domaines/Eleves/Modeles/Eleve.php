@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $adresse
  * @property string|null $informations_medicales chiffrées en base
  * @property string $statut
+ * @property string|null $motif_suppression décision 072
+ * @property int|null $supprime_par
  */
 class Eleve extends Model
 {

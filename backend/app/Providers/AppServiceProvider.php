@@ -6,6 +6,7 @@ use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Eleves\Modeles\ChangementClasse;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\EleveTuteur;
 use App\Domaines\Eleves\Modeles\Inscription;
@@ -61,6 +62,7 @@ class AppServiceProvider extends ServiceProvider
         'tuteur' => Tuteur::class,
         'eleve_tuteur' => EleveTuteur::class,
         'inscription' => Inscription::class,
+        'changement_classe' => ChangementClasse::class,
     ];
 
     public function register(): void

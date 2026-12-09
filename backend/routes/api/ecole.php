@@ -16,6 +16,7 @@ use App\Http\Controllers\Ecole\InscriptionsController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
+use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
@@ -73,6 +74,7 @@ Route::middleware('droit:eleves')->group(function () {
     Route::post('eleves', [ElevesController::class, 'creer']);
     Route::get('eleves/{eleve}', [ElevesController::class, 'afficher']);
     Route::put('eleves/{eleve}', [ElevesController::class, 'modifier']);
+    Route::delete('eleves/{eleve}', [ElevesController::class, 'supprimer']);
     Route::post('eleves/{eleve}/tuteurs', [ElevesController::class, 'lierTuteur']);
     Route::put('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'modifierLien']);
     Route::delete('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'retirerTuteur']);
@@ -90,4 +92,9 @@ Route::middleware('droit:inscriptions')->group(function () {
     Route::get('inscriptions', [InscriptionsController::class, 'lister']);
     Route::post('inscriptions', [InscriptionsController::class, 'creer']);
     Route::get('inscriptions/a-reinscrire', [InscriptionsController::class, 'aReinscrire']);
+    // Étape 2c : changement de classe, départ, décisions de fin d'année (décision 072).
+    Route::post('inscriptions/{inscription}/changer-classe', [ParcoursController::class, 'changerClasse']);
+    Route::post('inscriptions/{inscription}/depart', [ParcoursController::class, 'enregistrerDepart']);
+    Route::delete('inscriptions/{inscription}/depart', [ParcoursController::class, 'annulerDepart']);
+    Route::put('classes/{classe}/decisions', [ParcoursController::class, 'decider']);
 });

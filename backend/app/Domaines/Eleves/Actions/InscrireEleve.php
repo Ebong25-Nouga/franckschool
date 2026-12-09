@@ -6,7 +6,6 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
-use App\Domaines\Structure\Modeles\Classe;
 use App\Socle\Temps\HeureLocale;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class InscrireEleve
 {
-    public function __construct(private EnregistrerEleve $enregistrerEleve) {}
+    public function __construct(private EnregistrerEleve $enregistrerEleve, private PlacesDansLaClasse $places) {}
 
     /**
      * @param  array<string, mixed>  $donnees  annee_scolaire_id, classe_id, eleve_id ou eleve{…}, statut_eleve?, date_inscription?
@@ -44,7 +43,7 @@ class InscrireEleve
 
         try {
             return DB::transaction(function () use ($donnees, $annee, $auteur) {
-                $classe = $this->classeAvecDeLaPlace($donnees['classe_id'], $annee);
+                $classe = $this->places->reserver($donnees['classe_id'], $annee);
                 [$eleve, $repris] = $this->eleve($donnees);
 
                 $this->verifierQuIlNEstPasDejaInscrit($eleve, $annee);
@@ -76,20 +75,6 @@ class InscrireEleve
 
             throw $erreur;
         }
-    }
-
-    private function classeAvecDeLaPlace(int $classeId, AnneeScolaire $annee): Classe
-    {
-        $classe = Classe::where('annee_scolaire_id', $annee->id)->lockForUpdate()->find($classeId)
-            ?? throw ValidationException::withMessages(['classe_id' => "Cette classe n'existe pas en {$annee->libelle}."]);
-
-        $effectif = $classe->effectif();
-
-        if ($effectif >= $classe->capacite) {
-            throw new ConflictHttpException("La {$classe->nom} est pleine : {$effectif} élèves pour {$classe->capacite} places. Choisissez une autre classe ou augmentez sa capacité.");
-        }
-
-        return $classe;
     }
 
     /**
@@ -148,6 +133,11 @@ class InscrireEleve
             }
 
             return 'nouveau';
+        }
+
+        // Exclu à la fin de l'année précédente : on ne le reprend pas (décision 072).
+        if ($precedente->decision_fin_annee === 'exclu') {
+            throw new ConflictHttpException("{$eleve->nomComplet()} a été exclu(e) à la fin de {$precedente->getAttribute('libelle_annee')} : il ne peut pas être réinscrit.");
         }
 
         if ($demande === 'nouveau') {

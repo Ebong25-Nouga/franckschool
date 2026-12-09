@@ -136,6 +136,12 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Effectif d'une classe = inscriptions `en_attente` ou `active` ; `EnregistrerClasse` refuse une capacité plus basse (409).
 - `GET /inscriptions/a-reinscrire?annee_scolaire_id=…` : les élèves de l'année précédente, les déjà réinscrits à la fin. Droit `inscriptions`.
 
+## Parcours de l'élève (lot 2c)
+
+- `GererParcours` (décision 072) : changement de classe (`changements_classe`, places vérifiées par `PlacesDansLaClasse`, partagée avec `InscrireEleve`), départ (`transferee`, `abandon`, `exclue` → statut de l'élève `transfere`, `ancien`, `exclu`), départ annulé, décisions de fin d'année par classe, suppression d'une fiche avec motif.
+- Toujours sous verrou de l'inscription ; refusé dans une année archivée, après la décision de fin d'année (changement, départ) et une fois l'élève réinscrit l'année suivante.
+- Routes : `inscriptions/{inscription}/changer-classe`, `inscriptions/{inscription}/depart` (POST, DELETE), `classes/{classe}/decisions` (droit `inscriptions`) ; `DELETE eleves/{eleve}` (droit `eleves`).
+
 ## Où est le code
 
 | Dossier | Contenu |

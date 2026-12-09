@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ecole;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Actions\InscrireEleve;
+use App\Domaines\Eleves\Modeles\ChangementClasse;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
@@ -49,6 +50,7 @@ class InscriptionsController extends Controller
             })
             ->with('eleve', 'classe', 'annee', 'auteur')
             ->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
+            ->whereNull('eleves.deleted_at')
             ->orderBy('eleves.nom')->orderBy('eleves.prenom')
             ->select('inscriptions.*')
             ->paginate((int) ($filtres['par_page'] ?? self::PAR_PAGE));
@@ -148,7 +150,22 @@ class InscriptionsController extends Controller
             'statut' => $inscription->statut,
             'date_inscription' => $inscription->date_inscription->format('Y-m-d'),
             'inscrit_par' => $inscription->auteur?->nomComplet(),
+            'date_sortie' => $inscription->date_sortie?->format('Y-m-d'),
+            'motif_sortie' => $inscription->motif_sortie,
+            'decision_fin_annee' => $inscription->decision_fin_annee,
+            ...($inscription->relationLoaded('changements') ? ['changements' => self::presenterChangements($inscription)] : []),
         ];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function presenterChangements(Inscription $inscription): array
+    {
+        return $inscription->changements->map(fn (ChangementClasse $c) => [
+            'date_effet' => $c->date_effet->format('Y-m-d'),
+            'de' => $c->ancienneClasse->nom,
+            'vers' => $c->nouvelleClasse->nom,
+            'motif' => $c->motif,
+        ])->values()->all();
     }
 
     /** @return array<string, mixed> */

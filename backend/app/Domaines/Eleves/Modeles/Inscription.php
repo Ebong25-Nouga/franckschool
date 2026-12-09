@@ -9,6 +9,7 @@ use App\Socle\Ecole\AppartientAUneEcole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $motif_sortie
  * @property string|null $decision_fin_annee
  * @property int|null $inscrit_par
+ * @property int|null $sortie_par qui a enregistré le départ (décision 072)
  * @property-read Eleve $eleve
  * @property-read Classe $classe
  * @property-read AnneeScolaire $annee
@@ -46,6 +48,15 @@ class Inscription extends Model
     public const STATUTS_EN_COURS = ['en_attente', 'active'];
 
     public const DECISIONS = ['admis', 'redouble', 'exclu'];
+
+    /** Départs en cours d'année, et le statut que prend alors l'élève (décision 072). */
+    public const DEPARTS = ['transferee' => 'transfere', 'abandon' => 'ancien', 'exclue' => 'exclu'];
+
+    /** Mots montrés à l'école pour chaque statut. */
+    public const LIBELLES_STATUT = [
+        'en_attente' => 'en attente', 'active' => 'en cours', 'transferee' => 'transféré(e)',
+        'abandon' => 'abandon', 'exclue' => 'exclu(e)', 'terminee' => 'année terminée',
+    ];
 
     protected $table = 'inscriptions';
 
@@ -85,6 +96,17 @@ class Inscription extends Model
     public function auteur(): BelongsTo
     {
         return $this->belongsTo(Utilisateur::class, 'inscrit_par')->withTrashed();
+    }
+
+    /** @return HasMany<ChangementClasse, $this> */
+    public function changements(): HasMany
+    {
+        return $this->hasMany(ChangementClasse::class)->orderBy('date_effet')->orderBy('id');
+    }
+
+    public function estEnCours(): bool
+    {
+        return in_array($this->statut, self::STATUTS_EN_COURS, true);
     }
 
     /**
