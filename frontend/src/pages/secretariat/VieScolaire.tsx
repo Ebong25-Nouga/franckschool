@@ -358,15 +358,28 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
         )}
       </section>
 
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-white px-4 py-3 shadow-feuille sm:px-5">
+        <p className="flex items-center gap-2 text-sm font-bold"><Coffee className="size-4 text-brand-700" aria-hidden />Pauses de l’école</p>
+        <p className="order-last flex min-w-0 basis-full flex-wrap gap-x-3 gap-y-1 text-[13px] text-encre-doux sm:order-none sm:basis-auto sm:flex-1">
+          {grouperPauses(etat.pauses).map((g) => (
+            <span key={`${g.libelle}|${g.debut}|${g.fin}`} className="whitespace-nowrap">{g.libelle} <span className="chiffres">{g.debut} – {g.fin}</span></span>
+          ))}
+          {etat.pauses.length === 0 && 'Aucune pause'}
+        </p>
+        <a href="#pauses-ecole" className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-brand-800 hover:bg-brand-50 sm:ml-0">
+          {modifiable ? 'Gérer les pauses' : 'Voir les pauses'}<ChevronDown className="size-4" aria-hidden />
+        </a>
+      </div>
+
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-[21px] font-bold">{titreGrille}</h2>
         <Button variant="secondary" icon={Printer} onClick={imprimerGrille} disabled={!creneaux.length}>Imprimer</Button>
       </div>
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {chiffres.map(([k, v]) => (
-          <div key={k} className="min-w-0 rounded-2xl bg-white px-5 py-4 shadow-feuille">
-            <p className="text-[13px] text-encre-doux">{k}</p>
-            <p className="truncate font-display text-[22px] font-extrabold">{v}</p>
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        {chiffres.map(([k, v], i) => (
+          <div key={k} className={cn('min-w-0 rounded-2xl bg-white px-4 py-3 shadow-feuille sm:px-5 sm:py-4', i === 2 && 'col-span-2 sm:col-span-1')}>
+            <p className="text-[12.5px] text-encre-doux sm:text-[13px]">{k}</p>
+            <p className="truncate font-display text-[18px] font-extrabold sm:text-[22px]">{v}</p>
           </div>
         ))}
       </div>
@@ -607,7 +620,7 @@ function PausesEcole({ modifiable }: { modifiable: boolean }) {
     toast(`Pause « ${g.libelle} » supprimée.`);
   };
   return (
-    <section className="mt-6 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
+    <section id="pauses-ecole" className="mt-6 scroll-mt-24 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-[21px] font-bold">Pauses de l’école</h2>
@@ -653,13 +666,33 @@ function PausesEcole({ modifiable }: { modifiable: boolean }) {
   );
 }
 
+const DUREE_PAUSE = 15;
+const enHeure = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/**
+ * Premier quart d'heure sans cours ni pause, tous les jours, pour ouvrir le formulaire sans message d'erreur.
+ * On cherche d'abord après les cours (15:00), puis depuis le début de la journée.
+ */
+function premierMomentLibre(pauses: Pause[], creneaux: Creneau[]) {
+  const libre = (m: number) => {
+    const d = enHeure(m);
+    const f = enHeure(m + DUREE_PAUSE);
+    return !pauses.some((x) => seCroisent(d, f, x.debut, x.fin)) && !creneaux.some((c) => seCroisent(d, f, ...bornes(c.plage)));
+  };
+  const apresMidi = enMinutes('15:00');
+  const debutsPossibles = Array.from({ length: (enMinutes(HEURE_MAX) - enMinutes(HEURE_MIN)) / DUREE_PAUSE }, (_, i) => enMinutes(HEURE_MIN) + i * DUREE_PAUSE);
+  const ordre = [...debutsPossibles.filter((m) => m >= apresMidi), ...debutsPossibles.filter((m) => m < apresMidi)];
+  const m = ordre.find(libre) ?? apresMidi;
+  return { debut: enHeure(m), fin: enHeure(m + DUREE_PAUSE) };
+}
+
 /** Ajout ou modification d'une pause, sur un ou plusieurs jours, en tout ou rien. */
 function FormPause({ groupe, onClose }: { groupe?: GroupePause; onClose: () => void }) {
   const { etat, ajouter, modifier, enlever } = useSecretariat();
   const toast = useToast();
   const [libelle, setLibelle] = useState(groupe?.libelle ?? 'Pause');
-  const [debut, setDebut] = useState(groupe?.debut ?? '10:00');
-  const [fin, setFin] = useState(groupe?.fin ?? '10:15');
+  const [libre] = useState(() => premierMomentLibre(etat.pauses, etat.creneaux));
+  const [debut, setDebut] = useState(groupe?.debut ?? libre.debut);
+  const [fin, setFin] = useState(groupe?.fin ?? libre.fin);
   const [choisis, setChoisis] = useState<Creneau['jour'][]>(groupe ? groupe.pauses.map((x) => x.jour) : [...jours]);
   const mesIds = new Set(groupe?.pauses.map((x) => x.id) ?? []);
   const heureValide = (h: string) => /^\d{2}:\d{2}$/.test(h);
