@@ -9,11 +9,13 @@
 
 use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\ClassesController;
+use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
+use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
 // Lot 1a : paramètres de l'école et années scolaires (3 trimestres, 6 séquences).
@@ -61,4 +63,22 @@ Route::middleware('droit:emplois')->group(function () {
     Route::post('emplois-du-temps', [EmploisDuTempsController::class, 'creer']);
     Route::put('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'modifier']);
     Route::delete('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'supprimer']);
+});
+
+// Étape 2a : élèves et leurs parents (décisions 022 à 025, 066 et 070).
+// La classe et l'année arrivent avec l'inscription (étape 2b).
+Route::middleware('droit:eleves')->group(function () {
+    Route::get('eleves', [ElevesController::class, 'lister']);
+    Route::post('eleves', [ElevesController::class, 'creer']);
+    Route::get('eleves/{eleve}', [ElevesController::class, 'afficher']);
+    Route::put('eleves/{eleve}', [ElevesController::class, 'modifier']);
+    Route::post('eleves/{eleve}/tuteurs', [ElevesController::class, 'lierTuteur']);
+    Route::put('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'modifierLien']);
+    Route::delete('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'retirerTuteur']);
+});
+
+Route::middleware('droit:parents')->group(function () {
+    Route::get('tuteurs', [TuteursController::class, 'lister']);
+    Route::get('tuteurs/{tuteur}', [TuteursController::class, 'afficher']);
+    Route::put('tuteurs/{tuteur}', [TuteursController::class, 'modifier']);
 });

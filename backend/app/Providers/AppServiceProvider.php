@@ -6,6 +6,9 @@ use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Eleves\Modeles\Eleve;
+use App\Domaines\Eleves\Modeles\EleveTuteur;
+use App\Domaines\Eleves\Modeles\Tuteur;
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
 use App\Domaines\Etablissement\Modeles\Etablissement;
@@ -53,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
         'professeur' => Professeur::class,
         'professeur_matiere' => ProfesseurMatiere::class,
         'cours' => Cours::class,
+        'eleve' => Eleve::class,
+        'tuteur' => Tuteur::class,
+        'eleve_tuteur' => EleveTuteur::class,
     ];
 
     public function register(): void

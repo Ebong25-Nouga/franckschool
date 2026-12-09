@@ -122,6 +122,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - `ConflitsHoraires` : une classe, un cours à la fois ; un enseignant, une classe à la fois (même année). Utilisé par `EnregistrerCours` (sous verrou de la classe puis de l'enseignant) et par `AffecterMatieres`.
 - Écriture : droit `emplois` (la secrétaire ; l'administrateur consulte, décision 036). Déplacement : `prevenir_parents` (vrai par défaut) remplit `modifie_le` et `changement`. Suppression douce.
 
+## Élèves, parents et tuteurs (lot 2a)
+
+- `eleves` (modèle `Eleves\Modeles\Eleve`) : matricule unique dans l'école, fabriqué par `EnregistrerEleve` (code de l'école + année + numéro, sous verrou de l'école, élèves supprimés compris) ou donné par l'école ; même nom + prénom + date de naissance refusé (409) ; `informations_medicales` chiffrées (cast `encrypted`), absentes de la liste.
+- `tuteurs` : un téléphone = une fiche dans l'école (`uq_tuteurs_ecole_telephone_actif`, corbeille exclue). `GererTuteurs::trouverOuCreer` reprend la fiche existante sans l'écraser et la rattache au compte de l'école qui a ce numéro (`utilisateur_id`).
+- `eleve_tuteurs` : clés composites vers l'école, un seul tuteur principal par élève (`principal_de` unique) ; le seul parent et le principal ne se retirent pas (409).
+- Droits : `eleves` pour les élèves et leurs liens, `parents` pour la page des parents. La classe vient avec l'inscription (lot 2b).
+
 ## Où est le code
 
 | Dossier | Contenu |
