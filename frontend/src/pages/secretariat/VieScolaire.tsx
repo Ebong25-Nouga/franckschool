@@ -1,5 +1,5 @@
 import { OngletsPresence } from './Appels';
-import { BellRing, CalendarCheck2, Check, CheckCircle2, ChevronDown, Paperclip, Pencil, Plus, Printer, Trash2, XCircle } from 'lucide-react';
+import { BellRing, CalendarCheck2, Check, CheckCircle2, ChevronDown, Coffee, Eraser, Paperclip, Pencil, Plus, Printer, Trash2, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Chiffre, Titre } from '@/components/espace';
@@ -7,7 +7,7 @@ import { Button, EmptyState, IconButton, Modal, Pill, SearchInput, Segmented, Ta
 import { entete, html, imprimer } from '@/lib/imprimer';
 import { cn } from '@/lib/utils';
 import { BoutonsRetrait, Champ, ChoisirEleve, dateFr, Grille, Liste, ModalMotif, nomEleve, Note, Saisie } from './commun';
-import { isoMinute, jours, plages, type Absence, type Creneau, type Justification, type StatutAbsence } from './donnees';
+import { isoMinute, jours, plages, type Absence, type Creneau, type Justification, type Pause, type StatutAbsence } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
 
 const tonAbsence: Record<StatutAbsence, 'stylo' | 'feutre' | 'valide'> = { non_justifiee: 'stylo', en_attente: 'feutre', justifiee: 'valide' };
@@ -201,6 +201,29 @@ export const cleProf = (e: { civilite: string; nom: string }) => `${e.civilite} 
 const duProf = (c: Creneau, cle: string) => c.prof === cle || c.prof.startsWith(`${cle} `);
 const HEURES_PLAGE = 2;
 
+/* Heures et pauses (décision 073) : une pause vaut pour toutes les classes de l'école. */
+const HEURE_MIN = '06:00';
+const HEURE_MAX = '20:00';
+const enMinutes = (h: string) => {
+  const [a, b] = h.split(':').map(Number);
+  return a * 60 + b;
+};
+const bornes = (plage: string) => plage.split(' – ') as [string, string];
+const seCroisent = (d1: string, f1: string, d2: string, f2: string) => enMinutes(d1) < enMinutes(f2) && enMinutes(d2) < enMinutes(f1);
+/** La pause qui tombe pendant ce cours, s'il y en a une. */
+const pausePendant = (pauses: Pause[], jour: string, plage: string) => pauses.find((x) => x.jour === jour && seCroisent(x.debut, x.fin, ...bornes(plage)));
+const textePause = (x: Pause) => `la pause « ${x.libelle} » (${x.jour.toLowerCase()} ${x.debut} – ${x.fin})`;
+
+/** Lignes de la grille : les horaires de cours et les pauses, dans l'ordre de la journée. */
+function lignesDeLaGrille(pauses: Pause[]) {
+  const vues = new Set<string>();
+  const lignesPauses = pauses
+    .filter((x) => !vues.has(`${x.debut}|${x.fin}`) && vues.add(`${x.debut}|${x.fin}`))
+    .map((x) => ({ type: 'pause' as const, cle: `${x.debut}|${x.fin}`, debut: x.debut, fin: x.fin, horaire: `${x.debut} – ${x.fin}` }));
+  const lignesCours = plages.map((p) => ({ type: 'cours' as const, cle: p, plage: p, debut: bornes(p)[0], horaire: p }));
+  return [...lignesCours, ...lignesPauses].sort((a, b) => enMinutes(a.debut) - enMinutes(b.debut));
+}
+
 /** Liste déroulante avec une information à droite de chaque choix (classes ou enseignants). */
 function Selecteur({ label, valeur, options, onChange }: { label: string; valeur: string; options: { value: string; label: string; info: string }[]; onChange: (v: string) => void }) {
   const [ouvert, setOuvert] = useState(false);
@@ -261,10 +284,13 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
   const [ajout, setAjout] = useState<{ jour: Creneau['jour']; plage: Creneau['plage'] } | null>(null);
   const [edition, setEdition] = useState<Creneau | null>(null);
   const [aSupprimer, setASupprimer] = useState<Creneau | null>(null);
+  const [aVider, setAVider] = useState<Creneau['jour'] | null>(null);
   const enseignant = profs.find((e) => cleProf(e) === prof);
   const nomProf = enseignant ? `${enseignant.civilite} ${enseignant.nom} ${enseignant.prenom}` : prof;
   const creneaux = vue === 'classe' ? etat.creneaux.filter((c) => c.classe === classe) : etat.creneaux.filter((c) => duProf(c, prof));
   const cellule = (jour: string, plage: string) => creneaux.find((c) => c.jour === jour && c.plage === plage);
+  const lignes = lignesDeLaGrille(etat.pauses);
+  const pauseDeLaLigne = (jour: string, debut: string, fin: string) => etat.pauses.find((x) => x.jour === jour && x.debut === debut && x.fin === fin);
   const modifiable = !lectureSeule;
   const titreGrille = vue === 'classe' ? `Emploi du temps de la ${classe}` : `Emploi du temps de ${nomProf}`;
   const ligne1 = (c: Creneau) => (vue === 'classe' ? c.matiere : c.classe);
@@ -279,13 +305,25 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
     imprimer(titreGrille, `${entete(titreGrille)}
       <p>${chiffres.map(([k, v]) => `${html(k)} : <b>${html(v)}</b>`).join(' · ')}</p>
       <table><tr><th>Horaire</th>${jours.map((j) => `<th>${j}</th>`).join('')}</tr>
-      ${plages.map((p) => `<tr><th>${p}</th>${jours.map((j) => { const c = cellule(j, p); return `<td>${c ? `<b>${html(ligne1(c))}</b><br/>${html(ligne2(c))}<br/><small>${html(c.salle)}</small>` : ''}</td>`; }).join('')}</tr>`).join('')}
+      ${lignes.map((l) => `<tr><th>${l.horaire}</th>${jours.map((j) => {
+        if (l.type === 'pause') { const x = pauseDeLaLigne(j, l.debut, l.fin); return `<td>${x ? `<i>${html(x.libelle)}</i>` : ''}</td>`; }
+        const c = cellule(j, l.plage);
+        return `<td>${c ? `<b>${html(ligne1(c))}</b><br/>${html(ligne2(c))}<br/><small>${html(c.salle)}</small>` : ''}</td>`;
+      }).join('')}</tr>`).join('')}
       </table>`);
 
   const retirerCreneau = (c: Creneau) => {
     // Un créneau d'emploi du temps n'est pas une donnée historique : on le retire, la trace reste au journal
     enlever('creneaux', c.id, { operation: 'Suppression de cours', module: 'Emplois du temps', element: `${c.classe}, ${c.jour} ${c.plage}`, avant: `${c.matiere}, ${c.prof}, ${c.salle}` });
     toast('Cours supprimé de l’emploi du temps.');
+  };
+
+  /** « Vider la journée » : retire d'un coup tous les cours de la classe ce jour-là. */
+  const viderJournee = (jour: Creneau['jour'], prevenir: boolean) => {
+    const aRetirer = etat.creneaux.filter((c) => c.classe === classe && c.jour === jour);
+    aRetirer.forEach((c) => enlever('creneaux', c.id, { operation: 'Journée vidée', module: 'Emplois du temps', element: `${c.classe}, ${c.jour} ${c.plage}`, avant: `${c.matiere}, ${c.prof}, ${c.salle}` }));
+    if (prevenir) avertirParents({ type: 'emploi', classe, titre: 'Emploi du temps modifié', texte: `Les cours du ${jour.toLowerCase()} de la ${classe} sont retirés. Le nouvel emploi du temps de ce jour suivra.`, lien: '/parent/emploi-du-temps' });
+    toast(`${aRetirer.length} cours retiré${aRetirer.length > 1 ? 's' : ''} du ${jour.toLowerCase()}.`);
   };
 
   const optionsClasses = classes.map((c) => {
@@ -336,11 +374,37 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
       <section className="overflow-x-auto rounded-[22px] bg-white p-4 shadow-feuille sm:p-5">
         <div className="grid min-w-[820px] grid-cols-[110px_repeat(5,minmax(0,1fr))] gap-2">
           <span />
-          {jours.map((j) => <p key={j} className="px-2 py-1 text-center text-sm font-bold">{j}</p>)}
-          {plages.map((p) => (
-            <div key={p} className="contents">
-              <p className="flex items-center px-2 text-[13px] font-semibold text-encre-doux chiffres">{p}</p>
+          {jours.map((j) => {
+            const nb = vue === 'classe' ? creneaux.filter((c) => c.jour === j).length : 0;
+            return (
+              <div key={j} className="flex flex-col items-center gap-1 px-2 py-1">
+                <p className="text-center text-sm font-bold">{j}</p>
+                {modifiable && nb > 0 && (
+                  <button onClick={() => setAVider(j)} className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-stylo hover:bg-papier" aria-label={`Vider la journée du ${j} pour la ${classe}`}>
+                    <Eraser className="size-3.5" aria-hidden />Vider la journée
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {lignes.map((l) =>
+            l.type === 'pause' ? (
+              <div key={l.cle} className="contents">
+                <p className="flex items-center px-2 text-[13px] font-semibold text-encre-doux chiffres">{l.horaire}</p>
+                {jours.map((j) => {
+                  const x = pauseDeLaLigne(j, l.debut, l.fin);
+                  return x ? (
+                    <div key={j} className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-papier px-2 text-xs font-semibold text-encre-doux ring-1 ring-inset ring-papier-ligne"><Coffee className="size-3.5" aria-hidden />{x.libelle}</div>
+                  ) : (
+                    <span key={j} />
+                  );
+                })}
+              </div>
+            ) : (
+            <div key={l.cle} className="contents">
+              <p className="flex items-center px-2 text-[13px] font-semibold text-encre-doux chiffres">{l.horaire}</p>
               {jours.map((j) => {
+                const p = l.plage;
                 const c = cellule(j, p);
                 if (c)
                   return (
@@ -356,6 +420,11 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
                       )}
                     </div>
                   );
+                const enPause = pausePendant(etat.pauses, j, p);
+                if (enPause)
+                  return (
+                    <div key={j} className="flex min-h-24 items-center justify-center gap-1.5 rounded-xl bg-papier px-2 text-center text-xs font-semibold text-encre-doux ring-1 ring-inset ring-papier-ligne" title={`Pas de cours : ${textePause(enPause)}`}><Coffee className="size-3.5 shrink-0" aria-hidden />{enPause.libelle}</div>
+                  );
                 return modifiable ? (
                   <button key={j} onClick={() => setAjout({ jour: j, plage: p })} className="grid min-h-24 cursor-pointer place-items-center rounded-xl border border-dashed border-papier-ligne text-encre-pale transition-colors hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-700" aria-label={`Ajouter un cours le ${j}, ${p}`}>
                     <Plus className="size-5" />
@@ -365,7 +434,8 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
                 );
               })}
             </div>
-          ))}
+            ),
+          )}
         </div>
       </section>
       {creneaux.length === 0 && (
@@ -374,6 +444,8 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
         </div>
       )}
       {!lectureSeule && <p className="mt-3 text-[13px] text-encre-doux">{vue === 'classe' ? 'Cliquez sur une case « + » pour ajouter un cours. Chaque cours peut être modifié (matière, jour, horaire, salle) ou supprimé.' : 'Cliquez sur une case « + » pour donner un cours à cet enseignant dans l’une de ses classes. Chaque cours peut être modifié ou supprimé ; le changement apparaît aussi dans l’emploi du temps de la classe.'}</p>}
+      <PausesEcole modifiable={modifiable} />
+      {aVider && <ViderJournee classe={classe} jour={aVider} cours={creneaux.filter((c) => c.jour === aVider)} onClose={() => setAVider(null)} onValider={(prevenir) => viderJournee(aVider, prevenir)} />}
       {edition && (
         <AjoutCreneau
           existant={edition}
@@ -442,7 +514,8 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
   const conflitClasse = etat.creneaux.find((c) => autre(c) && c.classe === classe && c.jour === jour && c.plage === plage);
   const conflitProf = prof && etat.creneaux.find((c) => autre(c) && c.jour === jour && c.plage === plage && c.prof === prof);
   const conflitSalle = salle && etat.creneaux.find((c) => autre(c) && c.jour === jour && c.plage === plage && c.salle === salle && c.classe !== classe);
-  const ok = m && prof && !conflitClasse && !conflitProf && !conflitSalle;
+  const conflitPause = pausePendant(etat.pauses, jour, plage);
+  const ok = m && prof && !conflitClasse && !conflitProf && !conflitSalle && !conflitPause;
   const changerClasse = (c: string) => {
     setClasse(c);
     setMatiere(toutes.find((x) => x.classe === c && duProfM(x))?.nom ?? '');
@@ -465,6 +538,7 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
           {conflitClasse && <Note ton="feutre">Conflit : la {classe} a déjà {conflitClasse.matiere} à ce moment.</Note>}
           {conflitProf && <Note ton="feutre">Conflit : {prof} a déjà cours en {conflitProf.classe} à ce moment ({conflitProf.matiere}).</Note>}
           {conflitSalle && <Note ton="feutre">Conflit : la {salle} est occupée par la {conflitSalle.classe} à ce moment.</Note>}
+          {conflitPause && <Note ton="feutre">C’est {textePause(conflitPause)} : aucun cours à ce moment.</Note>}
           {!prof && <Note ton="feutre">Attribuez d’abord un enseignant à cette matière.</Note>}
           {classe && (
             <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-papier px-4 py-3 text-sm">
@@ -474,6 +548,181 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
           )}
         </div>
       )}
+    </Modal>
+  );
+}
+
+/** Confirmation de « Vider la journée » : liste des cours retirés, parents prévenus au choix. */
+function ViderJournee({ classe, jour, cours, onClose, onValider }: { classe: string; jour: Creneau['jour']; cours: Creneau[]; onClose: () => void; onValider: (prevenir: boolean) => void }) {
+  const [prevenir, setPrevenir] = useState(true);
+  return (
+    <Modal
+      title={`Vider le ${jour.toLowerCase()} ?`}
+      lead={`${classe} · ${cours.length} cours`}
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button variant="danger" icon={Eraser} onClick={() => (onValider(prevenir), onClose())}>Vider la journée</Button></>}
+    >
+      <ul className="mb-4 space-y-1 text-sm">
+        {cours.map((c) => <li key={c.id}><span className="chiffres text-encre-doux">{c.plage}</span> · <b>{c.matiere}</b> · {c.prof}</li>)}
+      </ul>
+      <p className="mb-4 text-sm text-encre-doux">Ces cours disparaissent de l’emploi du temps de la classe et de celui des enseignants. Vous pourrez ensuite ajouter les nouveaux cours de ce jour. Chaque retrait est noté dans le journal.</p>
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-papier px-4 py-3 text-sm">
+        <input type="checkbox" checked={prevenir} onChange={(x) => setPrevenir(x.target.checked)} className="mt-0.5 size-4 accent-brand-700" />
+        <span className="inline-flex items-center gap-1.5 font-semibold"><BellRing className="size-4 text-brand-700" aria-hidden />Prévenir les parents de la {classe}</span>
+      </label>
+    </Modal>
+  );
+}
+
+/** Une pause telle que la secrétaire la voit : même nom et mêmes heures, sur un ou plusieurs jours. */
+interface GroupePause {
+  libelle: string;
+  debut: string;
+  fin: string;
+  pauses: Pause[];
+}
+function grouperPauses(pauses: Pause[]): GroupePause[] {
+  const groupes = new Map<string, GroupePause>();
+  pauses.forEach((x) => {
+    const cle = `${x.libelle}|${x.debut}|${x.fin}`;
+    const g = groupes.get(cle) ?? { libelle: x.libelle, debut: x.debut, fin: x.fin, pauses: [] };
+    groupes.set(cle, { ...g, pauses: [...g.pauses, x] });
+  });
+  const ordreJour = (j: string) => jours.indexOf(j as Creneau['jour']);
+  return [...groupes.values()]
+    .map((g) => ({ ...g, pauses: [...g.pauses].sort((a, b) => ordreJour(a.jour) - ordreJour(b.jour)) }))
+    .sort((a, b) => enMinutes(a.debut) - enMinutes(b.debut));
+}
+const joursDe = (g: GroupePause) => (g.pauses.length === jours.length ? 'Du lundi au vendredi' : g.pauses.map((x) => x.jour).join(', '));
+
+/** Pauses de l'école : les mêmes pour toutes les classes. La secrétaire les ajoute, modifie ou supprime ici. */
+function PausesEcole({ modifiable }: { modifiable: boolean }) {
+  const { etat, enlever } = useSecretariat();
+  const toast = useToast();
+  const groupes = grouperPauses(etat.pauses);
+  const [formulaire, setFormulaire] = useState<GroupePause | 'nouvelle' | null>(null);
+  const [aSupprimer, setASupprimer] = useState<GroupePause | null>(null);
+  const supprimer = (g: GroupePause) => {
+    g.pauses.forEach((x) => enlever('pauses', x.id, { operation: 'Suppression de pause', module: 'Emplois du temps', element: `${x.libelle}, ${x.jour}`, avant: `${x.debut} – ${x.fin}` }));
+    toast(`Pause « ${g.libelle} » supprimée.`);
+  };
+  return (
+    <section className="mt-6 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[21px] font-bold">Pauses de l’école</h2>
+          <p className="text-[13px] text-encre-doux">Les mêmes pour toutes les classes. Pendant une pause, aucun cours ne peut être placé.</p>
+        </div>
+        {modifiable && <Button icon={Plus} onClick={() => setFormulaire('nouvelle')}>Ajouter une pause</Button>}
+      </div>
+      {groupes.length === 0 ? (
+        <Note>Aucune pause pour l’instant.{modifiable ? ' Cliquez sur « Ajouter une pause ».' : ''}</Note>
+      ) : (
+        <ul className="divide-y divide-papier-ligne">
+          {groupes.map((g) => (
+            <li key={`${g.libelle}|${g.debut}|${g.fin}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-papier text-encre-doux"><Coffee className="size-4" aria-hidden /></span>
+                <div className="min-w-0">
+                  <p className="font-semibold">{g.libelle} <span className="chiffres font-normal text-encre-doux">· {g.debut} – {g.fin}</span></p>
+                  <p className="text-[13px] text-encre-doux">{joursDe(g)}</p>
+                </div>
+              </div>
+              {modifiable && (
+                <div className="flex gap-1">
+                  <button onClick={() => setFormulaire(g)} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-brand-800 hover:bg-brand-50" aria-label={`Modifier la pause ${g.libelle}`}><Pencil className="size-4" aria-hidden />Modifier</button>
+                  <button onClick={() => setASupprimer(g)} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-stylo hover:bg-papier" aria-label={`Supprimer la pause ${g.libelle}`}><Trash2 className="size-4" aria-hidden />Supprimer</button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {formulaire && <FormPause groupe={formulaire === 'nouvelle' ? undefined : formulaire} onClose={() => setFormulaire(null)} />}
+      {aSupprimer && (
+        <Modal
+          title="Supprimer cette pause ?"
+          lead={`${aSupprimer.libelle} · ${aSupprimer.debut} – ${aSupprimer.fin} · ${joursDe(aSupprimer)}`}
+          onClose={() => setASupprimer(null)}
+          footer={<><Button variant="secondary" onClick={() => setASupprimer(null)}>Annuler</Button><Button variant="danger" icon={Trash2} onClick={() => { supprimer(aSupprimer); setASupprimer(null); }}>Supprimer</Button></>}
+        >
+          <p className="text-sm text-encre-doux">La pause disparaît de l’emploi du temps de toutes les classes. Des cours pourront ensuite être placés à ce moment. La suppression est notée dans le journal.</p>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+/** Ajout ou modification d'une pause, sur un ou plusieurs jours, en tout ou rien. */
+function FormPause({ groupe, onClose }: { groupe?: GroupePause; onClose: () => void }) {
+  const { etat, ajouter, modifier, enlever } = useSecretariat();
+  const toast = useToast();
+  const [libelle, setLibelle] = useState(groupe?.libelle ?? 'Pause');
+  const [debut, setDebut] = useState(groupe?.debut ?? '10:00');
+  const [fin, setFin] = useState(groupe?.fin ?? '10:15');
+  const [choisis, setChoisis] = useState<Creneau['jour'][]>(groupe ? groupe.pauses.map((x) => x.jour) : [...jours]);
+  const mesIds = new Set(groupe?.pauses.map((x) => x.id) ?? []);
+  const heureValide = (h: string) => /^\d{2}:\d{2}$/.test(h);
+
+  // Tous les contrôles, dans l'ordre : le premier problème trouvé est affiché
+  const erreur = (() => {
+    if (!libelle.trim()) return 'Donnez un nom à la pause (par exemple « Récréation »).';
+    if (!heureValide(debut) || !heureValide(fin)) return 'Indiquez l’heure de début et l’heure de fin.';
+    if (enMinutes(fin) <= enMinutes(debut)) return 'L’heure de fin doit venir après l’heure de début.';
+    if (enMinutes(debut) < enMinutes(HEURE_MIN) || enMinutes(fin) > enMinutes(HEURE_MAX)) return `Une pause se place entre ${HEURE_MIN} et ${HEURE_MAX}.`;
+    if (!choisis.length) return 'Choisissez au moins un jour.';
+    const autrePause = etat.pauses.find((x) => !mesIds.has(x.id) && choisis.includes(x.jour) && seCroisent(debut, fin, x.debut, x.fin));
+    if (autrePause) return `Elle croise ${textePause(autrePause)}.`;
+    const cours = etat.creneaux.filter((c) => choisis.includes(c.jour) && seCroisent(debut, fin, ...bornes(c.plage)));
+    if (cours.length) {
+      const liste = cours.slice(0, 3).map((c) => `${c.classe} (${c.jour.toLowerCase()} ${c.plage}, ${c.matiere})`).join(' ; ');
+      return `Des cours sont déjà placés à ce moment : ${liste}${cours.length > 3 ? ` et ${cours.length - 3} autre${cours.length - 3 > 1 ? 's' : ''}` : ''}. Déplacez-les ou videz la journée d’abord.`;
+    }
+    return null;
+  })();
+
+  const enregistrer = () => {
+    if (erreur) return;
+    const nom = libelle.trim();
+    const existantes = groupe?.pauses ?? [];
+    existantes.forEach((x) => {
+      if (!choisis.includes(x.jour)) return enlever('pauses', x.id, { operation: 'Suppression de pause', module: 'Emplois du temps', element: `${x.libelle}, ${x.jour}`, avant: `${x.debut} – ${x.fin}` });
+      if (x.libelle !== nom || x.debut !== debut || x.fin !== fin)
+        modifier('pauses', x.id, { libelle: nom, debut, fin }, { operation: 'Modification de pause', module: 'Emplois du temps', element: `${nom}, ${x.jour}`, avant: `${x.libelle}, ${x.debut} – ${x.fin}`, apres: `${nom}, ${debut} – ${fin}` });
+    });
+    choisis
+      .filter((j) => !existantes.some((x) => x.jour === j))
+      .forEach((jour) => ajouter('pauses', { jour, debut, fin, libelle: nom }, { operation: 'Ajout de pause', module: 'Emplois du temps', element: `${nom}, ${jour}`, apres: `${debut} – ${fin}` }));
+    toast(groupe ? `Pause « ${nom} » modifiée.` : `Pause « ${nom} » ajoutée pour toutes les classes.`);
+    onClose();
+  };
+
+  const basculer = (j: Creneau['jour']) => setChoisis(choisis.includes(j) ? choisis.filter((x) => x !== j) : jours.filter((x) => x === j || choisis.includes(x)));
+  return (
+    <Modal
+      title={groupe ? 'Modifier la pause' : 'Ajouter une pause'}
+      lead="Elle vaut pour toutes les classes de l’école."
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={enregistrer}>{groupe ? 'Enregistrer' : 'Ajouter'}</Button></>}
+    >
+      <div className="space-y-4">
+        <Champ label="Nom de la pause"><Saisie value={libelle} onChange={(e) => setLibelle(e.target.value)} placeholder="Récréation" maxLength={60} /></Champ>
+        <Grille>
+          <Champ label="Début"><Saisie type="time" value={debut} min={HEURE_MIN} max={HEURE_MAX} onChange={(e) => setDebut(e.target.value)} /></Champ>
+          <Champ label="Fin"><Saisie type="time" value={fin} min={HEURE_MIN} max={HEURE_MAX} onChange={(e) => setFin(e.target.value)} /></Champ>
+        </Grille>
+        <fieldset>
+          <legend className="field-label">Jours</legend>
+          <div className="flex flex-wrap gap-2">
+            {jours.map((j) => (
+              <label key={j} className={cn('inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold ring-1 ring-inset', choisis.includes(j) ? 'bg-brand-50 text-brand-900 ring-brand-300' : 'bg-white text-encre-doux ring-papier-ligne')}>
+                <input type="checkbox" checked={choisis.includes(j)} onChange={() => basculer(j)} className="size-4 accent-brand-700" />{j}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {erreur && <Note ton="feutre">{erreur}</Note>}
+      </div>
     </Modal>
   );
 }

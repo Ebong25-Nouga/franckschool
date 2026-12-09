@@ -124,6 +124,17 @@ export interface Creneau {
   modifieLe?: string;
   changement?: string;
 }
+/**
+ * Pause de l'école (décision 073) : la même pour toutes les classes de l'établissement.
+ * Une ligne par jour ; pendant une pause, aucun cours n'est possible.
+ */
+export interface Pause {
+  id: number;
+  jour: (typeof jours)[number];
+  debut: string;
+  fin: string;
+  libelle: string;
+}
 /** Justification d'une absence envoyée par un parent depuis son espace ; la secrétaire l'accepte ou la refuse. */
 export interface Justification {
   id: number;
@@ -366,6 +377,7 @@ export interface Etat {
   absences: Absence[];
   appels: Appel[];
   creneaux: Creneau[];
+  pauses: Pause[];
   justifications: Justification[];
   avisParents: AvisParent[];
   operations: Operation[];
@@ -384,7 +396,7 @@ export interface Etat {
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 11;
+export const VERSION_DONNEES = 12;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -792,5 +804,10 @@ export function etatInitial(): Etat {
     { id: 10, quand: isoMinute(ilYa(3, 9, 0)), utilisateur: 'M. ESSOMBA Paul', role: 'Enseignant', etablissement: 'Les Étoiles', operation: 'Soumission', module: 'Notes', element: 'Mathématiques, 3ème A, séquence 2' },
   );
 
-  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, justifications, avisParents, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
+  // Pauses de départ : récréation et pause de midi, du lundi au vendredi
+  const pauses: Pause[] = jours.flatMap((jour, j) => [
+    { id: j * 2 + 1, jour, debut: '09:30', fin: '10:00', libelle: 'Récréation' },
+    { id: j * 2 + 2, jour, debut: '12:00', fin: '13:00', libelle: 'Pause de midi' },
+  ]);
+  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, pauses, justifications, avisParents, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
 }

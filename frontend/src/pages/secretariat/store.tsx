@@ -21,8 +21,8 @@ interface Api {
   journaliser: (t: Trace) => void;
   ajouter: <K extends Collection>(cle: K, item: Omit<Element<K>, 'id'>, t: Trace) => number;
   modifier: <K extends Collection>(cle: K, id: number, patch: Partial<Element<K>>, t: Trace) => void;
-  /** Retrait réel, réservé aux données non historiques (créneaux d'emploi du temps). La trace reste au journal. */
-  enlever: (cle: 'creneaux', id: number, t: Trace) => void;
+  /** Retrait réel, réservé aux données non historiques (cours et pauses d'emploi du temps). La trace reste au journal. */
+  enlever: (cle: 'creneaux' | 'pauses', id: number, t: Trace) => void;
   /** Masquage ou suppression logique : l'élément reste en base, l'administrateur le voit et peut le restaurer. */
   retirer: <K extends Collection>(cle: K, id: number, mode: 'masque' | 'supprime', motif: string, t: Omit<Trace, 'operation' | 'motif'>) => void;
   /** Restauration par l'administrateur d'un élément masqué ou supprimé (motif obligatoire, tracé). */
@@ -109,7 +109,7 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
         return id;
       },
       modifier: (cle, id, patch, t) => appliquer((e) => ({ ...e, [cle]: (e[cle] as AvecId[]).map((x) => (x.id === id ? { ...x, ...patch } : x)) }), { ...t, elementId: id }),
-      enlever: (cle, id, t) => appliquer((e) => ({ ...e, [cle]: e[cle].filter((x) => x.id !== id) }), { ...t, elementId: id }),
+      enlever: (cle, id, t) => appliquer((e) => ({ ...e, [cle]: (e[cle] as AvecId[]).filter((x) => x.id !== id) }), { ...t, elementId: id }),
       retirer: (cle, id, mode, motif, t) =>
         appliquer(
           (e) => ({ ...e, [cle]: (e[cle] as AvecId[]).map((x) => (x.id === id ? { ...x, etat: mode, motifRetrait: motif, retirePar: utilisateur, retireLe: isoMinute(new Date()) } : x)) }),
