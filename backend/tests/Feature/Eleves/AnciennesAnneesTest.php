@@ -2,6 +2,7 @@
 
 use App\Domaines\Structure\Actions\CreerAnneeScolaire;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
+use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Niveau;
 use Laravel\Sanctum\Sanctum;
 
@@ -139,4 +140,24 @@ it('cache les anciennes années aux autres écoles et aux personnes sans le droi
 it('refuse une recherche trop longue', function () {
     $this->getJson("/api/v1/etoiles/anciennes-annees/{$this->an1->id}?recherche=".str_repeat('a', 81))
         ->assertUnprocessable()->assertJsonValidationErrors(['recherche']);
+});
+
+it('garde lisible une ancienne année dont la classe est à la corbeille', function () {
+    Classe::withoutGlobalScopes()->where('annee_scolaire_id', $this->an1->id)->get()->each->delete();
+
+    $eleves = $this->getJson("/api/v1/etoiles/anciennes-annees/{$this->an1->id}")->assertOk()->json('data.eleves');
+
+    expect(array_unique(array_column($eleves, 'classe')))->toBe(['6e A']);
+});
+
+it('montre une ancienne année sans élève, sans taux de réussite', function () {
+    // Une année plus ancienne, archivée, où personne n'a été inscrit.
+    ecole()->dans($this->etoiles->id, fn () => AnneeScolaire::forceCreate([
+        'libelle' => '2024-2025', 'date_debut' => '2024-09-09', 'date_fin' => '2025-06-20', 'statut' => 'archivee',
+    ]));
+
+    $annees = collect($this->getJson('/api/v1/etoiles/anciennes-annees')->json('data'))->keyBy('libelle');
+
+    expect($annees->keys()->all())->toBe(['2025-2026', '2024-2025'])
+        ->and($annees['2024-2025'])->toMatchArray(['effectif' => 0, 'avec_decision' => 0, 'admis' => 0, 'taux_reussite' => null]);
 });

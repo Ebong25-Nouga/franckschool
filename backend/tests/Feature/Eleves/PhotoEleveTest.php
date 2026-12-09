@@ -155,3 +155,22 @@ it('refuse la photo sans personne connectée', function () {
     $this->app['auth']->forgetGuards();
     $this->getJson("/api/v1/etoiles/eleves/{$this->eleve['id']}/photo")->assertUnauthorized();
 });
+
+it('redessine l’image : ce qui est collé après les pixels ne reste pas', function () {
+    $image = imagecreatetruecolor(120, 120);
+    ob_start();
+    imagejpeg($image);
+    $piege = ob_get_clean()."\n<?php echo 'pirate'; ?><script>alert(1)</script>";
+    imagedestroy($image);
+
+    envoyerPho($this->eleve['id'], UploadedFile::fake()->createWithContent('piege.jpg', $piege))->assertOk();
+
+    $contenu = Storage::disk(RangementFichiers::DISQUE_PRIVE)->get(cheminPho($this->eleve['id']));
+    expect($contenu)->not->toContain('<?php')->not->toContain('<script')
+        ->and(getimagesizefromstring($contenu)[2])->toBe(IMAGETYPE_JPEG);
+});
+
+it('refuse une image trop grande en pixels', function () {
+    envoyerPho($this->eleve['id'], UploadedFile::fake()->image('immense.png', 4001, 60))
+        ->assertUnprocessable()->assertJsonValidationErrors(['photo' => 'La photo doit mesurer entre 50 et 4000 pixels de côté.']);
+});

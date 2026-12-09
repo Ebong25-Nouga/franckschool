@@ -145,7 +145,7 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 
 ## Photo de l'élève et anciennes années (fin du lot 2)
 
-- Photo **facultative** (décision 074) : `GererPhotoEleve` (JPG, PNG ou WEBP lus dans le contenu, 2 Mo au plus) ; rangée dans `etablissements/{id}/photos_eleves/` ; l'ancien fichier est effacé après l'enregistrement de la fiche.
+- Photo **facultative** (décision 074) : `GererPhotoEleve` (JPG, PNG ou WEBP lus dans le contenu, 2 Mo et 4000 pixels au plus, image redessinée par le serveur : plus de GPS ni de contenu caché) ; rangée dans `etablissements/{id}/photos_eleves/` ; l'ancien fichier est effacé après l'enregistrement de la fiche.
 - `PhotoEleve` (contrat `DocumentPrive`) : visible par le droit `eleves` ou par le parent de l'élève (accès à l'espace parent) ; servie seulement par `TelechargementControle` (tout refus = 404).
 - Routes : `POST`/`DELETE eleves/{eleve}/photo` (droit `eleves`), `GET eleves/{eleve}/photo` ; `GET anciennes-annees`, `GET anciennes-annees/{annee}` (droit `eleves`, années archivées seulement, lecture seule).
 

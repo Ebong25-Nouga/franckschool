@@ -53,14 +53,14 @@ class PhotosElevesController extends Controller
                         $refuser(self::MESSAGE_FORMAT);
                     }
                 },
-                'dimensions:min_width=50,min_height=50,max_width=8000,max_height=8000',
+                'dimensions:min_width=50,min_height=50,max_width=4000,max_height=4000',
             ],
         ], [
             'photo.required' => 'Choisissez une photo.',
             'photo.file' => self::MESSAGE_FORMAT,
             'photo.uploaded' => 'La photo n\'a pas pu être envoyée : réessayez avec une image de 2 Mo au plus.',
             'photo.max' => 'La photo ne doit pas dépasser 2 Mo.',
-            'photo.dimensions' => 'La photo doit mesurer entre 50 et 8000 pixels de côté.',
+            'photo.dimensions' => 'La photo doit mesurer entre 50 et 4000 pixels de côté.',
         ]);
 
         $eleve = $action->enregistrer($eleve, $request->file('photo'));

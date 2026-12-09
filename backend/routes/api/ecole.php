@@ -88,14 +88,14 @@ Route::middleware('droit:eleves')->group(function () {
     Route::delete('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'retirerTuteur']);
     // Lot 2 : photo facultative (décision 074) et anciennes années, en lecture seule.
     Route::post('eleves/{eleve}/photo', [PhotosElevesController::class, 'enregistrer'])->middleware('throttle:30,1');
-    Route::delete('eleves/{eleve}/photo', [PhotosElevesController::class, 'supprimer']);
+    Route::delete('eleves/{eleve}/photo', [PhotosElevesController::class, 'supprimer'])->middleware('throttle:30,1');
     Route::get('anciennes-annees', [AnciennesAnneesController::class, 'lister']);
     Route::get('anciennes-annees/{annee}', [AnciennesAnneesController::class, 'afficher']);
 });
 
 // Voir la photo : personnel avec le droit « eleves » OU parent de cet élève ;
 // la règle est dans PhotoEleve, tout refus répond 404 (TelechargementControle).
-Route::get('eleves/{eleve}/photo', [PhotosElevesController::class, 'afficher']);
+Route::get('eleves/{eleve}/photo', [PhotosElevesController::class, 'afficher'])->middleware('throttle:120,1');
 
 Route::middleware('droit:parents')->group(function () {
     Route::get('tuteurs', [TuteursController::class, 'lister']);
