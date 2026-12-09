@@ -249,6 +249,7 @@ class ElevesController extends Controller
             'date_naissance' => $eleve->date_naissance->format('Y-m-d'),
             'lieu_naissance' => $eleve->lieu_naissance,
             'statut' => $eleve->statut,
+            'a_photo' => $eleve->photo_chemin !== null,
             'tuteur_principal' => $principal === null ? null : self::presenterParent($principal),
             'classe_actuelle' => $eleve->inscriptionEnCours === null ? null : [
                 'id' => $eleve->inscriptionEnCours->classe->id,

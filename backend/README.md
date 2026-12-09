@@ -143,6 +143,12 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Toujours sous verrou de l'inscription ; refusé dans une année archivée, après la décision de fin d'année (changement, départ) et une fois l'élève réinscrit l'année suivante.
 - Routes : `inscriptions/{inscription}/changer-classe`, `inscriptions/{inscription}/depart` (POST, DELETE), `classes/{classe}/decisions` (droit `inscriptions`) ; `DELETE eleves/{eleve}` (droit `eleves`).
 
+## Photo de l'élève et anciennes années (fin du lot 2)
+
+- Photo **facultative** (décision 074) : `GererPhotoEleve` (JPG, PNG ou WEBP lus dans le contenu, 2 Mo au plus) ; rangée dans `etablissements/{id}/photos_eleves/` ; l'ancien fichier est effacé après l'enregistrement de la fiche.
+- `PhotoEleve` (contrat `DocumentPrive`) : visible par le droit `eleves` ou par le parent de l'élève (accès à l'espace parent) ; servie seulement par `TelechargementControle` (tout refus = 404).
+- Routes : `POST`/`DELETE eleves/{eleve}/photo` (droit `eleves`), `GET eleves/{eleve}/photo` ; `GET anciennes-annees`, `GET anciennes-annees/{annee}` (droit `eleves`, années archivées seulement, lecture seule).
+
 ## Où est le code
 
 | Dossier | Contenu |

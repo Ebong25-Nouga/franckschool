@@ -7,6 +7,7 @@
  * Les routes arrivent lot par lot (lot 1 : structure de l'école).
  */
 
+use App\Http\Controllers\Ecole\AnciennesAnneesController;
 use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\ElevesController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
+use App\Http\Controllers\Ecole\PhotosElevesController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
@@ -84,7 +86,16 @@ Route::middleware('droit:eleves')->group(function () {
     Route::post('eleves/{eleve}/tuteurs', [ElevesController::class, 'lierTuteur']);
     Route::put('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'modifierLien']);
     Route::delete('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'retirerTuteur']);
+    // Lot 2 : photo facultative (décision 074) et anciennes années, en lecture seule.
+    Route::post('eleves/{eleve}/photo', [PhotosElevesController::class, 'enregistrer'])->middleware('throttle:30,1');
+    Route::delete('eleves/{eleve}/photo', [PhotosElevesController::class, 'supprimer']);
+    Route::get('anciennes-annees', [AnciennesAnneesController::class, 'lister']);
+    Route::get('anciennes-annees/{annee}', [AnciennesAnneesController::class, 'afficher']);
 });
+
+// Voir la photo : personnel avec le droit « eleves » OU parent de cet élève ;
+// la règle est dans PhotoEleve, tout refus répond 404 (TelechargementControle).
+Route::get('eleves/{eleve}/photo', [PhotosElevesController::class, 'afficher']);
 
 Route::middleware('droit:parents')->group(function () {
     Route::get('tuteurs', [TuteursController::class, 'lister']);
