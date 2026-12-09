@@ -61,7 +61,13 @@ Route::middleware('droit:enseignants')->group(function () {
 // s'en déduit). Seule la secrétaire qui a le droit « emplois » les crée
 // (décision 036 : l'administrateur consulte et imprime).
 Route::get('emplois-du-temps', [EmploisDuTempsController::class, 'lister']);
+Route::get('emplois-du-temps/pauses', [EmploisDuTempsController::class, 'listerPauses']);
 Route::middleware('droit:emplois')->group(function () {
+    // Pauses de l'école et « vider une journée » (décision 073).
+    Route::post('emplois-du-temps/pauses', [EmploisDuTempsController::class, 'creerPause']);
+    Route::put('emplois-du-temps/pauses/{pause}', [EmploisDuTempsController::class, 'modifierPause']);
+    Route::delete('emplois-du-temps/pauses/{pause}', [EmploisDuTempsController::class, 'supprimerPause']);
+    Route::post('emplois-du-temps/vider-journee', [EmploisDuTempsController::class, 'viderJournee']);
     Route::post('emplois-du-temps', [EmploisDuTempsController::class, 'creer']);
     Route::put('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'modifier']);
     Route::delete('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'supprimer']);

@@ -7,6 +7,7 @@ use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\VieScolaire\ConflitsHoraires;
 use App\Domaines\VieScolaire\Modeles\Cours;
+use App\Domaines\VieScolaire\Modeles\Pause;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class EnregistrerCours
 {
-    public function __construct(private readonly ConflitsHoraires $conflits) {}
+    public function __construct(private readonly ConflitsHoraires $conflits, private readonly GererPauses $pauses) {}
 
     public function creer(Matiere $matiere, int $jour, string $debut, string $fin): Cours
     {
@@ -68,10 +69,37 @@ class EnregistrerCours
         $cours->delete();
     }
 
+    /**
+     * « Lundi : tout supprimer » pour une classe (décision 073) : tous ses
+     * cours de ce jour partent à la corbeille d'un coup.
+     *
+     * @return int le nombre de cours retirés
+     */
+    public function viderJournee(Classe $classe, int $jour): int
+    {
+        $this->verifierAnneeOuverte($classe);
+
+        return DB::transaction(function () use ($classe, $jour) {
+            $this->pauses->verrouillerEcole();
+            $cours = Cours::where('classe_id', $classe->id)->where('jour_semaine', $jour)->lockForUpdate()->get();
+            $cours->each(fn (Cours $c) => $c->delete());
+
+            return $cours->count();
+        });
+    }
+
     private function verifier(Matiere $matiere, int $jour, string $debut, string $fin, ?int $saufCours = null): void
     {
+        // Même verrou que les pauses : une pause et un cours ne se posent pas
+        // au même moment sans se voir.
+        $this->pauses->verrouillerEcole();
         $classe = Classe::whereKey($matiere->classe_id)->lockForUpdate()->firstOrFail();
         $this->verifierAnneeOuverte($classe);
+
+        $pause = Pause::quiCroisent($jour, $debut, $fin)->first();
+        if ($pause !== null) {
+            throw new ConflictHttpException("C'est la pause « {$pause->libelle} » ({$pause->creneau()}) : aucun cours à ce moment.");
+        }
 
         $occupe = $this->conflits->pourLaClasse($classe->id, $jour, $debut, $fin, $saufCours);
         if ($occupe !== null) {

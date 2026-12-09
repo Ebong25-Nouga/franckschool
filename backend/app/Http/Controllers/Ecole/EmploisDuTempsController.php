@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Ecole;
 
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
+use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\VieScolaire\Actions\EnregistrerCours;
+use App\Domaines\VieScolaire\Actions\GererPauses;
 use App\Domaines\VieScolaire\Modeles\Cours;
+use App\Domaines\VieScolaire\Modeles\Pause;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +48,7 @@ class EmploisDuTempsController extends Controller
 
         $cours = $requete->with(['classe', 'matiere'])->orderBy('jour_semaine')->orderBy('heure_debut')->get();
 
-        return response()->json(['data' => $this->presenterTout($cours)]);
+        return response()->json(['data' => $this->presenterTout($cours), 'pauses' => $this->pauses()]);
     }
 
     public function creer(Request $request, EnregistrerCours $action): JsonResponse
@@ -72,6 +75,98 @@ class EmploisDuTempsController extends Controller
         $action->supprimer($cours);
 
         return response()->noContent();
+    }
+
+    /** Les pauses de l'école, pour la page de réglage (décision 073). */
+    public function listerPauses(): JsonResponse
+    {
+        return response()->json(['data' => $this->pauses()]);
+    }
+
+    public function creerPause(Request $request, GererPauses $action): JsonResponse
+    {
+        $donnees = $request->validate([
+            'jours' => ['required', 'array', 'min:1', 'max:6'],
+            'jours.*' => ['integer', 'between:1,6', 'distinct'],
+            ...$this->reglesPause(),
+        ], $this->messagesPause());
+
+        $pauses = $action->creer($donnees['jours'], $donnees['heure_debut'], $donnees['heure_fin'], $donnees['libelle'] ?? null);
+
+        return response()->json(['data' => array_map(fn (Pause $p) => $this->presenterPause($p), $pauses)], 201);
+    }
+
+    public function modifierPause(Request $request, Pause $pause, GererPauses $action): JsonResponse
+    {
+        $donnees = $request->validate(['jour_semaine' => ['required', 'integer', 'between:1,6'], ...$this->reglesPause()], $this->messagesPause());
+
+        $pause = $action->modifier($pause, $donnees['jour_semaine'], $donnees['heure_debut'], $donnees['heure_fin'], $donnees['libelle'] ?? null);
+
+        return response()->json(['data' => $this->presenterPause($pause)]);
+    }
+
+    public function supprimerPause(Pause $pause, GererPauses $action): Response
+    {
+        $action->supprimer($pause);
+
+        return response()->noContent();
+    }
+
+    /** « Lundi : tout supprimer » pour une classe (décision 073). */
+    public function viderJournee(Request $request, EnregistrerCours $action): JsonResponse
+    {
+        $donnees = $request->validate([
+            'classe_id' => ['required', 'integer'],
+            'jour_semaine' => ['required', 'integer', 'between:1,6'],
+        ], ['jour_semaine.between' => 'Jour : du lundi au samedi.']);
+
+        $classe = Classe::with('annee')->find($donnees['classe_id'])
+            ?? throw ValidationException::withMessages(['classe_id' => 'Cette classe n\'existe pas dans votre école.']);
+
+        return response()->json(['supprimes' => $action->viderJournee($classe, $donnees['jour_semaine'])]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function pauses(): array
+    {
+        return Pause::orderBy('jour_semaine')->orderBy('heure_debut')->get()
+            ->map(fn (Pause $p) => $this->presenterPause($p))->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function presenterPause(Pause $pause): array
+    {
+        return [
+            'id' => $pause->id,
+            'jour_semaine' => $pause->jour_semaine,
+            'jour' => Cours::JOURS[$pause->jour_semaine],
+            'heure_debut' => $pause->heure_debut,
+            'heure_fin' => $pause->heure_fin,
+            'libelle' => $pause->libelle,
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function reglesPause(): array
+    {
+        return [
+            'heure_debut' => ['required', 'date_format:H:i', 'after_or_equal:'.Cours::PREMIERE_HEURE],
+            'heure_fin' => ['required', 'date_format:H:i', 'after:heure_debut', 'before_or_equal:'.Cours::DERNIERE_HEURE],
+            'libelle' => ['sometimes', 'nullable', 'string', 'max:50'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function messagesPause(): array
+    {
+        return [
+            ...$this->messages(),
+            'jours.required' => 'Choisissez au moins un jour.',
+            'jours.*.between' => 'Jour : du lundi au samedi.',
+            'jours.*.distinct' => 'Ce jour est choisi deux fois.',
+            'heure_debut.after_or_equal' => 'Les pauses ont lieu entre '.Cours::PREMIERE_HEURE.' et '.Cours::DERNIERE_HEURE.'.',
+            'heure_fin.before_or_equal' => 'Les pauses ont lieu entre '.Cours::PREMIERE_HEURE.' et '.Cours::DERNIERE_HEURE.'.',
+        ];
     }
 
     /** @return array<string, list<mixed>> */

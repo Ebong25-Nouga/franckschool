@@ -22,6 +22,7 @@ use App\Domaines\Structure\Modeles\ParametresEtablissement;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Domaines\Structure\Modeles\Serie;
 use App\Domaines\VieScolaire\Modeles\Cours;
+use App\Domaines\VieScolaire\Modeles\Pause;
 use App\Socle\Ecole\EcoleCourante;
 use App\Socle\Ecole\EcoleDesTachesDeFond;
 use Illuminate\Database\Eloquent\Model;
@@ -63,6 +64,7 @@ class AppServiceProvider extends ServiceProvider
         'eleve_tuteur' => EleveTuteur::class,
         'inscription' => Inscription::class,
         'changement_classe' => ChangementClasse::class,
+        'pause' => Pause::class,
     ];
 
     public function register(): void
