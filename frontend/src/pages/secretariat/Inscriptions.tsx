@@ -31,7 +31,9 @@ export default function Inscriptions() {
   const { etat } = useSecretariat();
   const [onglet, setOnglet] = useState<'nouvelle' | 'reinscription' | 'liste'>('nouvelle');
   const annee = etat.annees[0];
-  const aReinscrire = annee.eleves.filter((a) => a.decision !== 'Exclu' && !etat.eleves.some((e) => e.ancienMatricule === a.matricule));
+  // Un élève se réinscrit une seule fois par année (son nouveau dossier garde l'ancien matricule).
+  const anciens = annee.eleves.filter((a) => a.decision !== 'Exclu');
+  const aReinscrire = anciens.filter((a) => !reinscritDe(etat.eleves, a));
   const inscrits = visibles(etat.eleves).filter((e) => e.situation === 'inscrit');
 
   return (
@@ -55,7 +57,7 @@ export default function Inscriptions() {
         />
       </div>
       {onglet === 'nouvelle' && <NouvelleInscription />}
-      {onglet === 'reinscription' && <Reinscriptions liste={aReinscrire} annee={annee.annee} />}
+      {onglet === 'reinscription' && <Reinscriptions liste={anciens} annee={annee.annee} />}
       {onglet === 'liste' && <ListeInscriptions />}
     </>
   );
@@ -85,7 +87,13 @@ function NouvelleInscription() {
   };
   const p = places(f.classe);
   const tel = f.telephone.replace(/\s/g, '');
+  // Un élève n'a qu'une inscription par année : même nom, même prénom et même date de
+  // naissance, ou ancien élève déjà réinscrit sous ce nom (sa date n'est pas reprise).
+  const doublon = visibles(etat.eleves).find((e) => e.situation === 'inscrit'
+    && e.nom === f.nom.trim().toUpperCase() && e.prenom.toLowerCase() === f.prenom.trim().toLowerCase()
+    && (e.dateNaissance === f.dateNaissance || Boolean(e.ancienMatricule)));
   const erreurs = {
+    doublon: doublon && `Cet élève est déjà inscrit pour ${ecole.annee} : ${doublon.matricule}, en ${doublon.classe}. Une seule inscription par année.`,
     nom: !f.nom.trim() && 'Le nom est obligatoire.',
     prenom: !f.prenom.trim() && 'Le prénom est obligatoire.',
     dateNaissance: !f.dateNaissance && 'La date de naissance est obligatoire.',
@@ -95,7 +103,6 @@ function NouvelleInscription() {
     telephone: modeTuteur === 'nouveau' && !/^(\+237)?6\d{8}$/.test(tel) && 'Numéro camerounais attendu : 6XX XX XX XX.',
     tuteurExistant: modeTuteur === 'existant' && !f.tuteurExistant && 'Choisissez un tuteur.',
   };
-  const doublon = visibles(etat.eleves).find((e) => e.nom === f.nom.trim().toUpperCase() && e.prenom.toLowerCase() === f.prenom.trim().toLowerCase() && e.dateNaissance === f.dateNaissance);
   const valide = Object.values(erreurs).every((x) => !x);
 
   const inscrire = () => {
@@ -185,7 +192,7 @@ function NouvelleInscription() {
           <Champ label="Lieu de naissance" erreur={err('lieuNaissance')}><Saisie value={f.lieuNaissance} onChange={(e) => setF({ ...f, lieuNaissance: e.target.value })} /></Champ>
           <Champ label="Adresse (quartier)"><Saisie value={f.adresse} onChange={(e) => setF({ ...f, adresse: e.target.value })} placeholder="Exemple : Essos, Yaoundé" /></Champ>
         </Grille>
-        {doublon && <div className="mt-4"><Note ton="feutre">Un élève porte déjà ce nom avec la même date de naissance ({doublon.matricule}, {doublon.classe}). Vérifiez avant d’enregistrer.</Note></div>}
+        {erreurs.doublon && <div className="mt-4" role="alert"><Note ton="feutre">{erreurs.doublon} Pour changer sa classe, passez par sa fiche dans « Élèves ».</Note></div>}
       </Bloc>
 
       <div className="space-y-6">
@@ -234,33 +241,54 @@ function NouvelleInscription() {
   );
 }
 
+/** Le dossier de cette année d'un ancien élève, s'il est déjà réinscrit. */
+function reinscritDe(eleves: EleveS[], a: AncienEleve): EleveS | undefined {
+  return visibles(eleves).find((e) => e.ancienMatricule === a.matricule);
+}
+
 /* =========================================================
  * Réinscriptions : élèves de l'année passée
  * ======================================================= */
 function Reinscriptions({ liste, annee }: { liste: AncienEleve[]; annee: string }) {
+  const { etat } = useSecretariat();
   const [q, setQ] = useState('');
   const [choisi, setChoisi] = useState<AncienEleve | null>(null);
   const t = q.trim().toLowerCase();
-  const res = liste.filter((a) => !t || `${a.nom} ${a.prenom} ${a.matricule}`.toLowerCase().includes(t));
+  // Les élèves à réinscrire d'abord ; ceux déjà réinscrits restent visibles, bouton bloqué.
+  const res = liste
+    .filter((a) => !t || `${a.nom} ${a.prenom} ${a.matricule}`.toLowerCase().includes(t))
+    .map((a) => ({ a, fait: reinscritDe(etat.eleves, a) }))
+    .sort((x, y) => Number(Boolean(x.fait)) - Number(Boolean(y.fait)));
+  const restants = res.filter((x) => !x.fait).length;
   return (
     <section className="rounded-[22px] bg-white shadow-feuille">
       <div className="p-5 sm:p-6">
-        <Note>Élèves de l’année {annee} pas encore réinscrits. La classe proposée suit la décision du conseil de classe (admis : classe supérieure ; redouble : même niveau).</Note>
+        <Note>Élèves de l’année {annee}. Un élève se réinscrit une seule fois par année : une fois fait, son bouton est bloqué. La classe proposée suit la décision du conseil de classe (admis : classe supérieure ; redouble : même niveau).</Note>
         <label className="relative mt-4 block max-w-md">
           <span className="sr-only">Rechercher</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou ancien matricule" className="field-input pl-10" />
         </label>
       </div>
-      {res.length === 0 ? <p className="px-6 pb-8 text-sm text-encre-doux">Tous les élèves ont été réinscrits.</p> : (
+      {liste.length > 0 && restants === 0 && !t && <p className="px-6 pb-4 text-sm font-semibold text-valide-700">Tous les élèves de {annee} ont été réinscrits.</p>}
+      {res.length === 0 ? <p className="px-6 pb-8 text-sm text-encre-doux">Aucun élève ne correspond à la recherche.</p> : (
         <Table caption="Élèves à réinscrire" head={['Élève', `Classe ${annee}`, 'Moyenne annuelle', 'Décision', { label: 'Action', sr: true }]} minWidth={720}>
-          {res.map((a) => (
-            <tr key={a.id}>
+          {res.map(({ a, fait }) => (
+            <tr key={a.id} className={fait ? 'bg-papier/60' : undefined}>
               <Td><div className="flex items-center gap-3"><Avatar name={`${a.prenom} ${a.nom}`} /><div><p className="font-semibold">{a.nom} {a.prenom}</p><p className="text-xs text-encre-doux">{a.matricule}</p></div></div></Td>
               <Td>{a.classe}</Td>
               <Td><Grade value={a.moyenne} size="sm" /></Td>
               <Td><Pill tone={a.decision === 'Admis' ? 'valide' : 'orange'}>{a.decision === 'Admis' ? 'Admis' : 'Redouble'}</Pill></Td>
-              <Td className="text-right"><Button size="sm" icon={RotateCcw} onClick={() => setChoisi(a)}>Réinscrire</Button></Td>
+              <Td className="text-right">
+                {fait ? (
+                  <div className="flex flex-col items-end gap-1">
+                    <Button size="sm" variant="secondary" icon={CheckCircle2} disabled aria-label={`${a.nom} ${a.prenom} est déjà réinscrit(e) en ${fait.classe}`}>Déjà réinscrit</Button>
+                    <span className="text-xs text-encre-doux">en {fait.classe} · {fait.matricule}</span>
+                  </div>
+                ) : (
+                  <Button size="sm" icon={RotateCcw} onClick={() => setChoisi(a)}>Réinscrire</Button>
+                )}
+              </Td>
             </tr>
           ))}
         </Table>
@@ -278,7 +306,17 @@ function ModalReinscrire({ a, annee, onClose }: { a: AncienEleve; annee: string;
   const cible = a.decision === 'Admis' ? suivant[niveau] : niveau;
   const [classe, setClasse] = useState(classes.find((c) => c.nom.startsWith(cible))?.nom ?? classes[0]?.nom ?? '');
   const valider = () => {
-    const parentId = ajouter('parents', { nom: a.tuteur, lien: a.tuteur.startsWith('Mme') ? 'Mère' : 'Père', telephone: a.telephone, etat: 'actif' }, { operation: 'Création', module: 'Parents et tuteurs', element: `${a.tuteur} (réinscription)` });
+    // Dernière vérification au moment du clic : jamais deux dossiers pour la même année.
+    const deja = reinscritDe(etat.eleves, a);
+    if (deja) {
+      toast(`${a.nom} ${a.prenom} est déjà réinscrit(e) en ${deja.classe} pour ${ecole.annee}.`);
+      onClose();
+      return;
+    }
+    // Le parent déjà enregistré (même téléphone) est repris, pas recréé.
+    const tel = a.telephone.replace(/\s/g, '');
+    const parentId = visibles(etat.parents).find((x) => x.telephone.replace(/\s/g, '') === tel)?.id
+      ?? ajouter('parents', { nom: a.tuteur, lien: a.tuteur.startsWith('Mme') ? 'Mère' : 'Père', telephone: a.telephone, etat: 'actif' }, { operation: 'Création', module: 'Parents et tuteurs', element: `${a.tuteur} (réinscription)` });
     const n = etat.eleves.reduce((m, e) => Math.max(m, Number(e.matricule.slice(-4)) || 0), 0) + 1;
     const eleve: Omit<EleveS, 'id'> = {
       matricule: `CBE26-${String(n).padStart(4, '0')}`, nom: a.nom, prenom: a.prenom, sexe: a.sexe, dateNaissance: '2011-01-01', lieuNaissance: 'Yaoundé', classe, statut: a.decision === 'Admis' ? 'ancien' : 'redoublant',
