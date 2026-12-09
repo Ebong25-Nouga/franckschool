@@ -1,0 +1,4 @@
+# Carte du projet faite par graphify : 15 Mo, refaite en quelques secondes à chaque session
+graphify-out/
+# Copie de sécurité laissée par « graphify install »
+.claude/settings.json.graphify-bak

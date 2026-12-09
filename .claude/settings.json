@@ -120,6 +120,26 @@
         ],
         "id": "pre:hookify-runtime",
         "description": "Evaluate project-local Hookify rules before Bash, PowerShell, and file tools run"
+      },
+      {
+        "matcher": "Bash|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard search",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard read",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -143,7 +163,7 @@
           }
         ],
         "id": "user-prompt:context-gate",
-        "description": "Opt-in checkpoint-and-restart gate (ECC_CONTEXT_GATE_MODE=enforce): at >=90% context, order a clean stopping point, a session-scoped checkpoint under the handoff dir, and a fresh-session resume command. Default mode is advisory — inert, suppresses nothing"
+        "description": "Opt-in checkpoint-and-restart gate (ECC_CONTEXT_GATE_MODE=enforce): at >=90% context, order a clean stopping point, a session-scoped checkpoint under the handoff dir, and a fresh-session resume command. Default mode is advisory \u2014 inert, suppresses nothing"
       }
     ],
     "PreCompact": [
@@ -191,6 +211,16 @@
           {
             "type": "command",
             "command": "python3 \"/home/user/franckschool/.claude/scripts/config-health.py\" --startup",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "graphify hook-guard compact",
             "timeout": 10
           }
         ]
@@ -283,7 +313,7 @@
           }
         ],
         "id": "stop:format-typecheck",
-        "description": "Batch format (Biome/Prettier) and typecheck (tsc) all JS/TS files edited this response — runs once at Stop instead of after every Edit"
+        "description": "Batch format (Biome/Prettier) and typecheck (tsc) all JS/TS files edited this response \u2014 runs once at Stop instead of after every Edit"
       },
       {
         "matcher": ".*",

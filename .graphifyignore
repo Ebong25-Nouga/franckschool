@@ -1,0 +1,13 @@
+# Dossiers que graphify ne met pas dans la carte du projet
+# (outils installés, fichiers générés : ils ne décrivent pas le code de FRANCK SCHOOL)
+.claude/
+docs/outils/
+docs/pdf/
+graphify-out/
+frontend/dist/
+frontend/dist-demo/
+backend/storage/
+backend/bootstrap/cache/
+*.pdf
+*.png
+*.jpg
