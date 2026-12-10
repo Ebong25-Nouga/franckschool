@@ -157,6 +157,13 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Pièce jointe : `GererJustifications` (image ou PDF, 5 Mo, type lu dans le contenu, image redessinée) rangée dans `etablissements/{id}/justificatifs/` ; `GET justifications/{justification}/piece-jointe` par `TelechargementControle`.
 - Tests : `tests/Feature/VieScolaire/{Appels,Absences,Justifications}Test.php`, décor commun `tests/Outils/EcoleAvecCours.php`.
 
+## Notes : évaluations et saisie (lot 4a)
+
+- « Mes notes » de l'enseignant (décision 079) : `GererEvaluations` et `SaisirNotes` ; aucun droit à cocher, il faut assurer la matière (403 sinon).
+- Routes : `GET matieres/{matiere}/evaluations?sequence_id=`, `POST matieres/{matiere}/evaluations`, `PUT` et `DELETE evaluations/{evaluation}`, `GET` et `PUT evaluations/{evaluation}/notes` (statut `saisie`, `absent`, `dispense`, ou `aucune` pour effacer).
+- Règles : séquence de l'année de la classe, saisie ouverte, année non archivée ; date dans la séquence ; nom unique dans le relevé ; note de 0 au barème, deux décimales au plus ; plus aucun changement quand le relevé est soumis (409).
+- Tests : `tests/Feature/Evaluations/EvaluationsTest.php`.
+
 ## Où est le code
 
 | Dossier | Contenu |

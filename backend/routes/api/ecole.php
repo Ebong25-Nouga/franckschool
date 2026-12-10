@@ -17,6 +17,7 @@ use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
 use App\Http\Controllers\Ecole\InscriptionsController;
 use App\Http\Controllers\Ecole\MatieresController;
+use App\Http\Controllers\Ecole\MesNotesController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
@@ -104,6 +105,17 @@ Route::post('absences/{absence}/justifications', [PresencesParentController::cla
 // Pièce jointe : la secrétaire (« absences ») ou le parent qui l'a envoyée ;
 // la règle est dans JustificationAbsence, tout refus répond 404.
 Route::get('justifications/{justification}/piece-jointe', [AbsencesController::class, 'pieceJointe'])->middleware('throttle:120,1');
+
+// Lot 4a : « Mes notes » de l'enseignant (décision 061). Pas de droit à
+// cocher : seule la personne qui assure la matière gère ses évaluations.
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('matieres/{matiere}/evaluations', [MesNotesController::class, 'lister']);
+    Route::post('matieres/{matiere}/evaluations', [MesNotesController::class, 'creer']);
+    Route::put('evaluations/{evaluation}', [MesNotesController::class, 'modifier']);
+    Route::delete('evaluations/{evaluation}', [MesNotesController::class, 'supprimer']);
+    Route::get('evaluations/{evaluation}/notes', [MesNotesController::class, 'notes']);
+    Route::put('evaluations/{evaluation}/notes', [MesNotesController::class, 'enregistrerNotes']);
+});
 
 // Étape 2a : élèves et leurs parents (décisions 022 à 025, 066 et 070).
 // La classe et l'année arrivent avec l'inscription (étape 2b).

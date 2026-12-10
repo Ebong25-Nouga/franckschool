@@ -14,6 +14,8 @@ use App\Domaines\Eleves\Modeles\Tuteur;
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
 use App\Domaines\Etablissement\Modeles\Etablissement;
+use App\Domaines\Evaluations\Modeles\Evaluation;
+use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
@@ -73,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
         'appel_signalement' => AppelSignalement::class,
         'absence_retard' => AbsenceRetard::class,
         'justification_absence' => JustificationAbsence::class,
+        'evaluation' => Evaluation::class,
+        'note' => Note::class,
     ];
 
     public function register(): void
