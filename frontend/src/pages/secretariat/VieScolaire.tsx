@@ -537,7 +537,8 @@ export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolea
 /**
  * Ajout ou modification d'un cours, depuis la grille d'une classe (classe connue) ou d'un enseignant (enseignant connu).
  * La secrétaire tape l'heure de début et l'heure de fin. Le cours est refusé s'il chevauche
- * un cours de la classe, un cours de l'enseignant, la salle prise par une autre classe, ou une pause.
+ * un cours de la classe, un cours de l'enseignant, ou une pause. Le cours a lieu dans la salle de sa classe
+ * (décision 077) : la salle se change sur la fiche de la classe, pas cours par cours.
  * Se toucher est permis : un cours qui finit à 08:25 et un autre qui commence à 08:25.
  */
 function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jourInitial, debut: debutInitial, fin: finInitial, onClose, onAjout, onSupprimer }: { existant?: Creneau; classe?: string; prof?: string; jour: Creneau['jour']; debut?: string; fin?: string; onClose: () => void; onAjout: (c: Omit<Creneau, 'id'>, prevenir: boolean) => void; onSupprimer?: () => void }) {
@@ -553,7 +554,7 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
   const [matiere, setMatiere] = useState(existant?.matiere ?? matieres[0]?.nom ?? '');
   const m = matieres.find((x) => x.nom === matiere) ?? matieres[0];
   const salleDe = (c: string) => visibles(etat.classes).find((x) => x.nom === c)?.salle ?? '';
-  const [salle, setSalle] = useState(existant?.salle ?? salleDe(classe));
+  const salle = salleDe(classe);
   const prof = m?.prof ?? '';
   const [jour, setJour] = useState<Creneau['jour']>(jourInitial);
   // Sans heures données : juste après le dernier cours de ce jour (de la classe, ou de l'enseignant)
@@ -571,21 +572,18 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
   // Tout ce qui bloque ces heures, avec qui bloque et à quelle heure
   const quand = (d: string, f: string) => `${jour.toLowerCase()} de ${d} à ${f}`;
   const deCours = (c: Creneau) => quand(...bornes(c.plage));
-  const memeSalle = (c: Creneau) => !!salle.trim() && salle.trim() !== '—' && c.salle.trim().toLowerCase() === salle.trim().toLowerCase();
   const croises = erreurHeures ? [] : etat.creneaux.filter((c) => autre(c) && c.jour === jour && seCroisent(debut, fin, ...bornes(c.plage)));
   const blocages = erreurHeures
     ? []
     : [
         ...croises.filter((c) => c.classe === classe).map((c) => `La ${classe} a déjà ${c.matiere} ${deCours(c)}.`),
         ...croises.filter((c) => c.classe !== classe && prof && c.prof === prof).map((c) => `${prof} a déjà cours en ${c.classe} ${deCours(c)} (${c.matiere}).`),
-        ...croises.filter((c) => c.classe !== classe && !(prof && c.prof === prof) && memeSalle(c)).map((c) => `La ${c.salle} est occupée par la ${c.classe} ${deCours(c)}.`),
         ...etat.pauses.filter((x) => x.jour === jour && seCroisent(debut, fin, x.debut, x.fin) && !(existant && existant.jour === jour && existant.plage === plageDe(debut, fin))).map((x) => `C’est la pause « ${x.libelle} » ${quand(x.debut, x.fin)} : aucun cours à ce moment.`),
       ];
   const ok = !!m && !!prof && !erreurHeures && blocages.length === 0;
   const changerClasse = (c: string) => {
     setClasse(c);
     setMatiere(toutes.find((x) => x.classe === c && duProfM(x))?.nom ?? '');
-    setSalle(salleDe(c));
   };
   const valider = () => {
     if (!ok || !m) return;
@@ -616,7 +614,7 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
           {!classeFixe && <Champ label="Classe" aide="Les classes où cet enseignant a une matière."><Liste value={classe} onChange={(e) => changerClasse(e.target.value)} options={classesPossibles} /></Champ>}
           <Champ label="Matière"><Liste value={m?.nom ?? ''} onChange={(e) => setMatiere(e.target.value)} options={matieres.map((x) => x.nom)} /></Champ>
           <Champ label="Enseignant" aide="L’enseignant de la matière dans cette classe."><Saisie value={prof || 'À attribuer dans « Matières »'} readOnly className="bg-papier" /></Champ>
-          <Champ label="Salle"><Saisie value={salle} onChange={(e) => setSalle(e.target.value)} /></Champ>
+          <Champ label="Salle" aide="La salle de la classe. Pour la changer : fiche de la classe, dans « Classes »."><Saisie value={salle.trim() && salle.trim() !== '—' ? salle : 'Pas encore de salle pour cette classe'} readOnly className="bg-papier" /></Champ>
           <div id="etat-heures" aria-live="polite" className="space-y-3 empty:hidden">
           {erreurHeures && <Note ton="feutre">{erreurHeures}</Note>}
           {blocages.length > 0 && (
@@ -629,7 +627,7 @@ function AjoutCreneau({ existant, classe: classeFixe, prof: profFixe, jour: jour
           {!prof && <Note ton="feutre">Attribuez d’abord un enseignant à cette matière.</Note>}
           {ok && (
             <p className="flex items-center gap-1.5 rounded-xl bg-valide-50 px-4 py-3 text-[13.5px] font-semibold text-valide-700">
-              <CheckCircle2 className="size-4 shrink-0" aria-hidden />Libre : {salle.trim() && salle.trim() !== '—' ? 'la classe, l’enseignant et la salle sont disponibles' : 'la classe et l’enseignant sont disponibles'} {quand(debut, fin)}.
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden />Libre : la classe et l’enseignant sont disponibles {quand(debut, fin)}.
             </p>
           )}
           </div>

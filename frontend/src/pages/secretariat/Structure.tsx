@@ -52,8 +52,9 @@ export function Classes() {
 }
 
 function EditionClasse({ c, onClose }: { c: Classe | null; onClose: () => void }) {
-  const { etat, ajouter, modifier } = useSecretariat();
+  const { etat, ajouter, modifier, salleDesCours, avertirParents } = useSecretariat();
   const toast = useToast();
+  const [prevenir, setPrevenir] = useState(true);
   const profs = visibles(etat.enseignants).filter((e) => e.actif).map((e) => `${e.civilite} ${e.nom} ${e.prenom}`);
   const [f, setF] = useState({ nom: c?.nom ?? '', niveau: c?.niveau ?? 'Premier cycle', capacite: String(c?.capacite ?? 50), salle: c?.salle ?? '', pp: c?.pp ?? '' });
   const [essai, setEssai] = useState(false);
@@ -66,6 +67,7 @@ function EditionClasse({ c, onClose }: { c: Classe | null; onClose: () => void }
     pp: dejaPP && `Déjà professeur principal de la ${dejaPP.nom}.`,
   };
   const err = (k: keyof typeof erreurs) => essai && erreurs[k];
+  const salleChange = !!c && (f.salle.trim() || '—') !== c.salle;
   const enregistrer = () => {
     setEssai(true);
     if (Object.values(erreurs).some(Boolean)) return;
@@ -73,7 +75,12 @@ function EditionClasse({ c, onClose }: { c: Classe | null; onClose: () => void }
     if (c) {
       if (d.nom !== c.nom && effectif > 0) return toast('Renommer une classe qui a des élèves se fera avec l’administrateur.');
       modifier('classes', c.id, d, { operation: 'Modification', module: 'Classes', element: c.nom, avant: `${c.capacite} places, ${c.salle}, PP : ${c.pp ?? '—'}`, apres: `${d.capacite} places, ${d.salle}, PP : ${d.pp ?? '—'}` });
-      toast('Classe mise à jour.');
+      // La salle des cours est celle de la classe (décision 077) : les cours suivent, les parents sont prévenus
+      if (salleChange) {
+        salleDesCours(d.nom, d.salle);
+        if (prevenir) avertirParents({ type: 'emploi', classe: d.nom, titre: 'Changement de salle', texte: `La ${d.nom} change de salle : ${c.salle} → ${d.salle}. Tous ses cours ont lieu dans la nouvelle salle.`, lien: '/parent/emploi-du-temps' });
+      }
+      toast(salleChange && prevenir ? 'Classe mise à jour. Les parents sont prévenus du changement de salle.' : 'Classe mise à jour.');
     } else {
       ajouter('classes', { ...d, etat: 'actif' }, { operation: 'Création', module: 'Classes', element: `${d.nom} (${d.capacite} places)` });
       toast(`La classe ${d.nom} est créée. Ajoutez maintenant ses matières.`);
@@ -86,9 +93,15 @@ function EditionClasse({ c, onClose }: { c: Classe | null; onClose: () => void }
         <Champ label="Nom de la classe" erreur={err('nom')}><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Exemple : 5ème B" /></Champ>
         <Champ label="Cycle"><Liste value={f.niveau} onChange={(e) => setF({ ...f, niveau: e.target.value })} options={['Premier cycle', 'Second cycle']} /></Champ>
         <Champ label="Capacité (places)" erreur={err('capacite')}><Saisie type="number" min={1} max={120} value={f.capacite} onChange={(e) => setF({ ...f, capacite: e.target.value })} /></Champ>
-        <Champ label="Salle"><Saisie value={f.salle} onChange={(e) => setF({ ...f, salle: e.target.value })} placeholder="Exemple : Salle 8" /></Champ>
+        <Champ label="Salle" aide="Tous les cours de la classe ont lieu dans cette salle."><Saisie value={f.salle} onChange={(e) => setF({ ...f, salle: e.target.value })} placeholder="Exemple : Salle 8" /></Champ>
         <Champ label="Professeur principal" erreur={err('pp')} className="sm:col-span-2"><Liste value={f.pp} onChange={(e) => setF({ ...f, pp: e.target.value })} options={[{ value: '', label: 'Pas encore désigné' }, ...profs.map((p) => ({ value: p, label: p }))]} /></Champ>
       </Grille>
+      {salleChange && (
+        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-papier px-4 py-3 text-sm">
+          <input type="checkbox" checked={prevenir} onChange={(x) => setPrevenir(x.target.checked)} className="mt-0.5 size-4 accent-brand-700" />
+          <span><span className="font-semibold">Prévenir les parents de la {c?.nom} du changement de salle</span><span className="block text-xs text-encre-doux">{c?.salle} → {f.salle.trim() || '—'}. Ils reçoivent une notification dans leur espace parent.</span></span>
+        </label>
+      )}
     </Modal>
   );
 }

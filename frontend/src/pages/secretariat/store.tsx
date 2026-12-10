@@ -41,6 +41,11 @@ interface Api {
   enregistrerAppel: (a: Omit<Appel, 'id' | 'valideLe' | 'modifieLe'>, quand: string) => void;
   /** Message aux parents d'un élève ou d'une classe (notification ; SMS si l'école l'a activé). */
   avertirParents: (a: Omit<AvisParent, 'id' | 'quand'>) => void;
+  /**
+   * La salle d'un cours est celle de sa classe (décision 077) : quand la salle de la classe change,
+   * ses cours suivent. Pas de ligne au journal : la modification de la classe y est déjà.
+   */
+  salleDesCours: (classe: string, salle: string) => void;
   /** Le parent envoie une justification : l'absence passe « en attente » de vérification. */
   justifierParParent: (absenceId: number, j: Pick<Justification, 'motif' | 'message' | 'fichier'>) => void;
   /** La secrétaire accepte ou refuse la justification d'un parent ; le parent est prévenu. */
@@ -217,6 +222,7 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
         );
       },
       avertirParents: (a) => appliquer((e) => ({ ...e, avisParents: [{ ...a, id: prochainId(e.avisParents), quand: isoMinute(new Date()) }, ...e.avisParents] })),
+      salleDesCours: (classe, salle) => appliquer((e) => ({ ...e, creneaux: e.creneaux.map((c) => (c.classe === classe ? { ...c, salle } : c)) })),
       justifierParParent: (absenceId, j) => {
         const e0 = ref.current;
         const abs = e0.absences.find((x) => x.id === absenceId);
