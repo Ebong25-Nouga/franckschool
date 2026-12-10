@@ -10,7 +10,7 @@ Dernière mise à jour : 08/12/2026.
 | # | À faire | Interface concernée | Décision |
 |---|---|---|---|
 | B1 | **Générer le reçu après un paiement en ligne** : numéro unique et sans trou par école (table `compteurs`), enregistrement dans `recus`, PDF avec empreinte SHA-256, envoi d'une notification au parent | Espace parent > Paiements, Reçus | 015 |
-| B2 | **Brancher le paiement en ligne MTN MoMo / Orange Money** via un agrégateur camerounais (CinetPay, NotchPay, Campay… à choisir) : demande de paiement, confirmation par l'opérateur (webhook), gestion des échecs et délais | Espace parent > Payer en ligne | 015 |
+| B2 | **Brancher le paiement en ligne MTN MoMo / Orange Money** via **Nelsius** (choisi le 10/12/2026, voir `docs/backend/paiement-nelsius.md`) : demande de paiement, confirmation par l'opérateur (webhook signé), gestion des échecs et délais | Espace parent > Payer en ligne | 015, 076 |
 | B3 | Enregistrer le paiement en ligne dans la caisse de l'école : `transactions` + `paiements` + `paiement_echeances`, référence externe unique (pas de doublon) | Caisse de l'établissement | Audit BD § 3.6 |
 | B4 | Décider qui paie la commission de l'agrégateur (école ou parent) | — | À décider |
 | B5 | Vrais codes marchands MoMo / Orange Money de chaque école (paramètres de l'établissement) | Espace parent, Paramètres école | À fournir |

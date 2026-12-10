@@ -53,6 +53,9 @@ Le graphe du projet est dans `graphify-out/graph.json`.
 - Reste à faire côté serveur : `docs/backend/a-faire-backend.md`.
 - Base de données : `docs/base-de-donnees/audit-bd-v1.md`.
 - Charte graphique : `docs/interfaces/charte-graphique.md`.
+- Paiement en ligne (lot 8) : `docs/backend/paiement-nelsius.md` (Nelsius, décision 076).
+- Tests de sécurité à la fin : `docs/securite/plan-tests-securite.md` (outils ECC, BugHunter).
+- PDF de ces deux notes : `docs/pdf/FRANCK_SCHOOL_Paiement_et_Securite.pdf`.
 
 ## À ne pas faire sans demande
 

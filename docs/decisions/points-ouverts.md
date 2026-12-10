@@ -49,3 +49,9 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | # | Question | Pistes |
 |---|---|---|
 | A1 | Fonctionnement complet d'une école anglophone (décision 067) | Déjà connu : séries Arts, Commercial, Science ; tout en anglais (écrans, messages, documents). À préciser par le propriétaire : nombre de Terms et d'évaluations par Term et leur nom ; notes (sur combien, seuil de réussite, lettres ou appréciations) ; contenu du Report card et rang ; règles de passage ; vocabulaire (Principal, Class master, Fees…) ; école bilingue : une langue par personne ou les deux |
+
+## Tests de sécurité (10/12/2026)
+
+| # | Question | Pistes |
+|---|---|---|
+| T1 | Tests de sécurité **à la fin du projet** : FRANCK SCHOOL en production, en ligne, et l'autre site du propriétaire (adresse donnée le moment venu, pas écrite ici) | Plan complet, outils ECC et Claude BugHunter : `docs/securite/plan-tests-securite.md`. Avant l'arrivée des écoles ou avec des comptes de test ; règles de l'hébergeur à lire avant |
