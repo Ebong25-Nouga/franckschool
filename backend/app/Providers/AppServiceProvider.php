@@ -21,7 +21,11 @@ use App\Domaines\Structure\Modeles\Niveau;
 use App\Domaines\Structure\Modeles\ParametresEtablissement;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Domaines\Structure\Modeles\Serie;
+use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
+use App\Domaines\VieScolaire\Modeles\Appel;
+use App\Domaines\VieScolaire\Modeles\AppelSignalement;
 use App\Domaines\VieScolaire\Modeles\Cours;
+use App\Domaines\VieScolaire\Modeles\JustificationAbsence;
 use App\Domaines\VieScolaire\Modeles\Pause;
 use App\Socle\Ecole\EcoleCourante;
 use App\Socle\Ecole\EcoleDesTachesDeFond;
@@ -65,6 +69,10 @@ class AppServiceProvider extends ServiceProvider
         'inscription' => Inscription::class,
         'changement_classe' => ChangementClasse::class,
         'pause' => Pause::class,
+        'appel' => Appel::class,
+        'appel_signalement' => AppelSignalement::class,
+        'absence_retard' => AbsenceRetard::class,
+        'justification_absence' => JustificationAbsence::class,
     ];
 
     public function register(): void

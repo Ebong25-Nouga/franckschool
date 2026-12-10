@@ -7,8 +7,10 @@
  * Les routes arrivent lot par lot (lot 1 : structure de l'école).
  */
 
+use App\Http\Controllers\Ecole\AbsencesController;
 use App\Http\Controllers\Ecole\AnciennesAnneesController;
 use App\Http\Controllers\Ecole\AnneesScolairesController;
+use App\Http\Controllers\Ecole\AppelsController;
 use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\PhotosElevesController;
+use App\Http\Controllers\Ecole\PresencesParentController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +77,33 @@ Route::middleware('droit:emplois')->group(function () {
     Route::put('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'modifier']);
     Route::delete('emplois-du-temps/{cours}', [EmploisDuTempsController::class, 'supprimer']);
 });
+
+// Lot 3a : l'appel en classe (décision 038). Pas de droit à cocher : seule
+// la personne qui enseigne la matière du cours fait son appel (FaireAppel).
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('appels/aujourdhui', [AppelsController::class, 'aujourdhui']);
+    Route::get('cours/{cours}/appel', [AppelsController::class, 'afficher']);
+    Route::put('cours/{cours}/appel', [AppelsController::class, 'enregistrer']);
+});
+
+// Lot 3b : absences et retards, côté secrétaire (droit « absences »).
+Route::middleware(['droit:absences', 'throttle:120,1'])->group(function () {
+    Route::get('absences', [AbsencesController::class, 'lister']);
+    Route::post('absences', [AbsencesController::class, 'saisir']);
+    Route::post('absences/{absence}/justifier', [AbsencesController::class, 'justifier']);
+    Route::get('suivi-appels', [AbsencesController::class, 'appels']);
+    Route::get('justifications', [AbsencesController::class, 'justifications']);
+    Route::post('justifications/{justification}/accepter', [AbsencesController::class, 'accepter']);
+    Route::post('justifications/{justification}/refuser', [AbsencesController::class, 'refuser']);
+});
+
+// Lot 3c : espace parent (B39, B40). Pas de droit à cocher : la règle est
+// « être parent de cet élève, avec l'accès à l'espace parent » (sinon 404).
+Route::get('parent/eleves/{eleve}/presences', [PresencesParentController::class, 'presences'])->middleware('throttle:120,1');
+Route::post('absences/{absence}/justifications', [PresencesParentController::class, 'justifier'])->middleware('throttle:20,1');
+// Pièce jointe : la secrétaire (« absences ») ou le parent qui l'a envoyée ;
+// la règle est dans JustificationAbsence, tout refus répond 404.
+Route::get('justifications/{justification}/piece-jointe', [AbsencesController::class, 'pieceJointe'])->middleware('throttle:120,1');
 
 // Étape 2a : élèves et leurs parents (décisions 022 à 025, 066 et 070).
 // La classe et l'année arrivent avec l'inscription (étape 2b).

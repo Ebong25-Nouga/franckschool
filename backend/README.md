@@ -149,6 +149,14 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - `PhotoEleve` (contrat `DocumentPrive`) : visible par le droit `eleves` ou par le parent de l'élève (accès à l'espace parent) ; servie seulement par `TelechargementControle` (tout refus = 404).
 - Routes : `POST`/`DELETE eleves/{eleve}/photo` (droit `eleves`), `GET eleves/{eleve}/photo` ; `GET anciennes-annees`, `GET anciennes-annees/{annee}` (droit `eleves`, années archivées seulement, lecture seule).
 
+## Vie scolaire : appel, absences, justifications (lot 3)
+
+- Appel (décision 078) : `FaireAppel` ; routes `GET appels/aujourdhui`, `GET` et `PUT cours/{cours}/appel` (aucun droit à cocher : il faut être l'enseignant de la matière). Toujours pour aujourd'hui, heure de Douala, à partir du début du cours ; corrigeable le même jour.
+- Secrétaire (droit `absences`) : `GET absences?du=&au=&classe_id=&statut=&type=`, `POST absences`, `POST absences/{absence}/justifier`, `GET suivi-appels?date=`, `GET justifications?statut=`, `POST justifications/{justification}/accepter` et `/refuser`.
+- Parent (lien avec `acces_espace_parent`, sinon 404) : `GET parent/eleves/{eleve}/presences?semaine=`, `POST absences/{absence}/justifications` (motif, message, pièce jointe facultative).
+- Pièce jointe : `GererJustifications` (image ou PDF, 5 Mo, type lu dans le contenu, image redessinée) rangée dans `etablissements/{id}/justificatifs/` ; `GET justifications/{justification}/piece-jointe` par `TelechargementControle`.
+- Tests : `tests/Feature/VieScolaire/{Appels,Absences,Justifications}Test.php`, décor commun `tests/Outils/EcoleAvecCours.php`.
+
 ## Où est le code
 
 | Dossier | Contenu |

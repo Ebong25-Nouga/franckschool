@@ -77,9 +77,10 @@ class GererPhotoEleve
     /**
      * Image redessinée par le serveur : les données cachées (position GPS des
      * photos de téléphone, appareil, date) et tout contenu collé après l'image
-     * disparaissent ; seuls les pixels sont gardés.
+     * disparaissent ; seuls les pixels sont gardés. Sert aussi aux
+     * justificatifs d'absence en image (GererJustifications).
      */
-    private static function reencoder(UploadedFile $fichier, string $extension): string
+    public static function reencoder(UploadedFile $fichier, string $extension): string
     {
         $image = @imagecreatefromstring((string) file_get_contents((string) $fichier->getRealPath()))
             ?: throw new InvalidArgumentException('La photo doit être une image JPG, PNG ou WEBP.');

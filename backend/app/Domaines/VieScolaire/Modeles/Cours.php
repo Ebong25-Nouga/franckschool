@@ -64,6 +64,15 @@ class Cours extends Model
     }
 
     /** « lundi 07:30 – 09:30 » */
+    /** 07:30 – 09:30 → 120. */
+    public function dureeMinutes(): int
+    {
+        [$h1, $m1] = array_map('intval', explode(':', (string) $this->heure_debut));
+        [$h2, $m2] = array_map('intval', explode(':', (string) $this->heure_fin));
+
+        return ($h2 * 60 + $m2) - ($h1 * 60 + $m1);
+    }
+
     public function creneau(): string
     {
         return self::JOURS[$this->jour_semaine]." {$this->heure_debut} – {$this->heure_fin}";
