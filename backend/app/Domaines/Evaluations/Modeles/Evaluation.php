@@ -29,6 +29,10 @@ use Illuminate\Support\Carbon;
  * @property string $poids
  * @property string $statut
  * @property int|null $cree_par
+ * @property int|null $soumise_par
+ * @property int|null $validee_par
+ * @property Carbon|null $soumise_at
+ * @property Carbon|null $validee_at
  * @property string|null $motif_rejet
  * @property-read Matiere $matiere
  * @property-read PeriodeScolaire $periode

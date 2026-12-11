@@ -164,6 +164,15 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Règles : séquence de l'année de la classe, saisie ouverte, année non archivée ; date dans la séquence ; nom unique dans le relevé ; note de 0 au barème, deux décimales au plus ; plus aucun changement quand le relevé est soumis (409).
 - Tests : `tests/Feature/Evaluations/EvaluationsTest.php`.
 
+## Notes : circuit du relevé (lot 4b)
+
+- Un relevé = les évaluations d'une matière pour une séquence ; pas de table, son état se calcule (`CircuitReleve::etat`) : `a_saisir`, `brouillon`, `soumise`, `a_corriger`, `validee` (décision 080).
+- Enseignant : `GET mes-releves?sequence_id=`, `POST releves/{matiere}/{periode}/soumettre` (refusé s'il manque une note : la liste des manques est renvoyée) ; `motif` facultatif sur `PUT evaluations/{evaluation}/notes`.
+- Direction, droit `notes.valider` : `GET releves?sequence_id=&classe_id=`, `GET releves/{matiere}/{periode}` (élèves, notes, historique), `POST …/valider`, `…/corriger` (`commentaire`), `…/rouvrir` (`motif`).
+- `historique_notes` (ajout seul) : chaque note changée après la première soumission ; plus de suppression ni de changement de barème, poids ou type après soumission.
+- Toute écriture prend le verrou de la matière, dans une transaction relancée 3 fois ; interblocage ou attente trop longue → 409.
+- Tests : `tests/Feature/Evaluations/RelevesTest.php`.
+
 ## Où est le code
 
 | Dossier | Contenu |

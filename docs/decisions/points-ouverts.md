@@ -55,3 +55,14 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | # | Question | Pistes |
 |---|---|---|
 | T1 | Tests de sécurité **à la fin du projet** : FRANCK SCHOOL en production, en ligne, et l'autre site du propriétaire (adresse donnée le moment venu, pas écrite ici) | Plan complet, outils ECC et Claude BugHunter : `docs/securite/plan-tests-securite.md`. Avant l'arrivée des écoles ou avec des comptes de test ; règles de l'hébergeur à lire avant |
+
+## Relevés de notes (lot 4b, 11/12/2026)
+
+| # | Question | Pistes |
+|---|---|---|
+| N1 | Un membre de la direction qui enseigne aussi une matière peut-il valider **son propre** relevé ? | Proposé : refuser (une autre personne de la direction valide). Aujourd'hui c'est permis. |
+| N2 | Rouvrir un relevé déjà validé : même droit que valider (`notes.valider`) ou un droit à part ? | Aujourd'hui : `notes.valider`. Piste : un droit `notes.rouvrir` réservé au chef d'établissement. |
+| N3 | Garder qui a renvoyé ou rouvert un relevé, et quand | Prévu avec `journal_activites` (lot 9) ; sinon deux colonnes `rejetee_par`, `rejetee_at`. |
+| N4 | Protéger `historique_notes` aussi dans MySQL (déclencheurs qui refusent modification et suppression) | Conseillé par la relecture sécurité ; à vérifier chez l'hébergeur (droits nécessaires pour créer un déclencheur). |
+| N5 | Un élève parti après avoir eu des notes : le montrer encore sur la fiche du relevé ? | Aujourd'hui : seuls les élèves inscrits apparaissent ; ses notes restent en base. |
+

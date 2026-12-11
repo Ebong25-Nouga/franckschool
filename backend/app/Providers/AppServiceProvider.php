@@ -15,6 +15,7 @@ use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Evaluations\Modeles\Evaluation;
+use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
@@ -77,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
         'justification_absence' => JustificationAbsence::class,
         'evaluation' => Evaluation::class,
         'note' => Note::class,
+        'historique_note' => HistoriqueNote::class,
     ];
 
     public function register(): void

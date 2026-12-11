@@ -40,16 +40,20 @@ class SaisirNotes
     }
 
     /**
+     * Après la première soumission (correction demandée), chaque note créée,
+     * changée ou effacée est copiée dans historique_notes avec le motif donné,
+     * ou à défaut le commentaire de la direction.
+     *
      * @param  list<array{inscription_id: int, statut: string, valeur?: float|string|null, appreciation?: string|null}>  $saisies
      */
-    public function executer(Evaluation $evaluation, Utilisateur $auteur, array $saisies): void
+    public function executer(Evaluation $evaluation, Utilisateur $auteur, array $saisies, ?string $motif = null): void
     {
         $this->evaluations->verifierAcces($evaluation, $auteur);
         $this->verifierEleves($evaluation, $saisies);
 
         try {
             // Sous le verrou du relevé : barème, séquence, année et statut relus.
-            $this->evaluations->sousVerrou($evaluation, fn (Evaluation $fraiche) => $this->enregistrer($fraiche, $auteur, $saisies));
+            $this->evaluations->sousVerrou($evaluation, fn (Evaluation $fraiche) => $this->enregistrer($fraiche, $auteur, $saisies, $motif));
         } catch (UniqueConstraintViolationException) {
             throw new ConflictHttpException('Ces notes viennent d\'être enregistrées ailleurs : rechargez la page.');
         }
@@ -79,8 +83,9 @@ class SaisirNotes
     }
 
     /** @param  list<array{inscription_id: int, statut: string, valeur?: float|string|null, appreciation?: string|null}>  $saisies */
-    private function enregistrer(Evaluation $evaluation, Utilisateur $auteur, array $saisies): void
+    private function enregistrer(Evaluation $evaluation, Utilisateur $auteur, array $saisies, ?string $motif): void
     {
+        $journal = new JournalDesNotes($evaluation, $auteur, $motif);
         // Barème relu sous verrou : un changement de barème simultané est pris en compte.
         $bareme = (float) $evaluation->note_sur;
 
@@ -99,7 +104,10 @@ class SaisirNotes
             $note = $existantes->get($id);
 
             if ($s['statut'] === self::AUCUNE) {
-                $note?->delete();
+                if ($note !== null) {
+                    $journal->noter($id, $note, null);
+                    $note->delete();
+                }
 
                 continue;
             }
@@ -111,14 +119,17 @@ class SaisirNotes
             ];
 
             if ($note === null) {
-                Note::create([...$valeurs, 'evaluation_id' => $evaluation->id, 'inscription_id' => $id, 'saisie_par' => $auteur->id]);
+                $nouvelle = Note::create([...$valeurs, 'evaluation_id' => $evaluation->id, 'inscription_id' => $id, 'saisie_par' => $auteur->id]);
+                $journal->noter($id, null, $nouvelle);
 
                 continue;
             }
 
+            $avant = $note->replicate();
             $note->fill($valeurs);
 
             if ($note->isDirty()) {
+                $journal->noter($id, $avant, $note);
                 $note->modifie_par = $auteur->id;
                 $note->save();
             }

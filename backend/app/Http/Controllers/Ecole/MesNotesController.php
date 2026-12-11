@@ -4,22 +4,30 @@ namespace App\Http\Controllers\Ecole;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Inscription;
+use App\Domaines\Enseignants\Modeles\Professeur;
+use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
+use App\Domaines\Evaluations\Actions\CircuitReleve;
 use App\Domaines\Evaluations\Actions\GererEvaluations;
+use App\Domaines\Evaluations\Actions\ListerReleves;
 use App\Domaines\Evaluations\Actions\SaisirNotes;
 use App\Domaines\Evaluations\Modeles\Evaluation;
 use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Structure\Modeles\Matiere;
+use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * Espace enseignant : « Mes notes » (lot 4a, décision 061).
+ * Espace enseignant : « Mes notes » (lots 4a et 4b, décisions 061 et 080).
  *
+ *  - GET    mes-releves?sequence_id=                      mes relevés et leur état ;
+ *  - POST   releves/{matiere}/{periode}/soumettre         remettre le relevé à la direction ;
  *  - GET    matieres/{matiere}/evaluations?sequence_id=   mes évaluations de la séquence ;
  *  - POST   matieres/{matiere}/evaluations                créer une évaluation ;
  *  - PUT    evaluations/{evaluation}                      la modifier (brouillon) ;
@@ -31,6 +39,40 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class MesNotesController extends Controller
 {
+    /** « Mes relevés » : une ligne par matière enseignée, pour la séquence choisie. */
+    public function releves(Request $request, ListerReleves $liste): JsonResponse
+    {
+        $donnees = $request->validate(['sequence_id' => ['required', 'integer']], ['sequence_id.required' => 'Choisissez une séquence.']);
+        $professeur = Professeur::where('utilisateur_id', $this->utilisateur($request)->id)->first();
+
+        if ($professeur === null || ! $professeur->estActif()) {
+            throw new AccessDeniedHttpException("Cet espace est réservé aux enseignants de l'école.");
+        }
+
+        $sequence = PeriodeScolaire::where('id', $donnees['sequence_id'])->where('type', 'sequence')->first();
+
+        if ($sequence === null) {
+            throw ValidationException::withMessages(['sequence_id' => 'Choisissez une séquence.']);
+        }
+
+        $matieres = Matiere::whereIn('id', ProfesseurMatiere::query()->enCours()->where('professeur_id', $professeur->id)->select('matiere_id'))
+            ->whereHas('classe', fn ($q) => $q->where('annee_scolaire_id', $sequence->annee_scolaire_id))
+            ->with('classe')->orderBy('classe_id')->orderBy('ordre_affichage')->orderBy('nom')->get();
+
+        return response()->json([
+            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->statut === 'ouverte'],
+            'data' => $liste->pour($matieres, $sequence),
+        ]);
+    }
+
+    /** L'enseignant remet sa fiche à la direction. */
+    public function soumettre(Request $request, Matiere $matiere, PeriodeScolaire $periode, CircuitReleve $circuit): JsonResponse
+    {
+        $circuit->soumettre($matiere, $periode, $this->utilisateur($request));
+
+        return response()->json(['message' => 'Relevé soumis à la direction.']);
+    }
+
     public function lister(Request $request, Matiere $matiere, GererEvaluations $action): JsonResponse
     {
         $donnees = $request->validate(['sequence_id' => ['required', 'integer']], [
@@ -100,6 +142,7 @@ class MesNotesController extends Controller
                 'required_if:notes.*.statut,saisie', 'prohibited_unless:notes.*.statut,saisie',
             ],
             'notes.*.appreciation' => ['nullable', 'string', 'max:255'],
+            'motif' => ['nullable', 'string', 'max:500'],
         ], [
             'notes.present' => 'Envoyez la liste des notes.',
             'notes.*.statut.in' => 'Choisissez « saisie », « absent », « dispense » ou « aucune ».',
@@ -110,7 +153,7 @@ class MesNotesController extends Controller
             'notes.*.valeur.decimal' => 'La note a au plus deux chiffres après la virgule.',
         ]);
 
-        $saisie->executer($evaluation, $this->utilisateur($request), array_values($donnees['notes']));
+        $saisie->executer($evaluation, $this->utilisateur($request), array_values($donnees['notes']), $donnees['motif'] ?? null);
 
         return response()->json(['data' => $this->presenterNotes($evaluation->refresh(), $saisie)]);
     }

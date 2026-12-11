@@ -10,6 +10,7 @@ use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Domaines\VieScolaire\ConflitsHoraires;
 use Illuminate\Database\DeadlockException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,6 +37,10 @@ class GererEvaluations
 
     /** Nouveaux essais si deux écritures simultanées se bloquent dans MySQL. */
     private const ESSAIS = 3;
+
+    private const ATTENTE_VERROU_TROP_LONGUE = 1205;
+
+    private const MODIFIE_AILLEURS = 'Ce relevé est modifié en même temps ailleurs : rechargez la page puis réessayez.';
 
     public function __construct(private ConflitsHoraires $conflits) {}
 
@@ -70,18 +75,23 @@ class GererEvaluations
         return $sequence;
     }
 
-    /** Année non archivée et saisie de la séquence ouverte ; sinon 409. */
+    /**
+     * Année non archivée et saisie de la séquence ouverte ; sinon 409.
+     * Exception : un relevé renvoyé par la direction (« à corriger ») reste
+     * corrigeable après la clôture, sinon il serait bloqué pour toujours.
+     */
     public function verifierSaisieOuverte(Matiere $matiere, PeriodeScolaire $sequence): void
     {
-        $annee = $matiere->classe->annee;
+        $this->verifierAnneeModifiable($matiere);
 
-        if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : les notes ne changent plus.");
-        }
-
-        if ($sequence->statut !== 'ouverte') {
+        if ($sequence->statut !== 'ouverte' && ! $this->estRenvoye($matiere->id, $sequence->id)) {
             throw new ConflictHttpException("La saisie des notes de la {$sequence->libelle} est close.");
         }
+    }
+
+    private function estRenvoye(int $matiereId, int $periodeId): bool
+    {
+        return Evaluation::where('matiere_id', $matiereId)->where('periode_id', $periodeId)->where('statut', 'rejetee')->exists();
     }
 
     /** Le relevé (même matière, même séquence) est-il encore en brouillon ou à corriger ? */
@@ -126,6 +136,10 @@ class GererEvaluations
                 $this->verifierDate($evaluation->periode, $donnees['date_evaluation']);
             }
 
+            if ($evaluation->soumise_at !== null) {
+                $this->verifierChampsGeles($evaluation, $donnees);
+            }
+
             if (isset($donnees['note_sur'])) {
                 $plusHaute = Note::where('evaluation_id', $evaluation->id)->max('valeur');
 
@@ -140,12 +154,38 @@ class GererEvaluations
         }));
     }
 
-    /** Une évaluation en brouillon s'efface avec ses notes (c'est un brouillon). */
+    /**
+     * Après une soumission, le barème, le poids et le type ne changent plus :
+     * ils pèsent sur les moyennes et ne sont pas dans l'historique des notes.
+     *
+     * @param  array<string, mixed>  $donnees
+     */
+    private function verifierChampsGeles(Evaluation $evaluation, array $donnees): void
+    {
+        $change = (isset($donnees['note_sur']) && (float) $donnees['note_sur'] !== (float) $evaluation->note_sur)
+            || (isset($donnees['poids']) && (float) $donnees['poids'] !== (float) $evaluation->poids)
+            || (isset($donnees['type']) && $donnees['type'] !== $evaluation->type);
+
+        if ($change) {
+            throw new ConflictHttpException('Cette évaluation a déjà été soumise : son barème, son poids et son type ne changent plus.');
+        }
+    }
+
+    /**
+     * Une évaluation jamais soumise s'efface avec ses notes (c'est un brouillon).
+     * Une fois soumise, elle reste : ses notes et leur historique sont gardés.
+     */
     public function supprimer(Evaluation $evaluation, Utilisateur $auteur): void
     {
         $this->verifierAcces($evaluation, $auteur);
 
-        $this->sousVerrou($evaluation, fn (Evaluation $evaluation) => $evaluation->delete());
+        $this->sousVerrou($evaluation, function (Evaluation $evaluation) {
+            if ($evaluation->soumise_at !== null) {
+                throw new ConflictHttpException('Cette évaluation a déjà été soumise : elle ne peut plus être supprimée, seulement corrigée.');
+            }
+
+            $evaluation->delete();
+        });
     }
 
     /**
@@ -181,27 +221,60 @@ class GererEvaluations
         $this->verifierSaisieOuverte($evaluation->matiere, $evaluation->periode);
     }
 
-    /** Toujours dans le même ordre (matière d'abord) : pas d'interblocage entre deux écritures. */
-    private function verrouillerReleve(int $matiereId, int $periodeId): void
+    /**
+     * Le verrou du relevé, pris par toute écriture (saisie, soumission,
+     * validation…) : la matière d'abord, toujours dans le même ordre, donc pas
+     * d'interblocage. Puis la séquence et l'année sont relues et revérifiées.
+     */
+    public function verrouillerMatiere(int $matiereId, int $periodeId, bool $saisieOuverte = true): void
     {
         $matiere = Matiere::whereKey($matiereId)->lockForUpdate()->with('classe.annee')->firstOrFail();
         $sequence = PeriodeScolaire::whereKey($periodeId)->sharedLock()->firstOrFail();
-        $this->verifierSaisieOuverte($matiere, $sequence);
+
+        if ($saisieOuverte) {
+            $this->verifierSaisieOuverte($matiere, $sequence);
+        } else {
+            $this->verifierAnneeModifiable($matiere);
+        }
+    }
+
+    /** La validation reste possible quand la saisie est close : seule une année archivée l'arrête. */
+    public function verifierAnneeModifiable(Matiere $matiere): void
+    {
+        $annee = $matiere->classe->annee;
+
+        if (! $annee->estModifiable()) {
+            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : les notes ne changent plus.");
+        }
+    }
+
+    private function verrouillerReleve(int $matiereId, int $periodeId): void
+    {
+        $this->verrouillerMatiere($matiereId, $periodeId);
         $this->verifierReleveModifiable($matiereId, $periodeId);
     }
 
     /**
+     * Transaction avec nouveaux essais ; un interblocage persistant devient un 409.
+     *
      * @template T
      *
      * @param  callable(): T  $fn
      * @return T
      */
-    private function transaction(callable $fn): mixed
+    public function transaction(callable $fn): mixed
     {
         try {
             return DB::transaction($fn, self::ESSAIS);
         } catch (DeadlockException) {
-            throw new ConflictHttpException('Ce relevé est modifié en même temps ailleurs : rechargez la page puis réessayez.');
+            throw new ConflictHttpException(self::MODIFIE_AILLEURS);
+        } catch (QueryException $e) {
+            // MySQL 1205 : attente de verrou trop longue, même réponse qu'un interblocage.
+            if (($e->errorInfo[1] ?? null) === self::ATTENTE_VERROU_TROP_LONGUE) {
+                throw new ConflictHttpException(self::MODIFIE_AILLEURS);
+            }
+
+            throw $e;
         }
     }
 

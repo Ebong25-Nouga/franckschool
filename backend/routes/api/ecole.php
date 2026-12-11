@@ -23,6 +23,7 @@ use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\PhotosElevesController;
 use App\Http\Controllers\Ecole\PresencesParentController;
+use App\Http\Controllers\Ecole\RelevesController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
@@ -115,6 +116,18 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::delete('evaluations/{evaluation}', [MesNotesController::class, 'supprimer']);
     Route::get('evaluations/{evaluation}/notes', [MesNotesController::class, 'notes']);
     Route::put('evaluations/{evaluation}/notes', [MesNotesController::class, 'enregistrerNotes']);
+    // Lot 4b : « Mes relevés » et remise du relevé à la direction.
+    Route::get('mes-releves', [MesNotesController::class, 'releves']);
+    Route::post('releves/{matiere}/{periode}/soumettre', [MesNotesController::class, 'soumettre']);
+});
+
+// Lot 4b : la direction valide, renvoie ou rouvre les relevés (décision 080).
+Route::middleware(['droit:notes.valider', 'throttle:120,1'])->group(function () {
+    Route::get('releves', [RelevesController::class, 'lister']);
+    Route::get('releves/{matiere}/{periode}', [RelevesController::class, 'afficher']);
+    Route::post('releves/{matiere}/{periode}/valider', [RelevesController::class, 'valider']);
+    Route::post('releves/{matiere}/{periode}/corriger', [RelevesController::class, 'corriger']);
+    Route::post('releves/{matiere}/{periode}/rouvrir', [RelevesController::class, 'rouvrir']);
 });
 
 // Étape 2a : élèves et leurs parents (décisions 022 à 025, 066 et 070).
