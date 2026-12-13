@@ -5,6 +5,7 @@ namespace App\Domaines\Evaluations\Actions;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Evaluations\Modeles\Evaluation;
+use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,6 +23,9 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  *   À saisir → Brouillon → Soumise → Validée
  *                              ↘ À corriger (commentaire) → Soumise …
  *   Validée → À corriger (rouvrir, motif obligatoire)
+ *
+ * L'enseignant peut envoyer ses notes en plusieurs fois (décision 083) : les
+ * notes envoyées sont bloquées pour lui ; le relevé est soumis quand il est complet.
  *
  * Exemple : M. KAMGA soumet « Maths 4e A, séquence 1 » ; la direction demande
  * une correction (« La note de Marie semble fausse ») ; il corrige 8 → 12
@@ -53,13 +57,20 @@ class CircuitReleve
         };
     }
 
-    /** L'enseignant remet sa fiche : toutes les notes doivent être là. */
-    public function soumettre(Matiere $matiere, PeriodeScolaire $periode, Utilisateur $auteur): void
+    /**
+     * L'enseignant envoie les notes tapées, même s'il manque des élèves
+     * (décision 083, partie 4). Exemple : 25 élèves notés sur 30 → 25 notes
+     * envoyées, bloquées pour lui et visibles par la secrétaire ; il ajoutera
+     * les 5 autres plus tard. Quand tout le monde a sa note, le relevé est soumis.
+     *
+     * @return array{envoyees: int, manquantes: int, etat: string}
+     */
+    public function soumettre(Matiere $matiere, PeriodeScolaire $periode, Utilisateur $auteur): array
     {
         $this->evaluations->enseignantDe($matiere, $auteur);
         $sequence = $this->evaluations->sequenceDe($matiere, $periode->id, 'releve');
 
-        $this->sousVerrou($matiere, $sequence, true, function (Collection $evaluations) use ($matiere, $auteur) {
+        return $this->sousVerrou($matiere, $sequence, true, function (Collection $evaluations) use ($matiere, $auteur) {
             if ($evaluations->isEmpty()) {
                 throw new ConflictHttpException('Ajoutez au moins une évaluation avant de soumettre ce relevé.');
             }
@@ -68,11 +79,31 @@ class CircuitReleve
                 throw new ConflictHttpException('Ce relevé est déjà soumis.');
             }
 
-            $this->verifierComplet($matiere, $evaluations);
-            $this->changer($evaluations, [
-                'statut' => 'soumise', 'soumise_par' => $auteur->id, 'soumise_at' => now(),
-                'validee_par' => null, 'validee_at' => null, 'motif_rejet' => null,
-            ]);
+            $envoyees = Note::whereIn('evaluation_id', $evaluations->modelKeys())->whereNull('envoyee_at')
+                ->update(['envoyee_at' => now(), 'envoyee_par' => $auteur->id]);
+            $manquants = self::manquants($matiere, $evaluations);
+
+            if ($manquants === []) {
+                $this->changer($evaluations, [
+                    'statut' => 'soumise', 'soumise_par' => $auteur->id, 'soumise_at' => now(),
+                    'validee_par' => null, 'validee_at' => null, 'motif_rejet' => null,
+                ]);
+
+                return ['envoyees' => $envoyees, 'manquantes' => 0, 'etat' => 'soumise'];
+            }
+
+            $renvoye = $evaluations->contains(fn (Evaluation $e) => $e->statut === 'rejetee');
+
+            if ($envoyees === 0 && ! $renvoye) {
+                throw ValidationException::withMessages(['releve' => 'Aucune nouvelle note à envoyer. '.self::messageManquants($manquants)]);
+            }
+
+            if ($renvoye) {
+                // Corrections faites, mais il manque encore des élèves : le relevé redevient « en cours ».
+                $this->changer($evaluations, ['statut' => 'brouillon', 'motif_rejet' => null]);
+            }
+
+            return ['envoyees' => $envoyees, 'manquantes' => count($manquants), 'etat' => 'brouillon'];
         });
     }
 
@@ -85,12 +116,25 @@ class CircuitReleve
         ], saisieOuverte: false);
     }
 
-    /** La direction rend la fiche avec un commentaire. */
+    /**
+     * La direction rend la fiche avec un commentaire : un relevé soumis, ou
+     * envoyé en partie (au moins une note envoyée, décision 083).
+     */
     public function demanderCorrection(Matiere $matiere, PeriodeScolaire $periode, string $commentaire): void
     {
-        $this->transition($matiere, $periode, 'soumise', "Ce relevé n'attend pas de validation : il doit d'abord être soumis par l'enseignant.", [
-            'statut' => 'rejetee', 'motif_rejet' => $commentaire,
-        ], saisieOuverte: false);
+        $sequence = $this->evaluations->sequenceDe($matiere, $periode->id, 'releve');
+
+        $this->sousVerrou($matiere, $sequence, false, function (Collection $evaluations) use ($commentaire) {
+            $soumis = $evaluations->isNotEmpty() && $evaluations->every(fn (Evaluation $e) => $e->statut === 'soumise');
+            $envoiPartiel = $evaluations->isNotEmpty() && $evaluations->every(fn (Evaluation $e) => $e->statut === 'brouillon')
+                && Note::whereIn('evaluation_id', $evaluations->modelKeys())->whereNotNull('envoyee_at')->exists();
+
+            if (! $soumis && ! $envoiPartiel) {
+                throw new ConflictHttpException("Ce relevé n'attend pas de validation : l'enseignant n'a encore envoyé aucune note.");
+            }
+
+            $this->changer($evaluations, ['statut' => 'rejetee', 'motif_rejet' => $commentaire]);
+        });
     }
 
     /** Une fiche déjà signée est rouverte (ex. un parent signale une erreur). */
@@ -105,9 +149,10 @@ class CircuitReleve
      * Élèves inscrits de la classe → nombre de notes de chaque évaluation
      *
      * @param  list<int>  $evaluationIds
+     * @param  bool  $envoyees  seulement les notes envoyées à la secrétaire
      * @return array<int, int> evaluation_id → notes
      */
-    public static function notesParEvaluation(array $evaluationIds): array
+    public static function notesParEvaluation(array $evaluationIds, bool $envoyees = false): array
     {
         if ($evaluationIds === []) {
             return [];
@@ -121,6 +166,7 @@ class CircuitReleve
             ->whereIn('notes.evaluation_id', $evaluationIds)
             ->whereColumn('inscriptions.classe_id', 'matieres.classe_id')
             ->whereIn('inscriptions.statut', Inscription::STATUTS_EN_COURS)
+            ->when($envoyees, fn ($q) => $q->whereNotNull('notes.envoyee_at'))
             ->groupBy('notes.evaluation_id')
             ->selectRaw('notes.evaluation_id, COUNT(*) AS n')
             ->pluck('n', 'evaluation_id')->map(fn ($n) => (int) $n)->all();
@@ -140,21 +186,28 @@ class CircuitReleve
         });
     }
 
-    /** @param  callable(Collection<int, Evaluation>): void  $fn */
-    private function sousVerrou(Matiere $matiere, PeriodeScolaire $sequence, bool $saisieOuverte, callable $fn): void
+    /**
+     * @template T
+     *
+     * @param  callable(Collection<int, Evaluation>): T  $fn
+     * @return T
+     */
+    public function sousVerrou(Matiere $matiere, PeriodeScolaire $sequence, bool $saisieOuverte, callable $fn): mixed
     {
-        $this->evaluations->transaction(function () use ($matiere, $sequence, $saisieOuverte, $fn) {
+        return $this->evaluations->transaction(function () use ($matiere, $sequence, $saisieOuverte, $fn) {
             $this->evaluations->verrouillerMatiere($matiere->id, $sequence->id, $saisieOuverte);
-            $fn(Evaluation::where('matiere_id', $matiere->id)->where('periode_id', $sequence->id)->orderBy('id')->get());
+
+            return $fn(Evaluation::where('matiere_id', $matiere->id)->where('periode_id', $sequence->id)->orderBy('id')->get());
         });
     }
 
     /**
-     * « Il manque 2 notes : OWONA Paul (Devoir 1), ABENA Luc (Devoir 1). »
+     * Les élèves en cours de la classe sans note, par évaluation.
      *
      * @param  Collection<int, Evaluation>  $evaluations
+     * @return list<array{evaluation: Evaluation, inscription: Inscription}>
      */
-    private function verifierComplet(Matiere $matiere, Collection $evaluations): void
+    public static function manquants(Matiere $matiere, Collection $evaluations): array
     {
         $inscrits = Inscription::query()
             ->whereIn('inscriptions.statut', Inscription::STATUTS_EN_COURS)
@@ -172,20 +225,26 @@ class CircuitReleve
         foreach ($evaluations as $e) {
             foreach ($inscrits as $i) {
                 if (! in_array($i->id, $notees->get($e->id, []), true)) {
-                    $manquants[] = "{$i->eleve->nomComplet()} ({$e->libelle})";
+                    $manquants[] = ['evaluation' => $e, 'inscription' => $i];
                 }
             }
         }
 
-        if ($manquants !== []) {
-            $total = count($manquants);
-            $cites = implode(', ', array_slice($manquants, 0, self::MANQUANTS_CITES));
-            $suite = $total > self::MANQUANTS_CITES ? '…' : '';
+        return $manquants;
+    }
 
-            throw ValidationException::withMessages([
-                'releve' => "Il manque {$total} ".($total > 1 ? 'notes' : 'note')." : {$cites}{$suite}. Un élève absent compose plus tard ; sinon mettez sa note (0 compris).",
-            ]);
-        }
+    /**
+     * « Il manque 2 notes : OWONA Paul (Devoir 1), ABENA Luc (Devoir 1). … »
+     *
+     * @param  list<array{evaluation: Evaluation, inscription: Inscription}>  $manquants
+     */
+    private static function messageManquants(array $manquants): string
+    {
+        $total = count($manquants);
+        $noms = array_map(fn ($m) => "{$m['inscription']->eleve->nomComplet()} ({$m['evaluation']->libelle})", array_slice($manquants, 0, self::MANQUANTS_CITES));
+        $suite = $total > self::MANQUANTS_CITES ? '…' : '';
+
+        return "Il manque {$total} ".($total > 1 ? 'notes' : 'note').' : '.implode(', ', $noms)."{$suite}. Un élève absent compose plus tard ; sinon mettez sa note (0 compris).";
     }
 
     /**

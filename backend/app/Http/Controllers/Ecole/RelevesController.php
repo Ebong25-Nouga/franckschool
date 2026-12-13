@@ -28,7 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *  - GET  releves?sequence_id=&classe_id=          tous les relevés de la séquence ;
  *  - GET  releves/{matiere}/{periode}               la fiche : élèves, notes, historique ;
  *  - POST releves/{matiere}/{periode}/valider       soumise → validée ;
- *  - POST releves/{matiere}/{periode}/corriger      soumise → à corriger (commentaire) ;
+ *  - POST releves/{matiere}/{periode}/corriger      soumise ou envoyée en partie → à corriger ;
  *  - POST releves/{matiere}/{periode}/rouvrir       validée → à corriger (motif).
  */
 class RelevesController extends Controller
@@ -69,7 +69,8 @@ class RelevesController extends Controller
 
         $sequence = $gestion->sequenceDe($matiere, $periode->id, 'releve');
         $evaluations = Evaluation::where('matiere_id', $matiere->id)->where('periode_id', $sequence->id)->orderBy('date_evaluation')->orderBy('id')->get();
-        $notes = Note::whereIn('evaluation_id', $evaluations->modelKeys())->get()->groupBy('inscription_id');
+        // La direction voit les notes envoyées ; un brouillon reste chez l'enseignant (décision 083).
+        $notes = Note::whereIn('evaluation_id', $evaluations->modelKeys())->whereNotNull('envoyee_at')->get()->groupBy('inscription_id');
         $inscriptions = Inscription::query()
             ->whereIn('inscriptions.statut', Inscription::STATUTS_EN_COURS)
             ->where('inscriptions.classe_id', $matiere->classe_id)
@@ -94,6 +95,7 @@ class RelevesController extends Controller
                 'eleve' => ['id' => $i->eleve->id, 'nom' => $i->eleve->nom, 'prenom' => $i->eleve->prenom],
                 'notes' => $notes->get($i->id, collect())->map(fn (Note $n) => [
                     'evaluation_id' => $n->evaluation_id, 'statut' => $n->statut, 'valeur' => $n->valeur,
+                    'envoyee_le' => $n->envoyee_at?->toIso8601String(), 'zero_automatique' => $n->zero_automatique,
                 ])->values()->all(),
             ])->values()->all(),
             'historique' => $historique->map(fn (HistoriqueNote $h) => [

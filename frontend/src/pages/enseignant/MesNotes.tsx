@@ -1,8 +1,8 @@
 import { cn } from '@/lib/utils';
-import { AlertCircle, ArrowLeft, ArrowRight, History, Lock, Plus, Save, Send, Star, Users2, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, History, Lock, Save, Send, Star, Users2, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Grade, Modal, Pill, Segmented, useToast, type PillTone } from '@/components/kit';
+import { Button, Grade, Pill, Segmented, useToast, type PillTone } from '@/components/kit';
 import { Bloc, Titre } from '@/components/espace';
 import { appreciation, note } from '@/data/demo';
 import { datesSaisie, isoMinute, type EtapeValidation, type Releve, type StatutReleve } from '../secretariat/donnees';
@@ -68,7 +68,7 @@ export function useMesReleves() {
     const d = datesSaisie(active, n);
     if (!d) return null;
     if (aujourdhui() < d.debut) return `La saisie de la séquence ${n} ouvre le ${jourMoisAn(d.debut)}.`;
-    if (aujourdhui() > d.fin) return `La saisie de la séquence ${n} s’est fermée le ${jourMoisAn(d.fin)} au soir. Pour changer une note, voyez le secrétariat.`;
+    if (aujourdhui() > d.fin) return `La saisie de la séquence ${n} s’est fermée le ${jourMoisAn(d.fin)} au soir : les élèves sans note ont reçu 0. Pour changer une note, voyez le secrétariat.`;
     return null;
   };
   return { cle, classes, matieres, releves, elevesDe, heures, finSaisie, saisieFermee };
@@ -167,7 +167,7 @@ export function MesNotes() {
               ) : r.statut === 'brouillon' ? (
                 <span className="flex items-center gap-2.5">
                   <span className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-papier-2" aria-hidden><span className="block h-full bg-brand-700" style={{ width: `${(r.notes / Math.max(1, r.attendu)) * 100}%` }} /></span>
-                  <span>{r.notes} / {r.attendu} notes · {r.evaluations.join(', ')}</span>
+                  <span>{r.notes} / {r.attendu} notes{r.statut === 'brouillon' && r.envoyees?.length ? ` · ${r.envoyees.length} envoyées` : ''} · {r.evaluations.join(', ')}</span>
                 </span>
               ) : r.statut === 'non_commencee' ? (
                 <span>Aucune note saisie{fin && seq === SEQUENCE_COURANTE ? ` · à rendre avant le ${jourMois(fin)}` : ''}</span>
@@ -216,7 +216,8 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
   const { modifier } = useSecretariat();
   const { cle, elevesDe, saisieFermee } = useMesReleves();
   const eleves = useMemo(() => elevesDe(r.classe), [elevesDe, r.classe]);
-  const [evals, setEvals] = useState(r.evaluations.length ? r.evaluations : ['Composition']);
+  // Une seule évaluation par séquence (décision 083) ; d'anciennes données peuvent en avoir deux.
+  const evals = r.evaluations.length ? r.evaluations : ['Composition'];
   const [k, setK] = useState(0);
   const [valeurs, setValeurs] = useState<Record<string, string>>(() => {
     const v: Record<string, string> = {};
@@ -224,7 +225,6 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
     return v;
   });
   const [explication, setExplication] = useState('');
-  const [ajout, setAjout] = useState(false);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Un relevé renvoyé (« correction ») reste corrigeable, même après la date de fin.
@@ -239,15 +239,26 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
   const manquantes = eleves.reduce((s, e) => s + evals.filter((_, kk) => !val(kk, e.id)).length, 0);
   const invalides = eleves.reduce((s, e) => s + evals.filter((_, kk) => erreurNote(val(kk, e.id))).length, 0);
   const element = `${r.matiere}, ${r.classe}, séquence ${r.sequence}`;
+  // Notes déjà envoyées : bloquées, sauf relevé renvoyé « à corriger » par le secrétariat (décision 083).
+  const envoyees = r.statut === 'correction' ? [] : (r.envoyees ?? []);
+  const verrou = (kk: number, id: number) => envoyees.includes(`${kk}:${id}`);
+  const total = eleves.length * evals.length;
+  const remplies = eleves.flatMap((e) => evals.map((_, kk) => `${kk}:${e.id}`)).filter((c) => (valeurs[c] ?? '').trim() && !erreurNote(valeurs[c] ?? ''));
+  const nouvelles = remplies.filter((c) => !envoyees.includes(c)).length;
 
   const enregistrer = () => {
     modifier('releves', r.id, { valeurs, evaluations: evals, notes: complets, statut: r.statut === 'non_commencee' ? 'brouillon' : r.statut }, { operation: 'Brouillon de notes', module: 'Notes', element, apres: `${complets}/${eleves.length} élèves notés` });
     toast('Brouillon enregistré. Personne d’autre ne le voit.');
   };
-  const soumettre = () => {
-    const etape: EtapeValidation = { quand: isoMinute(new Date()), action: r.statut === 'correction' ? 'Nouvelle soumission' : 'Soumission', par: cle, ...(explication.trim() ? { commentaire: explication.trim() } : {}) };
-    modifier('releves', r.id, { valeurs, evaluations: evals, notes: eleves.length, statut: 'soumise', historique: [...r.historique, etape] }, { operation: etape.action, module: 'Notes', element, apres: `${eleves.length} notes soumises` });
-    toast(r.statut === 'correction' ? 'Corrections envoyées à l’administration.' : `Notes de ${r.matiere}, ${r.classe} soumises à l’administration.`);
+  /** Envoie les notes tapées, même s'il en manque : elles partent chez la secrétaire et sont bloquées. */
+  const envoyer = () => {
+    const complet = manquantes === 0;
+    const corrige = r.statut === 'correction';
+    const action: EtapeValidation['action'] = !complet ? 'Envoi partiel' : corrige ? 'Nouvelle soumission' : 'Soumission';
+    const commentaire = explication.trim() || (!complet ? `${remplies.length}/${total} notes envoyées` : '');
+    const etape: EtapeValidation = { quand: isoMinute(new Date()), action, par: cle, ...(commentaire ? { commentaire } : {}) };
+    modifier('releves', r.id, { valeurs, evaluations: evals, notes: complets, envoyees: remplies, statut: complet ? 'soumise' : 'brouillon', historique: [...r.historique, etape] }, { operation: action, module: 'Notes', element, apres: `${remplies.length}/${total} notes envoyées` });
+    toast(complet ? (corrige ? 'Corrections envoyées à l’administration.' : `Notes de ${r.matiere}, ${r.classe} soumises à l’administration.`) : `${nouvelles} note(s) envoyée(s). Il manque encore ${manquantes} note(s) : ajoutez-les avant la fin de la saisie.`);
     onRetour();
   };
 
@@ -278,15 +289,12 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
         <section className="overflow-hidden rounded-[22px] bg-white shadow-feuille">
           <div className="flex flex-wrap items-center gap-3 p-5">
             {evals.length > 1 ? <Segmented label="Évaluation" value={String(k)} onChange={(v) => setK(Number(v))} options={evals.map((e, i) => ({ value: String(i), label: e }))} /> : <p className="font-semibold">{evals[0]}</p>}
-            {modifiable && (
-              <button onClick={() => setAjout(true)} className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-                <Plus className="size-4" aria-hidden /> Évaluation
-              </button>
-            )}
+            <span className="text-[13px] text-encre-doux">Une seule évaluation par séquence</span>
           </div>
           <ul className="seyes-clair border-t border-papier-ligne/70">
             {eleves.map((e, i) => {
               const v = val(k, e.id);
+              const bloquee = verrou(k, e.id);
               const err = erreurNote(v);
               const n = lire(v);
               return (
@@ -299,7 +307,8 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                       id={`n-${e.id}`}
                       inputMode="decimal"
                       autoComplete="off"
-                      disabled={!modifiable}
+                      disabled={!modifiable || bloquee}
+                      title={bloquee ? 'Note envoyée : pour la changer, voyez le secrétariat.' : undefined}
                       value={v}
                       onChange={(ev) => setValeurs({ ...valeurs, [`${k}:${e.id}`]: ev.target.value })}
                       onKeyDown={(ev) => {
@@ -313,12 +322,20 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                     />
                     {err && <p id={`err-${e.id}`} className="mt-0.5 text-center text-[11px] font-semibold text-stylo">{err}</p>}
                   </div>
-                  <span className="hidden text-[13px] text-encre-doux sm:block">{n !== null && !err ? appreciation(n) : ''}</span>
+                  {bloquee ? (
+                    <span className="hidden items-center gap-1 text-[13px] text-encre-pale sm:flex"><Lock className="size-3.5" aria-hidden /> Envoyée</span>
+                  ) : (
+                    <span className="hidden text-[13px] text-encre-doux sm:block">{n !== null && !err ? appreciation(n) : ''}</span>
+                  )}
                 </li>
               );
             })}
           </ul>
-          {modifiable && <p className="px-5 py-3 text-[13px] text-encre-doux">Une note est toujours un nombre, 0 compris. Élève absent : laissez sa case vide, il composera plus tard. La virgule et le point sont acceptés. Entrée passe à l’élève suivant.</p>}
+          {modifiable && (
+            <p className="px-5 py-3 text-[13px] text-encre-doux">
+              Une note est toujours un nombre, 0 compris. Élève absent : laissez sa case vide, il composera plus tard. Plusieurs devoirs : faites le calcul et tapez une seule note. Vous pouvez envoyer une partie des notes maintenant et les autres plus tard ; une note envoyée est bloquée (cadenas). À la fin de la saisie, les élèves sans note reçoivent 0.
+            </p>
+          )}
         </section>
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-8 xl:self-start">
@@ -329,11 +346,12 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
               <div className="flex justify-between"><dt className="text-encre-doux">Élèves complets</dt><dd className="font-bold chiffres">{complets}/{eleves.length}</dd></div>
               <div className="flex justify-between"><dt className="text-encre-doux">Sous la moyenne</dt><dd className="font-bold text-stylo chiffres">{nums.filter((x) => x < 10).length}</dd></div>
               <div className="flex justify-between"><dt className="text-encre-doux">Sans note</dt><dd className="font-bold chiffres">{vals.filter((x) => !x.trim()).length}</dd></div>
+              <div className="flex justify-between"><dt className="text-encre-doux">Envoyées</dt><dd className="font-bold chiffres">{(r.envoyees ?? []).length}/{total}</dd></div>
             </dl>
           </Bloc>
           {modifiable && (
             <>
-              {(manquantes > 0 || invalides > 0) && <p className="flex gap-2 rounded-xl bg-feutre-50 p-3.5 text-[13px]"><AlertCircle className="mt-0.5 size-4 shrink-0 text-feutre-700" aria-hidden />{invalides ? `${invalides} note(s) à corriger. ` : ''}{manquantes ? `${manquantes} note(s) manquante(s), toutes évaluations comprises.` : ''}</p>}
+              {(manquantes > 0 || invalides > 0) && <p className="flex gap-2 rounded-xl bg-feutre-50 p-3.5 text-[13px]"><AlertCircle className="mt-0.5 size-4 shrink-0 text-feutre-700" aria-hidden />{invalides ? `${invalides} note(s) à corriger. ` : ''}{manquantes ? `${manquantes} note(s) manquante(s) : vous pouvez déjà envoyer les autres.` : ''}</p>}
               {r.statut === 'correction' && (
                 <div>
                   <label htmlFor="explication" className="field-label">Ce que vous avez corrigé (facultatif)</label>
@@ -341,7 +359,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                 </div>
               )}
               <Button variant="secondary" icon={Save} onClick={enregistrer}>Enregistrer le brouillon</Button>
-              <Button size="lg" icon={Send} disabled={manquantes > 0 || invalides > 0} onClick={soumettre}>{r.statut === 'correction' ? 'Renvoyer à l’administration' : 'Soumettre à l’administration'}</Button>
+              <Button size="lg" icon={Send} disabled={invalides > 0 || (nouvelles === 0 && r.statut !== 'correction')} onClick={envoyer}>{r.statut === 'correction' ? 'Renvoyer à l’administration' : manquantes > 0 ? 'Envoyer les notes saisies' : 'Envoyer et soumettre'}</Button>
             </>
           )}
           {r.historique.length > 0 && (
@@ -362,30 +380,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
         </aside>
       </div>
 
-      {ajout && (
-        <AjoutEvaluation
-          onClose={() => setAjout(false)}
-          onAjoute={(type) => {
-            setEvals([...evals, type]);
-            setK(evals.length);
-            setAjout(false);
-            toast(`${type} ajouté. Pensez à enregistrer.`);
-          }}
-        />
-      )}
     </>
-  );
-}
-
-function AjoutEvaluation({ onClose, onAjoute }: { onClose: () => void; onAjoute: (type: string) => void }) {
-  const [type, setType] = useState('Devoir surveillé');
-  return (
-    <Modal title="Nouvelle évaluation" lead="Elle s’ajoute à ce relevé et compte dans la moyenne de la séquence." onClose={onClose} width="max-w-md" footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => onAjoute(type)}>Ajouter</Button></>}>
-      <label htmlFor="ev-type" className="field-label">Type</label>
-      <select id="ev-type" value={type} onChange={(e) => setType(e.target.value)} className="field-input">
-        {['Interrogation écrite', 'Devoir surveillé', 'Travaux pratiques', 'Composition'].map((t) => <option key={t}>{t}</option>)}
-      </select>
-    </Modal>
   );
 }
 

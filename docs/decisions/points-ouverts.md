@@ -66,7 +66,7 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | N4 | Protéger `historique_notes` aussi dans MySQL (déclencheurs qui refusent modification et suppression) | Conseillé par la relecture sécurité ; à vérifier chez l'hébergeur (droits nécessaires pour créer un déclencheur). |
 | N5 | Un élève parti après avoir eu des notes : le montrer encore sur la fiche du relevé ? | Aujourd'hui : seuls les élèves inscrits apparaissent ; ses notes restent en base. |
 | N6 | ~~Retirer « absent » et « dispensé » de la saisie des notes~~ — **Réglé le 13/12/2026 (décision 083, partie 1)** | Une note est toujours un nombre, 0 compris. Un élève absent compose plus tard ; sa case reste vide en attendant. La base refuse toute autre valeur. |
-| N7 | Plusieurs devoirs par séquence ? — **En cours (décision 083)** | Décidé le 13/12/2026 : l'enseignant crée ses évaluations entre les dates de saisie fixées par l'administration (partie 2, faite) ; 1 par séquence, ou 2 par trimestre (1re = séquence 1, 2e = séquence 2) : partie 3 ; envoi en plusieurs fois et notes envoyées bloquées : partie 4. Plusieurs devoirs en classe : l'enseignant fait lui-même le calcul et tape une seule note. |
+| N7 | Plusieurs devoirs par séquence ? — **En cours (décision 083)** | Décidé le 13/12/2026 : l'enseignant crée ses évaluations entre les dates de saisie fixées par l'administration (partie 2, faite) ; 1 par séquence, ou 2 par trimestre (1re = séquence 1, 2e = séquence 2) : partie 3 ; envoi en plusieurs fois et notes envoyées bloquées : partie 4. Parties 3 et 4 faites ; reste la partie 5 (écrans, relectures, documents). Plusieurs devoirs en classe : l'enseignant fait lui-même le calcul et tape une seule note. |
 
 ## Bulletins des écoles (décision 081, 11/12/2026)
 

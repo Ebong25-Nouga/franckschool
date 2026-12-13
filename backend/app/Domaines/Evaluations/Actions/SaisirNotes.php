@@ -21,6 +21,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  *
  * Règles : seulement les élèves inscrits (en cours) dans la classe ; une note
  * entre 0 et le barème ; plus rien ne change quand le relevé est soumis.
+ * Une note déjà envoyée à la secrétaire est bloquée, sauf si elle renvoie le
+ * relevé « à corriger » (décision 083, partie 4).
  */
 class SaisirNotes
 {
@@ -100,6 +102,10 @@ class SaisirNotes
             ->whereIn('inscription_id', array_map(fn ($s) => (int) $s['inscription_id'], $saisies))
             ->get()->keyBy('inscription_id');
 
+        if ($evaluation->statut !== 'rejetee') {
+            $this->verifierNonEnvoyees($existantes, $saisies);
+        }
+
         foreach ($saisies as $s) {
             $id = (int) $s['inscription_id'];
             $note = $existantes->get($id);
@@ -129,10 +135,42 @@ class SaisirNotes
             $avant = $note->replicate();
             $note->fill($valeurs);
 
+            if ($note->isDirty('valeur')) {
+                $note->zero_automatique = false;
+            }
+
             if ($note->isDirty()) {
                 $journal->noter($id, $avant, $note);
                 $note->modifie_par = $auteur->id;
                 $note->save();
+            }
+        }
+    }
+
+    /**
+     * Une note envoyée ne change plus : « La note de NGONO Marie est déjà
+     * envoyée… ». Renvoyer la même valeur (l'écran envoie toute la liste) est permis.
+     *
+     * @param  Collection<int, Note>  $existantes
+     * @param  list<array{inscription_id: int, statut: string, valeur?: float|string|null, appreciation?: string|null}>  $saisies
+     */
+    private function verifierNonEnvoyees(Collection $existantes, array $saisies): void
+    {
+        foreach ($saisies as $i => $s) {
+            $note = $existantes->get((int) $s['inscription_id']);
+
+            if ($note === null || ! $note->estEnvoyee()) {
+                continue;
+            }
+
+            $memeNote = $s['statut'] === 'saisie'
+                && (int) round((float) $s['valeur'] * 100) === (int) round((float) $note->valeur * 100)
+                && ($s['appreciation'] ?? null) === $note->appreciation;
+
+            if (! $memeNote) {
+                $nom = Inscription::with('eleve')->find($note->inscription_id)?->eleve?->nomComplet() ?? 'cet élève';
+
+                throw new ConflictHttpException("La note de {$nom} est déjà envoyée : pour la changer, demandez au secrétariat de vous renvoyer le relevé.");
             }
         }
     }

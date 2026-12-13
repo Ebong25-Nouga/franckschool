@@ -609,6 +609,8 @@ Unique : `(inscription_id, periode_id, version)`.
 
 > **v1.28 — décision 083.** `notes.statut` ne vaut plus que `saisie` (règle `chk_notes_statut` : une valeur ≥ 0 obligatoire) ; « absent » et « dispense » n'existent plus (les anciennes lignes de `historique_notes` restent). `periodes_scolaires` reçoit `saisie_par` (`sequence` ou `trimestre`, sur la ligne du trimestre seulement), `saisie_debut` et `saisie_fin` (les deux ensemble ou aucun ; début ≤ fin) : dates de saisie des notes, fermeture automatique le soir du dernier jour.
 
+> **v1.29 — décision 083 (parties 3 et 4).** `notes` reçoit `envoyee_at` (date d'envoi à l'administration ; une note envoyée est bloquée pour l'enseignant), `envoyee_par` (→ `utilisateurs`, vide si l'envoi vient de la fermeture automatique) et `zero_automatique` (0 mis par la fermeture de nuit ; repasse à faux si la note est corrigée). Les notes des évaluations déjà soumises sont marquées envoyées à la mise à jour.
+
 > **v1.27 — ce qui est réellement créé (décision 082).** Colonnes ci-dessus, sauf `observation_professeur_principal` et `genere_at` ; en plus : `ex_aequo`, `taux_reussite`, `total_coefficients`, `appreciation_par`, `publie_par`, `empreinte_calcul`, `moyennes_trimestres` (JSON). Uniques `uq_bulletins_un_brouillon` et `uq_bulletins_un_publie` (colonnes générées). `bulletin_lignes` : une ligne par matière, unique `(bulletin_id, matiere_id)`, supprimée avec son brouillon ; une matière déjà utilisée par un bulletin ne peut pas être supprimée.
 
 ### bulletin_lignes — **ajoutée** (constat C6)

@@ -47,7 +47,6 @@ it('laisse M. KAMGA créer « Devoir 1 » en brouillon, sur 20 et de poids 1 par
 
 it('liste les évaluations de la séquence avec le nombre de notes saisies', function () {
     $e = creerDevoir();
-    creerDevoir(['libelle' => 'Interrogation 1', 'type' => 'interrogation', 'date_evaluation' => '2026-09-18']);
     $this->putJson("/api/v1/etoiles/evaluations/{$e['id']}/notes", ['notes' => [
         ['inscription_id' => $this->inscriptions['Luc'], 'statut' => 'saisie', 'valeur' => 14],
     ]])->assertOk();
@@ -57,8 +56,8 @@ it('liste les évaluations de la séquence avec le nombre de notes saisies', fun
     expect($reponse->json('effectif'))->toBe(3)
         ->and($reponse->json('sequence'))->toMatchArray(['numero' => 1, 'saisie_ouverte' => true])
         ->and($reponse->json('matiere.classe.nom'))->toBe('4e A')
-        ->and(array_column($reponse->json('data'), 'libelle'))->toBe(['Interrogation 1', 'Devoir 1'])
-        ->and(array_column($reponse->json('data'), 'notes_saisies'))->toBe([0, 1]);
+        ->and(array_column($reponse->json('data'), 'libelle'))->toBe(['Devoir 1'])
+        ->and(array_column($reponse->json('data'), 'notes_saisies'))->toBe([1]);
 });
 
 it('refuse les évaluations de Mathématiques à toute autre personne que M. KAMGA', function () {
@@ -86,9 +85,10 @@ it('refuse une période qui n\'est pas une séquence, une date hors séquence et
     $this->postJson($url, devoir(['type' => 'quiz', 'note_sur' => 0, 'poids' => 11]))->assertUnprocessable()
         ->assertJsonValidationErrors(['type', 'note_sur', 'poids']);
 
+    // Une seule évaluation par séquence (décision 083) : la 2e est refusée, quel que soit son nom.
     creerDevoir();
-    $this->postJson($url, devoir())->assertUnprocessable()
-        ->assertJsonValidationErrors(['libelle' => 'Une évaluation porte déjà ce nom dans cette séquence.']);
+    $this->postJson($url, devoir(['libelle' => 'Interrogation 1']))->assertUnprocessable()
+        ->assertJsonValidationErrors(['sequence_id' => 'une seule par séquence']);
 });
 
 it('enregistre les notes : Luc 14, Marie 12,5, Paul 0', function () {

@@ -8,10 +8,11 @@ use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
 
 /**
- * Écrit l'historique d'une note changée après la première soumission
- * (audit § 3.5, constat C5) : « Marie · Devoir 1 · 8 → 12 ».
+ * Écrit l'historique d'une note changée après la première soumission, ou
+ * d'une note déjà envoyée à la secrétaire (audit § 3.5, constat C5 ;
+ * décision 083) : « Marie · Devoir 1 · 8 → 12 ».
  *
- * Avant toute soumission, l'enseignant travaille au brouillon : rien n'est noté.
+ * Une note jamais envoyée est un brouillon : rien n'est noté.
  * Seuls la valeur et le statut comptent (une appréciation changée n'est pas une note changée).
  */
 final class JournalDesNotes
@@ -28,7 +29,7 @@ final class JournalDesNotes
 
     public function noter(int $inscriptionId, ?Note $avant, ?Note $apres): void
     {
-        if (! $this->actif) {
+        if (! $this->actif && $avant?->envoyee_at === null) {
             return;
         }
 

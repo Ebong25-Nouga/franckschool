@@ -27,13 +27,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Espace enseignant : « Mes notes » (lots 4a et 4b, décisions 061 et 080).
  *
  *  - GET    mes-releves?sequence_id=                      mes relevés et leur état ;
- *  - POST   releves/{matiere}/{periode}/soumettre         remettre le relevé à la direction ;
+ *  - POST   releves/{matiere}/{periode}/soumettre         envoyer les notes tapées (en plusieurs fois) ;
  *  - GET    matieres/{matiere}/evaluations?sequence_id=   mes évaluations de la séquence ;
  *  - POST   matieres/{matiere}/evaluations                créer une évaluation ;
  *  - PUT    evaluations/{evaluation}                      la modifier (brouillon) ;
  *  - DELETE evaluations/{evaluation}                      la supprimer (brouillon) ;
  *  - GET    evaluations/{evaluation}/notes                les élèves et leurs notes ;
- *  - PUT    evaluations/{evaluation}/notes                enregistrer des notes (brouillon).
+ *  - PUT    evaluations/{evaluation}/notes                enregistrer des notes (brouillon ;
+ *                                                         une note envoyée ne change plus).
  *
  * Pas de droit à cocher : la règle est « assurer cette matière » (403 sinon).
  */
@@ -65,12 +66,21 @@ class MesNotesController extends Controller
         ]);
     }
 
-    /** L'enseignant remet sa fiche à la direction. */
+    /**
+     * L'enseignant envoie ses notes, même s'il manque des élèves (décision 083) :
+     * « 25 notes envoyées. Il manque encore 5 notes… ». Complet → relevé soumis.
+     */
     public function soumettre(Request $request, Matiere $matiere, PeriodeScolaire $periode, CircuitReleve $circuit): JsonResponse
     {
-        $circuit->soumettre($matiere, $periode, $this->utilisateur($request));
+        $resultat = $circuit->soumettre($matiere, $periode, $this->utilisateur($request));
+        $n = $resultat['envoyees'];
+        $m = $resultat['manquantes'];
 
-        return response()->json(['message' => 'Relevé soumis à la direction.']);
+        $message = $resultat['etat'] === 'soumise'
+            ? 'Relevé soumis à la direction.'
+            : "{$n} ".($n > 1 ? 'notes envoyées' : 'note envoyée').". Il manque encore {$m} ".($m > 1 ? 'notes' : 'note').' : ajoutez-les tant que la saisie est ouverte.';
+
+        return response()->json(['message' => $message, 'data' => $resultat]);
     }
 
     public function lister(Request $request, Matiere $matiere, GererEvaluations $action): JsonResponse
@@ -226,6 +236,7 @@ class MesNotesController extends Controller
                     'inscription_id' => $i->id,
                     'eleve' => ['id' => $i->eleve->id, 'nom' => $i->eleve->nom, 'prenom' => $i->eleve->prenom],
                     'statut' => $n?->statut, 'valeur' => $n?->valeur, 'appreciation' => $n?->appreciation,
+                    'envoyee' => $n?->estEnvoyee() ?? false, 'zero_automatique' => $n?->zero_automatique ?? false,
                 ];
             })->values()->all(),
         ];

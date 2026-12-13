@@ -28,6 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *  - seul l'enseignant qui assure la matière aujourd'hui (403 sinon) ;
  *  - une séquence de l'année de la classe, dont la saisie est ouverte ;
  *  - une date comprise dans la séquence ; un nom unique dans le relevé ;
+ *  - une seule évaluation par séquence (décision 083) ;
  *  - plus rien ne change quand le relevé est soumis ou validé (409) ;
  *  - le barème ne descend pas sous une note déjà saisie.
  */
@@ -119,6 +120,7 @@ class GererEvaluations
 
         return $this->sansDoublon(fn () => $this->transaction(function () use ($matiere, $sequence, $auteur, $donnees) {
             $this->verrouillerReleve($matiere->id, $sequence->id);
+            $this->verifierUneParSequence($matiere->id, $sequence);
 
             return Evaluation::create([
                 'matiere_id' => $matiere->id, 'periode_id' => $sequence->id,
@@ -128,6 +130,33 @@ class GererEvaluations
                 'cree_par' => $auteur->id,
             ]);
         }));
+    }
+
+    /**
+     * Une seule évaluation par matière et par séquence (décision 083, partie 3).
+     * Plusieurs devoirs en classe : l'enseignant fait lui-même le calcul et tape une note.
+     * Dates réglées pour tout le trimestre : 2 évaluations, la 1re pour la
+     * séquence 1, la 2e pour la séquence 2, dans cet ordre.
+     * Appelée sous le verrou du relevé : deux clics simultanés n'en créent pas deux.
+     */
+    private function verifierUneParSequence(int $matiereId, PeriodeScolaire $sequence): void
+    {
+        if (Evaluation::where('matiere_id', $matiereId)->where('periode_id', $sequence->id)->exists()) {
+            throw ValidationException::withMessages(['sequence_id' => "Il y a déjà une évaluation pour la {$sequence->libelle} : une seule par séquence. Plusieurs devoirs ? Faites vous-même le calcul et tapez une seule note."]);
+        }
+
+        $trimestre = $sequence->parent_id === null ? null : $sequence->loadMissing('trimestre')->trimestre;
+
+        if ($trimestre?->saisie_par !== 'trimestre') {
+            return;
+        }
+
+        $premiere = PeriodeScolaire::where('parent_id', $trimestre->id)->where('type', 'sequence')->orderBy('numero')->first();
+
+        if ($premiere !== null && $premiere->id !== $sequence->id
+            && ! Evaluation::where('matiere_id', $matiereId)->where('periode_id', $premiere->id)->exists()) {
+            throw ValidationException::withMessages(['sequence_id' => "Les dates sont réglées pour tout le {$trimestre->libelle} : créez d'abord l'évaluation de la {$premiere->libelle}."]);
+        }
     }
 
     /** @param  array{type?: string, libelle?: string, date_evaluation?: string, note_sur?: float|string, poids?: float|string}  $donnees */
@@ -140,7 +169,7 @@ class GererEvaluations
                 $this->verifierDate($evaluation->periode, $donnees['date_evaluation']);
             }
 
-            if ($evaluation->soumise_at !== null) {
+            if ($evaluation->soumise_at !== null || self::aDesNotesEnvoyees($evaluation)) {
                 $this->verifierChampsGeles($evaluation, $donnees);
             }
 
@@ -158,8 +187,14 @@ class GererEvaluations
         }));
     }
 
+    /** Au moins une note envoyée à la secrétaire (décision 083, partie 4). */
+    private static function aDesNotesEnvoyees(Evaluation $evaluation): bool
+    {
+        return Note::where('evaluation_id', $evaluation->id)->whereNotNull('envoyee_at')->exists();
+    }
+
     /**
-     * Après une soumission, le barème, le poids et le type ne changent plus :
+     * Après un envoi, le barème, le poids et le type ne changent plus :
      * ils pèsent sur les moyennes et ne sont pas dans l'historique des notes.
      *
      * @param  array<string, mixed>  $donnees
@@ -171,7 +206,7 @@ class GererEvaluations
             || (isset($donnees['type']) && $donnees['type'] !== $evaluation->type);
 
         if ($change) {
-            throw new ConflictHttpException('Cette évaluation a déjà été soumise : son barème, son poids et son type ne changent plus.');
+            throw new ConflictHttpException('Des notes de cette évaluation sont déjà envoyées : son barème, son poids et son type ne changent plus.');
         }
     }
 
@@ -184,8 +219,8 @@ class GererEvaluations
         $this->verifierAcces($evaluation, $auteur);
 
         $this->sousVerrou($evaluation, function (Evaluation $evaluation) {
-            if ($evaluation->soumise_at !== null) {
-                throw new ConflictHttpException('Cette évaluation a déjà été soumise : elle ne peut plus être supprimée, seulement corrigée.');
+            if ($evaluation->soumise_at !== null || self::aDesNotesEnvoyees($evaluation)) {
+                throw new ConflictHttpException('Des notes de cette évaluation sont déjà envoyées : elle ne peut plus être supprimée, seulement corrigée.');
             }
 
             $evaluation->delete();

@@ -265,7 +265,7 @@ export interface AnneePassee {
 export type StatutReleve = 'non_commencee' | 'brouillon' | 'correction' | 'soumise' | 'validee';
 export interface EtapeValidation {
   quand: string;
-  action: 'Soumission' | 'Validation' | 'Correction demandée' | 'Nouvelle soumission';
+  action: 'Soumission' | 'Envoi partiel' | 'Validation' | 'Correction demandée' | 'Nouvelle soumission';
   par: string;
   commentaire?: string;
 }
@@ -282,8 +282,10 @@ export interface Releve {
   relance?: string;
   /** Circuit de validation : soumission, correction demandée, nouvelle soumission, validation */
   historique: EtapeValidation[];
-  /** Notes saisies par l'enseignant, clé « n° d'évaluation:id de l'élève » (« 12,5 », « ABS »). Absent = notes d'exemple. */
+  /** Notes saisies par l'enseignant, clé « n° d'évaluation:id de l'élève » (« 12,5 »). Absent = notes d'exemple. */
   valeurs?: Record<string, string>;
+  /** Notes déjà envoyées à la secrétaire (mêmes clés) : bloquées pour l'enseignant (décision 083). */
+  envoyees?: string[];
 }
 /** État des bulletins d'une classe pour une période (clé « classe|période »). */
 export interface EtatBulletin {
@@ -498,7 +500,7 @@ export function casesDuJour<T>(lignes: LigneHoraire[], elements: { debut: string
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 13;
+export const VERSION_DONNEES = 14;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -797,7 +799,8 @@ export function etatInitial(): Etat {
         const k = (ci * 3 + mi) % 7;
         const complete = ['6ème A', '5ème A', '4ème A'].includes(classe);
         const s2: StatutReleve = complete ? 'validee' : k === 0 ? 'non_commencee' : k === 1 ? 'brouillon' : k === 2 ? 'soumise' : 'validee';
-        const evals = mi % 2 ? ['Devoir surveillé', 'Composition'] : ['Composition'];
+        // Une seule évaluation par séquence (décision 083) : plusieurs devoirs → l'enseignant tape une seule note.
+        const evals = [mi % 2 ? 'Devoir surveillé' : 'Composition'];
         return [
           { id: idRel++, classe, matiere: m.nom, prof: m.prof, sequence: 1, evaluations: evals, statut: 'validee' as StatutReleve, notes: attendu, attendu, historique: [{ quand: isoMinute(ilYa(48, 17, 10)), action: 'Soumission' as const, par: m.prof }, { quand: isoMinute(ilYa(46, 9, 30)), action: 'Validation' as const, par: 'Jean-Pierre Manga' }] },
           { id: idRel++, classe, matiere: m.nom, prof: m.prof, sequence: 2, evaluations: s2 === 'non_commencee' ? [] : evals, statut: s2, notes: s2 === 'non_commencee' ? 0 : s2 === 'brouillon' ? Math.ceil(attendu / 2) : attendu, attendu, historique: [] },
@@ -811,6 +814,11 @@ export function etatInitial(): Etat {
   s2.forEach((r, i) => {
     if (r.statut === 'soumise') r.historique = [{ quand: isoMinute(ilYa(i % 3, 8 + (i % 8), 15)), action: 'Soumission', par: r.prof }];
     if (r.statut === 'validee') r.historique = [{ quand: isoMinute(ilYa(6, 17, 0)), action: 'Soumission', par: r.prof }, { quand: isoMinute(ilYa(5, 10, 20)), action: 'Validation', par: 'Jean-Pierre Manga' }];
+  });
+  // Relevés en cours : la première moitié des notes est déjà envoyée à la secrétaire (envoi en plusieurs fois).
+  s2.filter((r) => r.statut === 'brouillon').forEach((r) => {
+    r.envoyees = eleves.filter((e) => e.classe === r.classe).slice(0, r.notes).map((e) => `0:${e.id}`);
+    r.historique = [{ quand: isoMinute(ilYa(1, 17, 5)), action: 'Envoi partiel', par: r.prof, commentaire: `${r.notes}/${r.attendu} notes envoyées` }];
   });
   const aCorriger = s2.find((r) => r.statut === 'brouillon' && r.classe === '1ère D') ?? s2.find((r) => r.statut === 'brouillon');
   if (aCorriger) {
@@ -834,8 +842,8 @@ export function etatInitial(): Etat {
   if (resoumise)
     resoumise.historique = [
       { quand: isoMinute(ilYa(4, 15, 0)), action: 'Soumission', par: resoumise.prof },
-      { quand: isoMinute(ilYa(3, 11, 30)), action: 'Correction demandée', par: 'Jean-Pierre Manga', commentaire: 'Un élève absent a reçu 0 au lieu de ABS.' },
-      { quand: isoMinute(ilYa(1, 18, 10)), action: 'Nouvelle soumission', par: resoumise.prof, commentaire: 'Corrigé : ABS pour l’élève absent.' },
+      { quand: isoMinute(ilYa(3, 11, 30)), action: 'Correction demandée', par: 'Jean-Pierre Manga', commentaire: 'La note de la ligne 5 semble être 1,5 au lieu de 15.' },
+      { quand: isoMinute(ilYa(1, 18, 10)), action: 'Nouvelle soumission', par: resoumise.prof, commentaire: 'Corrigé : 15 pour la ligne 5.' },
     ];
 
   const comptes: CompteSecretaire[] = [

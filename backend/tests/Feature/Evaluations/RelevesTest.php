@@ -62,15 +62,21 @@ function rvEtat(): string
     return $etat;
 }
 
-it('refuse de soumettre un relevé vide ou incomplet, en nommant les notes qui manquent', function () {
+it('refuse un relevé vide ; un envoi incomplet garde le relevé « en cours » et nomme les notes qui manquent', function () {
     $this->postJson(rvUrl('/soumettre'))->assertStatus(409);
 
     $id = rvDevoir();
     rvNoter($id, ['Luc' => 14])->assertOk();
 
-    $reponse = $this->postJson(rvUrl('/soumettre'))->assertUnprocessable();
-    expect($reponse->json('errors.releve.0'))->toContain('Il manque 2 notes')->toContain('Devoir 1');
+    // Envoi en partie (décision 083) : la note de Luc part, le relevé reste en cours.
+    $this->postJson(rvUrl('/soumettre'))->assertOk()
+        ->assertJsonPath('data', ['envoyees' => 1, 'manquantes' => 2, 'etat' => 'brouillon'])
+        ->assertJsonPath('message', '1 note envoyée. Il manque encore 2 notes : ajoutez-les tant que la saisie est ouverte.');
     expect(DB::table('evaluations')->where('id', $id)->value('statut'))->toBe('brouillon');
+
+    // Rien de nouveau à envoyer : refus, avec la liste des notes qui manquent.
+    $reponse = $this->postJson(rvUrl('/soumettre'))->assertUnprocessable();
+    expect($reponse->json('errors.releve.0'))->toContain('Aucune nouvelle note à envoyer')->toContain('Il manque 2 notes')->toContain('Devoir 1');
 });
 
 it('soumet un relevé complet : il n\'est plus modifiable et la direction le voit « soumis »', function () {

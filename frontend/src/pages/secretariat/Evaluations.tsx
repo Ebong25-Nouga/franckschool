@@ -47,10 +47,12 @@ function useCalculs(periode: Periode) {
     const statut = rels.reduce<StatutReleve>((pire, r) => (rangStatut[r?.statut ?? 'non_commencee'] < rangStatut[pire] ? r?.statut ?? 'non_commencee' : pire), 'validee');
     const evaluations = [...new Set(rels.flatMap((r) => r?.evaluations ?? []))];
     const notes = rels.reduce((s, r) => s + (r?.notes ?? 0), 0);
+    /** Notes déjà envoyées par l'enseignant (envoi en plusieurs fois, décision 083). */
+    const envoyees = rels.reduce((s, r) => s + (r?.statut === 'brouillon' ? (r.envoyees?.length ?? 0) : 0), 0);
     const attendu = rels.reduce((s, r) => s + (r?.attendu ?? 0), 0);
     const relance = rels.find((r) => r?.relance)?.relance;
     const aRelancer = rels.filter((r) => r && r.statut !== 'validee' && r.statut !== 'soumise');
-    return { m, statut, evaluations, notes, attendu, relance, aRelancer, rels };
+    return { m, statut, evaluations, notes, envoyees, attendu, relance, aRelancer, rels };
   };
 
   const classe = (nom: string) => {
@@ -281,7 +283,7 @@ function Detail({ c, periode, peutRelancer, onRelancer, onBulletin }: {
                 <td className="px-4 py-3">{l.m.prof || <span className="text-stylo">À attribuer</span>}</td>
                 <td className="px-4 py-3 text-encre-doux">{l.evaluations.length ? l.evaluations.join(' + ') : '—'}</td>
                 <td className="px-4 py-3">{l.statut === 'validee' || l.statut === 'soumise' ? <Grade value={Math.round(c.moyMatiere(l.m) * 100) / 100} size="sm" /> : <span className="text-encre-pale">—</span>}</td>
-                <td className="px-4 py-3"><Pill tone={tonStatut[l.statut]}>{libStatut[l.statut]}{l.statut === 'brouillon' ? ` · ${l.notes}/${l.attendu} notes` : ''}</Pill></td>
+                <td className="px-4 py-3"><Pill tone={tonStatut[l.statut]}>{libStatut[l.statut]}{l.statut === 'brouillon' ? ` · ${l.envoyees}/${l.attendu} envoyées` : ''}</Pill></td>
                 <td className="px-4 py-3 text-right">
                   {l.statut === 'soumise' && <span className="text-xs text-encre-doux">Chez l’administrateur</span>}
                   {(l.statut === 'brouillon' || l.statut === 'non_commencee' || l.statut === 'correction') && peutRelancer && (l.relance ? <span className="text-xs text-encre-doux">Relancé le {dateFr(l.relance)}</span> : <Button size="sm" variant="secondary" icon={BellRing} onClick={() => onRelancer(l)}>Relancer</Button>)}
