@@ -29,10 +29,7 @@ class BulletinsParentController extends Controller
             throw new AccessDeniedHttpException;
         }
 
-        $estParent = $eleve->tuteurs()->where('tuteurs.utilisateur_id', $utilisateur->id)
-            ->wherePivot('acces_espace_parent', true)->exists();
-
-        if (! $estParent) {
+        if (! Bulletin::estParentDe($utilisateur, $eleve)) {
             throw new NotFoundHttpException;
         }
 

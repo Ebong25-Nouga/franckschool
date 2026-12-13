@@ -78,6 +78,8 @@ final class PreparerBulletins
             'moyenne_premier' => $resultat['classe']['premier'], 'moyenne_dernier' => $resultat['classe']['dernier'],
             'taux_reussite' => $resultat['classe']['taux_reussite'], 'total_coefficients' => $resultat['classe']['total_coefficients'],
             'modele_bulletin_id' => $modeleId, 'appreciation' => Bulletin::appreciationPour($eleve['moyenne']),
+            'moyenne_annuelle' => $eleve['annuel']['moyenne'] ?? null, 'rang_annuel' => $eleve['annuel']['rang'] ?? null,
+            'moyennes_trimestres' => $eleve['annuel']['trimestres'] ?? null, 'decision' => $eleve['annuel']['decision'] ?? null,
             'empreinte_calcul' => $resultat['empreinte'], 'genere_par' => $auteur->id,
         ]);
 

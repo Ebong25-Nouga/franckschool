@@ -13,6 +13,7 @@ use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\AppelsController;
 use App\Http\Controllers\Ecole\BulletinsController;
 use App\Http\Controllers\Ecole\BulletinsParentController;
+use App\Http\Controllers\Ecole\BulletinsPdfController;
 use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
@@ -135,6 +136,12 @@ Route::middleware(['droit:notes.valider', 'throttle:120,1'])->group(function () 
 
 // Lot 4c : bulletins du trimestre (décision 082). La secrétaire prépare, le
 // professeur principal ajuste l'appréciation, la direction publie.
+// PDF (étape 3) : fabriquer un PDF coûte cher, d'où une limite plus basse.
+// « bulletins/pdf » avant « bulletins/{bulletin} » pour ne pas être pris pour un numéro.
+Route::middleware(['droit:bulletins', 'throttle:30,1'])->group(function () {
+    Route::get('bulletins/pdf', [BulletinsPdfController::class, 'classe']);
+    Route::get('bulletins/{bulletin}/pdf', [BulletinsPdfController::class, 'telecharger']);
+});
 Route::middleware(['droit:bulletins', 'throttle:120,1'])->group(function () {
     Route::get('bulletins', [BulletinsController::class, 'lister']);
     Route::post('bulletins/preparer', [BulletinsController::class, 'preparer']);
@@ -145,6 +152,7 @@ Route::put('bulletins/{bulletin}/appreciation', [BulletinsController::class, 'ap
 Route::post('bulletins/publier', [BulletinsController::class, 'publier'])->middleware(['droit:bulletins.publier', 'throttle:30,1']);
 // Parent : seulement les bulletins publiés de son enfant (sinon 404).
 Route::get('parent/eleves/{eleve}/bulletins', [BulletinsParentController::class, 'lister'])->middleware('throttle:120,1');
+Route::get('parent/eleves/{eleve}/bulletins/{bulletin}/pdf', [BulletinsPdfController::class, 'parent'])->middleware('throttle:30,1');
 
 // Étape 2a : élèves et leurs parents (décisions 022 à 025, 066 et 070).
 // La classe et l'année arrivent avec l'inscription (étape 2b).

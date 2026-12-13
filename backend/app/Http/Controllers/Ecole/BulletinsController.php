@@ -30,7 +30,7 @@ class BulletinsController extends Controller
 {
     public function lister(Request $request): JsonResponse
     {
-        [$classe, $trimestre] = $this->classeEtTrimestre($request);
+        [$classe, $trimestre] = self::classeEtTrimestre($request);
         $bulletins = Bulletin::where('classe_id', $classe->id)->where('periode_id', $trimestre->id)
             ->whereIn('statut', [Bulletin::BROUILLON, Bulletin::PUBLIE])
             ->with('inscription.eleve')->orderBy('rang')->orderBy('id')->get();
@@ -51,7 +51,7 @@ class BulletinsController extends Controller
 
     public function preparer(Request $request, PreparerBulletins $action): JsonResponse
     {
-        [$classe, $trimestre] = $this->classeEtTrimestre($request);
+        [$classe, $trimestre] = self::classeEtTrimestre($request);
         $nombre = $action->executer($classe, $trimestre, $this->utilisateur($request));
 
         return response()->json(['message' => "{$nombre} bulletins préparés. Vérifiez les appréciations, puis publiez.", 'nombre' => $nombre]);
@@ -82,7 +82,7 @@ class BulletinsController extends Controller
 
     public function publier(Request $request, PublierBulletins $action): JsonResponse
     {
-        [$classe, $trimestre] = $this->classeEtTrimestre($request);
+        [$classe, $trimestre] = self::classeEtTrimestre($request);
         $nombre = $action->executer($classe, $trimestre, $this->utilisateur($request));
 
         return response()->json(['message' => "{$nombre} bulletins publiés. Les parents peuvent les voir.", 'nombre' => $nombre]);
@@ -116,6 +116,12 @@ class BulletinsController extends Controller
                 'dernier' => $bulletin->moyenne_dernier, 'taux_reussite' => $bulletin->taux_reussite,
             ],
             'total_coefficients' => $bulletin->total_coefficients,
+            // 3e trimestre : T1, T2, T3, moyenne et rang de l'année, décision du conseil.
+            'annuel' => $bulletin->moyennes_trimestres === null ? null : [
+                'trimestres' => $bulletin->moyennes_trimestres, 'moyenne' => $bulletin->moyenne_annuelle,
+                'rang' => $bulletin->rang_annuel, 'decision' => $bulletin->decision,
+                'decision_libelle' => Bulletin::LIBELLES_DECISION[$bulletin->decision] ?? null,
+            ],
             'lignes' => $bulletin->lignes->map(fn (BulletinLigne $l) => [
                 'matiere' => $l->matiere_nom, 'professeur' => $l->professeur_nom, 'groupe' => $l->groupe,
                 'coefficient' => $l->coefficient, 'sequences' => $l->notes_sequences, 'moyenne' => $l->moyenne,
@@ -126,7 +132,7 @@ class BulletinsController extends Controller
     }
 
     /** @return array{0: Classe, 1: PeriodeScolaire} */
-    private function classeEtTrimestre(Request $request): array
+    public static function classeEtTrimestre(Request $request): array
     {
         $donnees = $request->validate(
             ['classe_id' => ['required', 'integer'], 'trimestre_id' => ['required', 'integer']],

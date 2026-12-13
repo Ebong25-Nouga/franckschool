@@ -3,6 +3,7 @@
 namespace App\Domaines\Bulletins\Modeles;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
@@ -38,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property string $total_coefficients
  * @property string|null $moyenne_annuelle
  * @property int|null $rang_annuel
+ * @property list<float|null>|null $moyennes_trimestres
  * @property int|null $modele_bulletin_id
  * @property string $appreciation
  * @property int|null $appreciation_par
@@ -65,12 +67,20 @@ class Bulletin extends Model
 
     public const APPRECIATION_MAX = 255;
 
+    /** Décision du conseil de classe telle qu'elle s'imprime sur le bulletin. */
+    public const LIBELLES_DECISION = [
+        'admis' => 'Admis(e) en classe supérieure',
+        'redouble' => 'Redouble',
+        'exclu' => 'Exclu(e)',
+    ];
+
     protected $table = 'bulletins';
 
     protected $fillable = [
         'inscription_id', 'periode_id', 'classe_id', 'version', 'statut',
         'moyenne_generale', 'rang', 'ex_aequo', 'effectif_classe', 'moyenne_classe',
         'moyenne_premier', 'moyenne_dernier', 'taux_reussite', 'total_coefficients',
+        'moyenne_annuelle', 'rang_annuel', 'moyennes_trimestres', 'decision',
         'modele_bulletin_id', 'appreciation', 'empreinte_calcul', 'genere_par',
     ];
 
@@ -84,6 +94,7 @@ class Bulletin extends Model
             'ex_aequo' => 'boolean',
             'effectif_classe' => 'integer',
             'rang_annuel' => 'integer',
+            'moyennes_trimestres' => 'array',
             'publie_at' => 'datetime',
         ];
     }
@@ -96,6 +107,22 @@ class Bulletin extends Model
             $moyenne >= 10 => 'Trimestre satisfaisant ; des efforts restent à faire.',
             default => 'Trimestre insuffisant ; le travail doit être intensifié.',
         };
+    }
+
+    /**
+     * Le parent voit ce bulletin : publié, et l'élève est son enfant avec
+     * l'accès à l'espace parent. Exemple : Mme NGONO pour Marie, pas pour Luc.
+     */
+    public function estVisibleParLeParent(Utilisateur $utilisateur): bool
+    {
+        return $this->statut === self::PUBLIE && self::estParentDe($utilisateur, $this->inscription->eleve);
+    }
+
+    /** Parent de cet élève, avec l'accès à l'espace parent (sinon : 404 partout). */
+    public static function estParentDe(Utilisateur $utilisateur, Eleve $eleve): bool
+    {
+        return $eleve->tuteurs()->where('tuteurs.utilisateur_id', $utilisateur->id)
+            ->wherePivot('acces_espace_parent', true)->exists();
     }
 
     /** @return BelongsTo<Inscription, $this> */

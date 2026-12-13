@@ -27,6 +27,9 @@ use Illuminate\Support\Collection;
  * arrondi : le parent retrouve les mêmes résultats avec une calculatrice.
  * « absent » et « dispense » (encore possibles dans la saisie, point N6) comptent 0.
  *
+ * Au 3e trimestre, CalculerAnnuel ajoute la moyenne annuelle, le rang annuel
+ * et la décision du conseil de classe (clé « annuel »).
+ *
  * Rien n'est calculé tant qu'un relevé du trimestre n'est pas validé : la liste
  * « manquants » dit lesquels (« Mathématiques, Séquence 2 : relevé pas encore validé »).
  */
@@ -37,6 +40,8 @@ final class CalculerMoyennes
     public const NOTE_MAX = 20;
 
     private const MANQUANTS_MAX = 30;
+
+    public function __construct(private readonly CalculerAnnuel $annuel) {}
 
     /**
      * @return array{
@@ -78,7 +83,7 @@ final class CalculerMoyennes
 
         $eleves = $this->notesDesEleves($sequences, $matieres, $inscriptions, $evaluations, $notes);
         [$eleves, $statsMatieres] = $this->classerMatieres($eleves, $matieres);
-        $eleves = $this->classerEleves($eleves);
+        $eleves = $this->annuel->ajouter($trimestre, $this->classerEleves($eleves));
 
         $resultat['eleves'] = $eleves;
         $resultat['matieres'] = $this->presenterMatieres($matieres, $statsMatieres);
