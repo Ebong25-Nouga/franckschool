@@ -52,7 +52,9 @@ function useCalculs(periode: Periode) {
     const attendu = rels.reduce((s, r) => s + (r?.attendu ?? 0), 0);
     const relance = rels.find((r) => r?.relance)?.relance;
     const aRelancer = rels.filter((r) => r && r.statut !== 'validee' && r.statut !== 'soumise');
-    return { m, statut, evaluations, notes, envoyees, attendu, relance, aRelancer, rels };
+    /** Élèves qui ont reçu 0 automatiquement à la fin de la saisie (décision 083). */
+    const zerosAuto = rels.flatMap((r) => r?.zerosAuto ?? []).map((id) => etat.eleves.find((e) => e.id === id)).filter((e) => e !== undefined);
+    return { m, statut, evaluations, notes, envoyees, attendu, relance, aRelancer, rels, zerosAuto };
   };
 
   const classe = (nom: string) => {
@@ -279,7 +281,10 @@ function Detail({ c, periode, peutRelancer, onRelancer, onBulletin }: {
           <tbody className="divide-y divide-papier-ligne/70">
             {c.lignes.map((l) => (
               <tr key={l.m.id}>
-                <td className="px-4 py-3 font-semibold">{l.m.nom} <span className="font-normal text-encre-pale">· coef {l.m.coef}</span></td>
+                <td className="px-4 py-3 font-semibold">
+                  {l.m.nom} <span className="font-normal text-encre-pale">· coef {l.m.coef}</span>
+                  {l.zerosAuto.length > 0 && <p className="mt-0.5 text-xs font-normal text-stylo">0 automatique : {l.zerosAuto.map(nomEleve).join(', ')}</p>}
+                </td>
                 <td className="px-4 py-3">{l.m.prof || <span className="text-stylo">À attribuer</span>}</td>
                 <td className="px-4 py-3 text-encre-doux">{l.evaluations.length ? l.evaluations.join(' + ') : '—'}</td>
                 <td className="px-4 py-3">{l.statut === 'validee' || l.statut === 'soumise' ? <Grade value={Math.round(c.moyMatiere(l.m) * 100) / 100} size="sm" /> : <span className="text-encre-pale">—</span>}</td>

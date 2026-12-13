@@ -286,6 +286,8 @@ export interface Releve {
   valeurs?: Record<string, string>;
   /** Notes déjà envoyées à la secrétaire (mêmes clés) : bloquées pour l'enseignant (décision 083). */
   envoyees?: string[];
+  /** Élèves (id) sans note à la fin de la saisie : ils ont reçu 0 automatiquement (décision 083). */
+  zerosAuto?: number[];
 }
 /** État des bulletins d'une classe pour une période (clé « classe|période »). */
 export interface EtatBulletin {
@@ -500,7 +502,7 @@ export function casesDuJour<T>(lignes: LigneHoraire[], elements: { debut: string
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 14;
+export const VERSION_DONNEES = 15;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -820,6 +822,10 @@ export function etatInitial(): Etat {
     r.envoyees = eleves.filter((e) => e.classe === r.classe).slice(0, r.notes).map((e) => `0:${e.id}`);
     r.historique = [{ quand: isoMinute(ilYa(1, 17, 5)), action: 'Envoi partiel', par: r.prof, commentaire: `${r.notes}/${r.attendu} notes envoyées` }];
   });
+  // Exemple de fin de saisie : un élève sans note a reçu 0 automatiquement, le relevé est parti à l'administration.
+  const finDeSaisie = s2.find((r) => r.statut === 'soumise' && r.classe !== 'Tle C');
+  const sansNote = finDeSaisie && eleves.filter((e) => e.classe === finDeSaisie.classe).sort((a, b) => a.nom.localeCompare(b.nom)).at(-1);
+  if (finDeSaisie && sansNote) finDeSaisie.zerosAuto = [sansNote.id];
   const aCorriger = s2.find((r) => r.statut === 'brouillon' && r.classe === '1ère D') ?? s2.find((r) => r.statut === 'brouillon');
   if (aCorriger) {
     aCorriger.statut = 'correction';
