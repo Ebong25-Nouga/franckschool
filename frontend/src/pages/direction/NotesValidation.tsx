@@ -132,7 +132,9 @@ export default function NotesValidation() {
 
   function moyenneClasse(x: Releve) {
     const m = etat.matieres.find((y) => y.classe === x.classe && y.nom === x.matiere);
-    const el = visibles(etat.eleves).filter((e) => e.classe === x.classe && e.situation === 'inscrit');
+    const inscrits = visibles(etat.eleves).filter((e) => e.classe === x.classe && e.situation === 'inscrit');
+    // Envoyé en partie : seulement les notes envoyées comptent (comme dans le détail).
+    const el = x.statut === 'brouillon' ? inscrits.filter((e) => x.envoyees?.includes(`0:${e.id}`)) : inscrits;
     return m && el.length ? el.reduce((s, e) => s + noteSeq(e, m, x.sequence), 0) / el.length : 0;
   }
 }
@@ -152,7 +154,8 @@ function Detail({ r, onValider, onCorriger, onSimuler }: { r: Releve; onValider:
   const v = notes.map((x) => x.n);
   const stats = v.length ? [['Moyenne', note(v.reduce((a, b) => a + b, 0) / v.length)], ['Min', note(Math.min(...v))], ['Max', note(Math.max(...v))], ['< 10', String(v.filter((x) => x < 10).length)]] : [];
   const dernier = r.historique.at(-1);
-  const demande = [...r.historique].reverse().find((h) => h.action === 'Correction demandée');
+  // La demande de correction ne s'affiche que tant qu'elle est en cours ou à revalider.
+  const demande = r.statut === 'correction' || r.statut === 'soumise' ? [...r.historique].reverse().find((h) => h.action === 'Correction demandée') : undefined;
 
   return (
     <section className="rounded-[22px] bg-white p-5 shadow-feuille xl:sticky xl:top-24">

@@ -77,7 +77,12 @@ class RelevesController extends Controller
             ->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
             ->orderBy('eleves.nom')->orderBy('eleves.prenom')
             ->select('inscriptions.*')->with('eleve')->get();
+        // Une note tapée mais pas encore envoyée n'apparaît pas non plus dans l'historique.
         $historique = HistoriqueNote::whereIn('evaluation_id', $evaluations->modelKeys())
+            ->whereNotExists(fn ($q) => $q->from('notes')
+                ->whereColumn('notes.evaluation_id', 'historique_notes.evaluation_id')
+                ->whereColumn('notes.inscription_id', 'historique_notes.inscription_id')
+                ->whereNull('notes.envoyee_at'))
             ->with(['auteur', 'inscription.eleve'])->orderByDesc('id')->limit(self::HISTORIQUE_MAX)->get();
 
         return response()->json([

@@ -245,6 +245,13 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
   const total = eleves.length * evals.length;
   const remplies = eleves.flatMap((e) => evals.map((_, kk) => `${kk}:${e.id}`)).filter((c) => (valeurs[c] ?? '').trim() && !erreurNote(valeurs[c] ?? ''));
   const nouvelles = remplies.filter((c) => !envoyees.includes(c)).length;
+  /** Entrée / flèches : va à la prochaine case libre, en sautant les notes envoyées (bloquées). */
+  const allerA = (depuis: number, pas: 1 | -1) => {
+    for (let j = depuis + pas; j >= 0 && j < refs.current.length; j += pas) {
+      const champ = refs.current[j];
+      if (champ && !champ.disabled) { champ.focus(); champ.select(); return; }
+    }
+  };
 
   const enregistrer = () => {
     modifier('releves', r.id, { valeurs, evaluations: evals, notes: complets, statut: r.statut === 'non_commencee' ? 'brouillon' : r.statut }, { operation: 'Brouillon de notes', module: 'Notes', element, apres: `${complets}/${eleves.length} élèves notés` });
@@ -312,15 +319,17 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                       value={v}
                       onChange={(ev) => setValeurs({ ...valeurs, [`${k}:${e.id}`]: ev.target.value })}
                       onKeyDown={(ev) => {
-                        if (ev.key === 'Enter' || ev.key === 'ArrowDown') { ev.preventDefault(); refs.current[i + 1]?.focus(); refs.current[i + 1]?.select(); }
-                        if (ev.key === 'ArrowUp') { ev.preventDefault(); refs.current[i - 1]?.focus(); refs.current[i - 1]?.select(); }
+                        const pas = ev.key === 'Enter' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
+                        if (pas) { ev.preventDefault(); allerA(i, pas); }
                       }}
                       aria-invalid={!!err}
-                      aria-describedby={err ? `err-${e.id}` : undefined}
+                      aria-describedby={err ? `err-${e.id}` : bloquee ? `env-${e.id}` : undefined}
                       placeholder="—"
                       className={cn('h-11 w-full rounded-lg border bg-white text-center font-display text-[17px] font-bold chiffres focus:outline-none focus:ring-4 disabled:bg-papier disabled:text-encre-doux', err ? 'border-stylo text-stylo focus:ring-stylo/15' : n !== null && n < 10 ? 'border-papier-ligne text-stylo focus:border-brand-600 focus:ring-brand-600/[0.12]' : 'border-papier-ligne text-encre focus:border-brand-600 focus:ring-brand-600/[0.12]')}
                     />
                     {err && <p id={`err-${e.id}`} className="mt-0.5 text-center text-[11px] font-semibold text-stylo">{err}</p>}
+                    {/* Sur téléphone, la colonne « Envoyée » est cachée : on l'écrit sous la case. */}
+                    {bloquee && <p id={`env-${e.id}`} className="mt-0.5 text-center text-[11px] text-encre-pale sm:sr-only">Envoyée, non modifiable</p>}
                   </div>
                   {bloquee ? (
                     <span className="hidden items-center gap-1 text-[13px] text-encre-pale sm:flex"><Lock className="size-3.5" aria-hidden /> Envoyée</span>

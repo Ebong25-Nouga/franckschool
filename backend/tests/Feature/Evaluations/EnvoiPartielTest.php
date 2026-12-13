@@ -162,3 +162,35 @@ it('laisse la secrétaire renvoyer un relevé envoyé en partie ; la correction 
     epNoter($id, ['Luc' => 17])->assertStatus(409);
     expect(epVuParLaSecretaire())->toMatchArray(['Luc' => ['16.00'], 'Marie' => ['12.00']]);
 });
+
+it('ne montre pas dans l\'historique une note tapée mais pas encore envoyée', function () {
+    // Relevé complet envoyé, puis renvoyé par l'administration.
+    $id = (int) epCreer($this->sequence1)->assertCreated()->json('data.id');
+    epNoter($id, ['Luc' => 14, 'Marie' => 12, 'Paul' => 9])->assertOk();
+    epEnvoyer()->assertOk()->assertJsonPath('data.etat', 'soumise');
+
+    $this->connecter($this->admin);
+    $this->postJson('/api/v1/etoiles/releves/'.$this->mathsId.'/'.$this->sequence1.'/corriger', ['commentaire' => 'Vérifiez Luc et Paul.'])->assertOk();
+    $this->connecter($this->kamga);
+
+    // Luc est corrigé (note envoyée) ; Paul est effacé puis retapé, sans être renvoyé.
+    epNoter($id, ['Luc' => 16], 'Copie mal recopiée.')->assertOk();
+    epNoter($id, ['Paul' => 'aucune'], 'Erreur de copie.')->assertOk();
+    epNoter($id, ['Paul' => 11], 'Bonne note.')->assertOk();
+
+    $historique = function () {
+        $this->connecter($this->admin);
+        $lignes = $this->getJson('/api/v1/etoiles/releves/'.$this->mathsId.'/'.$this->sequence1)->assertOk()->json('historique');
+        $this->connecter($this->kamga);
+
+        return array_map(fn ($h) => [$h['eleve'], $h['nouveau']['valeur']], $lignes);
+    };
+
+    // 3 lignes dans la base, mais l'administration ne voit que Luc tant que Paul n'est pas renvoyé.
+    expect(DB::table('historique_notes')->where('evaluation_id', $id)->count())->toBe(3)
+        ->and($historique())->toBe([['ABENA Luc', '16.00']]);
+
+    // Une fois renvoyée, la note de Paul apparaît avec son historique.
+    epEnvoyer()->assertOk()->assertJsonPath('data.etat', 'soumise');
+    expect($historique())->toEqualCanonicalizing([['ABENA Luc', '16.00'], ['OWONA Paul', null], ['OWONA Paul', '11.00']]);
+});
