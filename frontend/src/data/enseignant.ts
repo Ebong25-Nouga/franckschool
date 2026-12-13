@@ -129,7 +129,7 @@ export const evaluations: Evaluation[] = [
   { id: 2, prof: 'essomba', classe: '3ème A', matiere: 'Mathématiques', sequence: 2, type: 'Devoir surveillé n° 1', date: '18/11/2026', statut: 'soumise', saisies: 16, total: 16, moyenne: 11.84, soumiseLe: '24/11/2026 à 08:55' },
   { id: 3, prof: 'essomba', classe: 'Tle C', matiere: 'Mathématiques', sequence: 1, type: 'Composition de séquence', date: '08/10/2026', statut: 'validee', saisies: 16, total: 16, moyenne: 10.37, soumiseLe: '10/10/2026', valideeLe: '12/10/2026' },
   { id: 4, prof: 'essomba', classe: '3ème A', matiere: 'Mathématiques', sequence: 1, type: 'Composition de séquence', date: '07/10/2026', statut: 'validee', saisies: 16, total: 16, moyenne: 12.6, soumiseLe: '09/10/2026', valideeLe: '12/10/2026' },
-  { id: 5, prof: 'essomba', classe: 'Tle C', matiere: 'Mathématiques', sequence: 2, type: 'Interrogation écrite', date: '06/11/2026', statut: 'renvoyee', saisies: 16, total: 16, moyenne: 9.95, soumiseLe: '07/11/2026', motifRenvoi: 'Deux élèves absents notés 0 au lieu de ABS.' },
+  { id: 5, prof: 'essomba', classe: 'Tle C', matiere: 'Mathématiques', sequence: 2, type: 'Interrogation écrite', date: '06/11/2026', statut: 'renvoyee', saisies: 16, total: 16, moyenne: 9.95, soumiseLe: '07/11/2026', motifRenvoi: 'Deux notes inversées entre SIMO Franck et MANGA Ornella.' },
   { id: 6, prof: 'fotso', classe: 'Tle C', matiere: 'Physique-Chimie', sequence: 2, type: 'Interrogation écrite', date: '20/11/2026', statut: 'brouillon', saisies: 9, total: 16, moyenne: 9.7 },
   { id: 7, prof: 'fotso', classe: '1ère D', matiere: 'Physique-Chimie', sequence: 2, type: 'Devoir surveillé n° 1', date: '14/11/2026', statut: 'soumise', saisies: 16, total: 16, moyenne: 12.05, soumiseLe: '21/11/2026 à 17:10' },
   { id: 8, prof: 'fotso', classe: '2nde C', matiere: 'Physique-Chimie', sequence: 1, type: 'Composition de séquence', date: '06/10/2026', statut: 'validee', saisies: 16, total: 16, moyenne: 11.2, soumiseLe: '08/10/2026', valideeLe: '12/10/2026' },
@@ -152,8 +152,8 @@ export interface DemandeCorrection {
 }
 
 export const demandesCorrection: DemandeCorrection[] = [
-  { id: 1, prof: 'essomba', eleve: 'MANGA Ornella', classe: 'Tle C', evaluation: 'Interrogation écrite, séquence 2', noteActuelle: '0', motif: 'L’élève était absente avec un certificat médical : mettre ABS.', demandeePar: 'Jean-Pierre Manga (administrateur)', date: '24/11/2026', statut: 'a_traiter' },
-  { id: 2, prof: 'essomba', eleve: 'SIMO Franck', classe: 'Tle C', evaluation: 'Interrogation écrite, séquence 2', noteActuelle: '0', motif: 'Absent ce jour-là (voyage scolaire) : mettre ABS.', demandeePar: 'Jean-Pierre Manga (administrateur)', date: '24/11/2026', statut: 'a_traiter' },
+  { id: 1, prof: 'essomba', eleve: 'MANGA Ornella', classe: 'Tle C', evaluation: 'Interrogation écrite, séquence 2', noteActuelle: '0', motif: 'Copie retrouvée après la saisie : l’élève a 13.', demandeePar: 'Jean-Pierre Manga (administrateur)', date: '24/11/2026', statut: 'a_traiter' },
+  { id: 2, prof: 'essomba', eleve: 'SIMO Franck', classe: 'Tle C', evaluation: 'Interrogation écrite, séquence 2', noteActuelle: '0', motif: 'Absent ce jour-là (voyage scolaire) : il a composé le 20/11, mettre sa note.', demandeePar: 'Jean-Pierre Manga (administrateur)', date: '24/11/2026', statut: 'a_traiter' },
   { id: 3, prof: 'essomba', eleve: 'NKOULOU Arnaud', classe: '3ème A', evaluation: 'Composition, séquence 1', noteActuelle: '8,5', motif: 'Le parent signale une erreur de report : la copie porte 12,5.', demandeePar: 'Nadine Ekotto (secrétaire)', date: '15/10/2026', statut: 'acceptee', nouvelleNote: '12,5' },
   { id: 4, prof: 'fotso', eleve: 'EYENGA Princesse', classe: 'Tle C', evaluation: 'Interrogation écrite, séquence 2', noteActuelle: '4', motif: 'Note saisie dans la mauvaise ligne (inversée avec EYENGA Ulrich).', demandeePar: 'Jean-Pierre Manga (administrateur)', date: '22/11/2026', statut: 'a_traiter' },
 ];
@@ -161,7 +161,7 @@ export const demandesCorrection: DemandeCorrection[] = [
 /* ---------- Notifications ---------- */
 export const notificationsEnseignant: { id: number; prof: 'essomba' | 'fotso' | 'tous'; type: 'correction' | 'validation' | 'renvoi' | 'ecole' | 'rappel'; titre: string; texte: string; jour: string; quand: string; lu: boolean }[] = [
   { id: 1, prof: 'essomba', type: 'correction', titre: '2 demandes de correction', texte: 'L’administration demande de corriger 2 notes de l’interrogation de Tle C.', jour: 'Aujourd’hui', quand: '09:40', lu: false },
-  { id: 2, prof: 'essomba', type: 'renvoi', titre: 'Notes renvoyées', texte: 'Interrogation écrite de Tle C renvoyée : deux élèves absents notés 0 au lieu de ABS.', jour: 'Hier', quand: '16:20', lu: false },
+  { id: 2, prof: 'essomba', type: 'renvoi', titre: 'Notes renvoyées', texte: 'Interrogation écrite de Tle C renvoyée : deux notes inversées entre deux élèves.', jour: 'Hier', quand: '16:20', lu: false },
   { id: 3, prof: 'tous', type: 'rappel', titre: 'Fin de saisie le 5 décembre', texte: 'La saisie des notes de la séquence 2 se termine le vendredi 5 décembre à 18 h.', jour: 'Hier', quand: '08:00', lu: true },
   { id: 4, prof: 'essomba', type: 'validation', titre: 'Notes validées', texte: 'La composition de la séquence 1 de 3ème A a été validée.', jour: '12 oct.', quand: '11:15', lu: true },
   { id: 5, prof: 'tous', type: 'ecole', titre: 'Conseil de classe', texte: 'Les conseils de classe du 1er trimestre auront lieu du 8 au 10 décembre.', jour: '18 nov.', quand: '14:00', lu: true },

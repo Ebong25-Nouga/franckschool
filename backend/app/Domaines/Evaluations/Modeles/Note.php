@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * La note d'un élève à une évaluation (audit § 4.4) : « NGONO Marie · 12,5 / 20 »,
- * ou « absent » / « dispense » sans valeur.
+ * La note d'un élève à une évaluation (audit § 4.4) : « NGONO Marie · 12,5 / 20 ».
+ * Toujours un nombre, 0 compris (décision 083, point N6) : un élève absent
+ * compose plus tard, sa case reste vide en attendant.
  *
  * @property int $id
  * @property int $etablissement_id
@@ -27,7 +28,7 @@ class Note extends Model
 {
     use AppartientAUneEcole;
 
-    public const STATUTS = ['saisie', 'absent', 'dispense'];
+    public const STATUTS = ['saisie'];
 
     protected $table = 'notes';
 

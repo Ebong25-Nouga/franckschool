@@ -14,7 +14,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 /**
  * L'enseignant saisit les notes d'une évaluation, en brouillon (lot 4a).
  *
- * Exemple : « Devoir 1 » sur 20 → Luc 14, Marie 12,5, Paul absent.
+ * Exemple : « Devoir 1 » sur 20 → Luc 14, Marie 12,5, Paul : case vide
+ * (absent, il composera plus tard). Toujours un nombre, 0 compris (décision 083).
  * Il peut envoyer une partie des élèves à la fois (Entrée passe au suivant) ;
  * « aucune » efface une note saisie par erreur.
  *

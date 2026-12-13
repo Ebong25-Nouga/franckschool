@@ -65,8 +65,8 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | N3 | Garder qui a renvoyé ou rouvert un relevé, et quand | Prévu avec `journal_activites` (lot 9) ; sinon deux colonnes `rejetee_par`, `rejetee_at`. |
 | N4 | Protéger `historique_notes` aussi dans MySQL (déclencheurs qui refusent modification et suppression) | Conseillé par la relecture sécurité ; à vérifier chez l'hébergeur (droits nécessaires pour créer un déclencheur). |
 | N5 | Un élève parti après avoir eu des notes : le montrer encore sur la fiche du relevé ? | Aujourd'hui : seuls les élèves inscrits apparaissent ; ses notes restent en base. |
-| N6 | **À vérifier avec le propriétaire à la fin du lot 4c** — saisie des notes (lot 4a) : retirer les choix « absent » et « dispensé » ? | Règle de l'école (13/12/2026) : pas d'absents, l'élève recompose dans l'intervalle de saisie ; l'enseignant met toujours une note (0 compris). Aujourd'hui la saisie propose encore « absent » et « dispensé ». |
-| N7 | **À vérifier avec le propriétaire à la fin du lot 4c** — l'enseignant peut-il créer plusieurs devoirs dans une séquence ? | Règle de l'école (13/12/2026) : les devoirs faits en classe ne sont pas saisis ; l'enseignant met **une seule note par élève, par matière et par séquence**. Aujourd'hui plusieurs évaluations par séquence sont possibles (le calcul en fait la moyenne). |
+| N6 | ~~Retirer « absent » et « dispensé » de la saisie des notes~~ — **Réglé le 13/12/2026 (décision 083, partie 1)** | Une note est toujours un nombre, 0 compris. Un élève absent compose plus tard ; sa case reste vide en attendant. La base refuse toute autre valeur. |
+| N7 | Plusieurs devoirs par séquence ? — **En cours (décision 083)** | Décidé le 13/12/2026 : l'enseignant crée ses évaluations entre les dates de saisie fixées par l'administration (partie 2, faite) ; 1 par séquence, ou 2 par trimestre (1re = séquence 1, 2e = séquence 2) : partie 3 ; envoi en plusieurs fois et notes envoyées bloquées : partie 4. Plusieurs devoirs en classe : l'enseignant fait lui-même le calcul et tape une seule note. |
 
 ## Bulletins des écoles (décision 081, 11/12/2026)
 

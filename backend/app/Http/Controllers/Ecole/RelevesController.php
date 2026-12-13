@@ -54,7 +54,7 @@ class RelevesController extends Controller
             ->with('classe')->orderBy('classe_id')->orderBy('ordre_affichage')->orderBy('nom')->get();
 
         return response()->json([
-            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->statut === 'ouverte'],
+            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->saisieOuverte(), 'dates_saisie' => $sequence->fenetreSaisie()],
             'data' => $liste->pour($matieres, $sequence),
         ]);
     }
@@ -82,7 +82,7 @@ class RelevesController extends Controller
         return response()->json([
             'matiere' => ['id' => $matiere->id, 'nom' => $matiere->nom, 'coefficient' => $matiere->coefficient],
             'classe' => ['id' => $matiere->classe->id, 'nom' => $matiere->classe->nom],
-            'sequence' => ['id' => $sequence->id, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->statut === 'ouverte'],
+            'sequence' => ['id' => $sequence->id, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->saisieOuverte(), 'dates_saisie' => $sequence->fenetreSaisie()],
             'etat' => CircuitReleve::etat($evaluations->pluck('statut')),
             'evaluations' => $evaluations->map(fn (Evaluation $e) => [
                 'id' => $e->id, 'type' => $e->type, 'libelle' => $e->libelle,

@@ -1,4 +1,5 @@
 import { BellRing, ChevronDown, ChevronRight, FileBadge2, Printer, Send } from 'lucide-react';
+import { DatesSaisieNotes } from './DatesSaisie';
 import { Fragment, useState } from 'react';
 import { Chiffre, Titre } from '@/components/espace';
 import { Button, Grade, Modal, Pill, useToast } from '@/components/kit';
@@ -152,6 +153,7 @@ export function NotesBulletins({ direction = false }: { direction?: boolean }) {
       ) : (
         <Titre titre="Notes et bulletins" texte="Suivez la saisie des notes de chaque classe et relancez les enseignants en retard. Les bulletins se génèrent tout seuls dès que la classe est entièrement validée." />
       )}
+      {!direction && <DatesSaisieNotes className="mb-6" />}
 
       <div role="tablist" aria-label="Période" className="mb-5 inline-flex max-w-full flex-wrap gap-0.5 rounded-[11px] bg-papier-2 p-1">
         {PERIODES.map((p) => (

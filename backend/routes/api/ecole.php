@@ -15,6 +15,7 @@ use App\Http\Controllers\Ecole\BulletinsController;
 use App\Http\Controllers\Ecole\BulletinsParentController;
 use App\Http\Controllers\Ecole\BulletinsPdfController;
 use App\Http\Controllers\Ecole\ClassesController;
+use App\Http\Controllers\Ecole\DatesSaisieController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
@@ -132,6 +133,13 @@ Route::middleware(['droit:notes.valider', 'throttle:120,1'])->group(function () 
     Route::post('releves/{matiere}/{periode}/valider', [RelevesController::class, 'valider']);
     Route::post('releves/{matiere}/{periode}/corriger', [RelevesController::class, 'corriger']);
     Route::post('releves/{matiere}/{periode}/rouvrir', [RelevesController::class, 'rouvrir']);
+});
+
+// Décision 083 : l'administration (droit « notes ») fixe les dates de saisie des
+// notes d'un trimestre, par séquence ou pour tout le trimestre.
+Route::middleware(['droit:notes', 'throttle:60,1'])->group(function () {
+    Route::get('periodes/{periode}/saisie', [DatesSaisieController::class, 'afficher']);
+    Route::put('periodes/{periode}/saisie', [DatesSaisieController::class, 'regler']);
 });
 
 // Lot 4c : bulletins du trimestre (décision 082). La secrétaire prépare, le

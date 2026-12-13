@@ -25,7 +25,7 @@ use Illuminate\Support\Collection;
  *
  * Chaque nombre est arrondi à 2 chiffres et le calcul suivant part du nombre
  * arrondi : le parent retrouve les mêmes résultats avec une calculatrice.
- * « absent » et « dispense » (encore possibles dans la saisie, point N6) comptent 0.
+ * Un élève sans note compte 0 (décision 083 : une note est toujours un nombre).
  *
  * Au 3e trimestre, CalculerAnnuel ajoute la moyenne annuelle, le rang annuel
  * et la décision du conseil de classe (clé « annuel »).

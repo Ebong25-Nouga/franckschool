@@ -77,6 +77,8 @@ class GererEvaluations
 
     /**
      * Année non archivée et saisie de la séquence ouverte ; sinon 409.
+     * Ouverte = statut « ouverte » et, si l'école a fixé des dates de saisie
+     * (décision 083), aujourd'hui entre ces dates (le dernier jour compris).
      * Exception : un relevé renvoyé par la direction (« à corriger ») reste
      * corrigeable après la clôture, sinon il serait bloqué pour toujours.
      */
@@ -84,8 +86,10 @@ class GererEvaluations
     {
         $this->verifierAnneeModifiable($matiere);
 
-        if ($sequence->statut !== 'ouverte' && ! $this->estRenvoye($matiere->id, $sequence->id)) {
-            throw new ConflictHttpException("La saisie des notes de la {$sequence->libelle} est close.");
+        $raison = $sequence->raisonSaisieFermee();
+
+        if ($raison !== null && ! $this->estRenvoye($matiere->id, $sequence->id)) {
+            throw new ConflictHttpException($raison);
         }
     }
 
@@ -284,11 +288,25 @@ class GererEvaluations
         return rtrim(rtrim(number_format((float) $valeur, 2, ',', ''), '0'), ',');
     }
 
+    /**
+     * La date de l'évaluation est dans les dates de saisie fixées par l'école
+     * (décision 083) ; sans dates fixées, dans les dates de la séquence.
+     */
     private function verifierDate(PeriodeScolaire $sequence, string $date): void
     {
-        if ($date < $sequence->date_debut->toDateString() || $date > $sequence->date_fin->toDateString()) {
-            throw ValidationException::withMessages(['date_evaluation' => "La date doit être dans la {$sequence->libelle} (du {$sequence->date_debut->format('d/m/Y')} au {$sequence->date_fin->format('d/m/Y')})."]);
+        $fenetre = $sequence->fenetreSaisie();
+        [$debut, $fin, $quoi] = $fenetre !== null
+            ? [$fenetre['debut'], $fenetre['fin'], "les dates de saisie de la {$sequence->libelle}"]
+            : [$sequence->date_debut->toDateString(), $sequence->date_fin->toDateString(), "la {$sequence->libelle}"];
+
+        if ($date < $debut || $date > $fin) {
+            throw ValidationException::withMessages(['date_evaluation' => "La date doit être dans {$quoi} (du ".self::jour($debut).' au '.self::jour($fin).').']);
         }
+    }
+
+    private static function jour(string $date): string
+    {
+        return implode('/', array_reverse(explode('-', $date)));
     }
 
     /**

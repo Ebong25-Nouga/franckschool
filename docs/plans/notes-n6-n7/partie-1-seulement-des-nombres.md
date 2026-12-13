@@ -1,6 +1,6 @@
 # Partie 1 — Seulement des nombres (point N6)
 
-> Plan à relire **avant** de coder. Rien n'est encore modifié dans le code.
+> **Fait le 13/12/2026** (décision 083). La partie 2 (dates de saisie) est faite aussi.
 > Date : 13/12/2026. Suite : parties 2 à 5 (voir la fin de ce fichier).
 
 ## 1. Le but, en une phrase

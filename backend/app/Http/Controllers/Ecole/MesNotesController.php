@@ -60,7 +60,7 @@ class MesNotesController extends Controller
             ->with('classe')->orderBy('classe_id')->orderBy('ordre_affichage')->orderBy('nom')->get();
 
         return response()->json([
-            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->statut === 'ouverte'],
+            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->saisieOuverte(), 'dates_saisie' => $sequence->fenetreSaisie()],
             'data' => $liste->pour($matieres, $sequence),
         ]);
     }
@@ -82,7 +82,7 @@ class MesNotesController extends Controller
         $sequence = $action->sequenceDe($matiere, (int) $donnees['sequence_id']);
 
         $inscrits = Inscription::where('classe_id', $matiere->classe_id)->whereIn('statut', Inscription::STATUTS_EN_COURS);
-        // « 2 / 3 notes » : seulement les élèves encore dans la classe (une note « absent » compte comme remplie).
+        // « 2 / 3 notes » : seulement les élèves encore dans la classe.
         $evaluations = Evaluation::where('matiere_id', $matiere->id)->where('periode_id', $sequence->id)
             ->withCount(['notes' => fn ($q) => $q->whereIn('inscription_id', (clone $inscrits)->select('id'))])
             ->orderBy('date_evaluation')->orderBy('id')->get();
@@ -90,7 +90,7 @@ class MesNotesController extends Controller
 
         return response()->json([
             'matiere' => ['id' => $matiere->id, 'nom' => $matiere->nom, 'classe' => ['id' => $matiere->classe->id, 'nom' => $matiere->classe->nom]],
-            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->statut === 'ouverte'],
+            'sequence' => ['id' => $sequence->id, 'numero' => $sequence->numero, 'libelle' => $sequence->libelle, 'saisie_ouverte' => $sequence->saisieOuverte(), 'dates_saisie' => $sequence->fenetreSaisie()],
             'effectif' => $effectif,
             'data' => $evaluations->map(fn (Evaluation $e) => [...$this->presenter($e), 'notes_saisies' => $e->notes_count])->all(),
         ]);
@@ -139,15 +139,15 @@ class MesNotesController extends Controller
             'notes.*.statut' => ['required', Rule::in([...Note::STATUTS, SaisirNotes::AUCUNE])],
             'notes.*.valeur' => [
                 'nullable', 'numeric', 'min:0', 'max:'.Evaluation::NOTE_SUR_MAX, 'decimal:0,2',
-                'required_if:notes.*.statut,saisie', 'prohibited_unless:notes.*.statut,saisie',
+                'required_if:notes.*.statut,saisie', 'prohibited_if:notes.*.statut,'.SaisirNotes::AUCUNE,
             ],
             'notes.*.appreciation' => ['nullable', 'string', 'max:255'],
             'motif' => ['nullable', 'string', 'max:500'],
         ], [
             'notes.present' => 'Envoyez la liste des notes.',
-            'notes.*.statut.in' => 'Choisissez « saisie », « absent », « dispense » ou « aucune ».',
-            'notes.*.valeur.required_if' => 'Indiquez la note.',
-            'notes.*.valeur.prohibited_unless' => "Un élève absent ou dispensé n'a pas de note.",
+            'notes.*.statut.in' => 'Tapez un nombre, 0 compris.',
+            'notes.*.valeur.required_if' => 'Tapez un nombre, 0 compris.',
+            'notes.*.valeur.prohibited_if' => 'Une case vide n\'a pas de note.',
             'notes.*.valeur.numeric' => 'La note est un nombre, par exemple 12,5.',
             'notes.*.valeur.min' => 'La note ne peut pas être négative.',
             'notes.*.valeur.decimal' => 'La note a au plus deux chiffres après la virgule.',

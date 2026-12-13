@@ -103,7 +103,6 @@ class CircuitReleve
 
     /**
      * Élèves inscrits de la classe → nombre de notes de chaque évaluation
-     * (une note « absent » ou « dispense » compte comme remplie).
      *
      * @param  list<int>  $evaluationIds
      * @return array<int, int> evaluation_id → notes
@@ -184,7 +183,7 @@ class CircuitReleve
             $suite = $total > self::MANQUANTS_CITES ? '…' : '';
 
             throw ValidationException::withMessages([
-                'releve' => "Il manque {$total} ".($total > 1 ? 'notes' : 'note')." : {$cites}{$suite}. Mettez « absent » ou « dispense » si l'élève n'a pas composé.",
+                'releve' => "Il manque {$total} ".($total > 1 ? 'notes' : 'note')." : {$cites}{$suite}. Un élève absent compose plus tard ; sinon mettez sa note (0 compris).",
             ]);
         }
     }

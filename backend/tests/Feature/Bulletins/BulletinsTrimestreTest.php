@@ -51,10 +51,10 @@ it('calcule les moyennes par matière, la moyenne générale avec les coefficien
     expect($luc['appreciation'])->toBe('Trimestre satisfaisant ; des efforts restent à faire.');
 });
 
-it('ramène chaque note sur 20, pèse les évaluations, compte le zéro et l\'absence comme 0', function () {
+it('ramène chaque note sur 20, pèse les évaluations, compte le zéro', function () {
     // Mathématiques, séquence 1 : 7/10 (= 14/20, poids 1) et 10/20 (poids 3) → (14 + 30) ÷ 4 = 11.
     bnReleve('MATH', 1, ['Luc' => 7, 'Marie' => 5, 'Paul' => 0], noteSur: 10, libelle: 'Interrogation');
-    bnReleve('MATH', 1, ['Luc' => 10, 'Marie' => 10, 'Paul' => 'absent'], poids: 3, libelle: 'Devoir');
+    bnReleve('MATH', 1, ['Luc' => 10, 'Marie' => 10, 'Paul' => 0], poids: 3, libelle: 'Devoir');
     bnReleve('MATH', 2, ['Luc' => 11, 'Marie' => 10, 'Paul' => 10]);
     bnReleve('ANG', 1, ['Luc' => 10, 'Marie' => 10, 'Paul' => 10]);
     bnReleve('ANG', 2, ['Luc' => 10, 'Marie' => 10, 'Paul' => 10]);

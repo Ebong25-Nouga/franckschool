@@ -5,8 +5,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Grade, Modal, Pill, Segmented, useToast, type PillTone } from '@/components/kit';
 import { Bloc, Titre } from '@/components/espace';
 import { appreciation, note } from '@/data/demo';
-import { isoMinute, type EtapeValidation, type Releve, type StatutReleve } from '../secretariat/donnees';
-import { useSecretariat, visibles } from '../secretariat/store';
+import { datesSaisie, isoMinute, type EtapeValidation, type Releve, type StatutReleve } from '../secretariat/donnees';
+import { aujourdhui, useSecretariat, visibles } from '../secretariat/store';
 import { useEnseignant } from './EspaceEnseignant';
 
 /* =========================================================
@@ -29,13 +29,15 @@ function exemple(r: Releve, k: number, i: number) {
   const rempli = r.statut === 'non_commencee' ? false : r.statut === 'brouillon' ? i < r.notes : true;
   return rempli ? EXEMPLES[(r.id * 5 + k * 7 + i * 3) % EXEMPLES.length] : '';
 }
-const lire = (v: string) => (v && v.trim().toUpperCase() !== 'ABS' ? Number(v.replace(',', '.')) : null);
+/** Une note est toujours un nombre, 0 compris (décision 083) ; une case vide = pas encore de note. */
+const lire = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
 const erreurNote = (v: string) => {
-  if (!v || v.trim().toUpperCase() === 'ABS') return '';
+  if (!v.trim()) return '';
   const n = lire(v)!;
-  return Number.isNaN(n) || n < 0 || n > 20 ? 'Entre 0 et 20' : '';
+  return Number.isNaN(n) || n < 0 || n > 20 ? 'Un nombre entre 0 et 20' : '';
 };
 const jourMois = (iso?: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
+const jourMoisAn = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 
 /** Les classes, matières et relevés de l'enseignant connecté, lus dans les données partagées. */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -57,11 +59,22 @@ export function useMesReleves() {
         const [d, f] = c.plage.split(' – ').map((h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5)));
         return s + (f - d) / 60;
       }, 0) || profil.affectations.find((a) => a.classe === classe && a.matiere === matiere)?.heures || 0;
-  const finSaisie = (n: number) => etat.anneesScolaires.find((a) => a.statut === 'active')?.sequences.find((s) => s.n === n)?.fin;
-  return { cle, classes, matieres, releves, elevesDe, heures, finSaisie };
+  const active = etat.anneesScolaires.find((a) => a.statut === 'active');
+  /** Dates de saisie fixées par l'administration (décision 083), sinon les dates de la séquence. */
+  const saisieDe = (n: number) => datesSaisie(active, n) ?? active?.sequences.find((s) => s.n === n) ?? null;
+  const finSaisie = (n: number) => saisieDe(n)?.fin;
+  /** Pourquoi la saisie de la séquence n est fermée aujourd'hui, ou null si elle est ouverte. */
+  const saisieFermee = (n: number) => {
+    const d = datesSaisie(active, n);
+    if (!d) return null;
+    if (aujourdhui() < d.debut) return `La saisie de la séquence ${n} ouvre le ${jourMoisAn(d.debut)}.`;
+    if (aujourdhui() > d.fin) return `La saisie de la séquence ${n} s’est fermée le ${jourMoisAn(d.fin)} au soir. Pour changer une note, voyez le secrétariat.`;
+    return null;
+  };
+  return { cle, classes, matieres, releves, elevesDe, heures, finSaisie, saisieFermee };
 }
 
-/** Moyenne d'un relevé (moyenne des évaluations, élèves absents exclus). */
+/** Moyenne d'un relevé (moyenne des notes déjà tapées ; les cases vides ne comptent pas encore). */
 function moyenneReleve(r: Releve, eleves: { id: number }[]) {
   const nums = eleves.flatMap((e, i) => r.evaluations.map((_, k) => lire(r.valeurs?.[`${k}:${e.id}`] ?? exemple(r, k, i)))).filter((n): n is number => n !== null && !Number.isNaN(n));
   return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
@@ -201,7 +214,7 @@ export function MesNotes() {
 function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
   const toast = useToast();
   const { modifier } = useSecretariat();
-  const { cle, elevesDe } = useMesReleves();
+  const { cle, elevesDe, saisieFermee } = useMesReleves();
   const eleves = useMemo(() => elevesDe(r.classe), [elevesDe, r.classe]);
   const [evals, setEvals] = useState(r.evaluations.length ? r.evaluations : ['Composition']);
   const [k, setK] = useState(0);
@@ -214,7 +227,9 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
   const [ajout, setAjout] = useState(false);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const modifiable = r.statut === 'non_commencee' || r.statut === 'brouillon' || r.statut === 'correction';
+  // Un relevé renvoyé (« correction ») reste corrigeable, même après la date de fin.
+  const fermee = r.statut === 'correction' ? null : saisieFermee(r.sequence);
+  const modifiable = !fermee && (r.statut === 'non_commencee' || r.statut === 'brouillon' || r.statut === 'correction');
   const corr = r.statut === 'correction' ? derniere(r, 'Correction demandée') : undefined;
   const val = (kk: number, id: number) => valeurs[`${kk}:${id}`] ?? '';
   const vals = eleves.map((e) => val(k, e.id));
@@ -255,7 +270,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
       {!modifiable && (
         <p className="mb-5 flex gap-2 rounded-2xl bg-papier-2 p-4 text-sm text-encre-doux">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {r.statut === 'soumise' ? 'Notes soumises : elles sont verrouillées pendant que l’administration les vérifie.' : 'Notes validées et visibles par les parents. Pour changer une note, l’administration doit rouvrir le relevé.'}
+          {fermee ?? (r.statut === 'soumise' ? 'Notes soumises : elles sont verrouillées pendant que l’administration les vérifie.' : 'Notes validées et visibles par les parents. Pour changer une note, l’administration doit rouvrir le relevé.')}
         </p>
       )}
 
@@ -298,12 +313,12 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                     />
                     {err && <p id={`err-${e.id}`} className="mt-0.5 text-center text-[11px] font-semibold text-stylo">{err}</p>}
                   </div>
-                  <span className="hidden text-[13px] text-encre-doux sm:block">{v.trim().toUpperCase() === 'ABS' ? 'Absent' : n !== null && !err ? appreciation(n) : ''}</span>
+                  <span className="hidden text-[13px] text-encre-doux sm:block">{n !== null && !err ? appreciation(n) : ''}</span>
                 </li>
               );
             })}
           </ul>
-          {modifiable && <p className="px-5 py-3 text-[13px] text-encre-doux">Tapez <kbd className="rounded border border-papier-ligne bg-papier px-1 font-semibold">ABS</kbd> pour un élève absent. La virgule et le point sont acceptés. Entrée passe à l’élève suivant.</p>}
+          {modifiable && <p className="px-5 py-3 text-[13px] text-encre-doux">Une note est toujours un nombre, 0 compris. Élève absent : laissez sa case vide, il composera plus tard. La virgule et le point sont acceptés. Entrée passe à l’élève suivant.</p>}
         </section>
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-8 xl:self-start">
@@ -313,7 +328,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
             <dl className="mt-4 flex flex-col gap-2 text-sm">
               <div className="flex justify-between"><dt className="text-encre-doux">Élèves complets</dt><dd className="font-bold chiffres">{complets}/{eleves.length}</dd></div>
               <div className="flex justify-between"><dt className="text-encre-doux">Sous la moyenne</dt><dd className="font-bold text-stylo chiffres">{nums.filter((x) => x < 10).length}</dd></div>
-              <div className="flex justify-between"><dt className="text-encre-doux">Absents</dt><dd className="font-bold chiffres">{vals.filter((x) => x.trim().toUpperCase() === 'ABS').length}</dd></div>
+              <div className="flex justify-between"><dt className="text-encre-doux">Sans note</dt><dd className="font-bold chiffres">{vals.filter((x) => !x.trim()).length}</dd></div>
             </dl>
           </Bloc>
           {modifiable && (

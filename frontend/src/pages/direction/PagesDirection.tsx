@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { teintes } from '@/lib/teintes';
 import { Champ, dateFr, dateHeureFr, Grille, lienEcole, montant, Note, Saisie } from '../secretariat/commun';
 import { Annonces } from '../secretariat/Communication';
+import { DatesSaisieNotes } from '../secretariat/DatesSaisie';
 import type { AnneeScolaire, Parametres as ParametresT } from '../secretariat/donnees';
 import { aujourdhui, useSecretariat } from '../secretariat/store';
 import { useNotificationsDirection } from './EspaceDirection';
@@ -57,6 +58,8 @@ export function AnneesScolaires() {
           <Button icon={Save} disabled={!change || incoherent} onClick={() => { modifier('anneesScolaires', active.id, { sequences: dates }, { operation: 'Modification', module: 'Années scolaires', element: `Dates des séquences ${active.annee}`, avant: active.sequences.map((q) => `S${q.n} ${dateFr(q.debut)}–${dateFr(q.fin)}`).join(' ; '), apres: dates.map((q) => `S${q.n} ${dateFr(q.debut)}–${dateFr(q.fin)}`).join(' ; ') }); toast('Dates des séquences enregistrées.'); }}>Enregistrer les dates</Button>
         </div>
       </Bloc>
+
+      <DatesSaisieNotes className="mt-6" />
 
       {preparation && (
         <Bloc titre={`Année en préparation · ${preparation.annee}`} icone={CalendarPlus} className="mt-6" action={<Pill tone="feutre">En préparation</Pill>}>

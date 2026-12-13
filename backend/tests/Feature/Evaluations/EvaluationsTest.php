@@ -8,7 +8,7 @@ use Tests\Outils\EcoleAvecCours;
 /*
  * Lot 4a — évaluations et saisie des notes par l'enseignant (décision 061).
  * Exemple : M. KAMGA crée « Devoir 1 » en Mathématiques 4e A, séquence 1,
- * puis saisit Luc 14, Marie 12,5 et Paul absent.
+ * puis saisit Luc 14, Marie 12,5 et Paul 0.
  */
 
 uses(EcoleAvecCours::class);
@@ -91,17 +91,17 @@ it('refuse une période qui n\'est pas une séquence, une date hors séquence et
         ->assertJsonValidationErrors(['libelle' => 'Une évaluation porte déjà ce nom dans cette séquence.']);
 });
 
-it('enregistre les notes : Luc 14, Marie 12,5, Paul absent', function () {
+it('enregistre les notes : Luc 14, Marie 12,5, Paul 0', function () {
     $e = creerDevoir();
 
     $eleves = $this->putJson("/api/v1/etoiles/evaluations/{$e['id']}/notes", ['notes' => [
         ['inscription_id' => $this->inscriptions['Luc'], 'statut' => 'saisie', 'valeur' => 14],
         ['inscription_id' => $this->inscriptions['Marie'], 'statut' => 'saisie', 'valeur' => 12.5, 'appreciation' => 'Assez bien'],
-        ['inscription_id' => $this->inscriptions['Paul'], 'statut' => 'absent'],
+        ['inscription_id' => $this->inscriptions['Paul'], 'statut' => 'saisie', 'valeur' => 0],
     ]])->assertOk()->json('data.eleves');
 
     expect(collect($eleves)->map(fn ($l) => [$l['eleve']['prenom'], $l['statut'], $l['valeur']])->all())->toBe([
-        ['Luc', 'saisie', '14.00'], ['Marie', 'saisie', '12.50'], ['Paul', 'absent', null],
+        ['Luc', 'saisie', '14.00'], ['Marie', 'saisie', '12.50'], ['Paul', 'saisie', '0.00'],
     ])->and($eleves[1]['appreciation'])->toBe('Assez bien');
 
     $note = ecole()->dans($this->etoiles->id, fn () => Note::where('inscription_id', $this->inscriptions['Luc'])->firstOrFail());
@@ -134,7 +134,19 @@ it('refuse une note au-dessus du barème, négative, avec trois décimales, ou s
     $this->putJson($url, ['notes' => [['inscription_id' => $luc, 'statut' => 'saisie', 'valeur' => -1]]])->assertUnprocessable();
     $this->putJson($url, ['notes' => [['inscription_id' => $luc, 'statut' => 'saisie', 'valeur' => 8.125]]])->assertUnprocessable();
     $this->putJson($url, ['notes' => [['inscription_id' => $luc, 'statut' => 'saisie']]])->assertUnprocessable();
-    $this->putJson($url, ['notes' => [['inscription_id' => $luc, 'statut' => 'absent', 'valeur' => 5]]])->assertUnprocessable();
+    $this->putJson($url, ['notes' => [['inscription_id' => $luc, 'statut' => 'aucune', 'valeur' => 5]]])->assertUnprocessable();
+
+    expect(ecole()->dans($this->etoiles->id, fn () => Note::count()))->toBe(0);
+});
+
+it('refuse « absent » et « dispense » : une note est toujours un nombre (décision 083)', function () {
+    $e = creerDevoir();
+    $url = "/api/v1/etoiles/evaluations/{$e['id']}/notes";
+
+    foreach (['absent', 'dispense'] as $statut) {
+        $this->putJson($url, ['notes' => [['inscription_id' => $this->inscriptions['Paul'], 'statut' => $statut]]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['notes.0.statut' => 'Tapez un nombre, 0 compris.']);
+    }
 
     expect(ecole()->dans($this->etoiles->id, fn () => Note::count()))->toBe(0);
 });
@@ -143,11 +155,11 @@ it('refuse un élève qui n\'est pas dans la classe, ou présent deux fois', fun
     $e = creerDevoir();
     $url = "/api/v1/etoiles/evaluations/{$e['id']}/notes";
 
-    $this->putJson($url, ['notes' => [['inscription_id' => 999999, 'statut' => 'absent']]])
+    $this->putJson($url, ['notes' => [['inscription_id' => 999999, 'statut' => 'saisie', 'valeur' => 10]]])
         ->assertUnprocessable()->assertJsonValidationErrors(['notes.0.inscription_id' => "Cet élève n'est pas inscrit dans cette classe."]);
     $this->putJson($url, ['notes' => [
-        ['inscription_id' => $this->inscriptions['Luc'], 'statut' => 'absent'],
-        ['inscription_id' => $this->inscriptions['Luc'], 'statut' => 'dispense'],
+        ['inscription_id' => $this->inscriptions['Luc'], 'statut' => 'saisie', 'valeur' => 10],
+        ['inscription_id' => $this->inscriptions['Luc'], 'statut' => 'saisie', 'valeur' => 12],
     ]])->assertUnprocessable()->assertJsonValidationErrors(['notes.1.inscription_id' => 'Cet élève apparaît deux fois.']);
 });
 
@@ -234,6 +246,8 @@ it('protège les données dans la base elle-même', function () {
 
     expect(fn () => DB::table('notes')->insert([...$ligne, 'valeur' => null]))->toThrow(QueryException::class)
         ->and(fn () => DB::table('notes')->insert([...$ligne, 'statut' => 'absent']))->toThrow(QueryException::class)
+        ->and(fn () => DB::table('notes')->insert([...$ligne, 'statut' => 'absent', 'valeur' => null]))->toThrow(QueryException::class)
+        ->and(fn () => DB::table('notes')->insert([...$ligne, 'statut' => 'dispense', 'valeur' => null]))->toThrow(QueryException::class)
         ->and(fn () => DB::table('notes')->insert([...$ligne, 'valeur' => -2]))->toThrow(QueryException::class)
         ->and(fn () => DB::table('notes')->insert([...$ligne, 'etablissement_id' => $this->lundi->id]))->toThrow(QueryException::class)
         ->and(fn () => DB::table('evaluations')->where('id', $e['id'])->update(['statut' => 'publiee']))->toThrow(QueryException::class)

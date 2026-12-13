@@ -43,11 +43,11 @@ function rvNoter(int $evaluationId, array $notes, ?string $motif = null): TestRe
     return test()->putJson("/api/v1/etoiles/evaluations/{$evaluationId}/notes", array_filter(['notes' => $lignes, 'motif' => $motif]));
 }
 
-/** Devoir 1 rempli (Luc 14, Marie 12,5, Paul absent) puis soumis par M. KAMGA. */
+/** Devoir 1 rempli (Luc 14, Marie 12,5, Paul 0) puis soumis par M. KAMGA. */
 function rvReleveSoumis(): int
 {
     $id = rvDevoir();
-    rvNoter($id, ['Luc' => 14, 'Marie' => 12.5, 'Paul' => 'absent'])->assertOk();
+    rvNoter($id, ['Luc' => 14, 'Marie' => 12.5, 'Paul' => 0])->assertOk();
     test()->postJson(rvUrl('/soumettre'))->assertOk();
 
     return $id;
@@ -120,7 +120,7 @@ it('montre à la direction la fiche du relevé : élèves, notes et évaluations
     expect($fiche->json('etat'))->toBe('soumise')
         ->and($fiche->json('evaluations.0.libelle'))->toBe('Devoir 1')
         ->and($fiche->json('eleves'))->toHaveCount(3)
-        ->and(collect($fiche->json('eleves'))->firstWhere('eleve.prenom', 'Paul')['notes'][0]['statut'])->toBe('absent');
+        ->and(collect($fiche->json('eleves'))->firstWhere('eleve.prenom', 'Paul')['notes'][0]['valeur'])->toBe('0.00');
 });
 
 it('laisse la direction valider un relevé soumis, même quand la saisie est close', function () {
@@ -199,7 +199,7 @@ it('reprend le commentaire de la direction quand l\'enseignant ne donne pas de m
     $this->connecter($this->kamga);
     rvNoter($id, ['Paul' => 9])->assertOk();
 
-    expect(HistoriqueNote::sole())->toMatchArray(['ancien_statut' => 'absent', 'nouveau_statut' => 'saisie', 'motif' => 'Paul était présent.']);
+    expect(HistoriqueNote::sole())->toMatchArray(['ancienne_valeur' => '0.00', 'nouvelle_valeur' => '9.00', 'motif' => 'Paul était présent.']);
 });
 
 it('n\'écrit pas d\'historique avant la première soumission', function () {

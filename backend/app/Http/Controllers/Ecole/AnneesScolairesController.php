@@ -70,6 +70,9 @@ class AnneesScolairesController extends Controller
             'date_debut' => $p->date_debut->toDateString(),
             'date_fin' => $p->date_fin->toDateString(),
             'statut' => $p->statut,
+            'saisie_par' => $p->saisie_par,
+            'saisie_debut' => $p->saisie_debut?->toDateString(),
+            'saisie_fin' => $p->saisie_fin?->toDateString(),
         ];
 
         return [

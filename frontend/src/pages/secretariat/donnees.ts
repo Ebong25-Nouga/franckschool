@@ -308,6 +308,27 @@ export interface AnneeScolaire {
   annee: string;
   statut: 'active' | 'preparation' | 'archivee';
   sequences: { n: number; debut: string; fin: string }[];
+  /** Dates de saisie des notes, trimestre par trimestre (décision 083). */
+  saisie?: SaisieTrimestre[];
+}
+/**
+ * Dates de saisie des notes d'un trimestre (décision 083), au choix de l'école :
+ * par séquence (S1 du 20/10 au 20/11…) ou une seule période pour le trimestre.
+ * Le soir du dernier jour, la saisie se ferme d'elle-même.
+ */
+export interface SaisieTrimestre {
+  trimestre: number;
+  par: 'sequence' | 'trimestre';
+  debut?: string;
+  fin?: string;
+  sequences?: { debut: string; fin: string }[];
+}
+/** Les dates de saisie de la séquence n, ou null si l'école n'en a pas fixé. */
+export function datesSaisie(annee: AnneeScolaire | undefined, n: number): { debut: string; fin: string } | null {
+  const reglage = annee?.saisie?.find((x) => x.trimestre === Math.ceil(n / 2));
+  if (!reglage) return null;
+  if (reglage.par === 'trimestre') return reglage.debut && reglage.fin ? { debut: reglage.debut, fin: reglage.fin } : null;
+  return reglage.sequences?.[(n - 1) % 2] ?? null;
 }
 /** Partie fixe du bulletin, réglée par l'administrateur. Les données de l'élève sont remplies par le système. */
 export interface ModeleBulletin {
@@ -823,7 +844,8 @@ export function etatInitial(): Etat {
     { id: 3, nom: 'Carine Tagne', email: 'carine.t@etoiles.cm', telephone: '+237 655 70 48 12', actif: false, droits: ['eleves'], creeLe: '2026-09-01', derniereConnexion: isoMinute(ilYa(23, 16, 0)) },
   ];
   const anneesScolaires: AnneeScolaire[] = [
-    { id: 1, annee: '2026-2027', statut: 'active', sequences: [['2026-09-08', '2026-10-10'], ['2026-10-13', '2026-12-05'], ['2027-01-05', '2027-02-13'], ['2027-02-16', '2027-03-27'], ['2027-04-13', '2027-05-15'], ['2027-05-18', '2027-06-12']].map(([debut, fin], i) => ({ n: i + 1, debut, fin })) },
+    { id: 1, annee: '2026-2027', statut: 'active', sequences: [['2026-09-08', '2026-10-10'], ['2026-10-13', '2026-12-05'], ['2027-01-05', '2027-02-13'], ['2027-02-16', '2027-03-27'], ['2027-04-13', '2027-05-15'], ['2027-05-18', '2027-06-12']].map(([debut, fin], i) => ({ n: i + 1, debut, fin })),
+      saisie: [{ trimestre: 1, par: 'sequence', sequences: [{ debut: '2026-09-08', fin: '2026-10-17' }, { debut: '2026-10-13', fin: '2026-12-19' }] }] },
     { id: 2, annee: '2025-2026', statut: 'archivee', sequences: [] },
     { id: 3, annee: '2024-2025', statut: 'archivee', sequences: [] },
   ];
