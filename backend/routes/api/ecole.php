@@ -138,10 +138,8 @@ Route::middleware(['droit:notes.valider', 'throttle:120,1'])->group(function () 
 // professeur principal ajuste l'appréciation, la direction publie.
 // PDF (étape 3) : fabriquer un PDF coûte cher, d'où une limite plus basse.
 // « bulletins/pdf » avant « bulletins/{bulletin} » pour ne pas être pris pour un numéro.
-Route::middleware(['droit:bulletins', 'throttle:30,1'])->group(function () {
-    Route::get('bulletins/pdf', [BulletinsPdfController::class, 'classe']);
-    Route::get('bulletins/{bulletin}/pdf', [BulletinsPdfController::class, 'telecharger']);
-});
+Route::get('bulletins/pdf', [BulletinsPdfController::class, 'classe'])->middleware(['droit:bulletins', 'throttle:6,1']);
+Route::get('bulletins/{bulletin}/pdf', [BulletinsPdfController::class, 'telecharger'])->middleware(['droit:bulletins', 'throttle:30,1']);
 Route::middleware(['droit:bulletins', 'throttle:120,1'])->group(function () {
     Route::get('bulletins', [BulletinsController::class, 'lister']);
     Route::post('bulletins/preparer', [BulletinsController::class, 'preparer']);

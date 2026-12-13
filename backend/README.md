@@ -182,6 +182,16 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Protections : type lu dans le contenu, image refusée avant ouverture si plus de 12 millions de pixels, plus de 5000 px de côté ou pas en forme de page ; une seule lecture à la fois (409 sinon), 3 imports par minute ; délais 30 s (PDF) et 60 s (lecture).
 - Tests : `tests/Feature/Bulletins/BulletinsEcolesTest.php` (deux tests utilisent le vrai Tesseract ; ils sont sautés s'il n'est pas installé).
 
+## Bulletins du trimestre (décision 082)
+
+- Calcul : `app/Domaines/Bulletins/Calcul/CalculerMoyennes.php` (règles en tête du fichier) et `CalculerAnnuel.php` (3e trimestre).
+- École, droit `bulletins` : `GET bulletins?classe_id=&trimestre_id=`, `GET bulletins/{bulletin}`, `POST bulletins/preparer`, `GET bulletins/{bulletin}/pdf` (brouillon avec la mention « BROUILLON »), `GET bulletins/pdf?classe_id=&trimestre_id=&statut=` (toute la classe).
+- `PUT bulletins/{bulletin}/appreciation` : professeur principal de la classe ou droit `bulletins`, brouillon seulement.
+- Direction, droit `bulletins.publier` : `POST bulletins/publier` (409 si quelque chose a changé depuis la préparation).
+- Parent : `GET parent/eleves/{eleve}/bulletins` et `GET parent/eleves/{eleve}/bulletins/{bulletin}/pdf` (publiés seulement, sinon 404).
+- PDF : dompdf, une page par élève, au moins 15 lignes ; bulletin importé de l'école s'il a assez de lignes ; PDF publié gardé dans `etablissements/{id}/bulletins/`.
+- Tests : `tests/Feature/Bulletins/BulletinsTrimestreTest.php`, `BulletinsAnnuelTest.php`, `BulletinsPdfTest.php` (outils : `tests/Outils/bulletins.php`).
+
 ## Où est le code
 
 | Dossier | Contenu |

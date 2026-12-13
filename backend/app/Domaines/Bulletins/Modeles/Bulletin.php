@@ -84,7 +84,7 @@ class Bulletin extends Model
         'modele_bulletin_id', 'appreciation', 'empreinte_calcul', 'genere_par',
     ];
 
-    protected $hidden = ['fichier_chemin', 'empreinte_calcul', 'marqueur_brouillon', 'marqueur_publie'];
+    protected $hidden = ['fichier_chemin', 'empreinte_sha256', 'empreinte_calcul', 'marqueur_brouillon', 'marqueur_publie'];
 
     protected function casts(): array
     {

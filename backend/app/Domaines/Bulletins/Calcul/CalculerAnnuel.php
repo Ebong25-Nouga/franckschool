@@ -60,7 +60,7 @@ final class CalculerAnnuel
 
         $toutes = array_values(array_filter(array_column($annuels, 'moyenne'), fn ($m) => $m !== null));
         foreach ($annuels as $inscriptionId => $annuel) {
-            $annuel['rang'] = $annuel['moyenne'] === null ? null : 1 + count(array_filter($toutes, fn (float $m) => $m > $annuel['moyenne']));
+            $annuel['rang'] = $annuel['moyenne'] === null ? null : CalculerMoyennes::rang($annuel['moyenne'], $toutes);
             $eleves[$inscriptionId]['annuel'] = $annuel;
         }
 

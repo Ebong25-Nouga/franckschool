@@ -215,3 +215,11 @@ it('ne laisse pas une autre école voir ni publier ces bulletins', function () {
         ->assertUnprocessable();
     expect(DB::table('bulletins')->where('statut', 'publie')->count())->toBe(0);
 });
+
+it('ne change plus l\'appréciation d\'une classe mise à la corbeille', function () {
+    bnTrimestreComplet();
+    bnPreparer()->assertOk();
+    DB::table('classes')->where('id', $this->quatriemeA['id'])->update(['deleted_at' => now()]);
+
+    bnAppreciation(bnIdDe('Luc'), 'Bien.')->assertStatus(409);
+});

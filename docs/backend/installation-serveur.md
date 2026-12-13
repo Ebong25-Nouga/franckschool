@@ -14,7 +14,7 @@ apt-get install -y tesseract-ocr tesseract-ocr-fra poppler-utils
 
 | Programme | À quoi il sert | Exemple |
 |---|---|---|
-| PHP 8.3 (+ gd, mysql…) | Fait marcher le logiciel. `gd` dessine l'aperçu du bulletin. | Toutes les pages |
+| PHP 8.3 (+ gd, mbstring, xml, mysql…) | Fait marcher le logiciel. `gd` dessine l'aperçu du bulletin ; `gd`, `mbstring` et `xml` servent à dompdf pour fabriquer les bulletins PDF. Le dossier `storage/app` doit être inscriptible (PDF gardés, cache de dompdf). | Toutes les pages |
 | MySQL 8 | Garde les données (élèves, notes, paiements…). | La liste des élèves |
 | **Tesseract** (`tesseract-ocr`, `tesseract-ocr-fra`) | Les « yeux » : lit les mots dans un bulletin importé. | « Nom et prénoms », « Moyenne » |
 | **Poppler** (`poppler-utils`) | Transforme un bulletin PDF en image pour Tesseract. | Un bulletin envoyé en PDF |
@@ -26,6 +26,7 @@ Sans Tesseract, l'import d'un bulletin marche, mais le serveur répond « lectur
 ```bash
 php -v                 # doit afficher 8.3
 php -m | grep -i gd    # doit afficher gd
+php -m | grep -iE 'mbstring|dom'   # doit afficher mbstring et dom
 tesseract --list-langs # doit afficher fra et eng
 pdftoppm -v            # doit afficher une version
 ```

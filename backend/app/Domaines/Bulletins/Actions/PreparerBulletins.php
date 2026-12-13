@@ -31,7 +31,9 @@ final class PreparerBulletins
         self::verifierTrimestre($classe, $trimestre);
 
         return DB::transaction(function () use ($classe, $trimestre, $auteur) {
-            // Une seule préparation ou publication à la fois pour une classe.
+            // Une seule préparation ou publication à la fois pour une classe. Les lectures
+            // suivantes voient toutes la même photo de la base (InnoDB, REPEATABLE READ) ;
+            // une note changée pendant ce temps est vue à la publication (empreinte).
             Classe::whereKey($classe->id)->lockForUpdate()->firstOrFail();
             $resultat = $this->calcul->pour($classe, $trimestre);
 

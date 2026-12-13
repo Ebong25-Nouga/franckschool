@@ -288,7 +288,8 @@ final class CalculerMoyennes
     }
 
     /** @param  array<array-key, float>  $toutes */
-    private static function rang(float $valeur, array $toutes): int
+    /** Rang = 1 + nombre de valeurs plus hautes (ex æquo : même rang). */
+    public static function rang(float $valeur, array $toutes): int
     {
         return 1 + count(array_filter($toutes, fn (float $autre) => $autre > $valeur));
     }

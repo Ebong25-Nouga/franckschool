@@ -12,6 +12,7 @@ use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -67,15 +68,27 @@ class BulletinsController extends Controller
             throw new AccessDeniedHttpException('Seul le professeur principal de la classe peut changer l\'appréciation.');
         }
 
-        if ($bulletin->statut !== Bulletin::BROUILLON) {
-            throw new ConflictHttpException('Ce bulletin est déjà publié : son appréciation ne change plus.');
+        if ($bulletin->classe->trashed()) {
+            throw new ConflictHttpException('Cette classe est à la corbeille : ses bulletins ne changent plus.');
         }
 
         $donnees = $request->validate(
             ['appreciation' => ['required', 'string', 'max:'.Bulletin::APPRECIATION_MAX]],
             ['appreciation.required' => 'Écrivez l\'appréciation.', 'appreciation.max' => 'L\'appréciation est trop longue (255 caractères au plus).'],
         );
-        $bulletin->forceFill(['appreciation' => trim($donnees['appreciation']), 'appreciation_par' => $utilisateur->id])->save();
+
+        // Verrou du bulletin : une publication au même moment ne laisse pas changer un bulletin publié.
+        $bulletin = DB::transaction(function () use ($bulletin, $donnees, $utilisateur) {
+            $verrouille = Bulletin::whereKey($bulletin->id)->lockForUpdate()->firstOrFail();
+
+            if ($verrouille->statut !== Bulletin::BROUILLON) {
+                throw new ConflictHttpException('Ce bulletin est déjà publié : son appréciation ne change plus.');
+            }
+
+            $verrouille->forceFill(['appreciation' => trim($donnees['appreciation']), 'appreciation_par' => $utilisateur->id])->save();
+
+            return $verrouille;
+        });
 
         return response()->json(['message' => 'Appréciation enregistrée.', 'data' => self::resume($bulletin)]);
     }

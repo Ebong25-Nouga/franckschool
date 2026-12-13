@@ -28,6 +28,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class BulletinsPdfController extends Controller
 {
+    /** Au-delà, le PDF d'une classe coûterait trop cher en mémoire : on demande d'imprimer par élève. */
+    public const PAGES_MAX = 100;
+
     public function __construct(
         private readonly FabriquerPdfBulletin $pdf,
         private readonly GarderPdfBulletin $garder,
@@ -54,6 +57,10 @@ class BulletinsPdfController extends Controller
         $bulletins = Bulletin::where('classe_id', $classe->id)->where('periode_id', $trimestre->id)->where('statut', $statut)
             ->with(['inscription.eleve', 'classe', 'periode.annee', 'lignes'])->get()
             ->sortBy(fn (Bulletin $b) => $b->inscription->eleve->nomComplet())->values();
+
+        if ($bulletins->count() > self::PAGES_MAX) {
+            throw new ConflictHttpException('Cette classe a plus de '.self::PAGES_MAX.' bulletins : téléchargez-les élève par élève.');
+        }
 
         if ($bulletins->isEmpty()) {
             $mot = $statut === Bulletin::BROUILLON ? 'préparé' : 'publié';

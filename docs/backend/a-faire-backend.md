@@ -3,7 +3,7 @@
 Liste tenue à jour pendant la conception des interfaces. Chaque point a été décidé avec le propriétaire ;
 l'interface existe déjà dans le frontend, avec des données ou un fonctionnement simulés.
 
-Dernière mise à jour : 08/12/2026.
+Dernière mise à jour : 13/12/2026.
 
 ## Paiements et reçus
 
@@ -14,7 +14,7 @@ Dernière mise à jour : 08/12/2026.
 | B3 | Enregistrer le paiement en ligne dans la caisse de l'école : `transactions` + `paiements` + `paiement_echeances`, référence externe unique (pas de doublon) | Caisse de l'établissement | Audit BD § 3.6 |
 | B4 | Décider qui paie la commission de l'agrégateur (école ou parent) | — | À décider |
 | B5 | Vrais codes marchands MoMo / Orange Money de chaque école (paramètres de l'établissement) | Espace parent, Paramètres école | À fournir |
-| B6 | Téléchargement réel des reçus et des bulletins en PDF (disque privé, accès selon les droits) | Reçus, Notes et bulletins | Audit BD § 3.7 |
+| B6 | Téléchargement réel des reçus et des bulletins en PDF (disque privé, accès selon les droits) — **bulletins : fait (décision 082)** ; reçus : reste | Reçus, Notes et bulletins | Audit BD § 3.7 |
 
 ## Authentification
 
@@ -38,7 +38,7 @@ Dernière mise à jour : 08/12/2026.
 | # | À faire | Interface concernée | Décision |
 |---|---|---|---|
 | B14 | Notifications réelles (paiement reçu, nouvelles notes, retards, messages de l'école) et préférences, dont l'envoi par SMS | Notifications, Paramètres | 013 |
-| B15 | Notes visibles par les parents seulement après validation par l'établissement | Notes et bulletins | 014 |
+| B15 | Notes visibles par les parents seulement après validation par l'établissement — **bulletins : fait (seulement publiés, décision 082)** | Notes et bulletins | 014 |
 
 ## Espace enseignant
 
@@ -66,11 +66,12 @@ Dernière mise à jour : 08/12/2026.
 
 ## Bulletins trimestriels et modèle (décisions 033-034)
 
-- **B44 — Bulletin importé par le Super Admin** — **Fait côté serveur (décision 081)** : table `modeles_bulletin` (nouvelle forme), import + lecture Tesseract + aperçu + validation (`/api/v1/plateforme/bulletins-ecoles…`), lecture par la secrétaire (`GET {ecole}/modele-bulletin` et `…/fond`, droit `bulletins`). **Reste** : 1) remplir ce bulletin pour chaque élève dans le PDF des bulletins (B32), à partir des `zones` ; 2) brancher l'écran sur le serveur (la démo n'a pas de serveur : la case 2 l'explique) ; 3) **installer Tesseract en production** : `apt-get install -y tesseract-ocr tesseract-ocr-fra poppler-utils` ; 4) plus tard, faire la lecture dans une file d'attente plutôt que pendant la demande ; 5) nettoyer les fichiers des versions remplacées après un délai à décider.
+- **B44 — Bulletin importé par le Super Admin** — **Fait côté serveur (décision 081)** : table `modeles_bulletin` (nouvelle forme), import + lecture Tesseract + aperçu + validation (`/api/v1/plateforme/bulletins-ecoles…`), lecture par la secrétaire (`GET {ecole}/modele-bulletin` et `…/fond`, droit `bulletins`). **Reste** : 1) ~~remplir ce bulletin pour chaque élève dans le PDF~~ fait (décision 082) ; 2) brancher l'écran sur le serveur (la démo n'a pas de serveur : la case 2 l'explique) ; 3) **installer Tesseract en production** : `apt-get install -y tesseract-ocr tesseract-ocr-fra poppler-utils` ; 4) plus tard, faire la lecture dans une file d'attente plutôt que pendant la demande ; 5) nettoyer les fichiers des versions remplacées après un délai à décider.
+- **B56 — Bulletins du trimestre, suites (décision 082, relectures du 13/12/2026)** : 1) brancher les écrans « Notes et bulletins » (secrétaire, direction, professeur principal, parent) sur les routes `bulletins…` ; 2) plus tard, fabriquer le PDF d'une classe dans une file d'attente (aujourd'hui : à la demande, 100 bulletins au plus, 6 demandes par minute) ; 3) écrire les lignes de bulletin par paquets et grouper les évaluations une fois dans le calcul (classes de plus de 60 élèves) ; 4) **mettre à jour Laravel et Guzzle** (alertes de sécurité signalées par `composer audit`, sans effet sur notre code d'après la relecture) ; 5) N6/N7 : voir `points-ouverts.md`.
 
 - **B30 — Modèle de bulletin par école** *(remplacé par B44, décision 081 : le bulletin vient de l'import du Super Admin ; ce qui suit reste une idée non faite)* : table versionnée `modeles_bulletin` (décision 035, audit BD v1.1 § 4.4) : titre, en-tête FR/EN, place du logo, colonnes affichées, regroupement, distinctions (libellé + moyenne minimale), titres des signatures, bas de page. Modifiable uniquement par l'administrateur ; chaque modification est journalisée.
-- **B31 — Figer le modèle à la publication** : à la publication des bulletins d'une classe pour un trimestre, enregistrer `bulletins.modele_bulletin_id` (version utilisée) pour que les bulletins publiés ne changent plus si le modèle est modifié ensuite.
-- **B32 — Génération des PDF côté serveur** : même mise en page que l'aperçu (`frontend/src/lib/bulletin.ts`), une ligne par matière de la classe, resserrage puis 2e page si la classe a beaucoup de matières. Le 3e trimestre ajoute le bilan de l'année (moyennes des trimestres, moyenne et rang annuels, décision).
+- **B31 — Figer le modèle à la publication** — **Fait (décision 082)** : `modele_bulletin_id` est noté à la préparation. Ce qui était prévu : à la publication des bulletins d'une classe pour un trimestre, enregistrer `bulletins.modele_bulletin_id` (version utilisée) pour que les bulletins publiés ne changent plus si le modèle est modifié ensuite.
+- **B32 — Génération des PDF côté serveur** — **Fait (décision 082)**, avec une différence voulue : **jamais de 2e page** (lignes resserrées), au moins 15 lignes. **Reste** : brancher les écrans sur le serveur. Ce qui était prévu : même mise en page que l'aperçu (`frontend/src/lib/bulletin.ts`), une ligne par matière de la classe, resserrage puis 2e page si la classe a beaucoup de matières. Le 3e trimestre ajoute le bilan de l'année (moyennes des trimestres, moyenne et rang annuels, décision).
 
 
 ## Appel en classe (décision 038)
