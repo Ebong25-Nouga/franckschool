@@ -8,6 +8,8 @@ use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Bulletins\Lecture\LecteurBulletin;
 use App\Domaines\Bulletins\Lecture\LecteurTesseract;
+use App\Domaines\Bulletins\Modeles\Bulletin;
+use App\Domaines\Bulletins\Modeles\BulletinLigne;
 use App\Domaines\Bulletins\Modeles\ModeleBulletin;
 use App\Domaines\Eleves\Modeles\ChangementClasse;
 use App\Domaines\Eleves\Modeles\Eleve;
@@ -83,6 +85,8 @@ class AppServiceProvider extends ServiceProvider
         'note' => Note::class,
         'historique_note' => HistoriqueNote::class,
         'modele_bulletin' => ModeleBulletin::class,
+        'bulletin' => Bulletin::class,
+        'bulletin_ligne' => BulletinLigne::class,
     ];
 
     public function register(): void

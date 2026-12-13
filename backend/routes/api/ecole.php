@@ -11,6 +11,8 @@ use App\Http\Controllers\Ecole\AbsencesController;
 use App\Http\Controllers\Ecole\AnciennesAnneesController;
 use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\AppelsController;
+use App\Http\Controllers\Ecole\BulletinsController;
+use App\Http\Controllers\Ecole\BulletinsParentController;
 use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
@@ -130,6 +132,19 @@ Route::middleware(['droit:notes.valider', 'throttle:120,1'])->group(function () 
     Route::post('releves/{matiere}/{periode}/corriger', [RelevesController::class, 'corriger']);
     Route::post('releves/{matiere}/{periode}/rouvrir', [RelevesController::class, 'rouvrir']);
 });
+
+// Lot 4c : bulletins du trimestre (décision 082). La secrétaire prépare, le
+// professeur principal ajuste l'appréciation, la direction publie.
+Route::middleware(['droit:bulletins', 'throttle:120,1'])->group(function () {
+    Route::get('bulletins', [BulletinsController::class, 'lister']);
+    Route::post('bulletins/preparer', [BulletinsController::class, 'preparer']);
+    Route::get('bulletins/{bulletin}', [BulletinsController::class, 'afficher']);
+});
+// Professeur principal ou droit « bulletins » : la règle est dans le contrôleur.
+Route::put('bulletins/{bulletin}/appreciation', [BulletinsController::class, 'appreciation'])->middleware('throttle:120,1');
+Route::post('bulletins/publier', [BulletinsController::class, 'publier'])->middleware(['droit:bulletins.publier', 'throttle:30,1']);
+// Parent : seulement les bulletins publiés de son enfant (sinon 404).
+Route::get('parent/eleves/{eleve}/bulletins', [BulletinsParentController::class, 'lister'])->middleware('throttle:120,1');
 
 // Étape 2a : élèves et leurs parents (décisions 022 à 025, 066 et 070).
 // La classe et l'année arrivent avec l'inscription (étape 2b).
