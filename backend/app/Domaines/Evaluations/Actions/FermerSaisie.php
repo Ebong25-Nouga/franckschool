@@ -9,6 +9,7 @@ use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Socle\Temps\HeureLocale;
 use Illuminate\Database\Eloquent\Collection;
+use Throwable;
 
 /**
  * Fin des dates de saisie (décision 083, partie 4), pour l'école courante.
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Collection;
  * 21, pour chaque relevé encore « en cours » :
  *  - les notes tapées mais pas envoyées sont envoyées ;
  *  - chaque élève sans note reçoit 0 (« 0 automatique ») ;
- *  - le relevé est soumis et attend la validation de la secrétaire.
+ *  - le relevé est soumis et attend la validation de l'administration.
  *
  * Seulement les séquences dont l'école a réglé des dates de saisie. Un relevé
  * renvoyé « à corriger », déjà soumis ou validé n'est pas touché : relancer
@@ -27,11 +28,11 @@ class FermerSaisie
 {
     public function __construct(private CircuitReleve $circuit) {}
 
-    /** @return array{releves: int, zeros: int} relevés soumis, zéros automatiques */
+    /** @return array{releves: int, zeros: int, erreurs: int} relevés soumis, zéros automatiques, relevés en erreur */
     public function executer(): array
     {
         $aujourdhui = HeureLocale::aujourdhui();
-        $bilan = ['releves' => 0, 'zeros' => 0];
+        $bilan = ['releves' => 0, 'zeros' => 0, 'erreurs' => 0];
 
         $sequences = PeriodeScolaire::where('type', 'sequence')
             ->whereHas('annee', fn ($q) => $q->whereIn('statut', AnneeScolaire::STATUTS_MODIFIABLES))
@@ -42,8 +43,17 @@ class FermerSaisie
             $matiereIds = Evaluation::where('periode_id', $sequence->id)->where('statut', 'brouillon')
                 ->distinct()->pluck('matiere_id');
 
-            foreach (Matiere::whereIn('id', $matiereIds)->with('classe')->orderBy('id')->get() as $matiere) {
-                $zeros = $this->fermerReleve($matiere, $sequence);
+            foreach (Matiere::whereIn('id', $matiereIds)->orderBy('id')->get() as $matiere) {
+                // Une erreur sur un relevé (ex. base occupée) n'arrête pas les autres ;
+                // il sera repris la nuit suivante.
+                try {
+                    $zeros = $this->fermerReleve($matiere, $sequence);
+                } catch (Throwable $e) {
+                    report($e);
+                    $bilan['erreurs']++;
+
+                    continue;
+                }
 
                 if ($zeros !== null) {
                     $bilan['releves']++;
