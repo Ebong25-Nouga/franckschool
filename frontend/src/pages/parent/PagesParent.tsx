@@ -25,10 +25,24 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, Button, Gauge, Grade, Modal, Pill, Segmented, useToast } from '@/components/kit';
 import { ecole, fcfa, note } from '@/data/demo';
-import { anneesPrecedentes, bulletins, calendrier, echeancier, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, trimestresNotes, type LigneNote, type Paiement, type TypeNotif } from '@/data/parent';
+import { anneesPrecedentes, bulletins, calendrier, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, trimestresNotes, type LigneNote, type Paiement, type TypeNotif } from '@/data/parent';
 import { AlertesDuJour, BlocAujourdhui, useAvisParent } from './ScolariteParent';
 import { useEnfant } from './EspaceParent';
 import { PaiementEnLigne } from './PaiementEnLigne';
+import { fraisDeClasse, repartir, type FraisNiveau } from '../secretariat/donnees';
+import { useSecretariat } from '../secretariat/store';
+
+/**
+ * Scolarité d'un enfant : prix et tranches fixés par l'administration de l'école (décision 084).
+ * Quand l'administration change le prix, tout suit ici. L'argent payé est rangé tranche par tranche, la plus ancienne d'abord.
+ */
+function scolarite(frais: FraisNiveau[], enfant: { classe: string; du: number; paye: number }, enPlus = 0) {
+  const f = fraisDeClasse(frais, enfant.classe);
+  const du = f?.total ?? enfant.du;
+  const paye = enfant.paye + enPlus;
+  const tranches = repartir(f?.tranches ?? [], paye).map((t) => ({ ...t, limite: t.limite.split('-').reverse().join('/') }));
+  return { du, paye, reste: Math.max(0, du - paye), tranches, prochaine: tranches.find((t) => t.paye < t.montant) };
+}
 import logoFranck from '@/assets/logo-franck.svg';
 
 /* ---------------------------------------------------------------
@@ -92,7 +106,7 @@ function useToutesNotifications(luesCarnet: number[]) {
   const avis = useAvisParent(enfants.map((e) => e.id));
   const carnet: NotifAffichee[] = notificationsParent.map((n) => ({ ...n, lu: luesCarnet.includes(n.id), cle: `${cleJour(n.jour)}T${n.quand}` }));
   const ecole: NotifAffichee[] = avis.liste.map((a) => ({
-    id: 10000 + a.id, avis: a.id, enfant: a.enfant, type: a.type === 'emploi' ? 'emploi' : a.type === 'bilan' ? 'bilan' : a.type === 'notes' ? 'note' : 'absence', titre: a.titre, texte: a.texte,
+    id: 10000 + a.id, avis: a.id, enfant: a.enfant, type: a.type === 'emploi' ? 'emploi' : a.type === 'bilan' ? 'bilan' : a.type === 'notes' ? 'note' : a.type === 'frais' ? 'paiement' : 'absence', titre: a.titre, texte: a.texte,
     quand: a.quand.slice(11, 16), jour: libelleJour(a.quand.slice(0, 10)), lu: avis.lus.includes(a.id), cle: a.quand, lien: a.lien,
   }));
   return { liste: [...ecole, ...carnet].sort((x, y) => y.cle.localeCompare(x.cle)), marquerAvis: avis.marquer };
@@ -103,8 +117,8 @@ function useToutesNotifications(luesCarnet: number[]) {
  * ============================================================= */
 export function Accueil() {
   const { enfant } = useEnfant();
-  const reste = enfant.du - enfant.paye;
-  const prochaine = echeancier[enfant.id].find((t) => t.paye < t.montant);
+  const { etat } = useSecretariat();
+  const { reste, prochaine } = scolarite(etat.frais, enfant);
   const lignes = notesParEnfant[enfant.id];
   const { liste: toutes } = useToutesNotifications(notificationsParent.filter((n) => n.lu).map((n) => n.id));
   const fil = toutes.filter((n) => n.enfant === enfant.id || n.enfant === null).slice(0, 4);
@@ -197,6 +211,7 @@ function A_Savoir({ icon: Icon, teinte, children, to, action }: { icon: LucideIc
  * ============================================================= */
 export function MesEnfants() {
   const { enfant, choisir } = useEnfant();
+  const { etat } = useSecretariat();
   return (
     <>
       <Titre titre="Mes enfants" texte={`${enfants.length} enfants inscrits au ${ecole.nom}. Touchez un enfant pour afficher ses informations dans tout l’espace.`} />
@@ -221,7 +236,7 @@ export function MesEnfants() {
                 <div className="col-span-2"><dt className="text-[13px] text-encre-doux">Professeur principal</dt><dd className="mt-1 flex items-center gap-2.5 font-semibold"><Avatar name={e.pp.nom} size="sm" />{e.pp.nom}</dd></div>
                 <div className="col-span-2">
                   <dt className="text-[13px] text-encre-doux">Scolarité payée</dt>
-                  <dd className="mt-1.5"><Gauge value={(e.paye / e.du) * 100} label={`Scolarité de ${e.prenom}`} /></dd>
+                  <dd className="mt-1.5"><Gauge value={(Math.min(e.paye, scolarite(etat.frais, e).du) / scolarite(etat.frais, e).du) * 100} label={`Scolarité de ${e.prenom}`} /></dd>
                 </div>
               </dl>
               <div className="border-t border-papier-ligne/70 p-4">
@@ -544,28 +559,19 @@ export function PaiementsHistorique() {
   const [payer, setPayer] = useState(false);
   // Paiements faits en ligne pendant la visite (démonstration)
   const [enLigne, setEnLigne] = useState<Paiement[]>([]);
-  const payeTotal = enfant.paye + enLigne.reduce((s, p) => s + p.montant, 0);
-  const reste = enfant.du - payeTotal;
-
-  // Répartit le total payé sur les tranches, dans l'ordre
-  let disponible = payeTotal;
-  const tranches = echeancier[enfant.id].map((t) => {
-    const paye = Math.min(t.montant, disponible);
-    disponible -= paye;
-    return { ...t, paye };
-  });
-  const prochaine = tranches.find((t) => t.paye < t.montant);
+  const { etat } = useSecretariat();
+  const { du, paye: payeTotal, reste, tranches, prochaine } = scolarite(etat.frais, enfant, enLigne.reduce((s, p) => s + p.montant, 0));
   const historique = [...enLigne, ...paiements.filter((p) => p.enfant === enfant.id)];
 
   return (
     <>
-      <Titre titre="Paiements et historique" texte={`Scolarité de ${enfant.prenom} en ${enfant.classe} : ${fcfa(enfant.du)} pour l’année.`} />
+      <Titre titre="Paiements et historique" texte={`Scolarité de ${enfant.prenom} en ${enfant.classe} : ${fcfa(du)} pour l’année (prix fixé par l’école).`} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <section className={cn('relative overflow-hidden rounded-[24px] p-6 text-white shadow-leve sm:p-7', reste ? 'seyes bg-brand-950' : 'bg-valide')}>
           <p className="text-sm opacity-80">Reste à payer</p>
           <p className="mt-2 font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] chiffres">{fcfa(reste).replace(' FCFA', '')}<span className="ml-2 text-lg font-semibold tracking-normal opacity-80">FCFA</span></p>
-          <Gauge value={(payeTotal / enfant.du) * 100} label="Scolarité payée" className="mt-5 [&_span]:text-white" />
+          <Gauge value={(Math.min(payeTotal, du) / du) * 100} label="Scolarité payée" className="mt-5 [&_span]:text-white" />
           {reste > 0 ? (
             <div className="mt-6 rounded-2xl bg-white p-5 text-encre">
               <p className="font-display text-lg font-bold">Payer sans vous déplacer</p>
@@ -766,7 +772,7 @@ export function Notifications() {
                           {!lu && <span className="size-2 rounded-full bg-brand-600" aria-label="Non lue" />}
                         </span>
                         <span className="mt-1 block text-[15px] leading-relaxed text-encre-doux">{n.texte}</span>
-                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-encre-pale">{n.quand}{n.lien && <Link to={n.lien} onClick={(ev) => { ev.stopPropagation(); lire(n); }} className="text-[13px] font-semibold text-brand-700 hover:underline">{n.type === 'emploi' ? 'Voir l’emploi du temps' : 'Voir les présences'} →</Link>}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-encre-pale">{n.quand}{n.lien && <Link to={n.lien} onClick={(ev) => { ev.stopPropagation(); lire(n); }} className="text-[13px] font-semibold text-brand-700 hover:underline">{n.type === 'emploi' ? 'Voir l’emploi du temps' : n.type === 'paiement' ? 'Voir les paiements' : n.type === 'note' ? 'Voir les notes' : 'Voir les présences'} →</Link>}</span>
                       </span>
                     </button>
                   </li>

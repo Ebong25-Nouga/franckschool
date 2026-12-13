@@ -86,20 +86,6 @@ export const anneesPrecedentes: Record<number, { annee: string; moyenne: number;
 };
 
 /* ---------- Paiements ---------- */
-export const echeancier: Record<number, { libelle: string; montant: number; limite: string; paye: number }[]> = {
-  1: [
-    { libelle: 'Inscription', montant: 25000, limite: '05/09/2026', paye: 25000 },
-    { libelle: '1re tranche', montant: 50000, limite: '30/09/2026', paye: 50000 },
-    { libelle: '2e tranche', montant: 50000, limite: '30/11/2026', paye: 50000 },
-    { libelle: '3e tranche', montant: 25000, limite: '15/01/2027', paye: 0 },
-  ],
-  2: [
-    { libelle: 'Inscription', montant: 25000, limite: '05/09/2026', paye: 25000 },
-    { libelle: '1re tranche', montant: 50000, limite: '30/09/2026', paye: 50000 },
-    { libelle: '2e tranche', montant: 50000, limite: '30/11/2026', paye: 50000 },
-    { libelle: '3e tranche', montant: 25000, limite: '15/01/2027', paye: 25000 },
-  ],
-};
 
 export interface Paiement {
   id: number;

@@ -156,7 +156,7 @@ export interface Justification {
 export interface AvisParent {
   id: number;
   quand: string;
-  type: 'emploi' | 'absence' | 'justification' | 'bilan' | 'notes';
+  type: 'emploi' | 'absence' | 'justification' | 'bilan' | 'notes' | 'frais';
   /** Destinataires : les parents d'un élève, ou de toute une classe */
   eleveId?: number;
   classe?: string;
@@ -383,8 +383,46 @@ export interface Parametres {
   mentions: { min: number; libelle: string }[];
   /** Modèle du bulletin trimestriel (page « Modèle de bulletin ») */
   modeleBulletin: ModeleBulletin;
-  frais: { niveau: string; montant: number }[];
-  tranches: { libelle: string; part: number; limite: string }[];
+}
+
+/* ---------------- Frais de scolarité (étape 5a, décision 084) ---------------- */
+/** Une tranche : un montant à payer avant une date (AAAA-MM-JJ). C'est un repère : le parent paie ce qu'il a. */
+export interface TrancheFrais {
+  libelle: string;
+  montant: number;
+  limite: string;
+}
+/** Trace d'un changement de prix ou de tranches (qui, quand, avant, après). */
+export interface ChangementFrais {
+  quand: string;
+  par: string;
+  totalAvant: number;
+  totalApres: number;
+  tranchesAvant: number;
+  tranchesApres: number;
+  motif?: string;
+}
+/** Prix de l'année d'un niveau (toutes ses classes), fixé par l'administration de l'école seulement. */
+export interface FraisNiveau {
+  id: number;
+  niveau: string;
+  total: number;
+  tranches: TrancheFrais[];
+  historique: ChangementFrais[];
+}
+export const NIVEAUX_FRAIS = ['6ème', '5ème', '4ème', '3ème', '2nde', '1ère', 'Tle'];
+/** « 4ème A » → « 4ème » */
+export const niveauDe = (classe: string) => classe.split(' ')[0];
+export const sommeTranches = (t: TrancheFrais[]) => t.reduce((s, x) => s + x.montant, 0);
+export const fraisDeClasse = (frais: FraisNiveau[], classe: string) => frais.find((f) => f.niveau === niveauDe(classe));
+/** Range l'argent payé tranche par tranche, la plus ancienne d'abord. */
+export function repartir(tranches: TrancheFrais[], paye: number) {
+  let reste = Math.max(0, paye);
+  return tranches.map((t) => {
+    const part = Math.min(t.montant, reste);
+    reste -= part;
+    return { ...t, paye: part };
+  });
 }
 export interface Connexion {
   id: number;
@@ -420,6 +458,7 @@ export interface Etat {
   anneesScolaires: AnneeScolaire[];
   parametres: Parametres;
   connexions: Connexion[];
+  frais: FraisNiveau[];
 }
 
 /* ---------------- Heures des cours (libres) ---------------- */
@@ -502,7 +541,7 @@ export function casesDuJour<T>(lignes: LigneHoraire[], elements: { debut: string
 }
 
 /* ---------------- Dates ---------------- */
-export const VERSION_DONNEES = 15;
+export const VERSION_DONNEES = 16;
 const pad = (n: number, l = 2) => String(n).padStart(l, '0');
 export const isoJour = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const isoMinute = (d: Date) => `${isoJour(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -868,8 +907,6 @@ export function etatInitial(): Etat {
     signataire: 'Jean-Pierre Manga', titreSignataire: 'Le Principal', autorisation: 'Arrêté n° 2014/0457/MINESEC',
     mentions: [{ min: 18, libelle: 'Excellent' }, { min: 16, libelle: 'Très bien' }, { min: 14, libelle: 'Bien' }, { min: 12, libelle: 'Assez bien' }, { min: 10, libelle: 'Passable' }, { min: 8, libelle: 'Insuffisant' }, { min: 0, libelle: 'Faible' }],
     modeleBulletin: modeleBulletinDefaut,
-    frais: [{ niveau: 'Premier cycle (6ème à 3ème)', montant: 150000 }, { niveau: 'Second cycle (2nde à Tle)', montant: 185000 }],
-    tranches: [{ libelle: 'Inscription', part: 17, limite: '2026-09-05' }, { libelle: '1re tranche', part: 33, limite: '2026-09-30' }, { libelle: '2e tranche', part: 33, limite: '2026-11-30' }, { libelle: '3e tranche', part: 17, limite: '2027-01-15' }],
   };
   const connexions: Connexion[] = [
     { id: 1, quand: isoMinute(ilYa(0, 7, 40)), appareil: 'Chrome · Windows', lieu: 'Yaoundé', resultat: 'Réussie' },
@@ -938,5 +975,17 @@ export function etatInitial(): Etat {
     { id: j * 2 + 1, jour, debut: '09:30', fin: '10:00', libelle: 'Récréation' },
     { id: j * 2 + 2, jour, debut: '12:00', fin: '13:00', libelle: 'Pause de midi' },
   ]);
-  return { version: VERSION_DONNEES, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, pauses, justifications, avisParents, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
+  // Prix de l'année par niveau ; le montant dû de chaque élève suit le prix de son niveau
+  const tranchesDe = (m: [number, number, number, number]): TrancheFrais[] =>
+    ['Inscription', '1re tranche', '2e tranche', '3e tranche'].map((libelle, i) => ({ libelle, montant: m[i], limite: ['2026-09-05', '2026-09-30', '2026-11-30', '2027-01-15'][i] }));
+  const frais: FraisNiveau[] = NIVEAUX_FRAIS.map((niveau, i) => {
+    const tranches = tranchesDe(niveau === '1ère' || niveau === 'Tle' ? [25000, 70000, 60000, 30000] : [25000, 50000, 50000, 25000]);
+    return { id: i + 1, niveau, total: sommeTranches(tranches), tranches, historique: [] };
+  });
+  for (const el of eleves) {
+    const f = fraisDeClasse(frais, el.classe);
+    if (f) Object.assign(el, { du: f.total, paye: Math.min(el.paye, f.total) });
+  }
+
+  return { version: VERSION_DONNEES, frais, eleves, parents, enseignants, classes, matieres, absences, appels, creneaux, pauses, justifications, avisParents, operations, remboursements, clotures, annonces, documents, journal, releves, bulletins, annees, comptes, anneesScolaires, parametres, connexions };
 }

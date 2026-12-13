@@ -1,4 +1,4 @@
-import { Archive, Bell, CalendarPlus, CalendarRange, Check, Copy, ImagePlus, KeyRound, Lock, Monitor, Plus, Save, ShieldAlert, Trash2 } from 'lucide-react';
+import { Archive, Bell, CalendarPlus, CalendarRange, Check, Copy, ImagePlus, KeyRound, Lock, Monitor, Save, ShieldAlert, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth';
@@ -160,7 +160,6 @@ export function Parametres() {
   const [onglet, setOnglet] = useState<'identite' | 'bulletins' | 'scolaires'>('identite');
   const change = JSON.stringify(p) !== JSON.stringify(etat.parametres);
   const champ = <K extends keyof ParametresT>(k: K) => ({ value: p[k] as string, onChange: (e: { target: { value: string } }) => setP({ ...p, [k]: e.target.value }) });
-  const totalParts = p.tranches.reduce((s, t) => s + t.part, 0);
   const enregistrer = () => {
     const avant = etat.parametres;
     const diff = (Object.keys(p) as (keyof ParametresT)[]).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(avant[k]));
@@ -177,7 +176,7 @@ export function Parametres() {
 
   return (
     <>
-      <Titre titre="Paramètres de l’établissement" texte="Identité de l’école, informations des bulletins et paramètres scolaires." action={<Button icon={Save} disabled={!change || totalParts !== 100} onClick={enregistrer}>Enregistrer</Button>} />
+      <Titre titre="Paramètres de l’établissement" texte="Identité de l’école, informations des bulletins et paramètres scolaires." action={<Button icon={Save} disabled={!change} onClick={enregistrer}>Enregistrer</Button>} />
       <div className="mb-5"><Segmented label="Rubrique" value={onglet} onChange={setOnglet} options={[{ value: 'identite', label: 'Identité et coordonnées' }, { value: 'bulletins', label: 'Bulletins' }, { value: 'scolaires', label: 'Paramètres scolaires' }]} /></div>
 
       {onglet === 'identite' && (
@@ -231,36 +230,12 @@ export function Parametres() {
       )}
 
       {onglet === 'scolaires' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Bloc titre="Frais de scolarité par niveau">
-            <ul className="space-y-3">
-              {p.frais.map((f, i) => (
-                <li key={i} className="grid grid-cols-[1fr_150px] items-center gap-3">
-                  <span className="text-sm font-medium">{f.niveau}</span>
-                  <Saisie inputMode="numeric" value={String(f.montant)} onChange={(e) => setP({ ...p, frais: p.frais.map((x, j) => (j === i ? { ...x, montant: Number(e.target.value.replace(/\D/g, '')) || 0 } : x)) })} aria-label={`Montant ${f.niveau}`} />
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[13px] text-encre-doux">En FCFA, pour l’année. Les nouvelles inscriptions utiliseront ces montants. Pas de réduction (décision 008).</p>
-          </Bloc>
-          <Bloc titre="Tranches de paiement">
-            <ul className="space-y-3">
-              {p.tranches.map((t, i) => (
-                <li key={i} className="grid grid-cols-[1fr_90px_160px] items-center gap-2">
-                  <Saisie value={t.libelle} onChange={(e) => setP({ ...p, tranches: p.tranches.map((x, j) => (j === i ? { ...x, libelle: e.target.value } : x)) })} aria-label="Tranche" />
-                  <Saisie inputMode="numeric" value={String(t.part)} onChange={(e) => setP({ ...p, tranches: p.tranches.map((x, j) => (j === i ? { ...x, part: Number(e.target.value.replace(/\D/g, '')) || 0 } : x)) })} aria-label={`Part de ${t.libelle} en %`} />
-                  <Saisie type="date" value={t.limite} onChange={(e) => setP({ ...p, tranches: p.tranches.map((x, j) => (j === i ? { ...x, limite: e.target.value } : x)) })} aria-label={`Date limite de ${t.libelle}`} />
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex items-center justify-between">
-              <button onClick={() => setP({ ...p, tranches: [...p.tranches, { libelle: 'Nouvelle tranche', part: 0, limite: aujourdhui() }] })} className="flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:underline"><Plus className="size-3.5" aria-hidden />Ajouter une tranche</button>
-              <span className={cn('text-[13px] font-semibold', totalParts === 100 ? 'text-valide' : 'text-stylo')}>Total : {totalParts} %{totalParts !== 100 && ' (doit faire 100 %)'}</span>
-            </div>
-          </Bloc>
-        </div>
+        <Bloc titre="Frais de scolarité et tranches">
+          <p className="max-w-2xl text-[15px] text-encre-doux">Le prix de l’année de chaque niveau, les tranches et leurs dates limites se règlent dans la page <b className="text-encre">Frais de scolarité</b>. Les parents et le secrétariat voient les changements tout de suite.</p>
+          <Link to="/direction/frais" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Ouvrir les frais de scolarité</Link>
+        </Bloc>
       )}
-      {change && <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-encre px-5 py-3 text-white shadow-leve"><span className="text-sm">Modifications non enregistrées.</span><div className="flex gap-2"><Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setP(etat.parametres)}>Annuler</Button><Button size="sm" variant="success" disabled={totalParts !== 100} onClick={enregistrer}>Enregistrer</Button></div></div>}
+      {change && <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-encre px-5 py-3 text-white shadow-leve"><span className="text-sm">Modifications non enregistrées.</span><div className="flex gap-2"><Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setP(etat.parametres)}>Annuler</Button><Button size="sm" variant="success" onClick={enregistrer}>Enregistrer</Button></div></div>}
     </>
   );
 }

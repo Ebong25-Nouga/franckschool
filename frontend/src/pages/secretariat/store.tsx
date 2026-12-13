@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/auth';
 import { ecole, type Mode } from '@/data/demo';
-import { etatInitial, isoJour, isoMinute, VERSION_DONNEES, type Absence, type Appel, type AvisParent, type EntreeJournal, type Etat, type Justification, type Operation, type Parametres } from './donnees';
+import { etatInitial, isoJour, isoMinute, niveauDe, VERSION_DONNEES, type Absence, type ChangementFrais, type TrancheFrais, type Appel, type AvisParent, type EntreeJournal, type Etat, type Justification, type Operation, type Parametres } from './donnees';
 
 /**
  * « Magasin » de l'espace secrétariat (démonstration, sans serveur).
@@ -50,6 +50,11 @@ interface Api {
   justifierParParent: (absenceId: number, j: Pick<Justification, 'motif' | 'message' | 'fichier'>) => void;
   /** La secrétaire accepte ou refuse la justification d'un parent ; le parent est prévenu. */
   traiterJustification: (id: number, decision: 'acceptee' | 'refusee', motifRefus?: string) => void;
+  /**
+   * L'administration de l'école change le prix d'un niveau ou ses tranches (étape 5a, décision 084).
+   * Le montant dû des élèves du niveau suit ; l'argent déjà payé ne bouge pas ; les parents sont prévenus.
+   */
+  fixerFrais: (niveau: string, total: number, tranches: TrancheFrais[], motif?: string) => void;
   numeroDocument: (prefixe: string) => string;
   reinitialiser: () => void;
 }
@@ -219,6 +224,32 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
             avant: ancien ? `${ancien.signales.filter((s) => s.statut === 'absent').length} absent(s), ${ancien.signales.filter((s) => s.statut === 'retard').length} retard(s)` : undefined,
             apres: `${a.effectif - a.signales.length} présent(s), ${nbA} absent(s), ${nbR} retard(s)`,
           },
+        );
+      },
+      fixerFrais: (niveau, total, tranches, motif) => {
+        const e0 = ref.current;
+        const f = e0.frais.find((x) => x.niveau === niveau);
+        if (!f) return;
+        const quand = isoMinute(new Date());
+        const fr = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;
+        const changement: ChangementFrais = { quand, par: utilisateur, totalAvant: f.total, totalApres: total, tranchesAvant: f.tranches.length, tranchesApres: tranches.length, motif: motif || undefined };
+        const prixChange = total !== f.total;
+        const titre = prixChange ? 'Frais de scolarité modifiés' : 'Échéancier modifié';
+        const texte = prixChange
+          ? `La scolarité de ${niveau} passe de ${fr(f.total)} à ${fr(total)} pour l’année. L’argent déjà payé reste compté ; le reste à payer et les tranches sont à jour dans « Paiements ».`
+          : `Les tranches de la scolarité de ${niveau} ont changé (montants ou dates). Le prix de l’année reste ${fr(total)}. Voir « Paiements ».`;
+        let idAvis = prochainId(e0.avisParents);
+        const avis: AvisParent[] = e0.classes
+          .filter((c) => c.etat === 'actif' && niveauDe(c.nom) === niveau)
+          .map((c) => ({ id: idAvis++, quand, type: 'frais', classe: c.nom, titre, texte, lien: '/parent/paiements' }));
+        appliquer(
+          (e) => ({
+            ...e,
+            frais: e.frais.map((x) => (x.id === f.id ? { ...x, total, tranches, historique: [changement, ...x.historique] } : x)),
+            eleves: e.eleves.map((el) => (niveauDe(el.classe) === niveau ? { ...el, du: total } : el)),
+            avisParents: [...avis, ...e.avisParents],
+          }),
+          { operation: 'Modification', module: 'Frais de scolarité', element: `Scolarité ${niveau}`, elementId: f.id, avant: `${fr(f.total)}, ${f.tranches.length} tranche(s)`, apres: `${fr(total)}, ${tranches.length} tranche(s)`, motif: motif || undefined },
         );
       },
       avertirParents: (a) => appliquer((e) => ({ ...e, avisParents: [{ ...a, id: prochainId(e.avisParents), quand: isoMinute(new Date()) }, ...e.avisParents] })),

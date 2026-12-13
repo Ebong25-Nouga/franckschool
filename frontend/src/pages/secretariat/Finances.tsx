@@ -9,6 +9,7 @@ import { entete, html, imprimer } from '@/lib/imprimer';
 import { Champ, ChoisirEleve, dateFr, dateHeureFr, Grille, Liste, ModalMotif, montant, nombre, nomEleve, Note, Saisie, useDroit, Zone } from './commun';
 import { isoJour, isoMinute, type Cloture as ClotureT, type DemandeRemboursement, type Operation, type StatutRemboursement } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { FraisLecture } from '../direction/FraisScolarite';
 
 const modes: Mode[] = ['Espèces', 'MTN MoMo', 'Orange Money', 'Banque'];
 const motifs = ['Inscription', 'Scolarité, 1re tranche', 'Scolarité, 2e tranche', 'Scolarité, 3e tranche', 'APE', "Frais d'examen", 'Tenue scolaire', 'Autre'];
@@ -115,7 +116,7 @@ export function Caisse() {
   const peut = useDroit();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const [onglet, setOnglet] = useState<'journal' | 'impayes'>(params.get('onglet') === 'impayes' ? 'impayes' : 'journal');
+  const [onglet, setOnglet] = useState<'journal' | 'impayes' | 'frais'>(params.get('onglet') === 'impayes' ? 'impayes' : 'journal');
   const [encaisser, setEncaisser] = useState<number | 'oui' | null>(params.get('encaisser') ? Number(params.get('eleve')) || 'oui' : null);
   const [periode, setPeriode] = useState<'jour' | 'semaine' | 'tout'>('jour');
   const [mode, setMode] = useState('Tous');
@@ -162,9 +163,11 @@ export function Caisse() {
         <Chiffre label="MTN MoMo et Orange Money" valeur={nombre(parMode('MTN MoMo') + parMode('Orange Money'))} unite="FCFA" icone={Smartphone} />
         <Chiffre label="Élèves avec un reste" valeur={String(impayes.length)} icone={Receipt} ton="stylo" detail={montant(impayes.reduce((s, e) => s + e.du - e.paye, 0))} />
       </div>
-      <div className="mb-5"><Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'journal', label: 'Journal de caisse' }, { value: 'impayes', label: 'Impayés', count: impayes.length }]} /></div>
+      <div className="mb-5"><Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'journal', label: 'Journal de caisse' }, { value: 'impayes', label: 'Impayés', count: impayes.length }, { value: 'frais', label: 'Frais de l’année' }]} /></div>
 
-      {onglet === 'journal' ? (
+      {onglet === 'frais' ? (
+        <FraisLecture direction={direction} />
+      ) : onglet === 'journal' ? (
         <section className="rounded-[22px] bg-white shadow-feuille">
           <div className="flex flex-col gap-4 p-5 sm:p-6">
             <Segmented label="Période" value={periode} onChange={setPeriode} options={[{ value: 'jour', label: 'Aujourd’hui' }, { value: 'semaine', label: '7 derniers jours' }, { value: 'tout', label: 'Tout' }]} />

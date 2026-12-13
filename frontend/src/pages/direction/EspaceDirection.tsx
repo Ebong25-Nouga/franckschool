@@ -1,6 +1,7 @@
 import {
   Archive,
   Banknote,
+  Coins,
   BarChart3,
   Bell,
   BookMarked,
@@ -98,6 +99,7 @@ function Direction() {
       titre: 'Direction',
       liens: [
         { to: '/direction/caisse', label: 'Caisse', icon: Banknote, badge: d.remboursements.length + d.ecarts.length },
+        { to: '/direction/frais', label: 'Frais de scolarité', icon: Coins },
         { to: '/direction/annees-scolaires', label: 'Années scolaires', icon: CalendarRange },
         { to: '/direction/notifications', label: 'Notifications', icon: Bell, badge: notifications.length },
         { to: '/direction/historique', label: 'Historique des activités', icon: History },

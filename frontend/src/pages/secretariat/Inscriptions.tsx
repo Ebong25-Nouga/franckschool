@@ -7,10 +7,9 @@ import { Avatar, Button, Grade, Modal, Pill, Segmented, Table, Td, useToast } fr
 import { ecole } from '@/data/demo';
 import { entete, html, imprimer } from '@/lib/imprimer';
 import { Champ, ChoisirEleve, dateFr, Grille, Liste, montant, nomEleve, Note, Saisie, useDroit, espaceCourant } from './commun';
-import type { AncienEleve, EleveS } from './donnees';
+import { fraisDeClasse, type AncienEleve, type EleveS } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
 
-const fraisAnnuels = (classe: string) => (classe.startsWith('Tle') || classe.startsWith('1ère') ? 185000 : 150000);
 const suivant: Record<string, string> = { '6ème': '5ème', '5ème': '4ème', '4ème': '3ème', '3ème': '2nde', '2nde': '1ère', '1ère': 'Tle' };
 
 export function ficheInscription(e: EleveS, tuteur: string, telephone: string) {
@@ -128,7 +127,7 @@ function NouvelleInscription() {
       tuteur: tuteur!.nom,
       lien: tuteur!.lien,
       telephone: tuteur!.telephone,
-      du: fraisAnnuels(f.classe),
+      du: fraisDeClasse(etat.frais, f.classe)?.total ?? 0,
       paye: 0,
       moyenne: 0,
       absences: 0,
@@ -203,7 +202,7 @@ function NouvelleInscription() {
             </Champ>
             <Champ label="Statut"><Liste value={f.statut} onChange={(e) => setF({ ...f, statut: e.target.value as EleveS['statut'] })} options={[{ value: 'nouveau', label: 'Nouveau' }, { value: 'redoublant', label: 'Redoublant (venu d’ailleurs)' }]} /></Champ>
           </Grille>
-          <p className="mt-4 rounded-xl bg-papier px-4 py-3 text-sm">Frais de scolarité de l’année : <b className="chiffres">{montant(fraisAnnuels(f.classe))}</b>, dont 25 000 FCFA d’inscription.</p>
+          <p className="mt-4 rounded-xl bg-papier px-4 py-3 text-sm">Frais de scolarité de l’année : <b className="chiffres">{montant(fraisDeClasse(etat.frais, f.classe)?.total ?? 0)}</b>{fraisDeClasse(etat.frais, f.classe)?.tranches[0] && <>, dont {montant(fraisDeClasse(etat.frais, f.classe)!.tranches[0].montant)} pour « {fraisDeClasse(etat.frais, f.classe)!.tranches[0].libelle} »</>} (prix fixé par l’administration).</p>
         </Bloc>
 
         <Bloc titre="3. Le parent ou tuteur">
@@ -320,7 +319,7 @@ function ModalReinscrire({ a, annee, onClose }: { a: AncienEleve; annee: string;
     const n = etat.eleves.reduce((m, e) => Math.max(m, Number(e.matricule.slice(-4)) || 0), 0) + 1;
     const eleve: Omit<EleveS, 'id'> = {
       matricule: `CBE26-${String(n).padStart(4, '0')}`, nom: a.nom, prenom: a.prenom, sexe: a.sexe, dateNaissance: '2011-01-01', lieuNaissance: 'Yaoundé', classe, statut: a.decision === 'Admis' ? 'ancien' : 'redoublant',
-      tuteur: a.tuteur, lien: a.tuteur.startsWith('Mme') ? 'Mère' : 'Père', telephone: a.telephone, du: fraisAnnuels(classe), paye: 0, moyenne: 0, absences: 0, etat: 'actif', situation: 'inscrit', parentIds: [parentId], inscritLe: aujourdhui(), inscritPar: utilisateur, adresse: '—', ancienMatricule: a.matricule,
+      tuteur: a.tuteur, lien: a.tuteur.startsWith('Mme') ? 'Mère' : 'Père', telephone: a.telephone, du: fraisDeClasse(etat.frais, classe)?.total ?? 0, paye: 0, moyenne: 0, absences: 0, etat: 'actif', situation: 'inscrit', parentIds: [parentId], inscritLe: aujourdhui(), inscritPar: utilisateur, adresse: '—', ancienMatricule: a.matricule,
     };
     // L'année passée reste en lecture seule : le nouveau dossier garde l'ancien matricule
     ajouter('eleves', eleve, { operation: 'Réinscription', module: 'Inscriptions', element: `${a.nom} ${a.prenom} : ${a.classe} (${annee}) → ${classe}`, avant: a.matricule, apres: eleve.matricule });

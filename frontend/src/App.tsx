@@ -34,6 +34,7 @@ import ModeleBulletin from './pages/direction/ModeleBulletin';
 import Historique from './pages/direction/Historique';
 import NotesValidation from './pages/direction/NotesValidation';
 import { AnneesScolaires, MonProfil, NotificationsDirection, Parametres as ParametresDirection } from './pages/direction/PagesDirection';
+import FraisScolarite from './pages/direction/FraisScolarite';
 import Secretaires from './pages/direction/Secretaires';
 import TableauDeBordDirection from './pages/direction/TableauDeBord';
 import Accueil from './pages/public/Accueil';
@@ -147,6 +148,7 @@ export default function App() {
               <Route path="/direction/resultats" element={<NotesBulletinsSecretariat direction />} />
               <Route path="/direction/modele-bulletin" element={<ModeleBulletin />} />
               <Route path="/direction/caisse" element={<CaisseSecretariat />} />
+              <Route path="/direction/frais" element={<FraisScolarite />} />
               <Route path="/direction/annees-scolaires" element={<AnneesScolaires />} />
               <Route path="/direction/notifications" element={<NotificationsDirection />} />
               <Route path="/direction/historique" element={<Historique />} />
