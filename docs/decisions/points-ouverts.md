@@ -66,3 +66,10 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | N4 | Protéger `historique_notes` aussi dans MySQL (déclencheurs qui refusent modification et suppression) | Conseillé par la relecture sécurité ; à vérifier chez l'hébergeur (droits nécessaires pour créer un déclencheur). |
 | N5 | Un élève parti après avoir eu des notes : le montrer encore sur la fiche du relevé ? | Aujourd'hui : seuls les élèves inscrits apparaissent ; ses notes restent en base. |
 
+## Bulletins des écoles (décision 081, 11/12/2026)
+
+| # | Question | Pistes |
+|---|---|---|
+| B1 | Les fichiers des anciennes versions (remplacées ou mal lues) : les garder toujours ? | Proposé : les effacer 90 jours après, la ligne en base reste. Aujourd'hui : tout est gardé. |
+| B2 | La page « Modèle de bulletin » de la direction (réglages par l'école) : la garder pour les écoles sans bulletin importé, ou l'enlever ? | Aujourd'hui elle reste dans la démo ; le serveur ne la porte pas. |
+| B3 | Bulletin sur deux pages (bulletin importé avec une 2e page) ? | Aujourd'hui seule la 1re page est lue. |

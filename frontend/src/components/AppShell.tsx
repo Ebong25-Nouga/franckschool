@@ -79,6 +79,7 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
             { to: '/plateforme/journal', label: 'Journal d’activités', icon: History },
             { to: '/plateforme/niveaux', label: 'Niveaux et séries', icon: Layers },
+            { to: '/plateforme/bulletins-ecoles', label: 'Bulletins des écoles', icon: FileBadge2 },
             { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
             { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: nombreAVerifier() },

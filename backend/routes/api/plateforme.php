@@ -6,6 +6,7 @@
  * Lot 1b : niveaux et séries. Lot 7 : écoles, abonnements, paiements des écoles.
  */
 
+use App\Http\Controllers\Plateforme\BulletinsEcolesController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,3 +16,13 @@ Route::post('niveaux', [NiveauxEtSeriesController::class, 'creerNiveau']);
 Route::put('niveaux/{niveau}', [NiveauxEtSeriesController::class, 'modifierNiveau']);
 Route::post('series', [NiveauxEtSeriesController::class, 'creerSerie']);
 Route::put('series/{serie}', [NiveauxEtSeriesController::class, 'modifierSerie']);
+
+// Bulletins des écoles (décision 081) : importer le bulletin d'UNE école,
+// voir le rendu du serveur, valider. La lecture prend quelques secondes :
+// l'import est limité à 3 par minute, et une seule lecture à la fois.
+Route::get('bulletins-ecoles', [BulletinsEcolesController::class, 'ecoles']);
+Route::get('bulletins-ecoles/{ecole}', [BulletinsEcolesController::class, 'versions'])->whereNumber('ecole');
+Route::post('bulletins-ecoles/{ecole}', [BulletinsEcolesController::class, 'importer'])->whereNumber('ecole')->middleware('throttle:3,1');
+Route::post('bulletins-ecoles/modeles/{modele}/valider', [BulletinsEcolesController::class, 'valider'])->whereNumber('modele');
+Route::get('bulletins-ecoles/modeles/{modele}/{quoi}', [BulletinsEcolesController::class, 'fichier'])
+    ->whereNumber('modele')->whereIn('quoi', ['fichier', 'rendu']);

@@ -18,6 +18,7 @@ use App\Http\Controllers\Ecole\EnseignantsController;
 use App\Http\Controllers\Ecole\InscriptionsController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\MesNotesController;
+use App\Http\Controllers\Ecole\ModeleBulletinController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
@@ -169,4 +170,11 @@ Route::middleware('droit:inscriptions')->group(function () {
     Route::post('inscriptions/{inscription}/depart', [ParcoursController::class, 'enregistrerDepart']);
     Route::delete('inscriptions/{inscription}/depart', [ParcoursController::class, 'annulerDepart']);
     Route::put('classes/{classe}/decisions', [ParcoursController::class, 'decider']);
+});
+
+// Bulletin importé par le Super Admin et validé pour CETTE école (décision 081).
+// Rien de validé : data = null, l'école garde le bulletin FRANCK SCHOOL.
+Route::middleware(['droit:bulletins', 'throttle:120,1'])->group(function () {
+    Route::get('modele-bulletin', [ModeleBulletinController::class, 'afficher']);
+    Route::get('modele-bulletin/fond', [ModeleBulletinController::class, 'fond']);
 });

@@ -6,6 +6,9 @@ use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Bulletins\Lecture\LecteurBulletin;
+use App\Domaines\Bulletins\Lecture\LecteurTesseract;
+use App\Domaines\Bulletins\Modeles\ModeleBulletin;
 use App\Domaines\Eleves\Modeles\ChangementClasse;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\EleveTuteur;
@@ -79,6 +82,7 @@ class AppServiceProvider extends ServiceProvider
         'evaluation' => Evaluation::class,
         'note' => Note::class,
         'historique_note' => HistoriqueNote::class,
+        'modele_bulletin' => ModeleBulletin::class,
     ];
 
     public function register(): void
@@ -88,6 +92,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Droits calculés gardés en mémoire le temps d'une demande ou d'une tâche.
         $this->app->scoped(DroitsEffectifs::class);
+
+        // Lecture des bulletins importés : Tesseract, installé sur le serveur (décision 081).
+        $this->app->bind(LecteurBulletin::class, LecteurTesseract::class);
     }
 
     public function boot(): void

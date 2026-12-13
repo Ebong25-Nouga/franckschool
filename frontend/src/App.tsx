@@ -18,6 +18,7 @@ import Statistiques from './pages/plateforme/Statistiques';
 import Journal from './pages/plateforme/Journal';
 import Formules from './pages/plateforme/Formules';
 import Niveaux from './pages/plateforme/Niveaux';
+import BulletinsEcoles from './pages/plateforme/BulletinsEcoles';
 import Abonnements from './pages/plateforme/Abonnements';
 import Paiements from './pages/plateforme/Paiements';
 import NotificationsPlateforme from './pages/plateforme/Notifications';
@@ -83,6 +84,7 @@ export default function App() {
             <Route element={<Protege espaces={['super']}><AppShell /></Protege>}>
               <Route path="/plateforme" element={<TableauPlateforme />} />
               <Route path="/plateforme/niveaux" element={<Niveaux />} />
+              <Route path="/plateforme/bulletins-ecoles" element={<BulletinsEcoles />} />
               <Route path="/plateforme/demandes" element={<Demandes />} />
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
               <Route path="/plateforme/etablissements/nouveau" element={<NouvelEtablissement />} />

@@ -173,6 +173,15 @@ php artisan modeles:convertir-types --appliquer  # conversion, sans suppression
 - Toute écriture prend le verrou de la matière, dans une transaction relancée 3 fois ; interblocage ou attente trop longue → 409.
 - Tests : `tests/Feature/Evaluations/RelevesTest.php`.
 
+## Bulletins des écoles (décision 081)
+
+- Super Admin : `GET plateforme/bulletins-ecoles` (écoles et version validée), `GET …/{ecole}` (versions), `POST …/{ecole}` (champ `fichier` : PDF, PNG ou JPG, 10 Mo), `POST …/modeles/{id}/valider`, `GET …/modeles/{id}/fichier` ou `…/rendu`.
+- École, droit `bulletins` : `GET modele-bulletin` (zones du bulletin validé, ou `null`) et `GET modele-bulletin/fond` (image, par `TelechargementControle`).
+- Lecture : `pdftoppm` (1re page, plus grand côté 1754 px) puis **Tesseract** (`fra+eng`), sans intelligence artificielle ; `TrouverZones` applique des règles fixes ; `DessinerApercu` écrit un élève d'exemple avec la police libre DejaVu Sans (`resources/polices`).
+- **À installer sur le serveur** : `apt-get install -y tesseract-ocr tesseract-ocr-fra poppler-utils`.
+- Protections : type lu dans le contenu, image refusée avant ouverture si plus de 12 millions de pixels, plus de 5000 px de côté ou pas en forme de page ; une seule lecture à la fois (409 sinon), 3 imports par minute ; délais 30 s (PDF) et 60 s (lecture).
+- Tests : `tests/Feature/Bulletins/BulletinsEcolesTest.php` (deux tests utilisent le vrai Tesseract ; ils sont sautés s'il n'est pas installé).
+
 ## Où est le code
 
 | Dossier | Contenu |
