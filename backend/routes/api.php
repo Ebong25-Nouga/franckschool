@@ -2,6 +2,7 @@
 
 use App\Domaines\Etablissement\NomCourt;
 use App\Http\Controllers\Compte\ConnexionController;
+use App\Http\Controllers\Plateforme\FormulesController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +23,9 @@ Route::prefix('v1')->group(function () {
     Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1');
     Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1');
     Route::get('moi', [ConnexionController::class, 'moi'])->middleware('auth:sanctum');
+
+    // Prix du site public (décision 090), sans connexion. « tarifs » est un mot réservé (NomCourt).
+    Route::get('tarifs', [FormulesController::class, 'tarifsPublics'])->middleware('throttle:60,1');
 
     Route::prefix('plateforme')
         ->middleware(['auth:sanctum', 'plateforme'])

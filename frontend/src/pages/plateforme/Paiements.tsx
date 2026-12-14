@@ -612,7 +612,7 @@ function ModalPaiement({ ecoles, abos, paiements, onClose, onValider }: { ecoles
         </label>
         {attente && (
           <div className="rounded-xl bg-brand-50 px-4 py-3 text-[13.5px] text-brand-900 ring-1 ring-brand-200 sm:col-span-2">
-            <p className="font-semibold">{abos[ecoleId!].duree === 'essai' ? 'Conversion de l’essai' : 'Renouvellement'} en attente · {attente.formule} · {attente.duree} mois{attente.offerts ? ` + ${attente.offerts} offert` : ''}</p>
+            <p className="font-semibold">{abos[ecoleId!].duree === 'essai' ? 'Conversion de l’essai' : 'Renouvellement'} en attente · {attente.formule} · {attente.duree} mois{attente.offerts ? ` dont ${attente.offerts} offerts` : ''}</p>
             <p className="mt-0.5">{fr(attente.montant)} FCFA · du {jj(attente.debut)} au {jj(attente.fin)}</p>
           </div>
         )}

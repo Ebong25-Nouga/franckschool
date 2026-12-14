@@ -2,20 +2,54 @@ import clsx from 'clsx';
 import { AlertTriangle, Check, Minus, Pencil, Plus, UserRound, Users } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Modal, PageHeader, Panel, Pill, useToast } from '../../components/kit';
+import { ErreurApi, MODE_API } from '../../lib/api';
 import { FONCTIONS, ecrireTarifs, lireTarifs, prixDuree, tauxDuree, type FonctionId, type Formule, type Reductions, type Regles, type Tarifs } from '../../lib/formules';
+import { chargerTarifs, enregistrerFormule, enregistrerReglages } from '../../lib/formulesServeur';
 import { noterJournal } from '../../lib/journal';
 import { listeEtablissements } from './Etablissements';
 
 /*
- * Interface n° 6 du Super Administrateur : Formules et tarifs (cahier, section 5 ; décisions 040, 042, 045).
+ * Interface n° 6 du Super Administrateur : Formules et tarifs (cahier, section 5 ; décisions 040, 042, 090).
  * Formules (prix, limites, fonctions), prix par durée avec réductions, règles d'échéance.
- * Les écoles déjà abonnées gardent leur prix jusqu'à l'échéance. Chaque changement est noté au journal.
+ * Les écoles déjà abonnées gardent leur prix jusqu'à l'échéance. Chaque changement demande un motif et est noté au journal.
+ * Mode serveur : lecture et écriture par l'API (le serveur écrit le journal). Démonstration : stockage navigateur.
  */
 
 const DUREES = [1, 3, 6, 12] as const;
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
 const limite = (f: Formule) => (f.max === null ? `Plus de ${fr(f.min - 1)} personnes` : f.min <= 1 ? `Jusqu’à ${fr(f.max)} personnes` : `De ${fr(f.min)} à ${fr(f.max)} personnes`);
 const nombre = (v: string) => Math.max(0, Math.round(Number(v.replace(/\s/g, '')) || 0));
+const offerts = (n: number) => `${n} mois offert${n > 1 ? 's' : ''}`;
+const MOTIF_MIN = 5;
+
+/** Motif obligatoire, envoi en cours et refus du serveur, communs aux trois fenêtres. */
+function useEnvoi() {
+  const [motif, setMotif] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const [refus, setRefus] = useState('');
+  const lancer = async (action: (motif: string) => Promise<void>) => {
+    setEnvoi(true);
+    setRefus('');
+    try {
+      await action(motif.trim());
+    } catch (e) {
+      setRefus(e instanceof ErreurApi ? e.premier : 'Enregistrement impossible. Réessayez.');
+      setEnvoi(false);
+    }
+  };
+  return { motif, setMotif, envoi, refus, lancer, motifManquant: motif.trim().length < MOTIF_MIN };
+}
+
+function ChampMotif({ e }: { e: ReturnType<typeof useEnvoi> }) {
+  return (
+    <div className="mt-4">
+      <Champ label="Motif du changement" note={`Obligatoire (${MOTIF_MIN} caractères au moins). Exemple : « prix trop élevé pour les petites écoles ».`}>
+        <input className="field-input" value={e.motif} maxLength={255} onChange={(x) => e.setMotif(x.target.value)} />
+      </Champ>
+      {e.refus && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{e.refus}</p>}
+    </div>
+  );
+}
 
 export default function Formules() {
   const toast = useToast();
@@ -23,23 +57,63 @@ export default function Formules() {
   const [edite, setEdite] = useState<Formule | 'nouvelle' | null>(null);
   const [reduc, setReduc] = useState(false);
   const [regles, setRegles] = useState(false);
+  const [chargement, setChargement] = useState<'en cours' | 'fini' | string>(MODE_API ? 'en cours' : 'fini');
   const ecoles = useMemo(() => listeEtablissements(), []);
-  useEffect(() => ecrireTarifs(t), [t]);
+  // Copie dans le navigateur : les écrans pas encore branchés (abonnements, site public) lisent les mêmes prix.
+  // Mode serveur : seulement une fois les prix du serveur reçus, jamais les valeurs de départ.
+  useEffect(() => { if (chargement === 'fini') ecrireTarifs(t); }, [t, chargement]);
+  const charger = () => {
+    setChargement('en cours');
+    chargerTarifs()
+      .then((x) => { setT(x); setChargement('fini'); })
+      .catch((e: unknown) => setChargement(e instanceof ErreurApi ? e.premier : 'Chargement impossible. Réessayez.'));
+  };
+  useEffect(() => { if (MODE_API) charger(); }, []);
 
   const nbEcoles = (f: Formule) => ecoles.filter((e) => e.formule === f.nom).length;
   const journal = (action: string, detail: string) => noterJournal({ ecole: 'Plateforme', categorie: 'parametre', action, detail, sensible: true });
 
-  return (
+  const enregistrerReglagesPage = async (r: Reductions, g: Regles, motif: string) => {
+    const garde = MODE_API ? await enregistrerReglages(r, g, motif) : { reductions: r, regles: g };
+    setT((x) => ({ ...x, ...garde }));
+  };
+
+  const entete = (
     <>
-      <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Démonstration — les prix sont gardés dans ce navigateur ; en production, ils seront enregistrés sur le serveur.
-      </div>
+      {!MODE_API && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Démonstration — les prix sont gardés dans ce navigateur ; en production, ils sont enregistrés sur le serveur.
+        </div>
+      )}
       <PageHeader
         title="Formules et tarifs"
         lead="Ce que vous vendez : les formules, leurs prix, leurs durées et leurs règles. Les prix affichés sur le site viennent d’ici."
-        actions={<Button icon={Plus} onClick={() => setEdite('nouvelle')}>Nouvelle formule</Button>}
+        actions={<Button icon={Plus} disabled={chargement !== 'fini'} onClick={() => setEdite('nouvelle')}>Nouvelle formule</Button>}
       />
+    </>
+  );
+  if (chargement !== 'fini') {
+    return (
+      <>
+        {entete}
+        <Panel className="p-6 text-center">
+          {chargement === 'en cours' ? (
+            <p role="status" className="text-sm text-encre-doux">Chargement des formules…</p>
+          ) : (
+            <>
+              <p role="alert" className="text-sm font-semibold text-stylo-700">{chargement}</p>
+              <Button className="mt-3" variant="secondary" size="sm" onClick={charger}>Réessayer</Button>
+            </>
+          )}
+        </Panel>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {entete}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {t.formules.map((f) => {
@@ -159,18 +233,20 @@ export default function Formules() {
           nb={edite === 'nouvelle' ? 0 : nbEcoles(edite)}
           noms={t.formules.filter((x) => edite === 'nouvelle' || x.id !== edite.id).map((x) => x.nom.toLowerCase())}
           onClose={() => setEdite(null)}
-          onValider={(f) => {
-            const avant = t.formules.find((x) => x.id === f.id);
-            setT((x) => ({ ...x, formules: avant ? x.formules.map((y) => (y.id === f.id ? f : y)) : [...x.formules, f] }));
-            if (!avant) journal('Formule créée', `${f.nom} · ${f.mensuel === null ? 'sur devis' : `${fr(f.mensuel)} FCFA / mois`} · ${limite(f)}`);
-            else {
+          onValider={async (saisie, motif) => {
+            const avant = t.formules.find((x) => x.id === saisie.id);
+            const f = MODE_API ? await enregistrerFormule(saisie, motif) : saisie;
+            setT((x) => ({ ...x, formules: avant ? x.formules.map((y) => (y.id === saisie.id ? f : y)) : [...x.formules, f] }));
+            // Mode serveur : c'est le serveur qui écrit le journal.
+            if (!MODE_API && !avant) journal('Formule créée', `${f.nom} · ${f.mensuel === null ? 'sur devis' : `${fr(f.mensuel)} FCFA / mois`} · ${limite(f)} · motif : ${motif}`);
+            else if (!MODE_API && avant) {
               const ch: string[] = [];
               if (avant.nom !== f.nom) ch.push(`nom : ${avant.nom} → ${f.nom}`);
               if (avant.mensuel !== f.mensuel) ch.push(`prix : ${avant.mensuel === null ? 'devis' : fr(avant.mensuel)} → ${f.mensuel === null ? 'devis' : fr(f.mensuel)} FCFA`);
               if (avant.min !== f.min || avant.max !== f.max) ch.push(`limite : ${limite(f)}`);
               if (avant.fonctions.join() !== f.fonctions.join()) ch.push('fonctions modifiées');
               if (avant.active !== f.active) ch.push(f.active ? 'réactivée' : 'désactivée');
-              if (ch.length) journal('Formule modifiée', `${f.nom} · ${ch.join(' · ')}`);
+              if (ch.length) journal('Formule modifiée', `${f.nom} · ${ch.join(' · ')} · motif : ${motif}`);
             }
             setEdite(null);
             toast(avant ? `Formule ${f.nom} enregistrée.` : `Formule ${f.nom} créée.`);
@@ -181,9 +257,9 @@ export default function Formules() {
         <ModalReductions
           r={t.reductions}
           onClose={() => setReduc(false)}
-          onValider={(r) => {
-            setT((x) => ({ ...x, reductions: r }));
-            journal('Réductions modifiées', `3 mois −${r.m3} % · 6 mois −${r.m6} % · 12 mois −${r.m12} %${r.moisOfferts12 ? ` + ${r.moisOfferts12} mois offert${r.moisOfferts12 > 1 ? 's' : ''}` : ''}`);
+          onValider={async (r, motif) => {
+            await enregistrerReglagesPage(r, t.regles, motif);
+            if (!MODE_API) journal('Réductions modifiées', `3 mois −${r.m3} % · 6 mois −${r.m6} % · 12 mois${r.moisOfferts12 ? ` : ${offerts(r.moisOfferts12)} puis` : ''} −${r.m12} % · motif : ${motif}`);
             setReduc(false);
             toast('Réductions enregistrées.');
           }}
@@ -193,9 +269,9 @@ export default function Formules() {
         <ModalRegles
           r={t.regles}
           onClose={() => setRegles(false)}
-          onValider={(r) => {
-            setT((x) => ({ ...x, regles: r }));
-            journal('Règles d’échéance modifiées', `Rappels ${r.rappels.join(', ')} j · grâce ${r.grace} j · essai ${r.essai} j`);
+          onValider={async (r, motif) => {
+            await enregistrerReglagesPage(t.reductions, r, motif);
+            if (!MODE_API) journal('Règles d’échéance modifiées', `Rappels ${r.rappels.join(', ')} j · grâce ${r.grace} j · essai ${r.essai} j · motif : ${motif}`);
             setRegles(false);
             toast('Règles enregistrées.');
           }}
@@ -207,12 +283,12 @@ export default function Formules() {
 
 function CellulePrix({ f, mois, r }: { f: Formule; mois: 1 | 3 | 6 | 12; r: Reductions }) {
   const taux = tauxDuree(mois, r);
-  const offert = mois === 12 && r.moisOfferts12 > 0 ? ` + ${r.moisOfferts12} mois offert${r.moisOfferts12 > 1 ? 's' : ''}` : '';
+  const offert = mois === 12 && r.moisOfferts12 > 0 ? `${offerts(r.moisOfferts12)} puis ` : '';
   return (
     <>
       <p className="font-display text-[15px] font-bold chiffres">{f.mensuel === null ? 'Devis' : fr(prixDuree(f.mensuel, mois, r))}</p>
       {taux ? (
-        <span className="mt-1 inline-block rounded-full bg-valide-50 px-2 py-0.5 text-xs font-semibold text-valide-700">−{taux} %{offert}</span>
+        <span className="mt-1 inline-block rounded-full bg-valide-50 px-2 py-0.5 text-xs font-semibold text-valide-700">{offert}−{taux} %</span>
       ) : (
         <span className="mt-1 block text-xs text-encre-pale">prix de base</span>
       )}
@@ -239,7 +315,8 @@ function Champ({ label, children, note }: { label: string; children: ReactNode; 
   );
 }
 
-function ModalFormule({ f, nb, noms, onClose, onValider }: { f: Formule | null; nb: number; noms: string[]; onClose: () => void; onValider: (f: Formule) => void }) {
+function ModalFormule({ f, nb, noms, onClose, onValider }: { f: Formule | null; nb: number; noms: string[]; onClose: () => void; onValider: (f: Formule, motif: string) => Promise<void> }) {
+  const e = useEnvoi();
   const [nom, setNom] = useState(f?.nom ?? '');
   const [devis, setDevis] = useState(f ? f.mensuel === null : false);
   const [prix, setPrix] = useState(String(f?.mensuel ?? f?.baseInterne ?? ''));
@@ -251,7 +328,7 @@ function ModalFormule({ f, nb, noms, onClose, onValider }: { f: Formule | null; 
   const erreur =
     !nom.trim() ? 'Le nom est obligatoire.' :
     noms.includes(nom.trim().toLowerCase()) ? 'Une formule porte déjà ce nom.' :
-    !devis && p < 1000 ? 'Le prix doit être d’au moins 1 000 FCFA.' :
+    p < 1000 ? (devis ? 'La base du devis doit être d’au moins 1 000 FCFA.' : 'Le prix doit être d’au moins 1 000 FCFA.') :
     mi < 1 ? 'Le minimum doit être d’au moins 1 personne.' :
     ma !== null && ma < mi ? 'Le maximum doit être plus grand que le minimum.' : '';
   const basculer = (id: FonctionId) => setFonctions((l) => (l.includes(id) ? l.filter((x) => x !== id) : FONCTIONS.map((x) => x.id).filter((x) => l.includes(x) || x === id)));
@@ -260,8 +337,8 @@ function ModalFormule({ f, nb, noms, onClose, onValider }: { f: Formule | null; 
       title={f ? `Modifier la formule ${f.nom}` : 'Nouvelle formule'}
       lead={f ? `${nb} école${nb > 1 ? 's ont' : ' a'} cette formule. Le nouveau prix s’applique à leur prochain renouvellement.` : 'Elle apparaîtra dans les tarifs et les abonnements.'}
       width="max-w-2xl"
-      onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ id: f?.id ?? `f-${Date.now()}`, nom: nom.trim(), mensuel: devis ? null : p, baseInterne: devis ? p || f?.baseInterne : undefined, min: mi, max: ma, fonctions, active })}>Enregistrer</Button></>}
+      onClose={e.envoi ? () => undefined : onClose}
+      footer={<><Button variant="secondary" disabled={e.envoi} onClick={onClose}>Annuler</Button><Button disabled={!!erreur || e.motifManquant || e.envoi} onClick={() => e.lancer((motif) => onValider({ id: f?.id ?? `f-${Date.now()}`, serveurId: f?.serveurId, nom: nom.trim(), mensuel: devis ? null : p, baseInterne: devis ? p : undefined, min: mi, max: ma, fonctions, active }, motif))}>{e.envoi ? 'Enregistrement…' : 'Enregistrer'}</Button></>}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Champ label="Nom"><input className="field-input" value={nom} onChange={(e) => setNom(e.target.value)} /></Champ>
@@ -282,21 +359,23 @@ function ModalFormule({ f, nb, noms, onClose, onValider }: { f: Formule | null; 
         ))}
       </div>
       {erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <ChampMotif e={e} />
       <p className="mt-4 rounded-xl bg-feutre-50 px-4 py-3 text-[13px] text-feutre-700">Le changement est noté au journal. Les écoles en cours d’abonnement gardent leur prix jusqu’à l’échéance. Désactiver une formule ne retire rien aux écoles qui l’ont déjà.</p>
     </Modal>
   );
 }
 
-function ModalReductions({ r, onClose, onValider }: { r: Reductions; onClose: () => void; onValider: (r: Reductions) => void }) {
+function ModalReductions({ r, onClose, onValider }: { r: Reductions; onClose: () => void; onValider: (r: Reductions, motif: string) => Promise<void> }) {
+  const e = useEnvoi();
   const [v, setV] = useState({ m3: String(r.m3), m6: String(r.m6), m12: String(r.m12), mo: String(r.moisOfferts12) });
   const n = { m3: nombre(v.m3), m6: nombre(v.m6), m12: nombre(v.m12), mo: nombre(v.mo) };
   const erreur = [n.m3, n.m6, n.m12].some((x) => x > 50) ? 'Une réduction ne peut pas dépasser 50 %.' : n.mo > 3 ? 'Au plus 3 mois offerts.' : '';
   return (
     <Modal
       title="Modifier les réductions"
-      lead="Les mêmes réductions s’appliquent à toutes les formules, y compris au montant d’un devis."
-      onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ m3: n.m3, m6: n.m6, m12: n.m12, moisOfferts12: n.mo })}>Enregistrer</Button></>}
+      lead="Les mêmes réductions s’appliquent à toutes les formules, y compris au montant d’un devis. Pour 12 mois, les mois offerts sont retirés d’abord, puis la réduction s’applique au reste."
+      onClose={e.envoi ? () => undefined : onClose}
+      footer={<><Button variant="secondary" disabled={e.envoi} onClick={onClose}>Annuler</Button><Button disabled={!!erreur || e.motifManquant || e.envoi} onClick={() => e.lancer((motif) => onValider({ m3: n.m3, m6: n.m6, m12: n.m12, moisOfferts12: n.mo }, motif))}>{e.envoi ? 'Enregistrement…' : 'Enregistrer'}</Button></>}
     >
       <div className="grid grid-cols-2 gap-4">
         <Champ label="3 mois (%)"><input inputMode="numeric" className="field-input" value={v.m3} onChange={(e) => setV({ ...v, m3: e.target.value })} /></Champ>
@@ -305,22 +384,24 @@ function ModalReductions({ r, onClose, onValider }: { r: Reductions; onClose: ()
         <Champ label="Mois offerts pour 12 mois"><input inputMode="numeric" className="field-input" value={v.mo} onChange={(e) => setV({ ...v, mo: e.target.value })} /></Champ>
       </div>
       {erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <ChampMotif e={e} />
     </Modal>
   );
 }
 
-function ModalRegles({ r, onClose, onValider }: { r: Regles; onClose: () => void; onValider: (r: Regles) => void }) {
+function ModalRegles({ r, onClose, onValider }: { r: Regles; onClose: () => void; onValider: (r: Regles, motif: string) => Promise<void> }) {
+  const e = useEnvoi();
   const [rappels, setRappels] = useState(r.rappels.join(', '));
   const [grace, setGrace] = useState(String(r.grace));
   const [essai, setEssai] = useState(String(r.essai));
   const liste = Array.from(new Set(rappels.split(/[,;\s]+/).map((x) => nombre(x)).filter((x) => x > 0))).sort((a, b) => b - a);
-  const erreur = !liste.length ? 'Indiquez au moins un rappel (en jours).' : nombre(grace) > 60 ? 'Le délai de grâce ne peut pas dépasser 60 jours.' : nombre(essai) > 90 ? 'L’essai ne peut pas dépasser 90 jours.' : '';
+  const erreur = !liste.length ? 'Indiquez au moins un rappel (en jours).' : liste.length > 5 ? 'Au plus 5 rappels.' : liste[0] > 60 ? 'Un rappel se fait au plus 60 jours avant.' : nombre(grace) > 60 ? 'Le délai de grâce ne peut pas dépasser 60 jours.' : nombre(essai) > 90 ? 'L’essai ne peut pas dépasser 90 jours.' : '';
   return (
     <Modal
       title="Modifier les règles d’échéance"
       lead="Elles s’appliquent à toutes les formules. Aucune donnée n’est jamais supprimée."
-      onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ rappels: liste, grace: nombre(grace), essai: nombre(essai) })}>Enregistrer</Button></>}
+      onClose={e.envoi ? () => undefined : onClose}
+      footer={<><Button variant="secondary" disabled={e.envoi} onClick={onClose}>Annuler</Button><Button disabled={!!erreur || e.motifManquant || e.envoi} onClick={() => e.lancer((motif) => onValider({ rappels: liste, grace: nombre(grace), essai: nombre(essai) }, motif))}>{e.envoi ? 'Enregistrement…' : 'Enregistrer'}</Button></>}
     >
       <div className="grid gap-4">
         <Champ label="Rappels avant l’échéance (jours)" note="Séparés par des virgules, par exemple : 15, 7, 1"><input className="field-input" value={rappels} onChange={(e) => setRappels(e.target.value)} /></Champ>
@@ -330,6 +411,7 @@ function ModalRegles({ r, onClose, onValider }: { r: Regles; onClose: () => void
         </div>
       </div>
       {erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <ChampMotif e={e} />
     </Modal>
   );
 }

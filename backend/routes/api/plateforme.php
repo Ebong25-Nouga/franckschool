@@ -7,6 +7,7 @@
  */
 
 use App\Http\Controllers\Plateforme\BulletinsEcolesController;
+use App\Http\Controllers\Plateforme\FormulesController;
 use App\Http\Controllers\Plateforme\JournalPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
 use Illuminate\Support\Facades\Route;
@@ -30,3 +31,10 @@ Route::get('bulletins-ecoles/modeles/{modele}/{quoi}', [BulletinsEcolesControlle
 
 // Étape 5a : journal de toutes les écoles (ce que font les administrations).
 Route::get('journal', [JournalPlateformeController::class, 'lister']);
+
+// Lot 7a : formules et réglages des prix (décision 090). Jamais de suppression :
+// une formule se retire (actif = false). Chaque changement demande un motif.
+Route::get('formules', [FormulesController::class, 'lister']);
+Route::post('formules', [FormulesController::class, 'creer'])->middleware('throttle:30,1');
+Route::put('formules/reglages', [FormulesController::class, 'modifierReglages'])->middleware('throttle:30,1');
+Route::put('formules/{plan}', [FormulesController::class, 'modifier'])->whereNumber('plan')->middleware('throttle:30,1');

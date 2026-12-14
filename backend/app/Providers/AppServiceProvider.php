@@ -35,6 +35,8 @@ use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Journal\Modeles\JournalActivite;
 use App\Domaines\Notifications\Modeles\Notification;
+use App\Domaines\Plateforme\Modeles\ConfigurationPlateforme;
+use App\Domaines\Plateforme\Modeles\PlanAbonnement;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
@@ -113,6 +115,8 @@ class AppServiceProvider extends ServiceProvider
         'cloture_caisse' => ClotureCaisse::class,
         'journal_activite' => JournalActivite::class,
         'notification' => Notification::class,
+        'plan_abonnement' => PlanAbonnement::class,
+        'configuration_plateforme' => ConfigurationPlateforme::class,
     ];
 
     public function register(): void

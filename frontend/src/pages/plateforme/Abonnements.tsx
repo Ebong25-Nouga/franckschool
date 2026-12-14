@@ -235,7 +235,7 @@ export default function Abonnements() {
           onValider={(p) => {
             const l = parId(renouveler)!;
             const quoi = l.etat === 'essai' ? 'Conversion de l’essai' : 'Renouvellement';
-            ajouterHistorique(l.e.id, `${quoi} demandé · ${p.formule} · ${p.duree} mois${p.offerts ? ` (+${p.offerts} offert)` : ''} · ${fr(p.montant)} FCFA · en attente de paiement`, { enAttente: p });
+            ajouterHistorique(l.e.id, `${quoi} demandé · ${p.formule} · ${p.duree} mois${p.offerts ? ` (dont ${p.offerts} offerts)` : ''} · ${fr(p.montant)} FCFA · en attente de paiement`, { enAttente: p });
             noterJournal({ ecole: l.e.nom, categorie: 'paiement', action: `${quoi} demandé`, detail: `${p.formule} · ${p.duree} mois · ${fr(p.montant)} FCFA · du ${jj(p.debut)} au ${jj(p.fin)} · en attente de paiement` });
             setRenouveler(null);
             toast(`${quoi} enregistré pour ${l.e.nom}, en attente de paiement.`);
@@ -301,7 +301,7 @@ function Details({ l, grace, onClose, onRenouveler, onChanger, onRelancer, onEco
         {p && (
           <div className="mt-5 rounded-xl bg-brand-50 p-4 text-brand-900">
             <p className="font-semibold">Renouvellement en attente de paiement</p>
-            <p className="mt-1 text-[13px]">{p.formule} · {p.duree} mois{p.offerts ? ` + ${p.offerts} offert` : ''} · {fr(p.montant)} FCFA · du {jj(p.debut)} au {jj(p.fin)}</p>
+            <p className="mt-1 text-[13px]">{p.formule} · {p.duree} mois{p.offerts ? ` dont ${p.offerts} offerts` : ''} · {fr(p.montant)} FCFA · du {jj(p.debut)} au {jj(p.fin)}</p>
             <p className="mt-2 text-[12.5px] text-brand-800">Il devient actif quand le paiement est confirmé, automatiquement (MTN, Orange) ou dans « Paiements et revenus ».</p>
             <Button size="sm" variant="secondary" iconRight={ArrowRight} className="mt-3" onClick={onPaiements}>Voir les paiements de l’école</Button>
           </div>
@@ -330,7 +330,7 @@ function ModalRenouveler({ l, onClose, onValider }: { l: Ligne; onClose: () => v
   const [formule, setFormule] = useState(l.a.formuleSuivante ?? l.e.formule);
   const [duree, setDuree] = useState<1 | 3 | 6 | 12>(l.a.duree === 'essai' ? 1 : l.a.duree);
   const f = actives.find((x) => x.nom === formule) ?? actives[0];
-  const devisInitial = l.a.montant && l.a.duree !== 'essai' && l.e.formule === f.nom ? Math.round(l.a.montant / l.a.duree / (1 - tauxDuree(l.a.duree, t.reductions) / 100)) : f.baseInterne ?? 0;
+  const devisInitial = l.a.montant && l.a.duree !== 'essai' && l.e.formule === f.nom ? Math.round(l.a.montant / (l.a.duree === 12 ? 12 - t.reductions.moisOfferts12 : l.a.duree) / (1 - tauxDuree(l.a.duree, t.reductions) / 100)) : f.baseInterne ?? 0;
   const [devis, setDevis] = useState(String(devisInitial));
   const mensuel = f.mensuel ?? (Number(devis.replace(/\s/g, '')) || 0);
   const offerts = duree === 12 ? t.reductions.moisOfferts12 : 0;
@@ -338,7 +338,7 @@ function ModalRenouveler({ l, onClose, onValider }: { l: Ligne; onClose: () => v
   aujourd.setHours(12, 0, 0, 0);
   const finActuelle = new Date(l.e.echeance);
   const debut = l.etat === 'essai' || finActuelle < aujourd ? aujourd : new Date(finActuelle.getTime() + 86400000);
-  const fin = finPeriode(debut, duree + offerts);
+  const fin = finPeriode(debut, duree); // décision 090 : les mois offerts font partie des 12 mois
   const total = prixDuree(mensuel, duree, t.reductions);
   const trop = f.max !== null && l.personnes > f.max;
   const essai = l.etat === 'essai';
@@ -360,7 +360,7 @@ function ModalRenouveler({ l, onClose, onValider }: { l: Ligne; onClose: () => v
                 <input type="radio" name="duree" className="sr-only" checked={duree === m} onChange={() => setDuree(m)} />
                 <span className="block text-[13px] font-semibold text-encre-doux">{m} mois</span>
                 <span className="mt-1 block font-display text-base font-extrabold chiffres">{fr(prixDuree(mensuel, m, t.reductions))}</span>
-                {taux > 0 && <span className="mt-0.5 block text-[11px] font-semibold text-valide-700">−{taux} %{m === 12 && t.reductions.moisOfferts12 ? ` + ${t.reductions.moisOfferts12} mois` : ''}</span>}
+                {taux > 0 && <span className="mt-0.5 block text-[11px] font-semibold text-valide-700">{m === 12 && t.reductions.moisOfferts12 ? `${t.reductions.moisOfferts12} offerts, ` : ''}−{taux} %</span>}
               </label>
             );
           })}
@@ -378,7 +378,7 @@ function ModalRenouveler({ l, onClose, onValider }: { l: Ligne; onClose: () => v
       {trop && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{fr(l.personnes)} personnes : la formule {f.nom} est limitée à {fr(f.max!)}.</p>}
       <dl className="mt-4 space-y-1.5 rounded-xl bg-papier p-4 text-sm">
         <div className="flex justify-between gap-3"><dt className="text-encre-doux">Nouvelle période</dt><dd className="font-semibold chiffres">{jj(debut.toISOString())} → {jj(fin.toISOString())}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-encre-doux">Mois payés{offerts ? ' + offerts' : ''}</dt><dd className="font-semibold">{duree}{offerts ? ` + ${offerts}` : ''}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-encre-doux">Mois payés</dt><dd className="font-semibold">{duree - offerts}{offerts ? ` (sur ${duree}, ${offerts} offerts)` : ''}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-encre-doux">À payer</dt><dd className="font-display text-lg font-extrabold chiffres">{fr(total)} FCFA</dd></div>
       </dl>
       <p className="mt-3 text-[12.5px] text-encre-doux">Enregistré « en attente de paiement ». Il devient actif quand le paiement est confirmé. Noté au journal.</p>
