@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -28,13 +29,16 @@ class NotificationController extends Controller
 
     private const SUFFIXES_PUSH = ['.notify.windows.com', '.push.apple.com'];
 
+    /** Un compte ne garde pas plus de 10 téléphones ou navigateurs. */
+    private const APPAREILS_MAX = 10;
+
     public function lister(Request $request): JsonResponse
     {
         $moi = $this->utilisateur($request);
         $base = Notification::where('utilisateur_id', $moi->id)->whereNull('archivee_le');
 
         return response()->json([
-            'data' => (clone $base)->latest('created_at')->limit(self::LIMITE)->get()->map(fn (Notification $n) => [
+            'data' => (clone $base)->latest('created_at')->orderByDesc('id')->limit(self::LIMITE)->get()->map(fn (Notification $n) => [
                 'id' => $n->id, 'type' => $n->type, 'categorie' => $n->categorie, 'titre' => $n->titre, 'texte' => $n->texte,
                 'lien' => $n->lien, 'lue' => $n->lue_le !== null, 'le' => $n->created_at->toIso8601String(),
             ])->all(),
@@ -102,8 +106,8 @@ class NotificationController extends Controller
     public function abonner(Request $request): Response
     {
         $d = $request->validate([
-            'endpoint' => ['required', 'string', 'max:500', 'url:https', function (string $attribut, mixed $valeur, \Closure $echec) {
-                if (! self::servicePushConnu((string) parse_url((string) $valeur, PHP_URL_HOST))) {
+            'endpoint' => ['required', 'string', 'max:1024', 'url:https', function (string $attribut, mixed $valeur, \Closure $echec) {
+                if (! self::adressePushSure((string) $valeur)) {
                     $echec('Ce service de notification n\'est pas reconnu.');
                 }
             }],
@@ -112,7 +116,12 @@ class NotificationController extends Controller
             'content_encoding' => ['sometimes', 'nullable', Rule::in(['aesgcm', 'aes128gcm'])],
         ]);
 
-        $this->utilisateur($request)->updatePushSubscription($d['endpoint'], $d['keys']['p256dh'], $d['keys']['auth'], $d['content_encoding'] ?? 'aes128gcm');
+        $moi = $this->utilisateur($request);
+        $dejaLa = $moi->pushSubscriptions()->where('endpoint', $d['endpoint'])->exists();
+        if (! $dejaLa && $moi->pushSubscriptions()->count() >= self::APPAREILS_MAX) {
+            throw ValidationException::withMessages(['endpoint' => 'Vous avez déjà activé '.self::APPAREILS_MAX.' appareils. Désactivez-en un d\'abord.']);
+        }
+        $moi->updatePushSubscription($d['endpoint'], $d['keys']['p256dh'], $d['keys']['auth'], $d['content_encoding'] ?? 'aes128gcm');
 
         return response()->noContent();
     }
@@ -123,6 +132,18 @@ class NotificationController extends Controller
         $this->utilisateur($request)->deletePushSubscription($d['endpoint']);
 
         return response()->noContent();
+    }
+
+    /** Adresse d'envoi sûre : https, port normal, sans identifiant ni caractère piège, chez un service connu. */
+    public static function adressePushSure(string $url): bool
+    {
+        $p = parse_url($url);
+        if ($p === false || preg_match('/[\\\\\s]/', $url) || isset($p['user']) || isset($p['pass'])
+            || ($p['scheme'] ?? '') !== 'https' || (isset($p['port']) && $p['port'] !== 443)) {
+            return false;
+        }
+
+        return self::servicePushConnu((string) ($p['host'] ?? ''));
     }
 
     public static function servicePushConnu(string $hote): bool

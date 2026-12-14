@@ -210,6 +210,10 @@ it('refuse une adresse de téléphone qui n\'est pas un service de notification 
     $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://exemple-pirate.cm/x', ...$cles])->assertJsonValidationErrors('endpoint');
     $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => 'http://fcm.googleapis.com/x', ...$cles])->assertJsonValidationErrors('endpoint');
     $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://fcm.googleapis.com.pirate.cm/x', ...$cles])->assertJsonValidationErrors('endpoint');
+    $this->travel(2)->minutes(); // la route accepte 10 essais par minute
+    foreach (['https://user@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x', 'https://evil.cm\\@fcm.googleapis.com/x', 'https://fcm.googleapis.com/a b'] as $piege) {
+        $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => $piege, ...$cles])->assertJsonValidationErrors('endpoint');
+    }
     $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://wns2-par02p.notify.windows.com/w/?token=1', ...$cles])->assertNoContent();
     $this->deleteJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://wns2-par02p.notify.windows.com/w/?token=1'])->assertNoContent();
     $this->getJson(URL_CLOCHE.'/preferences')->assertJsonPath('data.telephone_active', false);
@@ -224,4 +228,23 @@ it('efface chaque nuit les messages de plus de 12 mois, dans toutes les écoles'
     $this->artisan('model:prune', ['--model' => [Notification::class]])->assertSuccessful();
 
     expect(collect(messagesDe($this->parentMarie->id))->pluck('type')->all())->toBe(['salle_changee']);
+});
+
+it('limite un compte à 10 appareils', function () {
+    $this->connecter($this->parentMarie);
+    $cles = ['keys' => ['p256dh' => 'cle', 'auth' => 'secret']];
+    foreach (range(1, 10) as $i) {
+        $this->parentMarie->updatePushSubscription("https://fcm.googleapis.com/fcm/send/{$i}", 'cle', 'secret');
+    }
+    $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/11', ...$cles])->assertJsonValidationErrors('endpoint');
+    $this->postJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/3', ...$cles])->assertNoContent(); // le même appareil se réactive
+});
+
+it('enregistre quand même l\'absence si l\'envoi du message tombe en panne', function () {
+    Envoi::shouldReceive('send')->andThrow(new RuntimeException('serveur d\'e-mail en panne'));
+
+    marieAbsenteEnMaths(); // l'appel répond 200 malgré la panne
+
+    expect(ecole()->dans($this->etoiles->id, fn () => DB::table('absences_retards')
+        ->where('inscription_id', $this->inscriptions['Marie'])->count()))->toBe(1);
 });

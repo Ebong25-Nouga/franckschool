@@ -42,16 +42,23 @@ final class Notifier
             return 0;
         }
 
-        foreach ($personnes as $personne) {
-            Notification::create([
-                'utilisateur_id' => $personne->id, 'type' => $type, 'categorie' => $categorie,
-                'titre' => mb_substr($titre, 0, 120), 'texte' => mb_substr($texte, 0, 500), 'lien' => $lien,
-                'sujet_type' => $sujet?->getMorphClass(), 'sujet_id' => $sujet?->getKey(),
-            ]);
-        }
+        // Un message raté ne doit jamais annuler l'action (absence, relevé, paiement…) : on le note dans le journal.
+        try {
+            foreach ($personnes as $personne) {
+                Notification::create([
+                    'utilisateur_id' => $personne->id, 'type' => $type, 'categorie' => $categorie,
+                    'titre' => mb_substr($titre, 0, 120), 'texte' => mb_substr($texte, 0, 500), 'lien' => $lien,
+                    'sujet_type' => $sujet?->getMorphClass(), 'sujet_id' => $sujet?->getKey(),
+                ]);
+            }
 
-        $nomEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->value('nom');
-        Envoi::send($personnes, new AvisHorsApplication($categorie, $titre, $texte, $lien, $nomEcole));
+            $nomEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->value('nom');
+            Envoi::send($personnes, new AvisHorsApplication($categorie, $titre, $texte, $lien, $nomEcole));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 0;
+        }
 
         return $personnes->count();
     }
@@ -69,6 +76,7 @@ final class Notifier
             ->where('et.etablissement_id', $this->ecole->id())
             ->whereIn('et.eleve_id', collect($eleveIds)->all())
             ->whereNotNull('t.utilisateur_id')
+            ->whereNull('t.deleted_at')
             ->distinct()->pluck('t.utilisateur_id');
 
         return $this->valides($ids->all())->filter(fn (Utilisateur $u) => $this->droits->estMembreDe($u, (int) $this->ecole->id()))->values();
