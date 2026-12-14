@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { api, fixerEcole, MODE_API } from './lib/api';
 import { TOUS_DROITS_SECRETAIRE } from './lib/permissions';
 
 /**
@@ -13,6 +14,30 @@ export interface Session {
   nom: string;
   fonction: string;
   permissions: string[];
+  /** Lien de l'école (« etoiles »), en mode serveur. */
+  ecole?: string;
+}
+
+/** Profil rendu par Laravel (POST /connexion, GET /moi). */
+interface ProfilServeur {
+  nom: string;
+  email: string | null;
+  espace: Espace;
+  ecole: { lien: string; nom: string } | null;
+  droits: string[];
+}
+
+const FONCTION: Record<Espace, string> = {
+  super: 'Super Administrateur',
+  admin: "Administrateur d'établissement",
+  secretaire: 'Secrétaire',
+  prof: 'Professeur',
+  parent: 'Parent',
+};
+
+function depuisServeur(p: ProfilServeur): Session {
+  fixerEcole(p.ecole?.lien ?? '');
+  return { espace: p.espace, email: p.email ?? undefined, nom: p.nom, fonction: p.ecole ? `${FONCTION[p.espace]} · ${p.ecole.nom}` : FONCTION[p.espace], permissions: p.droits, ecole: p.ecole?.lien };
 }
 
 const TOUTES = ['eleves', 'classes', 'professeurs', 'notes', 'bulletins', 'caisse', 'remboursements.decider', 'utilisateurs', 'parametres', 'emplois', 'absences'];
@@ -37,7 +62,16 @@ export const accueilParEspace: Record<Espace, string> = {
   parent: '/parent',
 };
 
-const Ctx = createContext<{ session: Session | null; connexion: (email: string) => Session | null; deconnexion: () => void }>(null!);
+interface ContexteAuth {
+  session: Session | null;
+  /** false tant que le serveur n'a pas dit si une session existe (mode serveur). */
+  pret: boolean;
+  connexion: (email: string) => Session | null;
+  connexionServeur: (ecole: string, email: string, motDePasse: string) => Promise<Session>;
+  /** true si la session est fermée ; false si le serveur n'a pas pu la fermer (on reste connecté). */
+  deconnexion: () => Promise<boolean>;
+}
+const Ctx = createContext<ContexteAuth>(null!);
 
 /**
  * Démo : les comptes secrétaires sont gérés par l'administrateur (données de l'école, dans le navigateur).
@@ -76,7 +110,27 @@ function lire(): Session | null {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(lire);
+  const [session, setSession] = useState<Session | null>(() => (MODE_API ? null : lire()));
+  const [pret, setPret] = useState(!MODE_API);
+  // Mode serveur : la session vit dans un cookie protégé ; on demande au serveur qui est connecté.
+  useEffect(() => {
+    if (!MODE_API) return;
+    let actif = true;
+    api<{ data: ProfilServeur }>('/moi')
+      // Une connexion faite pendant ce temps garde la main : /moi ne l'écrase pas.
+      .then((r) => actif && setSession((avant) => avant ?? depuisServeur(r.data)))
+      .catch(() => undefined)
+      .finally(() => actif && setPret(true));
+    return () => {
+      actif = false;
+    };
+  }, []);
+  const connexionServeur = async (ecole: string, email: string, motDePasse: string) => {
+    const r = await api<{ data: ProfilServeur }>('/connexion', 'POST', { ecole: ecole.trim().toLowerCase() || null, email: email.trim(), mot_de_passe: motDePasse });
+    const s = depuisServeur(r.data);
+    setSession(s);
+    return s;
+  };
   const connexion = (email: string) => {
     const cle = email.trim().toLowerCase();
     const s = comptesDemo[cle] ? avecDroitsEcole(cle, comptesDemo[cle]) : null;
@@ -88,15 +142,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return s;
   };
-  const deconnexion = () => {
+  const deconnexion = async () => {
+    if (MODE_API) {
+      try {
+        await api('/deconnexion', 'POST');
+      } catch {
+        // Sur un ordinateur partagé, croire qu'on est sorti alors que le cookie reste actif serait dangereux.
+        window.alert('La déconnexion n’a pas abouti (connexion internet ?). Vous êtes toujours connecté : réessayez.');
+        return false;
+      }
+      fixerEcole('');
+      setSession(null);
+      return true;
+    }
     setSession(null);
     try {
       localStorage.removeItem('fs.session');
     } catch {
       /* rien */
     }
+    return true;
   };
-  return <Ctx.Provider value={{ session, connexion, deconnexion }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ session, pret, connexion, connexionServeur, deconnexion }}>{children}</Ctx.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

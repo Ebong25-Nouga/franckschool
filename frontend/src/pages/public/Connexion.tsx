@@ -4,17 +4,32 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CadreAuth } from './CadreAuth';
 import { accueilParEspace, comptesDemo, useAuth } from '../../auth';
 import { Avatar } from '../../components/kit';
+import { ErreurApi, MODE_API } from '../../lib/api';
 
-const demo = import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true';
+const demo = !MODE_API && (import.meta.env.DEV || import.meta.env.VITE_DEMO === 'true');
 
 export default function Connexion() {
-  const { connexion } = useAuth();
+  const { connexion, connexionServeur } = useAuth();
   const nav = useNavigate();
+  const [ecole, setEcole] = useState('');
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
   const [voir, setVoir] = useState(false);
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
+
+  // Mode serveur : vraie vérification par Laravel (le mot de passe ne quitte pas ce formulaire autrement).
+  const entrerServeur = async () => {
+    setEnvoi(true);
+    try {
+      const s = await connexionServeur(ecole, email, mdp);
+      nav(accueilParEspace[s.espace]);
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.premier : 'Connexion impossible. Réessayez.');
+    } finally {
+      setEnvoi(false);
+    }
+  };
 
   const entrer = (mail: string) => {
     setEnvoi(true);
@@ -36,6 +51,10 @@ export default function Connexion() {
       setErreur('Saisissez votre e-mail ou téléphone, puis votre mot de passe.');
       return;
     }
+    if (MODE_API) {
+      void entrerServeur();
+      return;
+    }
     entrer(email);
   };
 
@@ -49,6 +68,16 @@ export default function Connexion() {
               <div role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {erreur}
+              </div>
+            )}
+            {MODE_API && (
+              <div>
+                <label htmlFor="ecole" className="field-label">Lien de votre école</label>
+                <div className="flex items-center rounded-[10px] ring-1 ring-inset ring-papier-ligne focus-within:ring-2 focus-within:ring-brand-600">
+                  <span className="pl-3.5 text-sm text-encre-doux">franckschool.cm/</span>
+                  <input id="ecole" type="text" autoComplete="organization" value={ecole} onChange={(e) => setEcole(e.target.value.replace(/[^a-zA-Z0-9-]/g, ''))} className="min-h-12 w-full min-w-0 rounded-[10px] bg-transparent px-1 outline-none" placeholder="etoiles" maxLength={60} />
+                </div>
+                <p className="mt-1.5 text-[13px] text-encre-doux">Laissez vide pour l’équipe FRANCK SCHOOL (plateforme).</p>
               </div>
             )}
             <div>

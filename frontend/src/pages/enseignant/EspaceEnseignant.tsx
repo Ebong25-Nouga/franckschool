@@ -145,8 +145,7 @@ function Espace() {
   }, [menu]);
 
   const sortir = () => {
-    deconnexion();
-    nav('/connexion');
+    void deconnexion().then((ferme) => ferme && nav('/connexion'));
   };
   const nomComplet = `${profil.civilite} ${profil.nom} ${profil.prenom}`;
 

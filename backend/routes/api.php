@@ -1,6 +1,7 @@
 <?php
 
 use App\Domaines\Etablissement\NomCourt;
+use App\Http\Controllers\Compte\ConnexionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,12 @@ use Illuminate\Support\Facades\Route;
  * réservé qu'aucune école ne peut prendre comme lien (NomCourt::RESERVES).
  */
 Route::prefix('v1')->group(function () {
+    // Connexion par cookie de session (décision 084) : limitée à 20 demandes
+    // par minute et par adresse IP, en plus des 5 essais par e-mail.
+    Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1');
+    Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1');
+    Route::get('moi', [ConnexionController::class, 'moi'])->middleware('auth:sanctum');
+
     Route::prefix('plateforme')
         ->middleware(['auth:sanctum', 'plateforme'])
         ->group(base_path('routes/api/plateforme.php'));

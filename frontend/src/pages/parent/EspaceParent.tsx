@@ -175,8 +175,7 @@ function Coque() {
   }, [menu]);
 
   const sortir = () => {
-    deconnexion();
-    nav('/connexion');
+    void deconnexion().then((ferme) => ferme && nav('/connexion'));
   };
   const pageSansChoix = ['/parent/enfants', '/parent/compte', '/parent/notifications'].includes(loc.pathname);
 

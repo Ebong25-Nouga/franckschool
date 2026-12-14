@@ -68,9 +68,12 @@ export function imprimerDocument(document_: string) {
   }, 150);
 }
 
+/** Un texte qui commence par = + - @ serait lu comme une formule par Excel : on le neutralise. */
+const celluleSure = (c: string | number) => (typeof c === 'string' && /^[=+\-@\t\r]/.test(c) ? `'${c}` : String(c));
+
 /** Téléchargement d'un fichier CSV (ouvrable dans Excel). */
 export function telechargerCsv(nom: string, lignes: (string | number)[][]) {
-  const texte = '﻿' + lignes.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const texte = '﻿' + lignes.map((l) => l.map((c) => `"${celluleSure(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([texte], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;

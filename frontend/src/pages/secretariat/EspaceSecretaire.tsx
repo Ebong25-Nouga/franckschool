@@ -254,8 +254,7 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
 
   if (!session) return null;
   const sortir = () => {
-    deconnexion();
-    nav('/connexion');
+    void deconnexion().then((ferme) => ferme && nav('/connexion'));
   };
 
   return (

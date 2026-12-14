@@ -1581,3 +1581,21 @@ Si plus tard le propriétaire veut consulter ces documents depuis l'interface Su
 | D18 | *(v1.10)* Circuit des notes par **relevé** (matière × classe × séquence) = les évaluations de même matière et séquence, dont le statut change ensemble ; commentaire de correction dans `evaluations.motif_rejet` ; étapes dans `journal_activites`, notes changées dans `historique_notes` ; notification `NotesPubliees` ; rouvrir une note validée réservé à l'administrateur — **aucune nouvelle table** — **validé par le propriétaire le 06/12/2026** (maquette du lot enseignant) | 3.5, 4.4, 5.7 |
 
 Après validation, les livrables suivants seront produits : migrations Laravel, modèles et relations, données de départ (rôles, permissions, structure camerounaise des séquences), et tests automatiques des règles critiques (isolation des écoles, année active unique, circuit de remboursement, versions de bulletins).
+
+## 5.15 Frais, caisse et journal en base (v1.10, décisions 084 et 085)
+
+Tables créées : `frais_scolaires`, `echeances_paiement`, `journal_activites`, `modes_paiement`, `compteurs`, `transactions`, `paiements`, `paiement_echeances`, `recus`.
+
+Écarts avec le schéma prévu, et pourquoi :
+
+| Prévu | Fait | Pourquoi |
+|---|---|---|
+| `frais_scolaires.classe_id` | `niveau_id` | L'école fixe un prix par niveau (toutes les 4e paient pareil). |
+| `paiement_echeances.echeance_id` (clé vers la tranche) | copie de `numero_tranche`, `libelle`, `montant_affecte` | Quand l'administration change les tranches, celles-ci sont recréées : la copie garde la trace exacte de ce qui a été payé. |
+| `recus.fichier_chemin`, `recus.empreinte` | `imprime_le`, `nombre_reimpressions` | Le PDF est refait à chaque demande à partir de la base ; aucun fichier n'est stocké. |
+| Triggers MySQL contre la modification du journal | interdiction dans le modèle `JournalActivite` (une ligne ou un groupe de lignes) ; en production, le compte MySQL de l'application n'a que SELECT et INSERT sur `journal_activites` | L'hébergement MySQL refuse la création de triggers (droit SUPER absent). |
+| (rien) | `paiements.total_du`, `paiements.reste_apres` | Montants figés au moment du paiement : un reçu réimprimé après un changement de prix montre toujours ce qui était dû ce jour-là. |
+
+Règles ajoutées après relecture : le prix d'un niveau ne peut pas descendre sous ce qu'un élève de ce niveau a déjà payé ; l'argent payé reste compté quand l'élève change de classe ou de niveau dans l'année ; un reçu annulé ne s'imprime plus ; le parent télécharge un reçu sans le compter comme impression ; l'adresse IP du journal n'est montrée qu'à la plateforme.
+
+Garanties : numéros de reçus et de transactions par école et par année avec `compteurs` (ligne verrouillée pendant l'encaissement) ; `cle_idempotence` unique par école ; `reference_externe` unique par école et par mode ; contraintes CHECK sur les montants, types et statuts.

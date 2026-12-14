@@ -10,6 +10,8 @@ import { Champ, ChoisirEleve, dateFr, dateHeureFr, Grille, Liste, ModalMotif, mo
 import { isoJour, isoMinute, type Cloture as ClotureT, type DemandeRemboursement, type Operation, type StatutRemboursement } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
 import { FraisLecture } from '../direction/FraisScolarite';
+import { MODE_API } from '@/lib/api';
+import { CaisseServeur } from './CaisseServeur';
 
 const modes: Mode[] = ['Espèces', 'MTN MoMo', 'Orange Money', 'Banque'];
 const motifs = ['Inscription', 'Scolarité, 1re tranche', 'Scolarité, 2e tranche', 'Scolarité, 3e tranche', 'APE', "Frais d'examen", 'Tenue scolaire', 'Autre'];
@@ -110,7 +112,12 @@ function DecisionsCaisse() {
 /* =========================================================
  * Caisse
  * ======================================================= */
+/** Mode serveur : caisse reliée à MySQL (étape 5b). Démonstration : caisse dans le navigateur. */
 export function Caisse() {
+  return MODE_API ? <CaisseServeur /> : <CaisseDemo />;
+}
+
+function CaisseDemo() {
   const direction = useDirection();
   const { etat, annulerOperation, journaliser } = useSecretariat();
   const peut = useDroit();

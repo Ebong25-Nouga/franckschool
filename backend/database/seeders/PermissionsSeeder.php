@@ -59,6 +59,7 @@ class PermissionsSeeder extends Seeder
         'corbeille.restaurer' => 'Voir et restaurer les éléments masqués ou supprimés',
         'annees.gerer' => 'Créer et clôturer une année scolaire',
         'parametres.gerer' => 'Paramètres de l\'établissement',
+        'frais.gerer' => 'Fixer et changer les frais de scolarité et les tranches',
     ];
 
     public function run(): void

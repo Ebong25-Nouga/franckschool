@@ -77,6 +77,29 @@ final class DroitsEffectifs
         return $utilisateur->est_super_admin && self::compteUtilisable($utilisateur);
     }
 
+    /**
+     * Tous les codes de droits de la personne dans cette école (pour l'écran,
+     * qui montre ou cache les menus ; le serveur revérifie à chaque demande).
+     *
+     * @return list<string>
+     */
+    public function codesDansLEcole(Utilisateur $utilisateur, int $etablissementId): array
+    {
+        return self::compteUtilisable($utilisateur)
+            ? array_keys($this->codesEcole($utilisateur, $etablissementId))
+            : [];
+    }
+
+    /**
+     * Types des comptes valides (administrateur, secretaire, professeur, parent).
+     *
+     * @return list<string>
+     */
+    public function typesDeComptes(Utilisateur $utilisateur, int $etablissementId): array
+    {
+        return self::compteUtilisable($utilisateur) ? $this->typesValides($utilisateur->id, $etablissementId) : [];
+    }
+
     /** Efface la mémoire : les prochains calculs relisent la base. */
     public function oublier(): void
     {

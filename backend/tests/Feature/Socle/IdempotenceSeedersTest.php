@@ -37,7 +37,7 @@ it('ne crée aucun doublon quand on relance les seeders', function () {
     expect(photoDesTables())->toBe($premiere)
         ->and(DB::table('etablissement_utilisateurs')->orderBy('id')->pluck('id')->all())->toBe($idsComptes)
         ->and($premiere)->toMatchArray([
-            'permissions' => 29,
+            'permissions' => 30,
             'roles' => 8,
             'utilisateurs' => 6,
             'etablissement_utilisateurs' => 5,

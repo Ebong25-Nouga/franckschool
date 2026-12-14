@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Titre } from '@/components/espace';
 import { Avatar, Button, EmptyState, Pill, SearchInput, Segmented, Table, Td, useToast } from '@/components/kit';
+import { ecole, MODE_API } from '@/lib/api';
 import { telechargerCsv } from '@/lib/imprimer';
+import { useJournalServeur, versEntreeJournal } from '@/lib/journalServeur';
 import { dateHeureFr, Liste, ModalMotif, nomEleve, Note, Pagination } from '../secretariat/commun';
-import type { Etat } from '../secretariat/donnees';
+import type { EntreeJournal, Etat } from '../secretariat/donnees';
 import { useSecretariat } from '../secretariat/store';
 
 /* =========================================================
@@ -58,19 +60,39 @@ export default function Historique() {
   useEffect(() => {
     if (params.get('onglet') === 'retires') setOnglet('retires');
   }, [params]);
+  // Mode serveur : le journal vient de MySQL (table journal_activites).
+  const serveur = useJournalServeur(ecole('/journal'), MODE_API);
+  const entrees = useMemo(() => (MODE_API ? serveur.lignes.map(versEntreeJournal) : etat.journal), [serveur.lignes, etat.journal]);
+  const texte = 'Toutes les opérations de l’établissement : qui, quoi, quand, avant et après. Le journal ne peut être ni modifié ni effacé, même par l’administrateur.';
+  if (MODE_API) {
+    return (
+      <>
+        <Titre titre="Historique des activités" texte={texte} />
+        {serveur.chargement ? (
+          <p className="rounded-[22px] bg-white p-6 text-sm text-encre-doux shadow-feuille" role="status">Chargement du journal…</p>
+        ) : serveur.erreur ? (
+          <p className="rounded-[22px] bg-white p-6 text-sm font-semibold text-stylo shadow-feuille" role="alert">{serveur.erreur}</p>
+        ) : (
+          <>
+            {serveur.tronque && <p className="mb-4 text-[13px] text-encre-doux">{serveur.tronque}</p>}
+            <Journal entrees={entrees} />
+          </>
+        )}
+      </>
+    );
+  }
   return (
     <>
-      <Titre titre="Historique des activités" texte="Toutes les opérations de l’établissement : qui, quoi, quand, avant et après. Le journal ne peut être ni modifié ni effacé, même par l’administrateur." />
+      <Titre titre="Historique des activités" texte={texte} />
       <div className="mb-5">
-        <Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'journal', label: 'Journal', count: etat.journal.length }, { value: 'retires', label: 'Éléments masqués ou supprimés', count: retires.length }]} />
+        <Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'journal', label: 'Journal', count: entrees.length }, { value: 'retires', label: 'Éléments masqués ou supprimés', count: retires.length }]} />
       </div>
-      {onglet === 'journal' ? <Journal /> : <Retires liste={retires} />}
+      {onglet === 'journal' ? <Journal entrees={entrees} /> : <Retires liste={retires} />}
     </>
   );
 }
 
-function Journal() {
-  const { etat } = useSecretariat();
+function Journal({ entrees }: { entrees: EntreeJournal[] }) {
   const [q, setQ] = useState('');
   const [qui, setQui] = useState('Tout le monde');
   const [role, setRole] = useState('Tous les rôles');
@@ -78,11 +100,11 @@ function Journal() {
   const [operation, setOperation] = useState('Toutes les opérations');
   const [depuis, setDepuis] = useState('Toute la période');
   const [page, setPage] = useState(1);
-  const uniques = (f: (j: Etat['journal'][number]) => string) => [...new Set(etat.journal.map(f))].sort();
+  const uniques = (f: (j: EntreeJournal) => string) => [...new Set(entrees.map(f))].sort();
   const limite = { 'Toute la période': '', 'Aujourd’hui': 0, '7 derniers jours': 6, '30 derniers jours': 29 }[depuis];
   const dateMin = typeof limite === 'number' ? new Date(Date.now() - limite * 864e5).toISOString().slice(0, 10) : '';
   const t = q.trim().toLowerCase();
-  const liste = etat.journal
+  const liste = entrees
     .filter((j) => qui === 'Tout le monde' || j.utilisateur === qui)
     .filter((j) => role === 'Tous les rôles' || j.role === role)
     .filter((j) => module === 'Tous les modules' || j.module === module)

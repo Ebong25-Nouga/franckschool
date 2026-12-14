@@ -9,6 +9,14 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },
+  // Mode serveur (VITE_API=true) : l'API Laravel est vue à la même adresse que le site,
+  // donc le cookie de session reste « même site » (php artisan serve sur le port 8000).
+  server: {
+    proxy: {
+      '/api': { target: process.env.LARAVEL_URL ?? 'http://127.0.0.1:8000', changeOrigin: false },
+      '/sanctum': { target: process.env.LARAVEL_URL ?? 'http://127.0.0.1:8000', changeOrigin: false },
+    },
+  },
   // Mode « demo » : tout est intégré dans un seul fichier (polices comprises)
   build:
     mode === 'demo'

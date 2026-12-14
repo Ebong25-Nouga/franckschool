@@ -3,8 +3,10 @@ import { AlertTriangle, ChevronLeft, ChevronRight, Download, FileText, History, 
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, PageHeader, Panel, Select, useToast } from '../../components/kit';
+import { MODE_API } from '../../lib/api';
 import { maintenant } from '../../lib/horloge';
 import { evenementsJournal, type Categorie, type Evenement } from '../../lib/journal';
+import { useJournalServeur, versEvenement } from '../../lib/journalServeur';
 
 /*
  * Interface n° 12 du Super Administrateur : Journaux d'activité et traçabilité (cahier, section 9).
@@ -47,7 +49,9 @@ function Categ({ e }: { e: Evenement }) {
 
 export default function Journal() {
   const toast = useToast();
-  const tous = useMemo(() => evenementsJournal(), []);
+  // Mode serveur : toutes les écoles, lues dans MySQL (table journal_activites).
+  const serveur = useJournalServeur('/plateforme/journal', MODE_API);
+  const tous = useMemo(() => (MODE_API ? serveur.lignes.map(versEvenement) : evenementsJournal()), [serveur.lignes]);
   const [params] = useSearchParams();
   const [q, setQ] = useState(() => params.get('q') ?? '');
   const [periode, setPeriode] = useState<(typeof PERIODES)[number]>('7 derniers jours');
@@ -104,17 +108,25 @@ export default function Journal() {
 
   return (
     <>
-      <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Démonstration — exemples fictifs, avec les vraies actions que vous faites dans les autres pages.
-      </div>
+      {MODE_API ? (
+        (serveur.chargement || serveur.erreur || serveur.tronque) && (
+          <p role={serveur.erreur ? 'alert' : 'status'} className={clsx('mb-5 rounded-xl px-4 py-2.5 text-[13.5px] font-semibold', serveur.erreur ? 'bg-stylo-50 text-stylo-700' : 'bg-papier-2 text-encre-doux')}>
+            {serveur.erreur || (serveur.chargement ? 'Chargement du journal…' : serveur.tronque)}
+          </p>
+        )
+      ) : (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Démonstration — exemples fictifs, avec les vraies actions que vous faites dans les autres pages.
+        </div>
+      )}
       <PageHeader
         title="Journal d’activités"
         lead="Qui a fait quoi, sur quoi, dans quelle école et à quel moment. Rien ne s’efface de ce journal."
         actions={
           <>
             <Button variant="secondary" icon={Download} onClick={exporter}>Exporter CSV</Button>
-            <Button icon={FileText} onClick={() => toast('Démonstration : le PDF du journal sera généré par le serveur.')}>Exporter PDF</Button>
+            {!MODE_API && <Button icon={FileText} onClick={() => toast('Démonstration : le PDF du journal sera généré par le serveur.')}>Exporter PDF</Button>}
           </>
         }
       />

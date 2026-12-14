@@ -60,7 +60,8 @@ import ConnexionEcole from './pages/public/ConnexionEcole';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
 
 function Protege({ espaces, children }: { espaces: Espace[]; children: ReactNode }) {
-  const { session } = useAuth();
+  const { session, pret } = useAuth();
+  if (!pret) return <p className="grid min-h-dvh place-items-center text-encre-doux" role="status">Chargement…</p>;
   if (!session) return <Navigate to="/connexion" replace />;
   if (!espaces.includes(session.espace)) return <Navigate to={accueilParEspace[session.espace]} replace />;
   return children;

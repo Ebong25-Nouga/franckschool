@@ -28,6 +28,8 @@ import { ecole, fcfa, note } from '@/data/demo';
 import { anneesPrecedentes, bulletins, calendrier, enfants, moyenne, notesParEnfant, notificationsParent, paiements, parent, rangs, trimestresNotes, type LigneNote, type Paiement, type TypeNotif } from '@/data/parent';
 import { AlertesDuJour, BlocAujourdhui, useAvisParent } from './ScolariteParent';
 import { useEnfant } from './EspaceParent';
+import { PaiementsServeur } from './PaiementsServeur';
+import { MODE_API } from '@/lib/api';
 import { PaiementEnLigne } from './PaiementEnLigne';
 import { fraisDeClasse, repartir, type FraisNiveau } from '../secretariat/donnees';
 import { useSecretariat } from '../secretariat/store';
@@ -554,7 +556,12 @@ export function NotesBulletins() {
 /* ===============================================================
  * 5. Paiements et historique
  * ============================================================= */
+/** Mode serveur : prix et paiements lus dans MySQL. Démonstration : données du navigateur. */
 export function PaiementsHistorique() {
+  return MODE_API ? <PaiementsServeur /> : <PaiementsDemo />;
+}
+
+function PaiementsDemo() {
   const { enfant } = useEnfant();
   const [payer, setPayer] = useState(false);
   // Paiements faits en ligne pendant la visite (démonstration)

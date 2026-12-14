@@ -7,6 +7,7 @@
  */
 
 use App\Http\Controllers\Plateforme\BulletinsEcolesController;
+use App\Http\Controllers\Plateforme\JournalPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,3 +27,6 @@ Route::post('bulletins-ecoles/{ecole}', [BulletinsEcolesController::class, 'impo
 Route::post('bulletins-ecoles/modeles/{modele}/valider', [BulletinsEcolesController::class, 'valider'])->whereNumber('modele');
 Route::get('bulletins-ecoles/modeles/{modele}/{quoi}', [BulletinsEcolesController::class, 'fichier'])
     ->whereNumber('modele')->whereIn('quoi', ['fichier', 'rendu']);
+
+// Étape 5a : journal de toutes les écoles (ce que font les administrations).
+Route::get('journal', [JournalPlateformeController::class, 'lister']);

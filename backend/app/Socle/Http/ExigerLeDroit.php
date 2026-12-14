@@ -14,12 +14,13 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 /**
  * « droit:annees.gerer » sur une route d'école : la personne doit avoir ce
  * droit DANS l'école du lien (son rôle ou un droit donné en plus), sinon 403.
+ * « droit:frais.gerer,caisse » : l'un OU l'autre suffit.
  */
 final class ExigerLeDroit
 {
     public function __construct(private DroitsEffectifs $droits, private EcoleCourante $ecole) {}
 
-    public function handle(Request $request, Closure $next, string $code): Response
+    public function handle(Request $request, Closure $next, string ...$codes): Response
     {
         $utilisateur = $request->user();
 
@@ -27,10 +28,12 @@ final class ExigerLeDroit
             throw new AuthenticationException;
         }
 
-        if (! $this->droits->aLaPermission($utilisateur, $code, $this->ecole->id())) {
-            throw new AccessDeniedHttpException;
+        foreach ($codes as $code) {
+            if ($this->droits->aLaPermission($utilisateur, $code, $this->ecole->id())) {
+                return $next($request);
+            }
         }
 
-        return $next($request);
+        throw new AccessDeniedHttpException;
     }
 }

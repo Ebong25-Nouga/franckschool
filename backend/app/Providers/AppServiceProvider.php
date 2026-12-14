@@ -11,6 +11,13 @@ use App\Domaines\Bulletins\Lecture\LecteurTesseract;
 use App\Domaines\Bulletins\Modeles\Bulletin;
 use App\Domaines\Bulletins\Modeles\BulletinLigne;
 use App\Domaines\Bulletins\Modeles\ModeleBulletin;
+use App\Domaines\Caisse\Modeles\EcheancePaiement;
+use App\Domaines\Caisse\Modeles\FraisScolaire;
+use App\Domaines\Caisse\Modeles\ModePaiement;
+use App\Domaines\Caisse\Modeles\Paiement;
+use App\Domaines\Caisse\Modeles\PaiementEcheance;
+use App\Domaines\Caisse\Modeles\Recu;
+use App\Domaines\Caisse\Modeles\Transaction;
 use App\Domaines\Eleves\Modeles\ChangementClasse;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\EleveTuteur;
@@ -22,6 +29,7 @@ use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Evaluations\Modeles\Evaluation;
 use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
+use App\Domaines\Journal\Modeles\JournalActivite;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
@@ -87,6 +95,14 @@ class AppServiceProvider extends ServiceProvider
         'modele_bulletin' => ModeleBulletin::class,
         'bulletin' => Bulletin::class,
         'bulletin_ligne' => BulletinLigne::class,
+        'frais_scolaire' => FraisScolaire::class,
+        'echeance_paiement' => EcheancePaiement::class,
+        'mode_paiement' => ModePaiement::class,
+        'transaction' => Transaction::class,
+        'paiement' => Paiement::class,
+        'paiement_echeance' => PaiementEcheance::class,
+        'recu' => Recu::class,
+        'journal_activite' => JournalActivite::class,
     ];
 
     public function register(): void

@@ -1,12 +1,14 @@
-import { CalendarClock, History, Pencil, Plus, Save, Trash2, Wand2 } from 'lucide-react';
+import { CalendarClock, History, Loader2, Pencil, Plus, Save, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bloc, Titre } from '@/components/espace';
 import { Button, EmptyState, IconButton, Modal, Pill, Table, Td, useToast } from '@/components/kit';
 import { cn } from '@/lib/utils';
 import { Champ, dateFr, dateHeureFr, montant, nombre, Note, Saisie } from '../secretariat/commun';
-import { niveauDe, sommeTranches, type FraisNiveau, type TrancheFrais } from '../secretariat/donnees';
+import { ErreurApi, MODE_API } from '@/lib/api';
+import { sommeTranches, type FraisNiveau, type TrancheFrais } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
+import { useFrais, type NiveauFrais } from './useFrais';
 
 /**
  * Frais de scolarité (étape 5a, décision 084).
@@ -46,17 +48,22 @@ function ListeTranches({ tranches }: { tranches: TrancheFrais[] }) {
   );
 }
 
-function CarteNiveau({ f, eleves, classes, onModifier }: { f: FraisNiveau; eleves: number; classes: string[]; onModifier: () => void }) {
+function CarteNiveau({ n, onModifier }: { n: NiveauFrais; onModifier?: () => void }) {
+  const { f, classes, eleves } = n;
   const dernier = f.historique[0];
   return (
     <article className="flex flex-col rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display text-xl font-bold tracking-[-0.02em]">{f.niveau}</h2>
-          <p className="mt-0.5 text-[13px] text-encre-doux">{classes.length ? classes.join(', ') : 'Aucune classe'} · {eleves} élève{eleves > 1 ? 's' : ''}</p>
+          {classes !== null && eleves !== null && <p className="mt-0.5 text-[13px] text-encre-doux">{classes.length ? classes.join(', ') : 'Aucune classe'} · {eleves} élève{eleves > 1 ? 's' : ''}</p>}
         </div>
-        <Button size="sm" variant="ghost" icon={Pencil} onClick={onModifier} aria-label={`Modifier les frais de ${f.niveau}`}>Modifier</Button>
+        {onModifier && <Button size="sm" variant="ghost" icon={Pencil} onClick={onModifier} aria-label={`${n.aFixer ? 'Fixer' : 'Modifier'} les frais de ${f.niveau}`}>{n.aFixer ? 'Fixer' : 'Modifier'}</Button>}
       </div>
+      {n.aFixer ? (
+        <p className="mt-4 rounded-xl bg-papier px-4 py-3 text-[14px] text-encre-doux">Prix pas encore fixé pour cette année.</p>
+      ) : (
+      <>
       <p className="mt-4 font-display text-[32px] font-extrabold leading-none tracking-[-0.04em] chiffres">
         {nombre(f.total)}
         <span className="ml-1.5 text-sm font-semibold tracking-normal text-encre-doux">FCFA / an</span>
@@ -66,21 +73,27 @@ function CarteNiveau({ f, eleves, classes, onModifier }: { f: FraisNiveau; eleve
       <p className={cn('mt-auto pt-4 text-[12.5px]', dernier ? 'font-semibold text-brand-700' : 'text-encre-doux')}>
         {dernier ? <>Modifié le {dateHeureFr(dernier.quand)} par {dernier.par}</> : 'Prix de départ de l’année'}
       </p>
+      </>
+      )}
     </article>
   );
 }
 
-function ModifierFrais({ f, onClose }: { f: FraisNiveau; onClose: () => void }) {
-  const { etat, fixerFrais } = useSecretariat();
+function ModifierFrais({ n, enregistrer: envoyer, onClose }: { n: NiveauFrais; enregistrer: ReturnType<typeof useFrais>['enregistrer']; onClose: () => void }) {
+  const { f } = n;
+  const { etat } = useSecretariat();
   const toast = useToast();
+  const [envoi, setEnvoi] = useState(false);
+  const [erreurServeur, setErreurServeur] = useState('');
   const [total, setTotal] = useState(f.total);
   const [tranches, setTranches] = useState<TrancheFrais[]>(f.tranches);
   const [motif, setMotif] = useState('');
 
   const somme = sommeTranches(tranches);
   const ecart = total - somme;
-  const classes = visibles(etat.classes).filter((c) => niveauDe(c.nom) === f.niveau).map((c) => c.nom);
-  const elevesNiveau = visibles(etat.eleves).filter((e) => niveauDe(e.classe) === f.niveau);
+  const classes = n.classes ?? [];
+  // Démonstration seulement : le serveur ne renvoie pas les élèves sur cette page.
+  const elevesNiveau = MODE_API ? [] : visibles(etat.eleves).filter((e) => classes.includes(e.classe));
   const tropPaye = elevesNiveau.filter((e) => e.paye > total);
   const datesEnOrdre = tranches.every((t, i) => i === 0 || t.limite >= tranches[i - 1].limite);
   const erreur =
@@ -97,11 +110,19 @@ function ModifierFrais({ f, onClose }: { f: FraisNiveau; onClose: () => void }) 
 
   const maj = (i: number, patch: Partial<TrancheFrais>) => setTranches((l) => l.map((t, j) => (j === i ? { ...t, ...patch } : t)));
   const ajuster = () => setTranches((l) => l.map((t, j) => (j === l.length - 1 ? { ...t, montant: Math.max(0, t.montant + ecart) } : t)));
-  const enregistrer = () => {
-    if (erreur || !change) return;
-    fixerFrais(f.niveau, total, tranches.map((t) => ({ ...t, libelle: t.libelle.trim() })), motif.trim());
-    toast(`Frais de ${f.niveau} enregistrés. Les parents sont prévenus.`);
-    onClose();
+  const enregistrer = async () => {
+    if (erreur || !change || envoi) return;
+    setEnvoi(true);
+    setErreurServeur('');
+    try {
+      await envoyer(f, total, tranches.map((t) => ({ ...t, libelle: t.libelle.trim() })), motif.trim());
+      toast(MODE_API ? `Frais de ${f.niveau} enregistrés. Les parents voient le nouveau reste à payer.` : `Frais de ${f.niveau} enregistrés. Les parents sont prévenus.`);
+      onClose();
+    } catch (e) {
+      setErreurServeur(e instanceof ErreurApi ? e.premier : 'L’enregistrement a échoué. Réessayez.');
+    } finally {
+      setEnvoi(false);
+    }
   };
 
   return (
@@ -113,7 +134,7 @@ function ModifierFrais({ f, onClose }: { f: FraisNiveau; onClose: () => void }) 
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Annuler</Button>
-          <Button icon={Save} disabled={!!erreur || !change} onClick={enregistrer}>Enregistrer</Button>
+          <Button icon={envoi ? Loader2 : Save} disabled={!!erreur || !change || envoi} onClick={() => void enregistrer()}>{envoi ? 'Enregistrement…' : 'Enregistrer'}</Button>
         </>
       }
     >
@@ -157,9 +178,13 @@ function ModifierFrais({ f, onClose }: { f: FraisNiveau; onClose: () => void }) 
         </Champ>
 
         {erreur && change && <p className="rounded-xl bg-stylo-50 px-4 py-3 text-[13.5px] font-semibold text-stylo-700" role="alert">{erreur}</p>}
+        {erreurServeur && <p className="rounded-xl bg-stylo-50 px-4 py-3 text-[13.5px] font-semibold text-stylo-700" role="alert">{erreurServeur}</p>}
         {change && !erreur && (
           <Note>
-            Les parents de {classes.join(', ') || f.niveau} ({elevesNiveau.length} élève{elevesNiveau.length > 1 ? 's' : ''}) recevront un avis. L’argent déjà payé reste compté et les reçus restent valables : seul le reste à payer change.
+            {MODE_API
+              ? `Les parents des élèves de ${f.niveau} voient le nouveau prix dans leur espace. Le changement est écrit dans le journal (qui, quand, avant et après).`
+              : `Les parents de ${classes.join(', ') || f.niveau} (${elevesNiveau.length} élève${elevesNiveau.length > 1 ? 's' : ''}) recevront un avis.`}{' '}
+            L’argent déjà payé reste compté et les reçus restent valables : seul le reste à payer change.
           </Note>
         )}
         {change && tropPaye.length > 0 && (
@@ -202,47 +227,43 @@ function HistoriqueFrais({ frais }: { frais: FraisNiveau[] }) {
   );
 }
 
-function useNiveaux() {
-  const { etat } = useSecretariat();
-  const classes = visibles(etat.classes);
-  const eleves = visibles(etat.eleves);
-  return etat.frais.map((f) => ({
-    f,
-    classes: classes.filter((c) => niveauDe(c.nom) === f.niveau).map((c) => c.nom),
-    eleves: eleves.filter((e) => niveauDe(e.classe) === f.niveau).length,
-  }));
+/** Page de l'administration de l'école : seule elle peut changer les prix. */
+function Etat({ chargement, erreur }: { chargement: boolean; erreur: string }) {
+  if (chargement) return <p className="flex items-center gap-2 py-10 text-encre-doux" role="status"><Loader2 className="size-4 animate-spin" aria-hidden />Chargement des frais…</p>;
+  return erreur ? <p className="rounded-xl bg-stylo-50 px-4 py-3 font-semibold text-stylo-700" role="alert">{erreur}</p> : null;
 }
 
-/** Page de l'administration de l'école : seule elle peut changer les prix. */
 export default function FraisScolarite() {
-  const { etat } = useSecretariat();
-  const niveaux = useNiveaux();
-  const [edition, setEdition] = useState<FraisNiveau | null>(null);
+  const { niveaux, annee, peutModifier, chargement, erreur, enregistrer } = useFrais();
+  const [edition, setEdition] = useState<NiveauFrais | null>(null);
   return (
     <>
       <Titre
         kicker="Finances"
         titre="Frais de scolarité"
-        texte="Le prix de l’année de chaque niveau et ses tranches. Seule l’administration peut les changer ; le secrétariat et les parents voient les changements tout de suite."
+        texte={`Le prix de l’année${annee ? ` ${annee}` : ''} de chaque niveau et ses tranches. Seule l’administration peut les changer ; le secrétariat et les parents voient les changements tout de suite.`}
       />
       <div className="mb-6">
         <Note>Les tranches sont un repère avec des dates limites. Le parent peut payer le montant qu’il a : l’argent va d’abord à la tranche la plus ancienne. Exemple : 70 000 FCFA → la 1re tranche est complétée, le reste va sur la suivante.</Note>
       </div>
+      <Etat chargement={chargement} erreur={erreur} />
+      {!chargement && !erreur && MODE_API && !annee && <EmptyState icon={CalendarClock} title="Aucune année active" text="Activez l’année scolaire dans les paramètres pour fixer ses frais." />}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {niveaux.map(({ f, classes, eleves }) => (
-          <CarteNiveau key={f.id} f={f} classes={classes} eleves={eleves} onModifier={() => setEdition(f)} />
+        {niveaux.map((n) => (
+          <CarteNiveau key={n.f.id} n={n} onModifier={peutModifier ? () => setEdition(n) : undefined} />
         ))}
       </div>
-      <HistoriqueFrais frais={etat.frais} />
-      {edition && <ModifierFrais f={edition} onClose={() => setEdition(null)} />}
+      {!chargement && <HistoriqueFrais frais={niveaux.map((n) => n.f)} />}
+      {edition && <ModifierFrais n={edition} enregistrer={enregistrer} onClose={() => setEdition(null)} />}
     </>
   );
 }
 
 /** Vue du secrétariat : les prix fixés par l'administration, sans pouvoir les changer. */
 export function FraisLecture({ direction }: { direction?: boolean }) {
-  const niveaux = useNiveaux();
+  const { niveaux, chargement, erreur } = useFrais();
   const jour = new Date().toISOString().slice(0, 10);
+  if (chargement || erreur) return <Etat chargement={chargement} erreur={erreur} />;
   return (
     <section className="rounded-[22px] bg-white shadow-feuille">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
@@ -250,13 +271,13 @@ export function FraisLecture({ direction }: { direction?: boolean }) {
         {direction ? <Link to="/direction/frais" className="text-[13px] font-semibold text-brand-700 hover:underline">Modifier les frais</Link> : <Pill tone="neutre">Lecture seule</Pill>}
       </div>
       <Table caption="Frais de scolarité de l’année" head={['Niveau', { label: 'Prix de l’année', align: 'right' }, 'Tranches', 'Prochaine date limite']} minWidth={720}>
-        {niveaux.map(({ f, classes }) => {
+        {niveaux.map(({ f, classes, aFixer }) => {
           const p = f.tranches.find((t) => t.limite >= jour);
           return (
             <tr key={f.id}>
-              <Td><p className="font-semibold">{f.niveau}</p><p className="text-xs text-encre-doux">{classes.join(', ')}</p></Td>
-              <Td className="whitespace-nowrap text-right font-semibold chiffres">{montant(f.total)}</Td>
-              <Td className="text-[13px]">{f.tranches.map((t) => `${t.libelle} ${nombre(t.montant)}`).join(' · ')}</Td>
+              <Td><p className="font-semibold">{f.niveau}</p>{classes && <p className="text-xs text-encre-doux">{classes.join(', ')}</p>}</Td>
+              <Td className="whitespace-nowrap text-right font-semibold chiffres">{aFixer ? <span className="font-normal text-encre-doux">Pas encore fixé</span> : montant(f.total)}</Td>
+              <Td className="text-[13px]">{f.tranches.map((t) => `${t.libelle} ${nombre(t.montant)}`).join(' · ') || '—'}</Td>
               <Td className="whitespace-nowrap text-[13px]">{p ? <span className="flex items-center gap-1.5"><CalendarClock className="size-3.5 text-encre-doux" aria-hidden />{p.libelle}, {dateFr(p.limite)}</span> : '—'}</Td>
             </tr>
           );

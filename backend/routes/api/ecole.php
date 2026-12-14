@@ -14,12 +14,15 @@ use App\Http\Controllers\Ecole\AppelsController;
 use App\Http\Controllers\Ecole\BulletinsController;
 use App\Http\Controllers\Ecole\BulletinsParentController;
 use App\Http\Controllers\Ecole\BulletinsPdfController;
+use App\Http\Controllers\Ecole\CaisseController;
 use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\DatesSaisieController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
+use App\Http\Controllers\Ecole\FraisController;
 use App\Http\Controllers\Ecole\InscriptionsController;
+use App\Http\Controllers\Ecole\JournalController;
 use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\MesNotesController;
 use App\Http\Controllers\Ecole\ModeleBulletinController;
@@ -29,6 +32,7 @@ use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\PhotosElevesController;
 use App\Http\Controllers\Ecole\PresencesParentController;
 use App\Http\Controllers\Ecole\RelevesController;
+use App\Http\Controllers\Ecole\ScolariteParentController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
@@ -207,3 +211,23 @@ Route::middleware(['droit:bulletins', 'throttle:120,1'])->group(function () {
     Route::get('modele-bulletin', [ModeleBulletinController::class, 'afficher']);
     Route::get('modele-bulletin/fond', [ModeleBulletinController::class, 'fond']);
 });
+
+// Étape 5a : frais de scolarité par niveau et journal (décision 084).
+// Lire : administration ou secrétaire (« caisse »). Changer : administration.
+Route::get('frais', [FraisController::class, 'lister'])->middleware('droit:frais.gerer,caisse');
+Route::put('frais/{niveau}', [FraisController::class, 'fixer'])->whereNumber('niveau')->middleware('droit:frais.gerer');
+Route::get('journal', [JournalController::class, 'lister'])->middleware('droit:journal.voir');
+
+// Étape 5b : encaisser un paiement et imprimer le reçu (décision 085), droit « caisse ».
+Route::middleware('droit:caisse')->prefix('caisse')->group(function () {
+    Route::get('modes', [CaisseController::class, 'modes']);
+    Route::get('eleves', [CaisseController::class, 'eleves']);
+    Route::get('inscriptions/{inscription}', [CaisseController::class, 'situation']);
+    Route::post('inscriptions/{inscription}/paiements', [CaisseController::class, 'encaisser'])->middleware('throttle:60,1');
+    Route::get('recus/{recu}/pdf', [CaisseController::class, 'recu'])->middleware('throttle:60,1');
+});
+
+// Parent : frais, paiements et reçus de SON enfant (sinon 404).
+Route::get('parent/eleves', [ScolariteParentController::class, 'enfants'])->middleware('throttle:120,1');
+Route::get('parent/eleves/{eleve}/scolarite', [ScolariteParentController::class, 'situation'])->middleware('throttle:120,1');
+Route::get('parent/eleves/{eleve}/recus/{recu}/pdf', [ScolariteParentController::class, 'recu'])->middleware('throttle:30,1');
