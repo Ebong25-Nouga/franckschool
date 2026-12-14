@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MODE_API } from '@/lib/api';
 import { quandNotification, useClocheServeur } from '@/lib/notificationsServeur';
-import { Avatar } from './kit';
+import { Avatar, useToast } from './kit';
 
 /**
  * En-tête des espaces sur ordinateur (proposition A, validée le 28/11/2026).
@@ -201,20 +201,22 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
   const nav = useNavigate();
   // Mode serveur : les vrais messages de la personne (lot 6) ; sinon ceux de la démonstration.
   const serveur = useClocheServeur(MODE_API);
+  const toast = useToast();
+  const echec = () => toast('La cloche n’a pas pu être mise à jour. Réessayez.');
   const notifications: NotificationEntete[] = MODE_API
     ? serveur.liste.map((n) => ({ id: n.id, titre: n.titre, texte: n.texte, quand: quandNotification(n.le), to: n.lien ?? undefined }))
     : demo;
   const lues = MODE_API ? serveur.liste.filter((n) => n.lue).map((n) => n.id) : luesDemo;
   const nonLues = MODE_API ? serveur.nonLues : notifications.filter((n) => !lues.includes(n.id)).length;
-  const marquer = (id: string) => (MODE_API ? serveur.lire(id).catch(() => undefined) : setLuesDemo((l) => [...l, id]));
-  const toutMarquer = () => (MODE_API ? serveur.toutLire().catch(() => undefined) : setLuesDemo(notifications.map((n) => n.id)));
+  const marquer = (id: string) => (MODE_API ? serveur.lire(id).catch(echec) : setLuesDemo((l) => [...l, id]));
+  const toutMarquer = () => (MODE_API ? serveur.toutLire().catch(echec) : setLuesDemo(notifications.map((n) => n.id)));
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setOuvert(!ouvert)}
         aria-expanded={ouvert}
         aria-label={`Notifications, ${nonLues} non lues`}
-        className="relative grid size-[42px] cursor-pointer place-items-center rounded-[11px] text-encre-doux transition-colors hover:bg-white hover:text-encre"
+        className="relative grid size-11 cursor-pointer place-items-center rounded-[11px] text-encre-doux transition-colors hover:bg-white hover:text-encre"
       >
         <Bell className="size-5" aria-hidden />
         {nonLues > 0 && <span className="absolute right-1.5 top-1.5 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-papier">{nonLues}</span>}
@@ -223,7 +225,7 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
         <Panneau className="w-[380px]">
           <div className="flex items-center justify-between border-b border-papier-ligne/70 px-5 py-4">
             <p className="font-display text-[17px] font-semibold">Notifications</p>
-            {nonLues > 0 && <button onClick={toutMarquer} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Tout marquer comme lu</button>}
+            {nonLues > 0 && <button onClick={toutMarquer} className="-my-2 min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-700 hover:underline">Tout marquer comme lu</button>}
           </div>
           {notifications.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-encre-doux">Rien de nouveau.</p>

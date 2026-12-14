@@ -3,8 +3,8 @@
  * la cloche dans l'application, l'e-mail, et la notification sur le téléphone.
  * Exemple : Marie est absente en Maths → sa maman voit « Absence de NGONO Marie ».
  */
-import { Archive, Bell, BellRing, CheckCheck } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Archive, Bell, BellOff, BellRing, CheckCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Titre } from '@/components/espace';
 import { Button, useToast } from '@/components/kit';
@@ -39,9 +39,13 @@ const SIGNAL = 'franckschool:notifications';
 export function useClocheServeur(actif = true) {
   const [liste, setListe] = useState<NotificationServeur[]>([]);
   const [nonLues, setNonLues] = useState(0);
+  const derniere = useRef(0);
   const relire = useCallback(() => {
+    if (document.hidden) return; // onglet caché : on relira en revenant
+    const numero = ++derniere.current;
     api<{ data: NotificationServeur[]; meta: { non_lues: number } }>(ecole('/notifications'))
       .then((r) => {
+        if (numero !== derniere.current) return; // une réponse plus récente est déjà arrivée
         setListe(r.data);
         setNonLues(r.meta.non_lues);
       })
@@ -52,9 +56,11 @@ export function useClocheServeur(actif = true) {
     relire();
     const t = window.setInterval(relire, RAFRAICHIR_MS);
     window.addEventListener(SIGNAL, relire);
+    document.addEventListener('visibilitychange', relire);
     return () => {
       window.clearInterval(t);
       window.removeEventListener(SIGNAL, relire);
+      document.removeEventListener('visibilitychange', relire);
     };
   }, [actif, relire]);
   const agir = useCallback(async (chemin: string) => {
@@ -93,11 +99,15 @@ export function PageNotificationsServeur() {
             {liste.map((n) => (
               <li key={n.id} className={cn('flex items-start gap-3 px-5 py-4 sm:px-6', !n.lue && 'bg-brand-50/40')}>
                 <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Bell className="size-4" aria-hidden /></span>
-                <Link to={n.lien ?? '#'} onClick={() => !n.lue && essayer(lire(n.id))} className="min-w-0 flex-1">
-                  <span className="block font-semibold">{n.titre}{!n.lue && <span className="sr-only"> (non lue)</span>}</span>
-                  <span className="block text-[13.5px] text-encre-doux">{n.texte}</span>
-                  <span className="mt-1 block text-xs text-encre-pale">{quandNotification(n.le)}</span>
-                </Link>
+                {n.lien ? (
+                  <Link to={n.lien} onClick={() => !n.lue && essayer(lire(n.id))} className="min-w-0 flex-1">
+                    <Contenu n={n} />
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => !n.lue && essayer(lire(n.id))} className="min-w-0 flex-1 cursor-pointer text-left">
+                    <Contenu n={n} />
+                  </button>
+                )}
                 <button onClick={() => essayer(archiver(n.id))} aria-label={`Ranger « ${n.titre} »`} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-encre-doux hover:bg-papier hover:text-encre">
                   <Archive className="size-4" aria-hidden />
                 </button>
@@ -110,6 +120,14 @@ export function PageNotificationsServeur() {
     </>
   );
 }
+
+const Contenu = ({ n }: { n: NotificationServeur }) => (
+  <>
+    <span className="block font-semibold">{n.titre}{!n.lue && <span className="sr-only"> (non lue)</span>}</span>
+    <span className="block text-[13.5px] text-encre-doux">{n.texte}</span>
+    <span className="mt-1 block text-xs text-encre-pale">{quandNotification(n.le)}</span>
+  </>
+);
 
 /** Clé publique VAPID (texte base64url) → octets, comme l'attend PushManager. */
 function octets(cle: string): Uint8Array<ArrayBuffer> {
@@ -127,23 +145,49 @@ interface Reglages {
 function ChoixEnvoi() {
   const toast = useToast();
   const [d, setD] = useState<Reglages | null>(null);
-  useEffect(() => {
-    api<{ data: Reglages }>(ecole('/notifications/preferences')).then((r) => setD(r.data)).catch(() => undefined);
+  const [erreur, setErreur] = useState(false);
+  // Ce téléphone-ci est-il abonné ? (un compte peut avoir plusieurs appareils)
+  const [abonnementIci, setAbonnementIci] = useState<PushSubscription | null>(null);
+  const telephonePossible = 'serviceWorker' in navigator && 'PushManager' in window;
+
+  const charger = useCallback(() => {
+    setErreur(false);
+    api<{ data: Reglages }>(ecole('/notifications/preferences')).then((r) => setD(r.data)).catch(() => setErreur(true));
   }, []);
+  useEffect(() => {
+    charger();
+    if (!telephonePossible) return;
+    let fini = false;
+    navigator.serviceWorker.getRegistration(`${import.meta.env.BASE_URL}sw.js`)
+      .then((sw) => sw?.pushManager.getSubscription())
+      .then((a) => !fini && setAbonnementIci(a ?? null))
+      .catch(() => undefined);
+    return () => {
+      fini = true;
+    };
+  }, [charger, telephonePossible]);
+
+  if (erreur) {
+    return (
+      <section className="mt-6 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
+        <p className="text-sm text-encre-doux">Vos choix d’envoi n’ont pas pu être chargés.</p>
+        <Button variant="secondary" className="mt-3" onClick={charger}>Réessayer</Button>
+      </section>
+    );
+  }
   if (!d) return null;
 
+  const poser = (c: Categorie, canal: 'email' | 'push', valeur: boolean) =>
+    setD((x) => (x ? { ...x, preferences: { ...x.preferences, [c]: { ...x.preferences[c], [canal]: valeur } } } : x));
   const changer = async (c: Categorie, canal: 'email' | 'push', valeur: boolean) => {
-    const avant = d.preferences;
-    setD((x) => (x ? { ...x, preferences: { ...x.preferences, [c]: { ...x.preferences[c], [canal]: valeur } } } : x)); // coché tout de suite
+    poser(c, canal, valeur); // coché tout de suite
     try {
-      const r = await api<{ data: { preferences: Preferences } }>(ecole('/notifications/preferences'), 'PUT', { preferences: { [c]: { [canal]: valeur } } });
-      setD((x) => (x ? { ...x, preferences: r.data.preferences } : x));
+      await api(ecole('/notifications/preferences'), 'PUT', { preferences: { [c]: { [canal]: valeur } } });
     } catch (e) {
-      setD((x) => (x ? { ...x, preferences: avant } : x));
+      poser(c, canal, !valeur); // seulement cette case revient en arrière
       toast(e instanceof ErreurApi ? e.premier : 'Choix non enregistré.');
     }
   };
-  const telephonePossible = 'serviceWorker' in navigator && 'PushManager' in window && !!d.cle_publique;
   const activerTelephone = async () => {
     try {
       if ((await Notification.requestPermission()) !== 'granted') {
@@ -154,10 +198,22 @@ function ChoixEnvoi() {
       const sw = await navigator.serviceWorker.ready;
       const abonnement = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(d.cle_publique!) });
       await api(ecole('/notifications/telephone'), 'POST', abonnement.toJSON());
+      setAbonnementIci(abonnement);
       setD((x) => (x ? { ...x, telephone_active: true } : x));
       toast('Ce téléphone recevra les notifications.');
     } catch (e) {
       toast(e instanceof ErreurApi ? e.premier : 'Impossible d’activer les notifications sur cet appareil.');
+    }
+  };
+  const desactiverTelephone = async () => {
+    if (!abonnementIci) return;
+    try {
+      await api(ecole('/notifications/telephone'), 'DELETE', { endpoint: abonnementIci.endpoint });
+      await abonnementIci.unsubscribe();
+      setAbonnementIci(null);
+      toast('Ce téléphone ne recevra plus les notifications.');
+    } catch (e) {
+      toast(e instanceof ErreurApi ? e.premier : 'Impossible de désactiver les notifications sur cet appareil.');
     }
   };
 
@@ -177,16 +233,19 @@ function ChoixEnvoi() {
           <tbody className="divide-y divide-papier-ligne/70">
             {CATEGORIES.map(({ code, label }) => (
               <tr key={code}>
-                <td className="py-2.5 pr-2">{label}</td>
+                <td className="py-1 pr-2">{label}</td>
                 {(['email', 'push'] as const).map((canal) => (
-                  <td key={canal} className="py-2.5 text-center">
-                    <input
-                      type="checkbox"
-                      className="size-5 cursor-pointer accent-brand-600"
-                      aria-label={`${label} : ${canal === 'email' ? 'e-mail' : 'téléphone'}`}
-                      checked={d.preferences[code][canal]}
-                      onChange={(e) => changer(code, canal, e.target.checked)}
-                    />
+                  <td key={canal} className="py-1 text-center">
+                    {/* Zone de 44 px autour de la case : facile à toucher avec le doigt */}
+                    <label className="mx-auto grid size-11 cursor-pointer place-items-center rounded-xl hover:bg-papier">
+                      <input
+                        type="checkbox"
+                        className="size-5 cursor-pointer accent-brand-600"
+                        aria-label={`${label} : ${canal === 'email' ? 'e-mail' : 'téléphone'}`}
+                        checked={d.preferences[code][canal]}
+                        onChange={(e) => changer(code, canal, e.target.checked)}
+                      />
+                    </label>
                   </td>
                 ))}
               </tr>
@@ -195,12 +254,18 @@ function ChoixEnvoi() {
         </table>
       </div>
       <div className="mt-4">
-        {d.telephone_active ? (
-          <p className="flex items-center gap-2 text-sm font-semibold text-valide-700"><BellRing className="size-4" aria-hidden /> Notifications activées sur un appareil.</p>
-        ) : telephonePossible ? (
-          <Button icon={BellRing} onClick={activerTelephone}>Activer sur ce téléphone</Button>
-        ) : (
+        {!telephonePossible || !d.cle_publique ? (
           <p className="text-[13px] text-encre-pale">Ce navigateur ne peut pas recevoir de notifications.</p>
+        ) : abonnementIci ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex items-center gap-2 text-sm font-semibold text-valide-700"><BellRing className="size-4" aria-hidden /> Activées sur ce téléphone.</p>
+            <Button variant="secondary" icon={BellOff} onClick={desactiverTelephone}>Désactiver sur ce téléphone</Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button icon={BellRing} onClick={activerTelephone}>Activer sur ce téléphone</Button>
+            {d.telephone_active && <p className="text-[13px] text-encre-doux">Déjà activées sur un autre appareil.</p>}
+          </div>
         )}
       </div>
     </section>

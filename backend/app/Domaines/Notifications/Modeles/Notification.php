@@ -3,7 +3,9 @@
 namespace App\Domaines\Notifications\Modeles;
 
 use App\Socle\Ecole\AppartientAUneEcole;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -27,11 +29,20 @@ use Illuminate\Support\Carbon;
  */
 class Notification extends Model
 {
-    use AppartientAUneEcole, HasUuids;
+    use AppartientAUneEcole, HasUuids, MassPrunable;
+
+    /** Durée de conservation : une année scolaire et un peu plus (décision 089). */
+    public const GARDER_MOIS = 12;
 
     public const UPDATED_AT = null;
 
     protected $fillable = ['utilisateur_id', 'type', 'categorie', 'titre', 'texte', 'lien', 'sujet_type', 'sujet_id'];
+
+    /** Nettoyage chaque nuit (php artisan model:prune) : toutes les écoles, messages de plus de 12 mois. */
+    public function prunable(): Builder
+    {
+        return static::withoutGlobalScopes()->where('created_at', '<', now()->subMonths(self::GARDER_MOIS));
+    }
 
     protected function casts(): array
     {

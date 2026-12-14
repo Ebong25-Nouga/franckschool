@@ -214,3 +214,14 @@ it('refuse une adresse de téléphone qui n\'est pas un service de notification 
     $this->deleteJson(URL_CLOCHE.'/telephone', ['endpoint' => 'https://wns2-par02p.notify.windows.com/w/?token=1'])->assertNoContent();
     $this->getJson(URL_CLOCHE.'/preferences')->assertJsonPath('data.telephone_active', false);
 });
+
+it('efface chaque nuit les messages de plus de 12 mois, dans toutes les écoles', function () {
+    marieAbsenteEnMaths();
+    $this->travel(13)->months();
+    $this->connecter($this->admin);
+    $this->putJson("/api/v1/etoiles/classes/{$this->quatriemeA['id']}", ['salle' => 'Salle 30'])->assertOk(); // message récent
+
+    $this->artisan('model:prune', ['--model' => [Notification::class]])->assertSuccessful();
+
+    expect(collect(messagesDe($this->parentMarie->id))->pluck('type')->all())->toBe(['salle_changee']);
+});
