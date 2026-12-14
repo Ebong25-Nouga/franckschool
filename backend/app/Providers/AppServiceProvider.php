@@ -34,6 +34,7 @@ use App\Domaines\Evaluations\Modeles\Evaluation;
 use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Journal\Modeles\JournalActivite;
+use App\Domaines\Notifications\Modeles\Notification;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
@@ -111,6 +112,7 @@ class AppServiceProvider extends ServiceProvider
         'demande_remboursement' => DemandeRemboursement::class,
         'cloture_caisse' => ClotureCaisse::class,
         'journal_activite' => JournalActivite::class,
+        'notification' => Notification::class,
     ];
 
     public function register(): void

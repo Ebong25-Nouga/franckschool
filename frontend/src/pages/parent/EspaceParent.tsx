@@ -1,3 +1,5 @@
+import { MODE_API } from '@/lib/api';
+import { useClocheServeur } from '@/lib/notificationsServeur';
 import { cn } from '@/lib/utils';
 import {
   Bell,
@@ -41,7 +43,8 @@ const ids = enfants.map((e) => e.id);
 // eslint-disable-next-line react-refresh/only-export-components
 export function useNonLues() {
   const { nonLus } = useAvisParent(ids);
-  return notificationsParent.filter((n) => !n.lu).length + nonLus;
+  const serveur = useClocheServeur(MODE_API);
+  return MODE_API ? serveur.nonLues : notificationsParent.filter((n) => !n.lu).length + nonLus;
 }
 function useNavigation(): { to: string; label: string; icon: LucideIcon; badge?: number; badgeLabel?: string }[] {
   const { etat } = useSecretariat();

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use LogicException;
+use NotificationChannels\WebPush\HasPushSubscriptions;
 
 /**
  * Un compte de connexion, rattaché à une seule école (etablissement_id), sauf le
@@ -35,7 +36,7 @@ use LogicException;
 class Utilisateur extends Authenticatable
 {
     /** @use HasFactory<UtilisateurFactory> */
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasPushSubscriptions, Notifiable, SoftDeletes;
 
     protected $table = 'utilisateurs';
 
@@ -60,6 +61,7 @@ class Utilisateur extends Authenticatable
             'two_factor_recovery_codes' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
             'bloque_jusqu_au' => 'datetime',
+            'preferences_notifications' => 'array',
             'telephone' => CastTelephone::class,
             'telephone_secours' => CastTelephone::class,
         ];

@@ -12,6 +12,7 @@ use App\Domaines\Caisse\RepartitionPaiements;
 use App\Domaines\Caisse\SituationEleve;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Journal\Journaliser;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +35,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final class EncaisserPaiement
 {
-    public function __construct(private Journaliser $journal, private Compteurs $compteurs) {}
+    public function __construct(private Journaliser $journal, private Compteurs $compteurs, private PrevenirEcole $prevenir) {}
 
     /** @param  Donnees  $d */
     public function executer(Utilisateur $auteur, Inscription $inscription, array $d): Paiement
@@ -111,10 +112,11 @@ final class EncaisserPaiement
                 $paiement->repartition()->create($part);
             }
 
-            $paiement->recu()->create([
+            $recu = $paiement->recu()->create([
                 'numero' => sprintf('REC-%d-%05d', $annee, $this->compteurs->suivant('recu', $inscription->annee_scolaire_id)),
                 'statut' => 'valide',
             ]);
+            $this->prevenir->paiementRecu($paiement, $inscription, $recu->numero);
 
             $eleve = $inscription->eleve;
             $this->journal->ecrire($auteur, 'encaissement', 'Caisse', 'paiement', $paiement->id,

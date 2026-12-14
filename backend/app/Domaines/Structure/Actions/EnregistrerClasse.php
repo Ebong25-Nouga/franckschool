@@ -4,6 +4,7 @@ namespace App\Domaines\Structure\Actions;
 
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Niveau;
@@ -25,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class EnregistrerClasse
 {
-    public function __construct(private EcoleCourante $ecole) {}
+    public function __construct(private EcoleCourante $ecole, private PrevenirEcole $prevenir) {}
 
     /** @param  array{annee_scolaire_id?: int, niveau_id?: int, serie_id?: int|null, nom?: string, salle?: string|null, capacite?: int}  $donnees */
     public function executer(array $donnees, ?Classe $classe = null): Classe
@@ -49,18 +50,27 @@ class EnregistrerClasse
             $donnees['salle'] = trim((string) $donnees['salle']) === '' ? null : trim((string) $donnees['salle']);
         }
 
-        unset($donnees['annee_scolaire_id']);
+        // Case « Prévenir les parents » (cochée par défaut) quand la salle change (décision 077).
+        $prevenir = (bool) ($donnees['prevenir_parents'] ?? true);
+        unset($donnees['annee_scolaire_id'], $donnees['prevenir_parents']);
 
         try {
             if ($classe === null) {
                 return Classe::create([...$donnees, 'annee_scolaire_id' => $annee->id])->load('niveau', 'serie', 'professeurPrincipal.compte');
             }
 
-            DB::transaction(function () use ($classe, $donnees) {
+            DB::transaction(function () use ($classe, $donnees, $prevenir) {
                 // Même verrou que les inscriptions : l'effectif ne bouge pas pendant la vérification.
                 Classe::whereKey($classe->id)->lockForUpdate()->value('id');
                 $this->verifierCapacite($classe, $donnees['capacite'] ?? null);
+                $ancienneSalle = $classe->salle;
                 $classe->update($donnees);
+
+                if ($prevenir && $classe->wasChanged('salle')) {
+                    $this->prevenir->parentsDeLaClasse($classe, 'salle_changee', "Nouvelle salle pour la {$classe->nom}",
+                        "Les cours de la {$classe->nom} ont lieu maintenant en ".($classe->salle ?? '(salle à préciser)')
+                        .($ancienneSalle ? " (avant : {$ancienneSalle})." : '.'));
+                }
             });
 
             return $classe->load('niveau', 'serie', 'professeurPrincipal.compte');

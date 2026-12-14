@@ -9,6 +9,7 @@ use App\Domaines\Caisse\Modeles\ModePaiement;
 use App\Domaines\Caisse\Modeles\Paiement;
 use App\Domaines\Caisse\Modeles\Transaction;
 use App\Domaines\Journal\Journaliser;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,7 +29,7 @@ final class GererRemboursements
     /** MySQL peut abandonner une transaction bloquée (1213) : on la rejoue. */
     private const ESSAIS = 3;
 
-    public function __construct(private Journaliser $journal, private Compteurs $compteurs) {}
+    public function __construct(private Journaliser $journal, private Compteurs $compteurs, private PrevenirEcole $prevenir) {}
 
     /** Ce qu'on peut encore demander à rendre sur ce paiement. */
     public static function remboursable(Paiement $paiement): int
@@ -72,6 +73,7 @@ final class GererRemboursements
                 sprintf('Demande de remboursement de %s pour %s (paiement %s) : %s',
                     EnregistrerDepense::fcfa($montant), self::eleve($paiement), $paiement->transaction->numero, $motif),
                 ['montant' => $montant, 'motif' => $motif, 'paiement' => $paiement->transaction->numero]);
+            $this->prevenir->remboursementDemande($demande, self::eleve($paiement), $auteur);
 
             return $demande;
         }, self::ESSAIS);

@@ -5,6 +5,7 @@ namespace App\Domaines\VieScolaire\Actions;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Enseignants\Modeles\Professeur;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use App\Domaines\VieScolaire\ConflitsHoraires;
 use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
 use App\Domaines\VieScolaire\Modeles\Appel;
@@ -43,7 +44,7 @@ class FaireAppel
     /** Nouveaux essais si deux validations simultanées se bloquent dans MySQL. */
     private const ESSAIS = 3;
 
-    public function __construct(private ConflitsHoraires $conflits) {}
+    public function __construct(private ConflitsHoraires $conflits, private PrevenirEcole $prevenir) {}
 
     /** Le compte connecté est-il l'enseignant de ce cours ? Sinon 403. */
     public function enseignantDuCours(Cours $cours, Utilisateur $utilisateur): Professeur
@@ -206,7 +207,13 @@ class FaireAppel
             'matiere_id' => $cours->matiere_id, 'emploi_temps_id' => $cours->id,
         ]);
         $absence->signale_par ??= $auteur->id;
+        $nouvelle = ! $absence->exists;
         $absence->save();
+
+        // Les parents sont prévenus une fois, à la première saisie (pas à chaque correction de l'appel).
+        if ($nouvelle) {
+            $this->prevenir->absence($absence);
+        }
     }
 
     /**

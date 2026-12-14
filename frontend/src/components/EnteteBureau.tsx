@@ -2,6 +2,8 @@ import { cn } from '@/lib/utils';
 import { Bell, ChevronDown, ChevronRight, CornerDownLeft, Home, LogOut, Search, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { MODE_API } from '@/lib/api';
+import { quandNotification, useClocheServeur } from '@/lib/notificationsServeur';
 import { Avatar } from './kit';
 
 /**
@@ -192,12 +194,20 @@ function Recherche({ placeholder, rechercher }: { placeholder: string; recherche
 }
 
 /* ---------- Notifications ---------- */
-function Cloche({ notifications, toutes }: { notifications: NotificationEntete[]; toutes?: string }) {
+function Cloche({ notifications: demo, toutes }: { notifications: NotificationEntete[]; toutes?: string }) {
   const [ouvert, setOuvert] = useState(false);
-  const [lues, setLues] = useState<string[]>([]);
+  const [luesDemo, setLuesDemo] = useState<string[]>([]);
   const ref = useFermeture(ouvert, () => setOuvert(false));
   const nav = useNavigate();
-  const nonLues = notifications.filter((n) => !lues.includes(n.id)).length;
+  // Mode serveur : les vrais messages de la personne (lot 6) ; sinon ceux de la démonstration.
+  const serveur = useClocheServeur(MODE_API);
+  const notifications: NotificationEntete[] = MODE_API
+    ? serveur.liste.map((n) => ({ id: n.id, titre: n.titre, texte: n.texte, quand: quandNotification(n.le), to: n.lien ?? undefined }))
+    : demo;
+  const lues = MODE_API ? serveur.liste.filter((n) => n.lue).map((n) => n.id) : luesDemo;
+  const nonLues = MODE_API ? serveur.nonLues : notifications.filter((n) => !lues.includes(n.id)).length;
+  const marquer = (id: string) => (MODE_API ? serveur.lire(id).catch(() => undefined) : setLuesDemo((l) => [...l, id]));
+  const toutMarquer = () => (MODE_API ? serveur.toutLire().catch(() => undefined) : setLuesDemo(notifications.map((n) => n.id)));
   return (
     <div ref={ref} className="relative">
       <button
@@ -213,7 +223,7 @@ function Cloche({ notifications, toutes }: { notifications: NotificationEntete[]
         <Panneau className="w-[380px]">
           <div className="flex items-center justify-between border-b border-papier-ligne/70 px-5 py-4">
             <p className="font-display text-[17px] font-semibold">Notifications</p>
-            {nonLues > 0 && <button onClick={() => setLues(notifications.map((n) => n.id))} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Tout marquer comme lu</button>}
+            {nonLues > 0 && <button onClick={toutMarquer} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Tout marquer comme lu</button>}
           </div>
           {notifications.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-encre-doux">Rien de nouveau.</p>
@@ -225,7 +235,7 @@ function Cloche({ notifications, toutes }: { notifications: NotificationEntete[]
                   <li key={n.id}>
                     <button
                       onClick={() => {
-                        setLues((l) => [...l, n.id]);
+                        if (!lu) marquer(n.id);
                         if (n.to) {
                           nav(n.to);
                           setOuvert(false);

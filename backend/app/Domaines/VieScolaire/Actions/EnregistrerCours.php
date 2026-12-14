@@ -3,6 +3,7 @@
 namespace App\Domaines\VieScolaire\Actions;
 
 use App\Domaines\Enseignants\Modeles\Professeur;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\VieScolaire\ConflitsHoraires;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class EnregistrerCours
 {
-    public function __construct(private readonly ConflitsHoraires $conflits, private readonly GererPauses $pauses) {}
+    public function __construct(private readonly ConflitsHoraires $conflits, private readonly GererPauses $pauses, private readonly PrevenirEcole $prevenir) {}
 
     public function creer(Matiere $matiere, int $jour, string $debut, string $fin): Cours
     {
@@ -51,12 +52,19 @@ class EnregistrerCours
                 'jour_semaine' => $jour, 'heure_debut' => $debut, 'heure_fin' => $fin,
             ]);
 
-            if ($prevenirParents && $cours->isDirty(['matiere_id', 'jour_semaine', 'heure_debut', 'heure_fin'])) {
+            $aPrevenir = $prevenirParents && $cours->isDirty(['matiere_id', 'jour_semaine', 'heure_debut', 'heure_fin']);
+            if ($aPrevenir) {
                 $cours->modifie_le = now();
                 $cours->changement = "Avant : {$avant}";
             }
 
             $cours->save();
+
+            if ($aPrevenir) {
+                $classe = $cours->classe()->firstOrFail();
+                $this->prevenir->parentsDeLaClasse($classe, 'cours_modifie', "Emploi du temps de la {$classe->nom} modifié",
+                    'Maintenant : '.$this->description($cours->load('matiere')).". Avant : {$avant}.");
+            }
 
             return $cours;
         });

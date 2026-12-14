@@ -6,6 +6,7 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Evaluations\Modeles\Evaluation;
 use App\Domaines\Evaluations\Modeles\Note;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use Illuminate\Database\Eloquent\Collection;
@@ -41,7 +42,7 @@ class CircuitReleve
     /** Nombre d'élèves sans note cités dans le message d'erreur. */
     private const MANQUANTS_CITES = 5;
 
-    public function __construct(private GererEvaluations $evaluations) {}
+    public function __construct(private GererEvaluations $evaluations, private PrevenirEcole $prevenir) {}
 
     /** @param  iterable<string>  $statuts  statuts des évaluations du relevé */
     public static function etat(iterable $statuts): string
@@ -70,7 +71,7 @@ class CircuitReleve
         $this->evaluations->enseignantDe($matiere, $auteur);
         $sequence = $this->evaluations->sequenceDe($matiere, $periode->id, 'releve');
 
-        return $this->sousVerrou($matiere, $sequence, true, function (Collection $evaluations) use ($matiere, $auteur) {
+        $resultat = $this->sousVerrou($matiere, $sequence, true, function (Collection $evaluations) use ($matiere, $auteur) {
             if ($evaluations->isEmpty()) {
                 throw new ConflictHttpException('Ajoutez au moins une évaluation avant de soumettre ce relevé.');
             }
@@ -105,6 +106,12 @@ class CircuitReleve
 
             return ['envoyees' => $envoyees, 'manquantes' => count($manquants), 'etat' => 'brouillon'];
         });
+
+        if ($resultat['etat'] === 'soumise') {
+            $this->prevenir->releveSoumis($matiere, $periode, $auteur);
+        }
+
+        return $resultat;
     }
 
     /** La direction signe la fiche. */

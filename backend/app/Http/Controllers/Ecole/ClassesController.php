@@ -57,6 +57,7 @@ class ClassesController extends Controller
             ...$this->regles(),
             'nom' => ['sometimes', 'required', 'string', 'max:50'],
             'capacite' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.Classe::CAPACITE_MAXIMALE],
+            'prevenir_parents' => ['sometimes', 'boolean'],
         ], $this->messages() + ['annee_scolaire_id.prohibited' => 'Une classe ne change pas d\'année.']);
 
         return response()->json(['data' => self::presenter($action->executer($donnees, $classe))]);

@@ -29,6 +29,7 @@ use App\Http\Controllers\Ecole\MatieresController;
 use App\Http\Controllers\Ecole\MesNotesController;
 use App\Http\Controllers\Ecole\ModeleBulletinController;
 use App\Http\Controllers\Ecole\NiveauxController;
+use App\Http\Controllers\Ecole\NotificationController;
 use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\PhotosElevesController;
@@ -267,3 +268,15 @@ Route::prefix('clotures')->group(function () {
 Route::get('parent/eleves', [ScolariteParentController::class, 'enfants'])->middleware('throttle:120,1');
 Route::get('parent/eleves/{eleve}/scolarite', [ScolariteParentController::class, 'situation'])->middleware('throttle:120,1');
 Route::get('parent/eleves/{eleve}/recus/{recu}/pdf', [ScolariteParentController::class, 'recu'])->middleware('throttle:30,1');
+
+// Lot 6 : la cloche de chacun (décision 089). Pas de droit : chacun ne voit que SES messages.
+Route::prefix('notifications')->middleware('throttle:120,1')->group(function () {
+    Route::get('/', [NotificationController::class, 'lister']);
+    Route::post('tout-lu', [NotificationController::class, 'toutLire']);
+    Route::get('preferences', [NotificationController::class, 'preferences']);
+    Route::put('preferences', [NotificationController::class, 'enregistrerPreferences']);
+    Route::post('telephone', [NotificationController::class, 'abonner'])->middleware('throttle:10,1');
+    Route::delete('telephone', [NotificationController::class, 'desabonner']);
+    Route::post('{notification}/lue', [NotificationController::class, 'lire'])->whereUuid('notification');
+    Route::post('{notification}/archiver', [NotificationController::class, 'archiver'])->whereUuid('notification');
+});

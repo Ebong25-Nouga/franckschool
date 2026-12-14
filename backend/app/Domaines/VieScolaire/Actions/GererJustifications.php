@@ -5,6 +5,7 @@ namespace App\Domaines\VieScolaire\Actions;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Actions\GererPhotoEleve;
 use App\Domaines\Eleves\Modeles\Tuteur;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
 use App\Domaines\VieScolaire\Modeles\JustificationAbsence;
 use App\Socle\Fichiers\RangementFichiers;
@@ -27,6 +28,8 @@ use Throwable;
  */
 class GererJustifications
 {
+    public function __construct(private PrevenirEcole $prevenir) {}
+
     public const CATEGORIE = 'justificatifs';
 
     /** Une photo de certificat n'a pas besoin de plus : au-delà, refus (image piégée). */
@@ -102,6 +105,7 @@ class GererJustifications
 
                 $absence->statut = 'en_attente';
                 $absence->save();
+                $this->prevenir->justificationRecue($justification, $absence);
 
                 return $justification;
             });
@@ -151,6 +155,7 @@ class GererJustifications
             $j->traitee_le = now();
             $j->save();
             $absence->save();
+            $this->prevenir->justificationTraitee($j, $absence);
 
             return $j;
         });

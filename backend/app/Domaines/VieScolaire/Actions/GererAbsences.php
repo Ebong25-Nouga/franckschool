@@ -4,6 +4,7 @@ namespace App\Domaines\VieScolaire\Actions;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Inscription;
+use App\Domaines\Notifications\Actions\PrevenirEcole;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
 use App\Socle\Temps\HeureLocale;
@@ -20,6 +21,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 class GererAbsences
 {
+    public function __construct(private PrevenirEcole $prevenir) {}
+
     /**
      * @param  array{inscription_id: int, type: string, date_absence: string, heure_debut?: string|null,
      *     heure_fin?: string|null, duree_minutes?: int|null, matiere_id?: int|null, motif?: string|null}  $donnees
@@ -71,6 +74,7 @@ class GererAbsences
         ]);
         $absence->signale_par = $auteur->id;
         $absence->save();
+        $this->prevenir->absence($absence);
 
         return $absence;
     }

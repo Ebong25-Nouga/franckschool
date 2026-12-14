@@ -808,7 +808,11 @@ Le format natif de Laravel est gardé (`id` UUID, `type`, `notifiable_type`, `no
 
 Index : `(notifiable_type, notifiable_id, archivee_le, read_at)` pour la pastille « non lues », `(categorie, priorite, created_at)` pour les filtres, `(sujet_type, sujet_id)` pour la fermeture automatique. Quand un paiement est confirmé ou une demande acceptée, le serveur ferme **dans la même transaction** les notifications ouvertes de cet objet.
 
+**Construite au lot 6 (décision 089), version simple pour les écoles** : `id` UUID, `etablissement_id` (filtre de l'école), `utilisateur_id` (destinataire, à la place de `notifiable_type/id`), `type` (ex. `absence`, `paiement_recu`), `categorie` (`absences`, `notes`, `paiements`, `informations`), `titre`, `texte`, `lien`, `sujet_type/sujet_id`, `lue_le` (à la place de `read_at`), `archivee_le`, `created_at`. Index `(etablissement_id, utilisateur_id, archivee_le, lue_le)` pour la pastille. Pas encore : `priorite`, `traitee_*` (servent au Super Admin, plus tard). Les choix de chaque personne sont dans `utilisateurs.preferences_notifications` (JSON). Les téléphones autorisés sont dans `push_subscriptions` (paquet Web Push).
+
 ### notification_envois — **ajoutée** (v1.4)
+
+*Pas créée au lot 6 : les essais et les échecs d'envoi sont gérés par la file Laravel (`jobs`, `failed_jobs`). Elle viendra avec le SMS.*
 
 Chaque envoi d'une notification **hors de l'application** (e-mail, SMS). Les envois partent par la file Laravel (`jobs`) ; un SMS bloqué (crédit épuisé, réseau) reste `en_attente` ou `echoue` et repart automatiquement quand l'intégration revient.
 

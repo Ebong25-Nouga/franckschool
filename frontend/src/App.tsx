@@ -1,3 +1,5 @@
+import { MODE_API } from './lib/api';
+import { PageNotificationsServeur } from './lib/notificationsServeur';
 import type { ReactNode } from 'react';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, accueilParEspace, useAuth, type Espace } from './auth';
@@ -151,7 +153,7 @@ export default function App() {
               <Route path="/direction/caisse" element={<CaisseSecretariat />} />
               <Route path="/direction/frais" element={<FraisScolarite />} />
               <Route path="/direction/annees-scolaires" element={<AnneesScolaires />} />
-              <Route path="/direction/notifications" element={<NotificationsDirection />} />
+              <Route path="/direction/notifications" element={MODE_API ? <PageNotificationsServeur /> : <NotificationsDirection />} />
               <Route path="/direction/historique" element={<Historique />} />
               <Route path="/direction/parametres" element={<ParametresDirection />} />
               <Route path="/direction/profil" element={<MonProfil />} />
@@ -182,7 +184,7 @@ export default function App() {
               <Route path="/enseignant/corrections" element={<Navigate to="/enseignant/notes" replace />} />
               <Route path="/enseignant/appel" element={<FaireAppel />} />
               <Route path="/enseignant/emploi-du-temps" element={<Ens.EmploiDuTemps />} />
-              <Route path="/enseignant/notifications" element={<Ens.Notifications />} />
+              <Route path="/enseignant/notifications" element={MODE_API ? <PageNotificationsServeur /> : <Ens.Notifications />} />
               <Route path="/enseignant/parametres" element={<Ens.Parametres />} />
               {/* Professeur titulaire : visible selon les permissions */}
               <Route path="/enseignant/classe-principale" element={<ResultatsClasse />} />
@@ -202,7 +204,7 @@ export default function App() {
               <Route path="/parent/notes" element={<NotesBulletins />} />
               <Route path="/parent/paiements" element={<PaiementsHistorique />} />
               <Route path="/parent/recus" element={<Recus />} />
-              <Route path="/parent/notifications" element={<NotificationsParent />} />
+              <Route path="/parent/notifications" element={MODE_API ? <PageNotificationsServeur /> : <NotificationsParent />} />
               <Route path="/parent/compte" element={<ParametresCompte />} />
             </Route>
 
