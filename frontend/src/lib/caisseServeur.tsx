@@ -29,6 +29,8 @@ export interface SituationServeur {
 export interface PaiementServeur {
   id: number;
   montant: number;
+  /** Argent déjà rendu sur ce paiement (remboursements exécutés, décision 087). */
+  rembourse?: number;
   date: string;
   mode: string;
   reference: string | null;
@@ -121,6 +123,7 @@ export function ListePaiements({ paiements, cheminRecu }: { paiements: PaiementS
           <Td>
             <b className="chiffres">{fcfa(p.montant)}</b>
             <span className="block text-xs text-encre-doux">{p.repartition.map((r) => `${r.libelle} : ${fcfa(r.montant)}`).join(' · ')}</span>
+            {!!p.rembourse && <span className="block text-xs font-semibold text-stylo">Remboursé : {fcfa(p.rembourse)}</span>}
           </Td>
           <Td className="text-[13px]">{p.mode}{p.reference && <span className="block font-mono text-[11px] text-encre-doux">{p.reference}</span>}</Td>
           <Td className="text-right">{p.recu ? <BoutonRecu chemin={cheminRecu(p.recu.id)} numero={p.recu.numero} /> : '—'}</Td>

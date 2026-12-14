@@ -1,4 +1,4 @@
-import { Ban, Banknote, BellRing, CheckCircle2, Lock, Paperclip, Plus, Printer, Receipt, Smartphone, Undo2, Vault, Wallet } from 'lucide-react';
+import { AlertTriangle, Ban, Banknote, BellRing, CheckCircle2, Lock, Paperclip, Plus, Printer, Receipt, Smartphone, Undo2, Vault, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/auth';
@@ -12,7 +12,9 @@ import { aujourdhui, useSecretariat, visibles } from './store';
 import { FraisLecture } from '../direction/FraisScolarite';
 import { MODE_API } from '@/lib/api';
 import { CaisseServeur } from './CaisseServeur';
+import { ClotureServeur } from './ClotureServeur';
 import { DepensesServeur } from './DepensesServeur';
+import { RemboursementsServeur } from './RemboursementsServeur';
 
 const modes: Mode[] = ['Espèces', 'MTN MoMo', 'Orange Money', 'Banque'];
 const motifs = ['Inscription', 'Scolarité, 1re tranche', 'Scolarité, 2e tranche', 'Scolarité, 3e tranche', 'APE', "Frais d'examen", 'Tenue scolaire', 'Autre'];
@@ -163,6 +165,10 @@ function CaisseDemo() {
   return (
     <>
       <Titre titre="Caisse" texte="Encaissez les paiements, imprimez les reçus et suivez les impayés. Une opération n’est jamais effacée : on l’annule par une écriture inverse." action={<Button icon={Banknote} onClick={() => setEncaisser('oui')}>Encaisser un paiement</Button>} />
+      <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Démonstration — données fictives. Les élèves, paiements et reçus de cette page sont des exemples inventés, gardés dans votre navigateur. Ils ne viennent pas d’une vraie école.
+      </div>
       {direction && <DecisionsCaisse />}
       {cloturee && <div className="mb-5"><Note ton="feutre">La caisse du jour est clôturée. Les nouvelles opérations seront comptées dans la clôture de demain.</Note></div>}
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -417,6 +423,10 @@ const libRemb: Record<StatutRemboursement, string> = { en_attente: 'En attente d
 const tonRemb: Record<StatutRemboursement, 'feutre' | 'encre' | 'stylo' | 'valide'> = { en_attente: 'feutre', approuvee: 'encre', refusee: 'stylo', executee: 'valide' };
 
 export function Remboursements() {
+  return MODE_API ? <RemboursementsServeur /> : <RemboursementsDemo />;
+}
+
+function RemboursementsDemo() {
   const direction = useDirection();
   const [decision, setDecision] = useState<{ r: DemandeRemboursement; choix: 'approuvee' | 'refusee' } | null>(null);
   const { etat, executerRemboursement } = useSecretariat();
@@ -508,6 +518,10 @@ function NouvelleDemande({ onClose }: { onClose: () => void }) {
 const coupures = [10000, 5000, 2000, 1000, 500, 100, 50, 25];
 
 export function Cloture() {
+  return MODE_API ? <ClotureServeur /> : <ClotureDemo />;
+}
+
+function ClotureDemo() {
   const direction = useDirection();
   const [ecartVu, setEcartVu] = useState<ClotureT | null>(null);
   const { etat, ajouter, utilisateur } = useSecretariat();

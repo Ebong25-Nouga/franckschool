@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Caisse;
 
+use App\Domaines\Caisse\Modeles\DemandeRemboursement;
 use App\Domaines\Caisse\Modeles\FraisScolaire;
 use App\Domaines\Caisse\Modeles\Paiement;
 use App\Domaines\Eleves\Modeles\Inscription;
@@ -24,6 +25,8 @@ final class SituationEleve
         // Tous les paiements de scolarité de l'année, même faits avant un changement de classe.
         $paiements = self::requetePaiements($inscription)
             ->with('transaction.mode', 'transaction.auteur', 'recu', 'repartition')->latest('id')->get();
+        $rendus = self::rendusParPaiement($paiements->pluck('id')->all());
+        $paye = (int) $paiements->sum('montant') - array_sum($rendus);
 
         return [
             'inscription' => [
@@ -32,15 +35,37 @@ final class SituationEleve
                 'classe' => ['id' => $inscription->classe->id, 'nom' => $inscription->classe->nom],
                 'annee' => $inscription->annee->libelle,
             ],
-            'situation' => $frais === null ? null : RepartitionPaiements::situation($frais, (int) $paiements->sum('montant')),
-            'paiements' => $paiements->map(fn (Paiement $p) => self::presenterPaiement($p))->values()->all(),
+            'situation' => $frais === null ? null : RepartitionPaiements::situation($frais, $paye),
+            'paiements' => $paiements->map(fn (Paiement $p) => self::presenterPaiement($p, $rendus[$p->id] ?? 0))->values()->all(),
         ];
     }
 
-    /** Somme payée pour la scolarité de l'année de cette inscription (tous niveaux confondus). */
+    /**
+     * Somme payée pour la scolarité de l'année de cette inscription (tous niveaux
+     * confondus), moins l'argent déjà rendu (remboursements exécutés, décision 087).
+     */
     public static function payeScolarite(Inscription $inscription): int
     {
-        return (int) self::requetePaiements($inscription)->sum('montant');
+        $paiements = self::requetePaiements($inscription)->get(['id', 'montant']);
+
+        return (int) $paiements->sum('montant') - array_sum(self::rendusParPaiement($paiements->pluck('id')->all()));
+    }
+
+    /**
+     * Argent déjà rendu, par paiement : [paiement_id => montant].
+     *
+     * @param  list<int>  $paiementIds
+     * @return array<int, int>
+     */
+    public static function rendusParPaiement(array $paiementIds): array
+    {
+        if ($paiementIds === []) {
+            return [];
+        }
+
+        return DemandeRemboursement::whereIn('paiement_id', $paiementIds)->where('statut', 'executee')
+            ->groupBy('paiement_id')->selectRaw('paiement_id, SUM(montant) as total')->toBase()->get()
+            ->mapWithKeys(fn (object $l) => [(int) $l->paiement_id => (int) $l->total])->all();
     }
 
     /** @return Builder<Paiement> */
@@ -52,11 +77,12 @@ final class SituationEleve
     }
 
     /** @return array<string, mixed> */
-    public static function presenterPaiement(Paiement $p): array
+    public static function presenterPaiement(Paiement $p, int $rendu = 0): array
     {
         return [
             'id' => $p->id,
             'montant' => $p->montant,
+            'rembourse' => $rendu,
             'date' => HeureLocale::versLocal($p->created_at)->format('Y-m-d H:i'),
             'mode' => $p->transaction->mode->libelle,
             'reference' => $p->transaction->reference_externe,

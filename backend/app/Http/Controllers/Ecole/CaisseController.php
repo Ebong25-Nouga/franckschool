@@ -42,6 +42,8 @@ class CaisseController extends Controller
         $filtres = $request->validate([
             'recherche' => ['sometimes', 'nullable', 'string', 'max:100'],
             'classe_id' => ['sometimes', 'nullable', 'integer'],
+            // Remboursements : aussi les élèves partis ou exclus cette année.
+            'tous' => ['sometimes', 'boolean'],
         ]);
         $annee = AnneeScolaire::where('statut', 'active')->first();
 
@@ -49,7 +51,8 @@ class CaisseController extends Controller
             return response()->json(['data' => [], 'meta' => ['total' => 0]]);
         }
 
-        $page = Inscription::where('inscriptions.annee_scolaire_id', $annee->id)->whereIn('inscriptions.statut', Inscription::STATUTS_EN_COURS)
+        $page = Inscription::where('inscriptions.annee_scolaire_id', $annee->id)
+            ->when(! ($filtres['tous'] ?? false), fn ($q) => $q->whereIn('inscriptions.statut', Inscription::STATUTS_EN_COURS))
             ->when($filtres['classe_id'] ?? null, fn ($q, int $c) => $q->where('inscriptions.classe_id', $c))
             ->when($filtres['recherche'] ?? null, function ($q, string $texte) {
                 $motif = '%'.addcslashes(trim($texte), '%_\\').'%';

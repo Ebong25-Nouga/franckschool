@@ -1612,3 +1612,19 @@ Tables créées : `categories_depenses`, `depenses`.
 | Lien vers la facture | `justificatif_chemin`, `justificatif_nom`, `justificatif_taille` (facture obligatoire) | Le fichier est dans le dossier privé de l'école (`etablissements/{id}/depenses/…`), jamais dans le dossier public. |
 
 Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `transactions` et `categories_depenses`, donc une dépense ne peut pas pointer vers la ligne d'une autre école ; `transaction_id` et `transaction_annulation_id` uniques ; index (`etablissement_id`, `created_at`) pour la liste du mois.
+
+## 5.17 Remboursements et clôture de caisse en base (v1.12, décisions 087 et 088)
+
+Tables créées : `demandes_remboursement`, `clotures_caisse`.
+
+| Prévu | Fait | Pourquoi |
+|---|---|---|
+| `demandes_remboursement` avec `decidee_par`, `executee_par`, `transaction_id` | fait tel quel, plus `inscription_id` (liste par élève) et `commentaire_decision` | Contraintes `chk_remboursements_decision` et `chk_remboursements_execution` : une demande décidée a toujours son auteur et sa date ; une demande exécutée a toujours sa transaction. |
+| Statuts de la demande | `en_attente`, `approuvee`, `refusee`, `executee` (contrainte `chk_remboursements_statut`) | Le circuit en trois temps de la décision 087. |
+| Argent rendu | ligne `transactions` type `remboursement`, sens `sortie`, `transaction_origine_id` = le paiement | Une seule table pour tout l'argent ; le « payé » de l'élève = paiements − remboursements exécutés. |
+| `clotures_caisse` par jour | une clôture couvre les transactions entre `depuis_transaction_id` (exclu) et `jusqu_a_transaction_id` (inclus) | Plusieurs clôtures par jour possibles ; aucune transaction comptée deux fois ni oubliée. |
+| Totaux de la clôture | `fond_caisse`, `entrees_especes`, `sorties_especes`, `attendu_especes`, `compte_especes`, `ecart`, `net_electronique`, `billetage` (JSON) | Contraintes `chk_clotures_attendu` (attendu = fond + entrées − sorties), `chk_clotures_ecart` (écart = compté − attendu), `chk_clotures_explication` (écart non nul ⇒ explication). |
+| Contrôle de l'administration | `controle_par`, `controle_le`, `commentaire_controle` (tous remplis ou tous vides) | Une seule fois, tracé au journal. |
+| `justificatifs` et `historique_transactions` | non créées | Déjà couvertes : la facture est dans `depenses`, l'historique dans `journal_activites`. |
+
+Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiements`, `inscriptions` et `transactions` ; index par école sur le statut et le paiement (remboursements) et sur la date (clôtures).

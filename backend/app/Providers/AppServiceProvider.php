@@ -12,6 +12,8 @@ use App\Domaines\Bulletins\Modeles\Bulletin;
 use App\Domaines\Bulletins\Modeles\BulletinLigne;
 use App\Domaines\Bulletins\Modeles\ModeleBulletin;
 use App\Domaines\Caisse\Modeles\CategorieDepense;
+use App\Domaines\Caisse\Modeles\ClotureCaisse;
+use App\Domaines\Caisse\Modeles\DemandeRemboursement;
 use App\Domaines\Caisse\Modeles\Depense;
 use App\Domaines\Caisse\Modeles\EcheancePaiement;
 use App\Domaines\Caisse\Modeles\FraisScolaire;
@@ -106,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
         'recu' => Recu::class,
         'categorie_depense' => CategorieDepense::class,
         'depense' => Depense::class,
+        'demande_remboursement' => DemandeRemboursement::class,
+        'cloture_caisse' => ClotureCaisse::class,
         'journal_activite' => JournalActivite::class,
     ];
 

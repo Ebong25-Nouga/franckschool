@@ -16,6 +16,7 @@ use App\Http\Controllers\Ecole\BulletinsParentController;
 use App\Http\Controllers\Ecole\BulletinsPdfController;
 use App\Http\Controllers\Ecole\CaisseController;
 use App\Http\Controllers\Ecole\ClassesController;
+use App\Http\Controllers\Ecole\ClotureController;
 use App\Http\Controllers\Ecole\DatesSaisieController;
 use App\Http\Controllers\Ecole\DepenseController;
 use App\Http\Controllers\Ecole\ElevesController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\PhotosElevesController;
 use App\Http\Controllers\Ecole\PresencesParentController;
 use App\Http\Controllers\Ecole\RelevesController;
+use App\Http\Controllers\Ecole\RemboursementController;
 use App\Http\Controllers\Ecole\ScolariteParentController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
@@ -220,10 +222,13 @@ Route::put('frais/{niveau}', [FraisController::class, 'fixer'])->whereNumber('ni
 Route::get('journal', [JournalController::class, 'lister'])->middleware('droit:journal.voir');
 
 // Étape 5b : encaisser un paiement et imprimer le reçu (décision 085), droit « caisse ».
-Route::middleware('droit:caisse')->prefix('caisse')->group(function () {
+// Chercher un élève et voir ses paiements sert aussi aux remboursements (décision 087).
+Route::middleware('droit:caisse,remboursements')->prefix('caisse')->group(function () {
     Route::get('modes', [CaisseController::class, 'modes']);
     Route::get('eleves', [CaisseController::class, 'eleves']);
     Route::get('inscriptions/{inscription}', [CaisseController::class, 'situation']);
+});
+Route::middleware('droit:caisse')->prefix('caisse')->group(function () {
     Route::post('inscriptions/{inscription}/paiements', [CaisseController::class, 'encaisser'])->middleware('throttle:60,1');
     Route::get('recus/{recu}/pdf', [CaisseController::class, 'recu'])->middleware('throttle:60,1');
 });
@@ -235,6 +240,27 @@ Route::middleware('droit:depenses')->prefix('depenses')->group(function () {
     Route::post('/', [DepenseController::class, 'enregistrer'])->middleware('throttle:30,1');
     Route::post('{depense}/annulation', [DepenseController::class, 'annuler'])->whereNumber('depense')->middleware('throttle:30,1');
     Route::get('{depense}/facture', [DepenseController::class, 'facture'])->whereNumber('depense')->middleware('throttle:120,1');
+});
+
+// Remboursements (décision 087) : demander et rendre l'argent (« remboursements »),
+// approuver ou refuser (« remboursements.approuver », administration).
+Route::prefix('remboursements')->group(function () {
+    Route::get('/', [RemboursementController::class, 'lister'])->middleware('droit:remboursements,remboursements.approuver');
+    Route::get('inscriptions/{inscription}/paiements', [RemboursementController::class, 'paiements'])->middleware('droit:remboursements');
+    Route::post('/', [RemboursementController::class, 'demander'])->middleware(['droit:remboursements', 'throttle:30,1']);
+    Route::post('{demande}/decision', [RemboursementController::class, 'decider'])->whereNumber('demande')
+        ->middleware(['droit:remboursements.approuver', 'throttle:30,1']);
+    Route::post('{demande}/execution', [RemboursementController::class, 'executer'])->whereNumber('demande')
+        ->middleware(['droit:remboursements', 'throttle:30,1']);
+});
+
+// Clôture de caisse (décision 088) : compter les billets (« clotures »),
+// commenter un écart (« journal.voir », administration).
+Route::prefix('clotures')->group(function () {
+    Route::get('/', [ClotureController::class, 'apercu'])->middleware('droit:clotures,journal.voir');
+    Route::post('/', [ClotureController::class, 'cloturer'])->middleware(['droit:clotures', 'throttle:20,1']);
+    Route::post('{cloture}/controle', [ClotureController::class, 'controler'])->whereNumber('cloture')
+        ->middleware(['droit:journal.voir', 'throttle:30,1']);
 });
 
 // Parent : frais, paiements et reçus de SON enfant (sinon 404).
