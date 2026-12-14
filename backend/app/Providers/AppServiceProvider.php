@@ -11,6 +11,8 @@ use App\Domaines\Bulletins\Lecture\LecteurTesseract;
 use App\Domaines\Bulletins\Modeles\Bulletin;
 use App\Domaines\Bulletins\Modeles\BulletinLigne;
 use App\Domaines\Bulletins\Modeles\ModeleBulletin;
+use App\Domaines\Caisse\Modeles\CategorieDepense;
+use App\Domaines\Caisse\Modeles\Depense;
 use App\Domaines\Caisse\Modeles\EcheancePaiement;
 use App\Domaines\Caisse\Modeles\FraisScolaire;
 use App\Domaines\Caisse\Modeles\ModePaiement;
@@ -102,6 +104,8 @@ class AppServiceProvider extends ServiceProvider
         'paiement' => Paiement::class,
         'paiement_echeance' => PaiementEcheance::class,
         'recu' => Recu::class,
+        'categorie_depense' => CategorieDepense::class,
+        'depense' => Depense::class,
         'journal_activite' => JournalActivite::class,
     ];
 

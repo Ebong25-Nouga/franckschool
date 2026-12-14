@@ -12,6 +12,7 @@ import { aujourdhui, useSecretariat, visibles } from './store';
 import { FraisLecture } from '../direction/FraisScolarite';
 import { MODE_API } from '@/lib/api';
 import { CaisseServeur } from './CaisseServeur';
+import { DepensesServeur } from './DepensesServeur';
 
 const modes: Mode[] = ['Espèces', 'MTN MoMo', 'Orange Money', 'Banque'];
 const motifs = ['Inscription', 'Scolarité, 1re tranche', 'Scolarité, 2e tranche', 'Scolarité, 3e tranche', 'APE', "Frais d'examen", 'Tenue scolaire', 'Autre'];
@@ -322,7 +323,12 @@ function Encaissement({ eleveId, onClose }: { eleveId: number | null; onClose: (
  * ======================================================= */
 const categories = ['Fournitures', 'Entretien', 'Électricité et eau', 'Transport', 'Salaires et primes', 'Communication', 'Autre'];
 
+/** Mode serveur : dépenses enregistrées dans MySQL (décision 086). Démonstration : dans le navigateur. */
 export function Depenses() {
+  return MODE_API ? <DepensesServeur /> : <DepensesDemo />;
+}
+
+function DepensesDemo() {
   const { etat, annulerOperation } = useSecretariat();
   const toast = useToast();
   const [params, setParams] = useSearchParams();

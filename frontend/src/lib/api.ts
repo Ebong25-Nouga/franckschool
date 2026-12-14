@@ -50,10 +50,11 @@ async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promi
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(corps === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // FormData (fichier joint) : le navigateur pose lui-même l'en-tête multipart.
+        ...(corps === undefined || corps instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(methode === 'GET' ? {} : { 'X-XSRF-TOKEN': cookie('XSRF-TOKEN') ?? '' }),
       },
-      body: corps === undefined ? undefined : JSON.stringify(corps),
+      body: corps === undefined ? undefined : corps instanceof FormData ? corps : JSON.stringify(corps),
     });
   } catch {
     throw new ErreurApi('Le serveur ne répond pas. Vérifiez votre connexion internet.', 0);
@@ -84,10 +85,10 @@ export const fixerEcole = (lien: string) => {
 };
 export const ecole = (chemin: string) => `/${ecoleCourante}${chemin}`;
 
-/** Télécharge un fichier protégé (reçu PDF) avec la session, puis l'ouvre. */
-export async function telechargerFichier(chemin: string, nom: string): Promise<void> {
-  const reponse = await fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf' } });
-  if (!reponse.ok) throw new ErreurApi(reponse.status === 404 ? 'Reçu introuvable.' : 'Le reçu n’a pas pu être téléchargé.', reponse.status);
+/** Télécharge un fichier protégé (reçu PDF, facture) avec la session, puis l'ouvre. */
+export async function telechargerFichier(chemin: string, nom: string, quoi = 'Le reçu'): Promise<void> {
+  const reponse = await fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf, image/*' } });
+  if (!reponse.ok) throw new ErreurApi(reponse.status === 404 ? `${quoi} est introuvable.` : `${quoi} n’a pas pu être téléchargé.`, reponse.status);
   const url = URL.createObjectURL(await reponse.blob());
   const lien = Object.assign(document.createElement('a'), { href: url, download: nom });
   document.body.append(lien);

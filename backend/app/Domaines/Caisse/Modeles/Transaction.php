@@ -3,6 +3,7 @@
 namespace App\Domaines\Caisse\Modeles;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Socle\Ecole\AppartientAUneEcole;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +26,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $cle_idempotence
  * @property int|null $effectue_par
  * @property Carbon $created_at
+ * @property int|null $transaction_origine_id
  * @property-read ModePaiement $mode
+ * @property-read AnneeScolaire $annee
  * @property-read Utilisateur|null $auteur
  * @property-read Paiement|null $paiement
  */
@@ -39,7 +42,7 @@ class Transaction extends Model
 
     protected function casts(): array
     {
-        return ['annee_scolaire_id' => 'integer', 'montant' => 'integer', 'mode_paiement_id' => 'integer', 'effectue_par' => 'integer'];
+        return ['annee_scolaire_id' => 'integer', 'montant' => 'integer', 'mode_paiement_id' => 'integer', 'effectue_par' => 'integer', 'transaction_origine_id' => 'integer'];
     }
 
     /** @return BelongsTo<ModePaiement, $this> */
@@ -52,6 +55,12 @@ class Transaction extends Model
     public function auteur(): BelongsTo
     {
         return $this->belongsTo(Utilisateur::class, 'effectue_par')->withTrashed();
+    }
+
+    /** @return BelongsTo<AnneeScolaire, $this> */
+    public function annee(): BelongsTo
+    {
+        return $this->belongsTo(AnneeScolaire::class, 'annee_scolaire_id');
     }
 
     /** @return HasOne<Paiement, $this> */

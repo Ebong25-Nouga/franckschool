@@ -3,6 +3,7 @@
 namespace App\Domaines\Caisse\Actions;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Caisse\Compteurs;
 use App\Domaines\Caisse\Modeles\FraisScolaire;
 use App\Domaines\Caisse\Modeles\ModePaiement;
 use App\Domaines\Caisse\Modeles\Paiement;
@@ -11,7 +12,6 @@ use App\Domaines\Caisse\RepartitionPaiements;
 use App\Domaines\Caisse\SituationEleve;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Journal\Journaliser;
-use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +34,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final class EncaisserPaiement
 {
-    public function __construct(private Journaliser $journal, private EcoleCourante $ecole) {}
+    public function __construct(private Journaliser $journal, private Compteurs $compteurs) {}
 
     /** @param  Donnees  $d */
     public function executer(Utilisateur $auteur, Inscription $inscription, array $d): Paiement
@@ -51,6 +51,7 @@ final class EncaisserPaiement
     /** @param  Donnees  $d */
     private function encaisser(Utilisateur $auteur, Inscription $inscription, array $d): Paiement
     {
+        // 3 essais : MySQL peut abandonner une transaction bloquée (erreur 1213).
         return DB::transaction(function () use ($auteur, $inscription, $d) {
             if (($deja = $this->dejaFait($d['cle_idempotence'], $inscription, $d['montant'])) !== null) {
                 return $deja;
@@ -93,7 +94,7 @@ final class EncaisserPaiement
             $annee = (int) substr($inscription->annee->libelle, 0, 4);
             $transaction = new Transaction([
                 'annee_scolaire_id' => $inscription->annee_scolaire_id,
-                'numero' => sprintf('TRX-%d-%05d', $annee, $this->suivant('transaction', $inscription->annee_scolaire_id)),
+                'numero' => sprintf('TRX-%d-%05d', $annee, $this->compteurs->suivant('transaction', $inscription->annee_scolaire_id)),
                 'type' => 'recette', 'sens' => 'entree', 'montant' => $d['montant'], 'mode_paiement_id' => $mode->id,
                 'reference_externe' => $d['reference_externe'] ?? null, 'statut' => 'validee', 'cle_idempotence' => $d['cle_idempotence'],
             ]);
@@ -112,7 +113,7 @@ final class EncaisserPaiement
             }
 
             $paiement->recu()->create([
-                'numero' => sprintf('REC-%d-%05d', $annee, $this->suivant('recu', $inscription->annee_scolaire_id)),
+                'numero' => sprintf('REC-%d-%05d', $annee, $this->compteurs->suivant('recu', $inscription->annee_scolaire_id)),
                 'statut' => 'valide',
             ]);
 
@@ -124,26 +125,7 @@ final class EncaisserPaiement
                     'avant' => ['paye' => $dejaPaye], 'apres' => ['paye' => $dejaPaye + $d['montant']], 'transaction' => $transaction->numero]);
 
             return $paiement;
-        });
-    }
-
-    /**
-     * Prochain numéro du compteur (« recu » 2026-2027 de l'école) : la ligne est
-     * créée si besoin, puis verrouillée jusqu'à la fin de la transaction.
-     */
-    private function suivant(string $cle, int $anneeId): int
-    {
-        $ecole = (int) $this->ecole->id();
-        DB::table('compteurs')->insertOrIgnore([
-            'etablissement_id' => $ecole, 'cle' => $cle, 'annee_scolaire_id' => $anneeId, 'valeur' => 0,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $ligne = DB::table('compteurs')->where(['etablissement_id' => $ecole, 'cle' => $cle, 'annee_scolaire_id' => $anneeId])
-            ->lockForUpdate()->first(['id', 'valeur']);
-        $valeur = (int) $ligne->valeur + 1;
-        DB::table('compteurs')->where('id', $ligne->id)->update(['valeur' => $valeur, 'updated_at' => now()]);
-
-        return $valeur;
+        }, 3);
     }
 
     private function dejaFait(string $cle, Inscription $inscription, int $montant): ?Paiement

@@ -1599,3 +1599,16 @@ Tables créées : `frais_scolaires`, `echeances_paiement`, `journal_activites`, 
 Règles ajoutées après relecture : le prix d'un niveau ne peut pas descendre sous ce qu'un élève de ce niveau a déjà payé ; l'argent payé reste compté quand l'élève change de classe ou de niveau dans l'année ; un reçu annulé ne s'imprime plus ; le parent télécharge un reçu sans le compter comme impression ; l'adresse IP du journal n'est montrée qu'à la plateforme.
 
 Garanties : numéros de reçus et de transactions par école et par année avec `compteurs` (ligne verrouillée pendant l'encaissement) ; `cle_idempotence` unique par école ; `reference_externe` unique par école et par mode ; contraintes CHECK sur les montants, types et statuts.
+
+## 5.16 Dépenses en base (v1.11, décision 086)
+
+Tables créées : `categories_depenses`, `depenses`.
+
+| Prévu | Fait | Pourquoi |
+|---|---|---|
+| Catégorie en texte libre dans la dépense | table `categories_depenses` par école (`code` unique par école, `actif`, `ordre`) | Totaux par catégorie fiables ; l'école pourra plus tard ajouter ou cacher une catégorie sans perdre l'historique. |
+| Montant et mode dans `depenses` | montant, mode, référence et auteur dans `transactions` (type `depense`, sens `sortie`) | Une seule table pour tout l'argent qui entre et qui sort ; même compteur sans trou que les encaissements. |
+| Suppression d'une dépense | colonnes `annulee_le`, `annulee_par`, `motif_annulation`, `transaction_annulation_id` + écriture inverse dans `transactions` | Rien ne s'efface ; la contrainte `chk_depenses_annulation` exige que ces champs soient tous vides ou tous remplis. |
+| Lien vers la facture | `justificatif_chemin`, `justificatif_nom`, `justificatif_taille` (facture obligatoire) | Le fichier est dans le dossier privé de l'école (`etablissements/{id}/depenses/…`), jamais dans le dossier public. |
+
+Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `transactions` et `categories_depenses`, donc une dépense ne peut pas pointer vers la ligne d'une autre école ; `transaction_id` et `transaction_annulation_id` uniques ; index (`etablissement_id`, `created_at`) pour la liste du mois.

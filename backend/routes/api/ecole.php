@@ -17,6 +17,7 @@ use App\Http\Controllers\Ecole\BulletinsPdfController;
 use App\Http\Controllers\Ecole\CaisseController;
 use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\DatesSaisieController;
+use App\Http\Controllers\Ecole\DepenseController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
@@ -225,6 +226,15 @@ Route::middleware('droit:caisse')->prefix('caisse')->group(function () {
     Route::get('inscriptions/{inscription}', [CaisseController::class, 'situation']);
     Route::post('inscriptions/{inscription}/paiements', [CaisseController::class, 'encaisser'])->middleware('throttle:60,1');
     Route::get('recus/{recu}/pdf', [CaisseController::class, 'recu'])->middleware('throttle:60,1');
+});
+
+// Dépenses de l'école (décision 086), droit « depenses » : jamais effacées, annulées avec un motif.
+Route::middleware('droit:depenses')->prefix('depenses')->group(function () {
+    Route::get('options', [DepenseController::class, 'options']);
+    Route::get('/', [DepenseController::class, 'lister']);
+    Route::post('/', [DepenseController::class, 'enregistrer'])->middleware('throttle:30,1');
+    Route::post('{depense}/annulation', [DepenseController::class, 'annuler'])->whereNumber('depense')->middleware('throttle:30,1');
+    Route::get('{depense}/facture', [DepenseController::class, 'facture'])->whereNumber('depense')->middleware('throttle:120,1');
 });
 
 // Parent : frais, paiements et reçus de SON enfant (sinon 404).

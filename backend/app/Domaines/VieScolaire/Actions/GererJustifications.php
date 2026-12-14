@@ -96,7 +96,7 @@ class GererJustifications
                     'absence_id' => $absence->id, 'tuteur_id' => $tuteur->id, 'motif' => $motif, 'message' => $message,
                 ]);
                 $justification->piece_jointe_chemin = $chemin;
-                $justification->piece_jointe_nom = $piece === null ? null : $this->nomPropre($piece);
+                $justification->piece_jointe_nom = $piece === null ? null : self::nomPropre($piece);
                 $justification->piece_jointe_taille = $piece?->getSize();
                 $justification->save();
 
@@ -178,12 +178,21 @@ class GererJustifications
 
     private function ecrirePiece(int $etablissementId, UploadedFile $piece): string
     {
+        return self::rangerPiece($etablissementId, $piece, self::CATEGORIE);
+    }
+
+    /**
+     * Range une photo (réencodée, sans données cachées) ou un PDF dans le dossier
+     * privé de l'école. Sert aussi aux factures des dépenses (catégorie « depenses »).
+     */
+    public static function rangerPiece(int $etablissementId, UploadedFile $piece, string $categorie): string
+    {
         $extension = self::extensionReelle($piece)
             ?? throw new RuntimeException('Le justificatif doit être une image ou un PDF.');
         $contenu = $extension === 'pdf'
             ? (string) file_get_contents((string) $piece->getRealPath())
             : GererPhotoEleve::reencoder($piece, $extension);
-        $chemin = RangementFichiers::nouveauChemin($etablissementId, self::CATEGORIE, $extension);
+        $chemin = RangementFichiers::nouveauChemin($etablissementId, $categorie, $extension);
 
         if (! Storage::disk(RangementFichiers::DISQUE_PRIVE)->put($chemin, $contenu)) {
             throw new RuntimeException("Le justificatif n'a pas pu être enregistré.");
@@ -193,7 +202,7 @@ class GererJustifications
     }
 
     /** « certificat médical.pdf » : sans chemin ni caractère de contrôle, 150 caractères au plus. */
-    private function nomPropre(UploadedFile $piece): string
+    public static function nomPropre(UploadedFile $piece): string
     {
         $nom = preg_replace('/[\x00-\x1F\x7F\/\\\\]+/u', '', basename($piece->getClientOriginalName())) ?? '';
 
