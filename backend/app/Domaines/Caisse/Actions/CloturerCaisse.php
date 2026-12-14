@@ -77,11 +77,19 @@ final class CloturerCaisse
             // Une clôture à la fois par école, et aucune transaction en cours d'écriture :
             // chaque encaissement, dépense ou remboursement garde le compteur verrouillé
             // jusqu'à sa fin, donc on attend qu'il soit fini avant de compter.
+            // Seulement le compteur (pas la ligne de l'école) : même ordre de verrous que
+            // les encaissements, donc pas d'interblocage.
             $ecole = (int) $this->ecole->id();
-            DB::table('etablissements')->where('id', $ecole)->lockForUpdate()->first(['id']);
             DB::table('compteurs')->where('etablissement_id', $ecole)->where('cle', 'transaction')->lockForUpdate()->get(['id']);
 
             $a = $this->apercu();
+            $precedente = ClotureCaisse::query()->latest('id')->first();
+
+            // Double clic : la deuxième demande arrive juste après, sans aucune nouvelle opération.
+            if ($a['nombre'] === 0 && $precedente !== null && $precedente->created_at->gt(now()->subMinutes(2))) {
+                throw new HttpException(409, 'Une clôture vient d\'être enregistrée. Rechargez la page.');
+            }
+
             $compte = 0;
             foreach ($billetage as $coupure => $nombre) {
                 $compte += (int) $coupure * $nombre;
@@ -89,8 +97,16 @@ final class CloturerCaisse
             $attendu = $fond + $a['entrees_especes'] - $a['sorties_especes'];
             $ecart = $compte - $attendu;
 
-            if ($ecart !== 0 && ($explication === null || mb_strlen($explication) < 5)) {
+            $explicationValide = $explication !== null && mb_strlen($explication) >= 5;
+            if ($ecart !== 0 && ! $explicationValide) {
                 throw ValidationException::withMessages(['explication' => 'Il y a un écart : expliquez-le en quelques mots.']);
+            }
+            // Changer le fond pourrait cacher un manque : le changement doit être expliqué.
+            $fondChange = $precedente !== null && $fond !== (int) $precedente->fond_caisse;
+            if ($fondChange && ! $explicationValide) {
+                throw ValidationException::withMessages(['explication' => sprintf(
+                    'Le fond de caisse est différent de la dernière clôture (%s) : expliquez pourquoi en quelques mots.',
+                    EnregistrerDepense::fcfa((int) $precedente->fond_caisse))]);
             }
 
             $cloture = new ClotureCaisse([
@@ -98,7 +114,7 @@ final class CloturerCaisse
                 'fond_caisse' => $fond, 'entrees_especes' => $a['entrees_especes'], 'sorties_especes' => $a['sorties_especes'],
                 'attendu_especes' => $attendu, 'compte_especes' => $compte, 'ecart' => $ecart,
                 'net_electronique' => $a['net_electronique'], 'billetage' => $billetage,
-                'explication' => $ecart === 0 ? null : $explication,
+                'explication' => ($ecart !== 0 || $fondChange) ? $explication : null,
             ]);
             $cloture->cloturee_par = $auteur->id;
             $cloture->save();
@@ -118,6 +134,9 @@ final class CloturerCaisse
         return DB::transaction(function () use ($auteur, $cloture, $commentaire) {
             $cloture = ClotureCaisse::whereKey($cloture->id)->lockForUpdate()->firstOrFail();
 
+            if ($cloture->cloturee_par === $auteur->id) {
+                throw new HttpException(403, 'Vous ne pouvez pas contrôler votre propre clôture.');
+            }
             if ($cloture->controle_par !== null) {
                 throw new HttpException(409, 'Cette clôture a déjà été contrôlée.');
             }

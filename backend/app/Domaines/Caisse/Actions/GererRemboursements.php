@@ -82,8 +82,14 @@ final class GererRemboursements
         return DB::transaction(function () use ($auteur, $demande, $approuver, $commentaire) {
             $demande = DemandeRemboursement::whereKey($demande->id)->lockForUpdate()->with('paiement.transaction', 'inscription.eleve')->firstOrFail();
 
+            if ($demande->demandee_par === $auteur->id) {
+                throw new HttpException(403, 'Vous ne pouvez pas décider de votre propre demande.');
+            }
             if ($demande->statut !== 'en_attente') {
                 throw new HttpException(409, 'Cette demande a déjà été décidée.');
+            }
+            if ($approuver && $demande->paiement->transaction->statut !== 'validee') {
+                throw new HttpException(409, 'Ce paiement a été annulé : il ne peut plus être remboursé.');
             }
 
             $demande->statut = $approuver ? 'approuvee' : 'refusee';
@@ -129,6 +135,9 @@ final class GererRemboursements
         }
 
         $origine = $demande->paiement->transaction;
+        if ($origine->statut !== 'validee') {
+            throw new HttpException(409, 'Ce paiement a été annulé : il ne peut plus être remboursé.');
+        }
         $transaction = new Transaction([
             'annee_scolaire_id' => $origine->annee_scolaire_id,
             'numero' => sprintf('TRX-%d-%05d', (int) substr($origine->annee->libelle, 0, 4), $this->compteurs->suivant('transaction', $origine->annee_scolaire_id)),

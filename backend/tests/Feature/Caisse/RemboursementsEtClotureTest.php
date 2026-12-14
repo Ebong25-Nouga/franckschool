@@ -203,3 +203,28 @@ it('refuse un faux billet et laisse l\'administration commenter une seule fois',
     expect(DB::table('clotures_caisse')->count())->toBe(1)
         ->and(ecole()->dans($this->etoiles->id, fn () => ClotureCaisse::find($id)->commentaire_controle))->toBe('Vu, à surveiller');
 });
+
+it('sépare les rôles : on ne décide pas sa propre demande, on ne contrôle pas sa propre clôture', function () {
+    $paiement = payer($this->inscriptions['Marie'], 60000);
+    $this->connecter($this->admin);
+    $id = demanderRemboursement($paiement, 5000)->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/etoiles/remboursements/{$id}/decision", ['decision' => 'approuver', 'commentaire' => 'Moi-même'])
+        ->assertForbidden();
+    expect(ecole()->dans($this->etoiles->id, fn () => DemandeRemboursement::find($id)->statut))->toBe('en_attente');
+
+    $cloture = cloturer(['10000' => 11])->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/etoiles/clotures/{$cloture}/controle", ['commentaire' => 'Tout va bien'])->assertForbidden();
+});
+
+it('demande une explication quand le fond de caisse change, et refuse le double clic', function () {
+    payer($this->inscriptions['Marie'], 60000);
+    cloturer(['10000' => 11])->assertCreated()->assertJsonPath('data.ecart', 0);
+    // Aucune nouvelle opération juste après : c'est un double clic.
+    cloturer(['10000' => 5])->assertStatus(409);
+
+    // Plus tard, avec un fond gonflé pour cacher 10 000 qui manquent : refusé sans explication.
+    payer($this->inscriptions['Paul'], 20000);
+    cloturer(['10000' => 6], 40000)->assertStatus(422)->assertJsonValidationErrors('explication');
+    cloturer(['10000' => 6], 40000, 'Fond réduit : 10 000 déposés à la banque')->assertCreated()
+        ->assertJsonPath('data.ecart', 0)->assertJsonPath('data.explication', 'Fond réduit : 10 000 déposés à la banque');
+});

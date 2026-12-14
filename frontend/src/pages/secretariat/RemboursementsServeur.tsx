@@ -104,7 +104,7 @@ export function RemboursementsServeur() {
                 <Td className="whitespace-nowrap font-semibold chiffres">{fcfa(d.montant)}</Td>
                 <Td className="max-w-72">
                   <p className="line-clamp-2">{d.motif}</p>
-                  {d.decision && <p className="mt-1 text-xs text-encre-doux">{d.decision.par ?? 'Administration'} : « {d.decision.commentaire} »</p>}
+                  {d.decision?.commentaire && <p className="mt-1 text-xs text-encre-doux">{d.decision.par ?? 'Administration'} : « {d.decision.commentaire} »</p>}
                   {d.execution && <p className="mt-1 text-xs text-valide">{d.execution.transaction} · {d.execution.mode}{d.execution.reference ? ` (${d.execution.reference})` : ''}</p>}
                 </Td>
                 <Td className="text-[13px]">{dateHeureFr(d.date)}<p className="text-encre-doux">{d.demandee_par}</p></Td>
@@ -125,7 +125,7 @@ export function RemboursementsServeur() {
       </section>
       {nouvelle && <NouvelleDemande onClose={() => setNouvelle(false)} onFaite={() => (toast('Demande envoyée à l’administration.'), relire())} />}
       {decider && <Decision {...decider} onClose={() => setDecider(null)} onFaite={(texte) => (toast(texte), relire())} />}
-      {executer && <Execution demande={executer} onClose={() => setExecuter(null)} onFaite={(numero) => (toast(`Remboursement ${numero} enregistré.`), relire())} />}
+      {executer && <Execution demande={executer} onClose={() => setExecuter(null)} onFaite={(numero) => (toast(numero ? `Remboursement ${numero} enregistré.` : 'Remboursement enregistré.'), relire())} />}
     </>
   );
 }
@@ -154,6 +154,7 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
   const [eleve, setEleve] = useState<EleveTrouve | null>(null);
   const [paiements, setPaiements] = useState<{ inscription: number; liste: PaiementRemboursable[] } | null>(null);
   const [paiementId, setPaiementId] = useState('');
+  const [echecPaiements, setEchecPaiements] = useState(false);
   const [somme, setSomme] = useState('');
   const [motif, setMotif] = useState('');
   const [essai, setEssai] = useState(false);
@@ -168,7 +169,9 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
       const t = q.trim();
       api<{ data: EleveTrouve[] }>(ecole(`/caisse/eleves?tous=1${t ? `&recherche=${encodeURIComponent(t)}` : ''}`))
         .then((r) => {
-          if (!annule) setEleves(r.data);
+          if (annule) return;
+          setEleves(r.data);
+          setErreur('');
         })
         .catch((e: unknown) => {
           if (!annule) setErreur(message(e, 'La liste des élèves n’a pas pu être chargée.'));
@@ -183,14 +186,18 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
   useEffect(() => {
     if (!eleve) return;
     let annule = false;
+    setEchecPaiements(false);
     api<{ data: PaiementRemboursable[] }>(ecole(`/remboursements/inscriptions/${eleve.inscription_id}/paiements`))
       .then((r) => {
         if (annule) return;
         setPaiements({ inscription: eleve.inscription_id, liste: r.data });
+        setErreur('');
         setPaiementId(String(r.data.find((p) => p.remboursable > 0 && !p.demande_en_cours)?.id ?? ''));
       })
       .catch((e: unknown) => {
-        if (!annule) setErreur(message(e, 'Les paiements de l’élève n’ont pas pu être chargés.'));
+        if (annule) return;
+        setEchecPaiements(true);
+        setErreur(message(e, 'Les paiements de l’élève n’ont pas pu être chargés.'));
       });
     return () => {
       annule = true;
@@ -221,7 +228,8 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
     } catch (e) {
       if (e instanceof ErreurApi) {
         setChamps(e.champs);
-        setErreur(Object.keys(e.champs).some((k) => k in erreurs) ? '' : e.premier);
+        const autres = Object.entries(e.champs).filter(([k]) => !(k in erreurs));
+        setErreur(autres.length ? autres[0][1][0] : Object.keys(e.champs).length ? '' : e.premier);
       } else setErreur('La demande n’a pas pu être envoyée.');
     }
   });
@@ -251,13 +259,13 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
             {err('eleve') && <p className="text-[13px] font-medium text-stylo">{err('eleve')}</p>}
           </div>
         )}
-        {eleve && (liste === null ? <p role="status" className="text-sm text-encre-doux">Chargement des paiements…</p> : (
+        {eleve && (liste === null ? <p role="status" className="text-sm text-encre-doux">{echecPaiements ? 'Paiements non chargés : cliquez sur « Changer » puis choisissez à nouveau l’élève.' : 'Chargement des paiements…'}</p> : (
           <Champ label="Paiement concerné" erreur={err('paiement_id')}>
-            <Liste value={paiementId} onChange={(x) => setPaiementId(x.target.value)} options={possibles.length ? possibles.map((x) => ({ value: String(x.id), label: `${x.transaction} · ${fcfa(x.montant)} · ${x.mode} · ${x.date.slice(0, 10).split('-').reverse().join('/')}${x.rembourse ? ` · déjà rendu ${fcfa(x.rembourse)}` : ''}` })) : [{ value: '', label: 'Aucun paiement remboursable' }]} />
+            <Liste value={paiementId} onChange={(x) => (setPaiementId(x.target.value), setChamps({}))} options={possibles.length ? possibles.map((x) => ({ value: String(x.id), label: `${x.transaction} · payé ${fcfa(x.montant)} · ${x.mode} · ${x.date.slice(0, 10).split('-').reverse().join('/')} · on peut rendre ${fcfa(x.remboursable)}` })) : [{ value: '', label: 'Aucun paiement remboursable' }]} />
           </Champ>
         ))}
-        <Champ label="Montant à rendre (FCFA)" erreur={err('montant')} aide={p ? `Au plus ${fcfa(p.remboursable)}.` : undefined}><Saisie inputMode="numeric" value={somme} onChange={(x) => setSomme(x.target.value.replace(/[^\d\s]/g, ''))} /></Champ>
-        <Champ label="Motif" erreur={err('motif')}><Zone value={motif} onChange={(x) => setMotif(x.target.value)} placeholder="Exemple : départ de l’élève en cours d’année" /></Champ>
+        <Champ label="Montant à rendre (FCFA)" erreur={err('montant')} aide={p ? `Au plus ${fcfa(p.remboursable)}.` : undefined}><Saisie inputMode="numeric" value={somme} onChange={(x) => (setSomme(x.target.value.replace(/[^\d\s]/g, '')), setChamps({}))} /></Champ>
+        <Champ label="Motif" erreur={err('motif')}><Zone value={motif} onChange={(x) => (setMotif(x.target.value), setChamps({}))} placeholder="Exemple : départ de l’élève en cours d’année" /></Champ>
       </div>
     </Modal>
   );
@@ -347,7 +355,7 @@ function Execution({ demande, onClose, onFaite }: { demande: Demande; onClose: (
         <Champ label="Mode de remise"><Liste value={mode} onChange={(e) => setMode(e.target.value)} options={modes.map((m) => ({ value: m.code, label: m.libelle }))} /></Champ>
         {choisi?.reference_obligatoire && (
           <Champ label="Référence de l’opération" erreur={(essai && manqueReference && 'La référence est obligatoire.') || champs.reference_externe?.[0]}>
-            <Saisie value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Exemple : MP2610.1234" />
+            <Saisie value={reference} onChange={(e) => (setReference(e.target.value), setChamps({}))} placeholder="Exemple : MP2610.1234" />
           </Champ>
         )}
         {demande.decision && <p className="text-sm text-encre-doux">Approuvé par {demande.decision.par ?? 'l’administration'} : « {demande.decision.commentaire} »</p>}

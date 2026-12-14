@@ -53,13 +53,12 @@ final class EncaisserPaiement
     {
         // 3 essais : MySQL peut abandonner une transaction bloquée (erreur 1213).
         return DB::transaction(function () use ($auteur, $inscription, $d) {
-            if (($deja = $this->dejaFait($d['cle_idempotence'], $inscription, $d['montant'])) !== null) {
-                return $deja;
-            }
-
+            // Le verrou d'abord, sans aucune lecture avant : MySQL fige sa « photo » des données
+            // à la première lecture simple. Lire avant le verrou ferait manquer un paiement
+            // fait au même instant pour le même élève (et il pourrait payer plus que les frais).
             $inscription = Inscription::whereKey($inscription->id)->lockForUpdate()->with('classe', 'eleve', 'annee')->firstOrFail();
 
-            // Même clé arrivée pendant qu'on attendait le verrou : on rend le paiement déjà fait.
+            // Même clé déjà enregistrée (double clic, ou arrivée pendant l'attente) : on rend le paiement déjà fait.
             if (($deja = $this->dejaFait($d['cle_idempotence'], $inscription, $d['montant'])) !== null) {
                 return $deja;
             }
