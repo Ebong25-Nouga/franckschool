@@ -1632,3 +1632,15 @@ Tables créées : `demandes_remboursement`, `clotures_caisse`.
 | `justificatifs` et `historique_transactions` | non créées | Déjà couvertes : la facture est dans `depenses`, l'historique dans `journal_activites`. |
 
 Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiements`, `inscriptions` et `transactions` ; index par école sur le statut et le paiement (remboursements) et sur la date (clôtures).
+
+## 5.18 Ouverture des écoles, activation et suspension (v1.13, décision 091)
+
+| Élément | Choix | Pourquoi |
+|---|---|---|
+| `abonnements` | une ligne par école : formule, statut (`essai`, `en_attente_paiement`, `actif`, `grace`, `expire`, `suspendu`, `resilie`), dates, **prix figé** (`montant`, 0 pour l'essai), un seul essai par école, `mois_offerts` (0 à 3) | Si le prix de la formule change plus tard, l'école garde le prix de son contrat. |
+| `historique_abonnements` | chaque changement : ancien et nouveau statut, **motif obligatoire**, qui l'a fait, quand | Exemple : « École suspendue · motif : retard de paiement · par le Super Admin ». |
+| `liens_activation` | jeton enregistré **haché** (`jeton_hash`, sha256, jamais en clair), expire après 72 heures, utilisé une seule fois, annulable | Si quelqu'un lit la base, il ne peut pas se servir des liens. |
+| Compte administrateur | statut `en_attente` jusqu'à l'activation, puis `actif` | Pas de mot de passe donné par la plateforme : la personne choisit le sien. |
+| E-mail de l'administrateur | enregistré dès l'ouverture, envoyé au lot 9 | Pour l'instant le lien part par WhatsApp. |
+| Numéro WhatsApp du propriétaire | réglage `contact.whatsapp` dans `configurations_plateforme` | Saisi dans Paramètres, jamais écrit dans le code. |
+
