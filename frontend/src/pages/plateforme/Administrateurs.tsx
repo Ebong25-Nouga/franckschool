@@ -3,9 +3,12 @@ import { Ban, ChevronRight, KeyRound, LogOut, Mail, Monitor, Phone, Play, Plus, 
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Figure, Modal, PageHeader, Panel, Pill, SearchInput, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
-import { ecrireAdministrateurs, emailPris, finLien, inviterAdministrateur, libCanaux, lienValable, lireAdministrateurs, DUREE_LIEN_HEURES, type Administrateur, type Canal } from '../../lib/administrateurs';
+import { ecrireAdministrateurs, emailPris, finLien, inviterAdministrateur, libCanaux, lienValable, lireAdministrateurs, DUREE_LIEN_HEURES, type Administrateur } from '../../lib/administrateurs';
+import { ErreurApi, MODE_API } from '../../lib/api';
+import { annulerInvitation, chargerAdministrateurs, chargerEtablissements, inviterAdmin, renvoyerLien, type AdminServeur } from '../../lib/etablissementsServeur';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
+import { EnvoiLien, lienDemo } from './EnvoiLien';
 import { listeEtablissements, type Ecole } from './Etablissements';
 
 /*
@@ -13,6 +16,9 @@ import { listeEtablissements, type Ecole } from './Etablissements';
  * Inviter, renvoyer le lien d'activation, suspendre, réactiver, fermer les sessions, envoyer un lien
  * de réinitialisation. Le mot de passe n'est jamais créé, affiché ni connu du Super Administrateur.
  * Chaque intervention demande un motif et est notée au journal d'activités.
+ * Lien d'activation (décision 091) : envoyé par WhatsApp ; l'e-mail est gardé pour le lot 9.
+ * Mode serveur : inviter, renvoyer le lien et annuler l'invitation passent par le serveur ;
+ * les autres interventions (réinitialisation, sessions, suspension d'un compte) viendront plus tard.
  */
 
 type Etat = 'actif' | 'attente' | 'expire' | 'suspendu' | 'bloque';
@@ -45,10 +51,22 @@ function quand(iso?: string) {
   if (d.toDateString() === hier.toDateString()) return `Hier ${heure(d)}`;
   return `${deuxChiffres(d.getDate())}/${deuxChiffres(d.getMonth() + 1)}${d.getFullYear() !== auj.getFullYear() ? '/' + d.getFullYear() : ''} ${heure(d)}`;
 }
+/** Mode serveur : un compte du serveur, vu comme un compte de l'écran. */
+function versAdmin(s: AdminServeur): Administrateur {
+  const envoyee = s.lien_expire_le ? new Date(new Date(s.lien_expire_le).getTime() - DUREE_LIEN_HEURES * 3600 * 1000).toISOString() : '1970-01-01T00:00:00Z';
+  return {
+    id: s.id, ecoleId: s.etablissement_id, nom: `${s.prenom} ${s.nom}`, prenom: s.prenom, fonction: 'Administrateur', email: s.email, telephone: s.telephone,
+    statut: s.statut === 'en_attente' ? 'invitation' : s.statut === 'actif' ? 'actif' : 'suspendu',
+    motifSuspension: s.statut === 'desactive' ? 'Compte fermé (invitation annulée ou départ)' : s.statut === 'bloque' ? 'Compte bloqué' : undefined,
+    creeLe: s.cree_le ?? new Date().toISOString(), invitation: s.statut === 'en_attente' ? { envoyee, canaux: ['whatsapp'] } : undefined, deuxFA: '',
+    sessions: [], connexions: s.derniere_connexion ? [{ quand: s.derniere_connexion, ok: true, texte: 'Réussie' }] : [], activites: [], historique: [],
+  };
+}
+
 const derniere = (a: Administrateur) => a.connexions.filter((c) => c.ok).sort((x, y) => y.quand.localeCompare(x.quand))[0]?.quand;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-type Intervention = 'reinitialiser' | 'sessions' | 'suspendre' | 'reactiver';
+type Intervention = 'reinitialiser' | 'sessions' | 'suspendre' | 'reactiver' | 'annuler';
 const INTERVENTIONS: Record<Intervention, { titre: string; bouton: string; motifs: string[]; danger?: boolean; texte: (a: Administrateur) => string }> = {
   reinitialiser: {
     titre: 'Envoyer un lien de réinitialisation',
@@ -69,6 +87,13 @@ const INTERVENTIONS: Record<Intervention, { titre: string; bouton: string; motif
     motifs: ['Connexions suspectes', 'Départ de l’établissement', 'Demande du fondateur de l’école', 'Non-respect des conditions d’utilisation'],
     texte: (a) => `${a.nom} ne pourra plus se connecter et ses sessions sont fermées. L’école et ses données ne sont pas touchées. Vous pourrez réactiver le compte.`,
   },
+  annuler: {
+    titre: 'Annuler l’invitation',
+    bouton: 'Annuler l’invitation',
+    danger: true,
+    motifs: ['Erreur dans le nom ou l’e-mail', 'La personne a quitté l’école', 'Demande du fondateur de l’école'],
+    texte: (a) => `Le lien envoyé à ${a.nom} ne marchera plus et le compte est fermé. Rien n’est supprimé : il reste dans l’historique.`,
+  },
   reactiver: {
     titre: 'Réactiver le compte',
     bouton: 'Réactiver',
@@ -80,15 +105,32 @@ const INTERVENTIONS: Record<Intervention, { titre: string; bouton: string; motif
 export default function Administrateurs() {
   const toast = useToast();
   const [params] = useSearchParams();
-  const [admins, setAdmins] = useState<Administrateur[]>(lireAdministrateurs);
-  const ecoles = useMemo(listeEtablissements, []);
+  const [admins, setAdmins] = useState<Administrateur[]>(() => (MODE_API ? [] : lireAdministrateurs()));
+  const ecolesDemo = useMemo(() => (MODE_API ? [] : listeEtablissements()), []);
+  const [ecolesServeur, setEcolesServeur] = useState<Ecole[]>([]);
+  const ecoles = MODE_API ? ecolesServeur : ecolesDemo;
+  const [lienMontre, setLienMontre] = useState<{ lien: string; prenom: string; ecole: string; telephone: string; nom: string } | null>(null);
   const [q, setQ] = useState(() => params.get('q') ?? '');
   const [filtre, setFiltre] = useState<Filtre>('tous');
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [action, setAction] = useState<{ a: Administrateur; type: Intervention } | null>(null);
   const [ajout, setAjout] = useState(false);
 
-  useEffect(() => ecrireAdministrateurs(admins), [admins]);
+  const recharger = () =>
+    chargerAdministrateurs()
+      .then((l) => setAdmins(l.map(versAdmin)))
+      .catch((e: unknown) => toast(e instanceof ErreurApi ? e.premier : 'Liste des administrateurs indisponible.'));
+
+  useEffect(() => {
+    if (!MODE_API) return;
+    void recharger();
+    chargerEtablissements().then(setEcolesServeur).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chargement unique à l'ouverture de la page
+  }, []);
+
+  useEffect(() => {
+    if (!MODE_API) ecrireAdministrateurs(admins);
+  }, [admins]);
 
   const ecoleDe = (a: Administrateur) => ecoles.find((e) => e.id === a.ecoleId);
   const lignes = admins.map((a) => ({ a, e: ecoleDe(a), etat: etatDe(a, ecoleDe(a)) }));
@@ -107,16 +149,41 @@ export default function Administrateurs() {
     setAdmins((l) => l.map((a) => (a.id === id ? { ...a, ...f(a), historique: [{ quand: ici, texte: trace }, ...a.historique] } : a)));
   };
 
-  const renvoyer = (a: Administrateur) => {
-    const canaux = a.invitation?.canaux ?? ['email', 'sms'];
-    maj(a.id, () => ({ invitation: { envoyee: maintenant().toISOString(), canaux } }), `Lien d’activation renvoyé par ${libCanaux(canaux)}`);
+  const montrer = (a: Pick<Administrateur, 'nom' | 'prenom' | 'telephone' | 'ecoleId'>, lien: string) =>
+    setLienMontre({ lien, nom: a.nom, prenom: a.prenom ?? a.nom.split(' ')[0], telephone: a.telephone, ecole: ecoles.find((e) => e.id === a.ecoleId)?.nom ?? 'votre école' });
+
+  const renvoyer = async (a: Administrateur) => {
+    if (MODE_API) {
+      try {
+        const r = await renvoyerLien(a.id);
+        montrer(versAdmin(r), r.lien_activation);
+        void recharger();
+      } catch (e) {
+        toast(e instanceof ErreurApi ? e.premier : 'Le lien n’a pas été créé.');
+      }
+      return;
+    }
+    maj(a.id, () => ({ invitation: { envoyee: maintenant().toISOString(), canaux: ['whatsapp'] } }), 'Nouveau lien d’activation (WhatsApp) · l’ancien ne marche plus');
     noterJournal({ ecole: ecoleDe(a)?.nom ?? '—', categorie: 'utilisateur', action: 'Lien d’activation renvoyé', detail: `${a.nom} · ${a.email} · valable ${DUREE_LIEN_HEURES} h` });
-    toast(`Nouveau lien envoyé à ${a.nom}, valable ${DUREE_LIEN_HEURES} heures.`);
+    montrer(a, lienDemo());
   };
 
-  const intervenir = (a: Administrateur, type: Intervention, motif: string) => {
+  const intervenir = async (a: Administrateur, type: Intervention, motif: string) => {
     const ecole = ecoleDe(a)?.nom ?? '—';
-    if (type === 'reinitialiser') {
+    if (type === 'annuler') {
+      if (MODE_API) {
+        try {
+          await annulerInvitation(a.id, motif);
+          void recharger();
+        } catch (e) {
+          return toast(e instanceof ErreurApi ? e.premier : 'L’invitation n’a pas été annulée.');
+        }
+      } else {
+        maj(a.id, () => ({ statut: 'suspendu', motifSuspension: `Invitation annulée · ${motif}`, invitation: undefined }), `Invitation annulée · ${motif}`);
+        noterJournal({ ecole, categorie: 'utilisateur', action: 'Invitation annulée', detail: `${a.nom} · ${motif}`, sensible: true });
+      }
+      toast(`Invitation de ${a.nom} annulée. Le lien ne marche plus.`);
+    } else if (type === 'reinitialiser') {
       maj(a.id, () => ({ sessions: [] }), `Lien de réinitialisation envoyé · ${motif}`);
       noterJournal({ ecole, categorie: 'securite', action: 'Réinitialisation du mot de passe', detail: `${a.nom} · lien envoyé · ${motif}`, sensible: true });
       toast(`Lien de réinitialisation envoyé à ${a.nom}.`);
@@ -138,7 +205,7 @@ export default function Administrateurs() {
 
   const lienAction = (l: (typeof lignes)[number]) =>
     l.a.statut === 'invitation' ? (
-      <button onClick={(ev) => { ev.stopPropagation(); renvoyer(l.a); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Renvoyer le lien d’activation à ${l.a.nom}`}>Renvoyer le lien</button>
+      <button onClick={(ev) => { ev.stopPropagation(); void renvoyer(l.a); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Nouveau lien d’activation pour ${l.a.nom}`}>Nouveau lien</button>
     ) : (
       <button onClick={(ev) => { ev.stopPropagation(); setOuvert(l.a.id); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Gérer le compte de ${l.a.nom}`}>Gérer</button>
     );
@@ -223,22 +290,38 @@ export default function Administrateurs() {
           e={fiche.e}
           etat={fiche.etat}
           onClose={() => setOuvert(null)}
-          onRenvoyer={() => renvoyer(fiche.a)}
+          onRenvoyer={() => void renvoyer(fiche.a)}
           onAction={(type) => setAction({ a: fiche.a, type })}
         />
       )}
-      {action && <ModalIntervention a={action.a} type={action.type} onClose={() => setAction(null)} onValider={(motif) => intervenir(action.a, action.type, motif)} />}
+      {action && <ModalIntervention a={action.a} type={action.type} onClose={() => setAction(null)} onValider={(motif) => void intervenir(action.a, action.type, motif)} />}
+      {lienMontre && (
+        <Modal title="Lien d’activation prêt" lead={`${lienMontre.nom} · ${lienMontre.ecole}`} onClose={() => setLienMontre(null)} footer={<Button onClick={() => setLienMontre(null)}>Terminé</Button>}>
+          <EnvoiLien lien={lienMontre.lien} prenom={lienMontre.prenom} ecole={lienMontre.ecole} telephone={lienMontre.telephone} />
+        </Modal>
+      )}
       {ajout && (
         <ModalAjout
           ecoles={ecoles.filter((e) => e.statut !== 'cloture')}
           onClose={() => setAjout(false)}
-          onValider={(d) => {
-            const a = inviterAdministrateur(d);
+          onValider={async (d) => {
+            if (MODE_API) {
+              try {
+                const r = await inviterAdmin(d.ecoleId, d);
+                setAjout(false);
+                montrer(versAdmin(r), r.lien_activation);
+                void recharger();
+              } catch (e) {
+                toast(e instanceof ErreurApi ? e.premier : 'L’invitation n’a pas été créée.');
+              }
+              return;
+            }
+            const a = inviterAdministrateur({ ecoleId: d.ecoleId, nom: `${d.prenom.trim()} ${d.nom.trim()}`, fonction: '', email: d.email, telephone: d.telephone, canaux: ['whatsapp'] });
             setAdmins(lireAdministrateurs());
             const ecole = ecoles.find((e) => e.id === d.ecoleId)?.nom ?? '—';
-            noterJournal({ ecole, categorie: 'utilisateur', action: 'Administrateur invité', detail: `${a.nom} · ${a.email} · lien envoyé par ${libCanaux(d.canaux)}` });
+            noterJournal({ ecole, categorie: 'utilisateur', action: 'Administrateur invité', detail: `${a.nom} · ${a.email} · lien d’activation par WhatsApp` });
             setAjout(false);
-            toast(`Invitation envoyée à ${a.nom}. Le lien est valable ${DUREE_LIEN_HEURES} heures.`);
+            montrer({ ...a, prenom: d.prenom.trim() }, lienDemo());
           }}
         />
       )}
@@ -290,7 +373,7 @@ function Fiche({ a, e, etat, onClose, onRenvoyer, onAction }: { a: Administrateu
         {a.statut === 'invitation' && (
           <div className={clsx('mb-5 rounded-xl px-3.5 py-3', etat === 'expire' ? 'bg-orange-50 text-orange' : 'bg-brand-50 text-brand-700')}>
             <p className="font-semibold">{etat === 'expire' ? `Lien d’activation expiré le ${quand(finLien(a))}.` : `Lien d’activation valable jusqu’au ${quand(finLien(a))}.`}</p>
-            <p className="mt-0.5 text-[13px]">Envoyé par {libCanaux(a.invitation?.canaux ?? ['email'])} le {quand(a.invitation?.envoyee)}. L’administrateur choisira son mot de passe en ouvrant le lien.</p>
+            <p className="mt-0.5 text-[13px]">{MODE_API ? 'Créé' : `Envoyé par ${libCanaux(a.invitation?.canaux ?? ['email'])}`} le {quand(a.invitation?.envoyee)}. L’administrateur choisira son mot de passe en ouvrant le lien. Le lien ne s’affiche qu’une fois : s’il est perdu, créez-en un nouveau.</p>
           </div>
         )}
         <Section titre="Compte">
@@ -347,14 +430,16 @@ function Fiche({ a, e, etat, onClose, onRenvoyer, onAction }: { a: Administrateu
 
         <Section titre="Interventions">
           <div className="grid gap-2">
-            {a.statut === 'invitation' && <Button icon={Send} onClick={onRenvoyer}>Renvoyer le lien d’activation</Button>}
-            {a.statut === 'actif' && <Button variant="secondary" icon={KeyRound} onClick={() => onAction('reinitialiser')}>Envoyer un lien de réinitialisation</Button>}
-            {a.statut === 'suspendu' ? (
+            {a.statut === 'invitation' && <Button icon={Send} onClick={onRenvoyer}>Nouveau lien d’activation (WhatsApp)</Button>}
+            {a.statut === 'invitation' && <Button variant="secondary" icon={X} className="text-stylo-700" onClick={() => onAction('annuler')}>Annuler l’invitation</Button>}
+            {!MODE_API && a.statut === 'actif' && <Button variant="secondary" icon={KeyRound} onClick={() => onAction('reinitialiser')}>Envoyer un lien de réinitialisation</Button>}
+            {!MODE_API && a.statut !== 'invitation' && (a.statut === 'suspendu' ? (
               <Button variant="success" icon={Play} onClick={() => onAction('reactiver')}>Réactiver le compte</Button>
             ) : (
               <Button variant="secondary" icon={Ban} className="text-stylo-700" onClick={() => onAction('suspendre')}>Suspendre le compte</Button>
-            )}
+            ))}
           </div>
+          {MODE_API && a.statut !== 'invitation' && <p className="mt-3 text-[12.5px] text-encre-doux">Réinitialisation, sessions et suspension d’un compte seul : bientôt sur le serveur. Pour bloquer toute l’école, suspendez-la dans « Établissements ».</p>}
           <p className="mt-3 flex gap-2 text-[12.5px] text-encre-doux"><ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />Chaque intervention demande un motif et est notée au journal d’activités. Le mot de passe n’est jamais affiché ni connu de vous.</p>
         </Section>
 
@@ -395,31 +480,29 @@ function ModalIntervention({ a, type, onClose, onValider }: { a: Administrateur;
   );
 }
 
-function ModalAjout({ ecoles, onClose, onValider }: { ecoles: Ecole[]; onClose: () => void; onValider: (d: { ecoleId: number; nom: string; fonction: string; email: string; telephone: string; canaux: Canal[] }) => void }) {
+function ModalAjout({ ecoles, onClose, onValider }: { ecoles: Ecole[]; onClose: () => void; onValider: (d: { ecoleId: number; prenom: string; nom: string; email: string; telephone: string }) => void }) {
   const [ecole, setEcole] = useState('Choisir une école');
+  const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
-  const [fonction, setFonction] = useState('');
   const [email, setEmail] = useState('');
   const [telephone, setTelephone] = useState('');
-  const [canaux, setCanaux] = useState<Canal[]>(['email', 'sms']);
   const [essaye, setEssaye] = useState(false);
   const choisie = ecoles.find((e) => e.nom === ecole);
   const erreurs = {
     ecole: !choisie ? 'Choisissez l’école.' : '',
-    nom: nom.trim().length < 3 ? 'Indiquez le nom complet.' : '',
-    email: !EMAIL.test(email.trim()) ? 'Adresse e-mail invalide.' : emailPris(email) ? 'Cette adresse sert déjà à un autre administrateur.' : '',
+    prenom: !prenom.trim() ? 'Indiquez le prénom.' : '',
+    nom: !nom.trim() ? 'Indiquez le nom.' : '',
+    email: !EMAIL.test(email.trim()) ? 'Adresse e-mail invalide.' : !MODE_API && emailPris(email) ? 'Cette adresse sert déjà à un autre administrateur.' : '',
     telephone: telephone.replace(/\D/g, '').length < 9 ? 'Numéro de téléphone invalide.' : '',
-    canaux: !canaux.length ? 'Choisissez au moins un moyen d’envoi.' : '',
   };
   const valide = Object.values(erreurs).every((x) => !x);
   const err = (k: keyof typeof erreurs) => (essaye && erreurs[k] ? <p className="mt-1 text-[12.5px] font-semibold text-stylo-700" role="alert">{erreurs[k]}</p> : null);
-  const basculer = (c: Canal) => setCanaux((l) => (l.includes(c) ? l.filter((x) => x !== c) : [...l, c]));
   return (
     <Modal
       title="Ajouter un administrateur"
-      lead="Par exemple un directeur adjoint. Il reçoit un lien d’activation et choisit lui-même son mot de passe."
+      lead="Par exemple un directeur adjoint. Un lien d’activation s’affiche : vous l’envoyez par WhatsApp, il choisit lui-même son mot de passe."
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Send} onClick={() => { setEssaye(true); if (valide && choisie) onValider({ ecoleId: choisie.id, nom, fonction, email, telephone, canaux }); }}>Envoyer l’invitation</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Send} onClick={() => { setEssaye(true); if (valide && choisie) onValider({ ecoleId: choisie.id, prenom: prenom.trim(), nom: nom.trim(), email: email.trim(), telephone: telephone.trim() }); }}>Créer le lien</Button></>}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
@@ -427,22 +510,10 @@ function ModalAjout({ ecoles, onClose, onValider }: { ecoles: Ecole[]; onClose: 
           {err('ecole')}
           {choisie && BLOQUANTS.includes(choisie.statut) && <p className="mt-1 text-[12.5px] text-orange">Cette école est bloquée : le compte ne pourra servir qu’après sa réactivation.</p>}
         </div>
-        <label className="block"><span className="field-label">Nom complet</span><input value={nom} onChange={(e) => setNom(e.target.value)} className="field-input" autoComplete="off" aria-invalid={essaye && !!erreurs.nom} />{err('nom')}</label>
-        <label className="block"><span className="field-label">Fonction</span><input value={fonction} onChange={(e) => setFonction(e.target.value)} placeholder="Directeur adjoint" className="field-input" /></label>
+        <label className="block"><span className="field-label">Prénom</span><input value={prenom} onChange={(e) => setPrenom(e.target.value)} className="field-input" autoComplete="off" aria-invalid={essaye && !!erreurs.prenom} />{err('prenom')}</label>
+        <label className="block"><span className="field-label">Nom</span><input value={nom} onChange={(e) => setNom(e.target.value)} className="field-input" autoComplete="off" aria-invalid={essaye && !!erreurs.nom} />{err('nom')}</label>
         <label className="block"><span className="field-label"><Mail className="mr-1 inline size-3.5" aria-hidden />E-mail (identifiant)</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field-input" autoComplete="off" aria-invalid={essaye && !!erreurs.email} />{err('email')}</label>
-        <label className="block"><span className="field-label"><Phone className="mr-1 inline size-3.5" aria-hidden />Téléphone</span><input type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="+237 6 …" className="field-input" aria-invalid={essaye && !!erreurs.telephone} />{err('telephone')}</label>
-        <fieldset className="sm:col-span-2">
-          <legend className="field-label">Envoyer le lien d’activation par</legend>
-          <div className="flex flex-wrap gap-5">
-            {(['email', 'sms'] as Canal[]).map((c) => (
-              <label key={c} className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium">
-                <input type="checkbox" checked={canaux.includes(c)} onChange={() => basculer(c)} className="size-5 accent-brand-700" />
-                {c === 'email' ? 'E-mail' : 'SMS'}
-              </label>
-            ))}
-          </div>
-          {err('canaux')}
-        </fieldset>
+        <label className="block"><span className="field-label"><Phone className="mr-1 inline size-3.5" aria-hidden />Téléphone WhatsApp</span><input type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} placeholder="+237 6 …" className="field-input" aria-invalid={essaye && !!erreurs.telephone} />{err('telephone')}</label>
       </div>
     </Modal>
   );

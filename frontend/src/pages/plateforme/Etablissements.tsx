@@ -6,6 +6,8 @@ import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segm
 import { etablissements as base } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
+import { ErreurApi, MODE_API } from '../../lib/api';
+import { changerStatutEcole, chargerEtablissements, chargerFiche, modifierEcole } from '../../lib/etablissementsServeur';
 
 /*
  * Interface n° 4 du Super Administrateur : Gestion des établissements (cahier, section 4).
@@ -13,7 +15,8 @@ import { noterJournal } from '../../lib/journal';
  * La suspension bloque l'accès mais ne supprime jamais les données scolaires.
  *
  * Démonstration : données dans le navigateur (clé « fs.etablissements »).
- * En production : table etablissements, abonnements et journal_activites.
+ * Mode serveur (lot 7b) : table etablissements, abonnements, historique_abonnements et journal.
+ * Suspendre et réactiver demandent toujours un motif, écrit dans l'historique.
  */
 
 export type Statut = 'actif' | 'essai' | 'suspendu' | 'expire' | 'cloture';
@@ -137,7 +140,8 @@ type Filtre = 'tous' | Statut;
 export default function Etablissements() {
   const toast = useToast();
   const navigate = useNavigate();
-  const [ecoles, setEcoles] = useState<Ecole[]>(charger);
+  const [ecoles, setEcoles] = useState<Ecole[]>(() => (MODE_API ? [] : charger()));
+  const [chargement, setChargement] = useState(MODE_API);
   const [q, setQ] = useState('');
   const [filtre, setFiltre] = useState<Filtre>('tous');
   const [formule, setFormule] = useState('Toutes les formules');
@@ -146,14 +150,43 @@ export default function Etablissements() {
   const setOuverte = (id: number | null) => { setOuverteBrut(id); if (!id && params.has('fiche')) setParams({}, { replace: true }); };
   const [edition, setEdition] = useState<Ecole | null>(null);
   const [suspension, setSuspension] = useState<Ecole | null>(null);
+  const [reactivation, setReactivation] = useState<Ecole | null>(null);
 
   useEffect(() => {
+    if (!MODE_API) return;
+    chargerEtablissements()
+      .then(setEcoles)
+      .catch((e: unknown) => toast(e instanceof ErreurApi ? e.premier : 'Liste des écoles indisponible.'))
+      .finally(() => setChargement(false));
+  }, [toast]);
+
+  // Mode serveur : la fiche ouverte est relue pour avoir son historique.
+  useEffect(() => {
+    if (!MODE_API || !ouverte) return;
+    chargerFiche(ouverte).then(remplacer).catch(() => undefined);
+  }, [ouverte]);
+
+  useEffect(() => {
+    if (MODE_API) return;
     try {
       localStorage.setItem(CLE, JSON.stringify({ v: VERSION, ecoles }));
     } catch {
       /* rien */
     }
   }, [ecoles]);
+
+  const remplacer = (n: Ecole) => setEcoles((l) => l.map((e) => (e.id === n.id ? n : e)));
+  /** Mode serveur : envoie, remplace la ligne, et renvoie false si le serveur refuse (message affiché). */
+  const envoyer = async (action: () => Promise<Ecole>, ok: string) => {
+    try {
+      remplacer(await action());
+      toast(ok);
+      return true;
+    } catch (e) {
+      toast(e instanceof ErreurApi ? e.premier : 'Le changement n’a pas été enregistré.');
+      return false;
+    }
+  };
 
   const maj = (id: number, f: (e: Ecole) => Ecole, evenement: string) => {
     const [action, ...reste] = evenement.split(' · ');
@@ -200,7 +233,9 @@ export default function Etablissements() {
             ]}
           />
         </div>
-        {!liste.length ? (
+        {chargement ? (
+          <p className="border-t border-papier-ligne/70 px-6 py-8 text-sm text-encre-doux">Chargement des écoles…</p>
+        ) : !liste.length ? (
           <EmptyState icon={Building2} title="Aucun établissement" text="Aucun établissement ne correspond à la recherche ou au filtre." />
         ) : (
           <>
@@ -251,19 +286,20 @@ export default function Etablissements() {
           onClose={() => setOuverte(null)}
           onModifier={() => setEdition(fiche)}
           onSuspendre={() => setSuspension(fiche)}
-          onReactiver={() => {
-            maj(fiche.id, (e) => ({ ...e, statut: 'actif', motifSuspension: undefined }), 'Établissement réactivé · accès rétabli, données intactes');
-            toast(`${fiche.nom} est réactivé.`);
-          }}
+          onReactiver={() => setReactivation(fiche)}
         />
       )}
       {edition && (
         <ModalEdition
           e={edition}
           onClose={() => setEdition(null)}
-          onValider={(n) => {
+          onValider={async (n, motif) => {
+            if (MODE_API) {
+              if (await envoyer(() => modifierEcole(n, motif), 'Informations enregistrées. Le changement est noté au journal.')) setEdition(null);
+              return;
+            }
             const champs = (['nom', 'adresse', 'ville', 'telephone', 'email', 'responsable'] as const).filter((k) => n[k] !== edition[k]);
-            if (champs.length) maj(edition.id, () => n, `Informations modifiées · ${champs.map((k) => libelles[k]).join(', ')}`);
+            if (champs.length) maj(edition.id, () => n, `Informations modifiées · ${champs.map((k) => libelles[k]).join(', ')} · ${motif}`);
             setEdition(null);
             toast(champs.length ? 'Informations enregistrées. Le changement est noté au journal.' : 'Aucun changement.');
           }}
@@ -273,10 +309,30 @@ export default function Etablissements() {
         <ModalSuspension
           e={suspension}
           onClose={() => setSuspension(null)}
-          onValider={(motif) => {
+          onValider={async (motif) => {
+            if (MODE_API) {
+              if (await envoyer(() => changerStatutEcole(suspension.id, 'suspendre', motif), `${suspension.nom} est suspendu. Ses données sont conservées.`)) setSuspension(null);
+              return;
+            }
             maj(suspension.id, (e) => ({ ...e, statut: 'suspendu', motifSuspension: motif }), `Établissement suspendu · ${motif}`);
             setSuspension(null);
             toast(`${suspension.nom} est suspendu. Ses données sont conservées.`);
+          }}
+        />
+      )}
+      {reactivation && (
+        <ModalSuspension
+          e={reactivation}
+          reactiver
+          onClose={() => setReactivation(null)}
+          onValider={async (motif) => {
+            if (MODE_API) {
+              if (await envoyer(() => changerStatutEcole(reactivation.id, 'reactiver', motif), `${reactivation.nom} est réactivé.`)) setReactivation(null);
+              return;
+            }
+            maj(reactivation.id, (e) => ({ ...e, statut: 'actif', motifSuspension: undefined }), `Établissement réactivé · ${motif}`);
+            setReactivation(null);
+            toast(`${reactivation.nom} est réactivé.`);
           }}
         />
       )}
@@ -354,7 +410,7 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver }: { e: Ecole;
             <div>
               <h3 className="text-[13px] font-semibold text-encre-doux">Coordonnées</h3>
               <ul className="mt-2 space-y-2 rounded-xl bg-papier p-3.5">
-                <li className="flex items-center gap-2.5"><MapPin className="size-4 shrink-0 text-encre-pale" aria-hidden />{e.adresse}, {e.ville}</li>
+                <li className="flex items-center gap-2.5"><MapPin className="size-4 shrink-0 text-encre-pale" aria-hidden />{[e.adresse, e.ville].filter(Boolean).join(', ')}</li>
                 <li className="flex items-center gap-2.5"><Phone className="size-4 shrink-0 text-encre-pale" aria-hidden />{e.telephone}</li>
                 <li className="flex items-center gap-2.5 break-all"><Mail className="size-4 shrink-0 text-encre-pale" aria-hidden />{e.email}</li>
               </ul>
@@ -400,10 +456,11 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver }: { e: Ecole;
   );
 }
 
-const libelles = { nom: 'nom', adresse: 'adresse', ville: 'ville', telephone: 'téléphone', email: 'e-mail', responsable: 'responsable' } as const;
+const libelles = { nom: 'nom', adresse: 'adresse', ville: 'ville', region: 'région', telephone: 'téléphone', email: 'e-mail', responsable: 'responsable' } as const;
 
-function ModalEdition({ e, onClose, onValider }: { e: Ecole; onClose: () => void; onValider: (n: Ecole) => void }) {
+function ModalEdition({ e, onClose, onValider }: { e: Ecole; onClose: () => void; onValider: (n: Ecole, motif: string) => void }) {
   const [n, setN] = useState(e);
+  const [motif, setMotif] = useState('');
   const vide = (['nom', 'ville', 'telephone', 'responsable'] as const).some((k) => !n[k].trim());
   const emailKo = !!n.email.trim() && !/^\S+@\S+\.\S+$/.test(n.email.trim());
   const champ = (k: keyof typeof libelles, label: string, type = 'text') => (
@@ -417,15 +474,20 @@ function ModalEdition({ e, onClose, onValider }: { e: Ecole; onClose: () => void
       title="Modifier les informations"
       lead={`${e.nom} · ${e.identifiant}. L’identifiant, la formule et le statut ne se changent pas ici.`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={vide || emailKo} onClick={() => onValider({ ...n, nom: n.nom.trim(), email: n.email.trim() })}>Enregistrer</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={vide || emailKo || motif.trim().length < 5} onClick={() => onValider({ ...n, nom: n.nom.trim(), email: n.email.trim() }, motif.trim())}>Enregistrer</Button></>}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">{champ('nom', 'Nom de l’établissement')}</div>
-        {champ('responsable', 'Responsable')}
+        {MODE_API ? champ('region', 'Région') : champ('responsable', 'Responsable')}
         {champ('telephone', 'Téléphone', 'tel')}
         {champ('adresse', 'Adresse')}
         {champ('ville', 'Ville')}
         <div className="sm:col-span-2">{champ('email', 'E-mail', 'email')}</div>
+        <label className="block sm:col-span-2">
+          <span className="field-label">Motif du changement</span>
+          <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Ex. : nouveau numéro de l’école" />
+          <span className="mt-1.5 block text-[12.5px] text-encre-doux">Obligatoire (5 caractères au moins). Noté au journal.</span>
+        </label>
       </div>
       {(vide || emailKo) && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{vide ? 'Le nom, le responsable, le téléphone et la ville sont obligatoires.' : 'L’adresse e-mail n’est pas valide.'}</p>}
       <p className="mt-3 text-[13px] text-encre-doux">Le changement est noté dans l’historique de l’établissement.</p>
@@ -433,19 +495,24 @@ function ModalEdition({ e, onClose, onValider }: { e: Ecole; onClose: () => void
   );
 }
 
-function ModalSuspension({ e, onClose, onValider }: { e: Ecole; onClose: () => void; onValider: (motif: string) => void }) {
+function ModalSuspension({ e, reactiver = false, onClose, onValider }: { e: Ecole; reactiver?: boolean; onClose: () => void; onValider: (motif: string) => void }) {
   const [motif, setMotif] = useState('');
+  const pret = motif.trim().length >= 5;
   return (
     <Modal
-      title={`Suspendre ${e.nom} ?`}
-      lead="Plus personne de l’école ne pourra se connecter (admin, secrétaires, enseignants, parents). Les données ne sont jamais supprimées."
+      title={reactiver ? `Réactiver ${e.nom} ?` : `Suspendre ${e.nom} ?`}
+      lead={reactiver
+        ? 'Tout le monde dans l’école pourra de nouveau se connecter. Les données sont intactes.'
+        : 'Plus personne de l’école ne pourra se connecter (admin, secrétaires, enseignants, parents). Les données ne sont jamais supprimées.'}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button variant="danger" icon={ShieldOff} disabled={!motif.trim()} onClick={() => onValider(motif.trim())}>Suspendre</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button>{reactiver
+        ? <Button variant="success" icon={Play} disabled={!pret} onClick={() => onValider(motif.trim())}>Réactiver</Button>
+        : <Button variant="danger" icon={ShieldOff} disabled={!pret} onClick={() => onValider(motif.trim())}>Suspendre</Button>}</>}
     >
       <label className="block">
         <span className="field-label">Motif</span>
-        <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Ex. : abonnement impayé" />
-        <span className="mt-1.5 block text-[12.5px] text-encre-doux">Obligatoire. Noté dans l’historique de l’établissement.</span>
+        <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder={reactiver ? 'Ex. : paiement reçu' : 'Ex. : abonnement impayé'} />
+        <span className="mt-1.5 block text-[12.5px] text-encre-doux">Obligatoire (5 caractères au moins). Noté dans l’historique de l’établissement.</span>
       </label>
     </Modal>
   );

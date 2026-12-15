@@ -9,7 +9,7 @@
  */
 import { maintenant } from './horloge';
 
-export type Canal = 'email' | 'sms';
+export type Canal = 'email' | 'sms' | 'whatsapp'; // décision 091 : WhatsApp seulement pour les nouveaux liens
 export type StatutCompte = 'actif' | 'invitation' | 'suspendu';
 export interface SessionOuverte { appareil: string; lieu: string; quand: string }
 export interface Connexion { quand: string; ok: boolean; texte: string }
@@ -18,6 +18,7 @@ export interface Administrateur {
   id: number;
   ecoleId: number;
   nom: string;
+  prenom?: string; // mode serveur : sert au message WhatsApp
   fonction: string;
   email: string;
   telephone: string;
@@ -127,7 +128,7 @@ export function emailPris(email: string, sauf?: number) {
   return lireAdministrateurs().some((a) => a.id !== sauf && a.email.toLowerCase() === e);
 }
 
-export const libCanaux = (c: Canal[]) => (c.length === 2 ? 'e-mail et SMS' : c[0] === 'sms' ? 'SMS' : 'e-mail');
+export const libCanaux = (c: Canal[]) => (c.includes('whatsapp') ? 'WhatsApp' : c.length === 2 ? 'e-mail et SMS' : c[0] === 'sms' ? 'SMS' : 'e-mail');
 
 /** Invite un administrateur : compte « en attente d'activation », lien envoyé. Aucun mot de passe n'est créé ici. */
 export function inviterAdministrateur(a: { ecoleId: number; nom: string; fonction: string; email: string; telephone: string; canaux: Canal[] }): Administrateur {

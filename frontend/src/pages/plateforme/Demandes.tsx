@@ -47,7 +47,7 @@ const CLE = 'fs.demandes';
 const VERSION = 1;
 const VERIFS = ['Le responsable a été appelé', 'L’autorisation d’ouverture est valide', 'L’offre et le prix ont été confirmés avec l’école'];
 const MOTIFS = ['Autorisation d’ouverture manquante', 'Informations incomplètes ou fausses', 'Responsable injoignable', 'Établissement déjà inscrit', 'Autre'];
-const OFFRES = { Essentiel: { prix: '25 000 FCFA / mois', limite: 500 }, 'Établissement': { prix: '50 000 FCFA / mois', limite: 1000 }, Premium: { prix: 'Sur devis', limite: Infinity } } as const;
+const OFFRES = { Essentiel: { prix: '25 000 FCFA / mois', limite: 500 }, 'Établissement': { prix: '40 000 FCFA / mois', limite: 1000 }, Premium: { prix: 'Sur devis', limite: Infinity } } as const;
 const statuts: Record<StatutDemande, { label: string; ton: PillTone }> = {
   nouvelle: { label: 'Nouvelle', ton: 'orange' },
   examen: { label: 'En examen', ton: 'encre' },

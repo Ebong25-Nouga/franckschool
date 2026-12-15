@@ -60,6 +60,7 @@ import NouvelEtablissement from './pages/plateforme/NouvelEtablissement';
 import Connexion from './pages/public/Connexion';
 import ConnexionEcole from './pages/public/ConnexionEcole';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
+import Activation from './pages/public/Activation';
 
 function Protege({ espaces, children }: { espaces: Espace[]; children: ReactNode }) {
   const { session, pret } = useAuth();
@@ -83,6 +84,7 @@ export default function App() {
             <Route path="/connexion" element={<Connexion />} />
             <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
             <Route path="/reinitialiser" element={<MotDePasseOublie key="lien" depuisLien />} />
+            <Route path="/activer/:jeton" element={<Activation />} />
 
             {/* Interface 2 — Administration centrale */}
             <Route element={<Protege espaces={['super']}><AppShell /></Protege>}>

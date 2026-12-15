@@ -66,7 +66,7 @@ export const remplir = (t: string) => t.replace(/\{\{(\w+)\}\}/g, (m, k) => EXEM
 
 function defaut(): Parametres {
   return {
-    general: { nom: 'Franck School', slogan: 'La gestion scolaire, simplement', raisonSociale: 'FRANCK SCHOOL SARL', niu: 'M092412345678Z', email: 'support@franckschool.cm', telephone: '+237 6 99 12 34 56', adresse: 'Bastos, rue 1.839, Yaoundé', site: 'www.franckschool.cm' },
+    general: { nom: 'Franck School', slogan: 'La gestion scolaire, simplement', raisonSociale: 'FRANCK SCHOOL SARL', niu: 'M092412345678Z', email: 'support@franckschool.cm', telephone: '+237 6 77 12 34 56', adresse: 'Bastos, rue 1.839, Yaoundé', site: 'www.franckschool.cm' },
     regional: { langue: 'Français', fuseau: 'Afrique/Douala (UTC+1)', formatDate: 'JJ/MM/AAAA', devise: 'Franc CFA (FCFA)' },
     regles: {
       financier: { email: true, sms: true, seuil: 'haute' },

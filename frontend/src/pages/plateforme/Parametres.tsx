@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, IconButton, Modal, PageHeader, Panel, Segmented, useToast } from '../../components/kit';
+import { ErreurApi, MODE_API } from '../../lib/api';
+import { chargerContact, enregistrerContact } from '../../lib/etablissementsServeur';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { CATEGORIES, PRIORITES, renvoyerSmsEchoues, type CategorieNotif, type Priorite } from '../../lib/notifications';
@@ -52,6 +54,19 @@ export default function Parametres() {
   const [confirmer, setConfirmer] = useState(false);
   const diffs = differences(enregistre, brouillon);
 
+  // Mode serveur : « Téléphone / WhatsApp » est gardé sur le serveur (clé contact.whatsapp).
+  // C'est le numéro où arrivent les demandes de démonstration de la page d'accueil (décision 091).
+  useEffect(() => {
+    if (!MODE_API) return;
+    chargerContact()
+      .then((n) => {
+        const avec = (p: P) => ({ ...p, general: { ...p.general, telephone: n ?? '' } });
+        setEnregistre(avec);
+        setBrouillon(avec);
+      })
+      .catch(() => toast('Numéro WhatsApp indisponible : rechargez la page.'));
+  }, [toast]);
+
   const aller = (r: Rubrique | null) => {
     setParams((p) => {
       if (r) p.set('rubrique', r);
@@ -77,7 +92,14 @@ export default function Parametres() {
   if (brouillon.general.telephone.replace(/\D/g, '').length < 9) erreurs['general.telephone'] = 'Numéro incomplet.';
   if (!/<[^\s@]+@[^\s@]+\.[^\s@]+>$/.test(brouillon.expediteur.trim())) erreurs.expediteur = 'Format attendu : Nom <adresse@domaine.cm>';
 
-  const enregistrer = (motif?: string) => {
+  const enregistrer = async (motif?: string) => {
+    if (MODE_API && diffs.includes('general.telephone')) {
+      try {
+        await enregistrerContact(brouillon.general.telephone.trim());
+      } catch (e) {
+        return toast(e instanceof ErreurApi ? e.premier : 'Le numéro WhatsApp n’a pas été enregistré.');
+      }
+    }
     const quand = maintenant().toISOString();
     for (const c of diffs) {
       if (c === 'regles') {
@@ -107,7 +129,7 @@ export default function Parametres() {
       return toast(`À corriger avant d’enregistrer : ${erreurs[premiere]}`);
     }
     if (diffs.some((c) => SENSIBLES.has(c))) setConfirmer(true);
-    else enregistrer();
+    else void enregistrer();
   };
 
   const rub = RUBRIQUES.find((r) => r.id === rubrique)!;
@@ -318,7 +340,7 @@ function General(p: Commun) {
       <Section titre="Coordonnées" texte="Utilisées pour le support des écoles et en pied des documents.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Champ {...p} c="general.email" label="E-mail de support" type="email" />
-          <Champ {...p} c="general.telephone" label="Téléphone / WhatsApp" type="tel" />
+          <Champ {...p} c="general.telephone" label="Téléphone / WhatsApp" type="tel" aide="Les demandes de démonstration de la page d’accueil arrivent sur ce WhatsApp." />
           <Champ {...p} c="general.adresse" label="Adresse" />
           <Champ {...p} c="general.site" label="Site web" />
         </div>

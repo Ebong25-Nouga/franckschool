@@ -304,3 +304,14 @@ it('garde le numéro WhatsApp saisi dans Paramètres et le donne au site public'
     Sanctum::actingAs(membreDe($autre, 'administrateur'));
     $this->putJson('/api/v1/plateforme/contact', ['whatsapp' => '655000111'])->assertForbidden();
 });
+
+it('compte les limites anti-abus route par route : beaucoup de visites ne bloquent pas l\'activation', function () {
+    [, $jeton] = ouvrirEcole();
+
+    // 15 visites des pages publiques depuis la même adresse (une école derrière une seule box internet).
+    foreach (range(1, 15) as $i) {
+        test()->getJson('/api/v1/tarifs')->assertOk();
+    }
+
+    activerLien($jeton)->assertOk();
+});

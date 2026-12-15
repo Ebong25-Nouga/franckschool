@@ -20,24 +20,27 @@ use Illuminate\Support\Facades\Route;
  * réservé qu'aucune école ne peut prendre comme lien (NomCourt::RESERVES).
  */
 Route::prefix('v1')->group(function () {
+    // Limites anti-abus : le 3e nombre (« connexion », « tarifs »…) donne à chaque route son propre
+    // compteur. Sans lui, Laravel met toutes les routes publiques dans UN seul compteur par adresse IP :
+    // une école derrière une seule box internet serait bloquée partout après quelques connexions.
     // Connexion par cookie de session (décision 084) : limitée à 20 demandes
     // par minute et par adresse IP, en plus des 5 essais par e-mail.
-    Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1');
-    Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1');
+    Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1,connexion');
+    Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1,deconnexion');
     Route::get('moi', [ConnexionController::class, 'moi'])->middleware('auth:sanctum');
 
     // Prix du site public (décision 090), sans connexion. « tarifs » est un mot réservé (NomCourt).
-    Route::get('tarifs', [FormulesController::class, 'tarifsPublics'])->middleware('throttle:60,1');
+    Route::get('tarifs', [FormulesController::class, 'tarifsPublics'])->middleware('throttle:60,1,tarifs');
 
     // Numéro WhatsApp des demandes de démonstration (décision 091), saisi dans Paramètres.
-    Route::get('contact', [ContactController::class, 'voir'])->middleware('throttle:60,1');
+    Route::get('contact', [ContactController::class, 'voir'])->middleware('throttle:60,1,contact');
 
     // Lien d'activation d'un administrateur (lot 7b) : « Choisir mon mot de passe ».
     // « activer » est un mot réservé (NomCourt) : aucune école ne peut le prendre.
     Route::get('activer/{jeton}', [ActivationController::class, 'voir'])
-        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:20,1');
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:20,1,activer-voir');
     Route::post('activer/{jeton}', [ActivationController::class, 'activer'])
-        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:10,1');
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:10,1,activer');
 
     Route::prefix('plateforme')
         ->middleware(['auth:sanctum', 'plateforme'])

@@ -1,21 +1,32 @@
 import clsx from 'clsx';
 import { ArrowLeft, Check, CheckCircle2, Lock, Send } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Panel, useToast } from '../../components/kit';
-import { emailPris, inviterAdministrateur, libCanaux, DUREE_LIEN_HEURES, type Canal } from '../../lib/administrateurs';
-import { lireTarifs } from '../../lib/formules';
+import { emailPris, inviterAdministrateur, DUREE_LIEN_HEURES } from '../../lib/administrateurs';
+import { ErreurApi, MODE_API } from '../../lib/api';
+import { ouvrirEcole } from '../../lib/etablissementsServeur';
+import { lireTarifs, type Tarifs } from '../../lib/formules';
+import { chargerTarifs } from '../../lib/formulesServeur';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { ajouterEtablissement, listeEtablissements } from './Etablissements';
+import { EnvoiLien, lienDemo } from './EnvoiLien';
 
 /*
  * Interface n° 3 du Super Administrateur : Création d'un établissement (cahier, section 4).
  * Pour une école qui n'est pas passée par une demande d'inscription.
- * Crée l'espace (isolé), démarre l'essai ou l'abonnement, invite l'administrateur :
- * il reçoit un lien d'activation et choisit lui-même son mot de passe (jamais vu par le Super Admin).
+ * Crée l'espace (isolé), démarre l'essai gratuit, invite l'administrateur (décision 091) :
+ * son compte est « en attente », un lien d'activation de 72 h est créé et envoyé par WhatsApp ;
+ * il choisit lui-même son mot de passe (jamais vu par le Super Admin). Son e-mail est gardé pour le lot 9.
+ * Mode serveur : POST /plateforme/etablissements (tout en une seule transaction).
  */
 
+const TYPES = [
+  ['maternelle', 'Maternelle'], ['primaire', 'Primaire'], ['secondaire_general', 'Secondaire général'],
+  ['secondaire_technique', 'Secondaire technique'], ['complexe', 'Complexe scolaire (plusieurs cycles)'],
+] as const;
+const SOUS_SYSTEMES = [['francophone', 'Francophone'], ['anglophone', 'Anglophone'], ['bilingue', 'Bilingue']] as const;
 const REGIONS = ['Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral', 'Nord', 'Nord-Ouest', 'Ouest', 'Sud', 'Sud-Ouest'];
 const COULEURS = ['#7C3AED', '#0E7490', '#B45309', '#15803D', '#BE123C', '#1D4ED8'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -25,8 +36,8 @@ const cle = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCas
 
 interface Formulaire {
   nom: string; ville: string; region: string; adresse: string; telephone: string; email: string;
-  formule: string; essai: boolean;
-  adminNom: string; adminFonction: string; adminEmail: string; adminTelephone: string; canaux: Canal[];
+  type: string; sousSysteme: string; formule: string;
+  adminPrenom: string; adminNom: string; adminEmail: string; adminTelephone: string;
 }
 type Champ = keyof Formulaire;
 
@@ -50,39 +61,52 @@ function Etape({ n, titre, texte, fait, children }: { n: number; titre: string; 
 export default function NouvelEtablissement() {
   const toast = useToast();
   const navigate = useNavigate();
-  const tarifs = lireTarifs();
+  const [tarifs, setTarifs] = useState<Tarifs>(lireTarifs);
   const formules = tarifs.formules.filter((f) => f.active);
   const dureeEssai = tarifs.regles.essai;
   const [f, setF] = useState<Formulaire>({
     nom: '', ville: '', region: 'Choisir', adresse: '', telephone: '', email: '',
-    formule: formules[1]?.nom ?? formules[0]?.nom ?? '', essai: true,
-    adminNom: '', adminFonction: '', adminEmail: '', adminTelephone: '', canaux: ['email', 'sms'],
+    type: 'secondaire_general', sousSysteme: 'francophone', formule: formules[1]?.nom ?? formules[0]?.nom ?? '',
+    adminPrenom: '', adminNom: '', adminEmail: '', adminTelephone: '',
   });
   const [essaye, setEssaye] = useState(false);
-  const [cree, setCree] = useState<{ id: number; identifiant: string; nom: string; admin: string; email: string; canaux: Canal[]; fin: string } | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [cree, setCree] = useState<{ id: number; identifiant: string; nom: string; prenom: string; admin: string; email: string; telephone: string; lien: string; fin: string } | null>(null);
+
+  // Mode serveur : les formules en vente viennent du serveur (il faut leur numéro pour plan_id).
+  useEffect(() => {
+    if (!MODE_API) return;
+    chargerTarifs()
+      .then((t) => {
+        setTarifs(t);
+        setF((x) => (t.formules.some((y) => y.active && y.nom === x.formule) ? x : { ...x, formule: t.formules.find((y) => y.active)?.nom ?? '' }));
+      })
+      .catch(() => toast('Formules indisponibles : rechargez la page.'));
+  }, [toast]);
   const racine = useRef<HTMLFormElement>(null);
   const set = <K extends Champ>(k: K, v: Formulaire[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const tel = (t: string) => t.replace(/\D/g, '').length >= 9;
   const erreurs: Partial<Record<Champ, string>> = {
-    nom: f.nom.trim().length < 3 ? 'Indiquez le nom de l’établissement.' : listeEtablissements().some((e) => cle(e.nom) === cle(f.nom)) ? 'Un établissement porte déjà ce nom.' : '',
+    nom: f.nom.trim().length < 3 ? 'Indiquez le nom de l’établissement.' : !MODE_API && listeEtablissements().some((e) => cle(e.nom) === cle(f.nom)) ? 'Un établissement porte déjà ce nom.' : '',
     ville: !f.ville.trim() ? 'Indiquez la ville.' : '',
     region: f.region === 'Choisir' ? 'Choisissez la région.' : '',
     telephone: !tel(f.telephone) ? 'Numéro invalide.' : '',
     email: !EMAIL.test(f.email.trim()) ? 'Adresse e-mail invalide.' : '',
-    adminNom: f.adminNom.trim().length < 3 ? 'Indiquez le nom complet.' : '',
-    adminEmail: !EMAIL.test(f.adminEmail.trim()) ? 'Adresse e-mail invalide.' : emailPris(f.adminEmail) ? 'Cette adresse sert déjà à un autre administrateur.' : '',
+    formule: !formules.some((x) => x.nom === f.formule) ? 'Choisissez une formule.' : '',
+    adminPrenom: !f.adminPrenom.trim() ? 'Indiquez le prénom.' : '',
+    adminNom: !f.adminNom.trim() ? 'Indiquez le nom.' : '',
+    adminEmail: !EMAIL.test(f.adminEmail.trim()) ? 'Adresse e-mail invalide.' : !MODE_API && emailPris(f.adminEmail) ? 'Cette adresse sert déjà à un autre administrateur.' : '',
     adminTelephone: !tel(f.adminTelephone) ? 'Numéro invalide.' : '',
-    canaux: !f.canaux.length ? 'Choisissez au moins un moyen d’envoi.' : '',
   };
   const ok = (ks: Champ[]) => ks.every((k) => !erreurs[k]);
   const ecoleOk = ok(['nom', 'ville', 'region', 'telephone', 'email']);
-  const adminOk = ok(['adminNom', 'adminEmail', 'adminTelephone', 'canaux']);
+  const adminOk = ok(['adminPrenom', 'adminNom', 'adminEmail', 'adminTelephone']);
 
   const formule = formules.find((x) => x.nom === f.formule);
+  // Essai seulement (décision 091) : le dernier jour d'essai est le jour de création + (durée − 1).
   const fin = maintenant();
-  if (f.essai) fin.setDate(fin.getDate() + dureeEssai);
-  else fin.setMonth(fin.getMonth() + 1);
+  fin.setDate(fin.getDate() + dureeEssai - 1);
   const prochainId = `ETB-${String(Math.max(0, ...listeEtablissements().map((e) => e.id)) + 1).padStart(4, '0')}`;
 
   const err = (k: Champ) => (essaye && erreurs[k] ? <p id={`err-${k}`} className="mt-1 text-[12.5px] font-semibold text-stylo-700" role="alert">{erreurs[k]}</p> : null);
@@ -104,7 +128,7 @@ export default function NouvelEtablissement() {
     </label>
   );
 
-  const creer = () => {
+  const creer = async () => {
     setEssaye(true);
     const premier = (Object.keys(erreurs) as Champ[]).find((k) => erreurs[k]);
     if (premier) {
@@ -112,21 +136,41 @@ export default function NouvelEtablissement() {
       toast('Il manque des informations : voyez les champs en rouge.');
       return;
     }
+    const adminComplet = `${f.adminPrenom.trim()} ${f.adminNom.trim()}`;
+    if (MODE_API) {
+      const plan = formules.find((x) => x.nom === f.formule)?.serveurId;
+      if (!plan) return toast('Formule inconnue du serveur : rechargez la page.');
+      setEnvoi(true);
+      try {
+        const r = await ouvrirEcole({
+          nom: f.nom.trim(), type: f.type, sous_systeme: f.sousSysteme, ville: f.ville.trim(), region: f.region, adresse: f.adresse.trim(),
+          telephone: f.telephone.trim(), email: f.email.trim().toLowerCase(), plan_id: plan,
+          admin_prenom: f.adminPrenom.trim(), admin_nom: f.adminNom.trim(), admin_email: f.adminEmail.trim(), admin_telephone: f.adminTelephone.trim(),
+        });
+        setCree({ id: r.ecole.id, identifiant: r.ecole.identifiant, nom: r.ecole.nom, prenom: f.adminPrenom.trim(), admin: adminComplet, email: f.adminEmail.trim().toLowerCase(), telephone: f.adminTelephone.trim(), lien: r.lien, fin: jour(new Date(r.ecole.echeance)) });
+        window.scrollTo({ top: 0 });
+      } catch (e) {
+        toast(e instanceof ErreurApi ? e.premier : 'L’école n’a pas été créée. Réessayez.');
+      } finally {
+        setEnvoi(false);
+      }
+      return;
+    }
     const auj = maintenant();
     const horo = `${jour(auj)} ${auj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
     const etab = ajouterEtablissement({
       nom: f.nom.trim(), ville: f.ville.trim(), region: f.region, adresse: f.adresse.trim() || '—', telephone: f.telephone.trim(), email: f.email.trim().toLowerCase(),
-      responsable: f.adminNom.trim(), inscription: auj.toISOString(), formule: f.formule, statut: f.essai ? 'essai' : 'actif', echeance: fin.toISOString(),
+      responsable: adminComplet, inscription: auj.toISOString(), formule: f.formule, statut: 'essai', echeance: fin.toISOString(),
       eleves: 0, utilisateurs: 1, connexions7j: 0, recouvrement: 0, couleur: COULEURS[listeEtablissements().length % COULEURS.length],
       evenements: [
-        { quand: horo, texte: `Administrateur invité · ${f.adminNom.trim()} · lien envoyé par ${libCanaux(f.canaux)}` },
-        { quand: horo, texte: `Espace créé · formule ${f.formule}${f.essai ? ` · essai de ${dureeEssai} jours` : ''} · création directe` },
+        { quand: horo, texte: `Administrateur invité · ${adminComplet} · lien d’activation à envoyer par WhatsApp` },
+        { quand: horo, texte: `Espace créé · formule ${f.formule} · essai de ${dureeEssai} jours · création directe` },
       ],
     });
-    const admin = inviterAdministrateur({ ecoleId: etab.id, nom: f.adminNom, fonction: f.adminFonction, email: f.adminEmail, telephone: f.adminTelephone, canaux: f.canaux });
-    noterJournal({ ecole: f.nom.trim(), categorie: 'etablissement', action: 'Établissement créé', detail: `${etab.identifiant} · formule ${f.formule}${f.essai ? ` · essai de ${dureeEssai} jours` : ' · 1 mois'} · création directe` });
-    noterJournal({ ecole: f.nom.trim(), categorie: 'utilisateur', action: 'Administrateur invité', detail: `${admin.nom} · ${admin.email} · lien envoyé par ${libCanaux(f.canaux)}` });
-    setCree({ id: etab.id, identifiant: etab.identifiant, nom: f.nom.trim(), admin: admin.nom, email: admin.email, canaux: f.canaux, fin: jour(fin) });
+    const admin = inviterAdministrateur({ ecoleId: etab.id, nom: adminComplet, fonction: '', email: f.adminEmail, telephone: f.adminTelephone, canaux: ['whatsapp'] });
+    noterJournal({ ecole: f.nom.trim(), categorie: 'etablissement', action: 'Établissement créé', detail: `${etab.identifiant} · formule ${f.formule} · essai de ${dureeEssai} jours · création directe` });
+    noterJournal({ ecole: f.nom.trim(), categorie: 'utilisateur', action: 'Administrateur invité', detail: `${admin.nom} · ${admin.email} · lien d’activation par WhatsApp` });
+    setCree({ id: etab.id, identifiant: etab.identifiant, nom: f.nom.trim(), prenom: f.adminPrenom.trim(), admin: admin.nom, email: admin.email, telephone: admin.telephone, lien: lienDemo(), fin: jour(fin) });
     window.scrollTo({ top: 0 });
   };
 
@@ -138,11 +182,12 @@ export default function NouvelEtablissement() {
           <h1 className="mt-4 font-display text-2xl font-bold tracking-[-0.02em] sm:text-3xl">{cree.nom} est créé</h1>
           <p className="mt-2 font-mono text-sm text-encre-doux">{cree.identifiant}</p>
           <ul className="mx-auto mt-6 grid max-w-md gap-2.5 text-left text-[14.5px]">
-            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Espace isolé et prêt, {f.essai ? `en essai jusqu’au ${cree.fin}` : `abonnement jusqu’au ${cree.fin}`}.</li>
-            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Lien d’activation envoyé à {cree.admin} ({cree.email}) par {libCanaux(cree.canaux)}, valable {DUREE_LIEN_HEURES} heures.</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Espace isolé et prêt, en essai gratuit jusqu’au {cree.fin} inclus.</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Compte de {cree.admin} ({cree.email}) créé « en attente d’activation ».</li>
             <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Création notée au journal d’activités.</li>
           </ul>
-          <p className="mx-auto mt-5 max-w-md rounded-xl bg-brand-50 px-4 py-3 text-[13px] font-medium text-brand-700">Si le lien expire avant l’activation, renvoyez-le depuis « Administrateurs d’écoles ».</p>
+          <div className="mx-auto mt-6 max-w-lg"><EnvoiLien lien={cree.lien} prenom={cree.prenom} ecole={cree.nom} telephone={cree.telephone} /></div>
+          <p className="mx-auto mt-4 max-w-md rounded-xl bg-brand-50 px-4 py-3 text-[13px] font-medium text-brand-700">Si le lien expire avant l’activation, créez-en un nouveau depuis « Administrateurs d’écoles ».</p>
           <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
             <Button onClick={() => navigate(`/plateforme/etablissements?fiche=${cree.id}`)}>Voir la fiche de l’école</Button>
             <Button variant="secondary" onClick={() => navigate(`/plateforme/administrateurs?q=${encodeURIComponent(cree.nom)}`)}>Voir l’administrateur</Button>
@@ -157,23 +202,23 @@ export default function NouvelEtablissement() {
       <h2 className="font-display text-lg font-bold">Ce qui va se passer</h2>
       <ol className="mt-3 grid list-decimal gap-1.5 pl-5 text-[13.5px] leading-relaxed marker:font-semibold marker:text-encre-pale">
         <li>L’espace <b>{prochainId}</b> est créé, vide et isolé des autres écoles.</li>
-        <li>{f.essai ? <>L’abonnement démarre : <b>essai de {dureeEssai} jours</b>, fin le <b>{jour(fin)}</b>.</> : <>Abonnement <b>{f.formule}</b> d’un mois, jusqu’au <b>{jour(fin)}</b>{formule?.mensuel ? <> : <b>{fr(formule.mensuel)} FCFA</b> à encaisser</> : <> (prix sur devis)</>}.</>}</li>
-        <li>Le compte de <b>{f.adminNom.trim() || 'l’administrateur'}</b> est créé « en attente d’activation ».</li>
-        <li>Un <b>lien d’activation</b> part par {f.canaux.length ? libCanaux(f.canaux) : '…'}, valable <b>{DUREE_LIEN_HEURES} heures</b>. L’administrateur choisit lui-même son mot de passe.</li>
+        <li>L’<b>essai gratuit de {dureeEssai} jours</b> démarre (formule {f.formule}), jusqu’au <b>{jour(fin)}</b> inclus. Une seule fois par école.</li>
+        <li>Le compte de <b>{`${f.adminPrenom} ${f.adminNom}`.trim() || 'l’administrateur'}</b> est créé « en attente d’activation ».</li>
+        <li>Un <b>lien d’activation</b> valable <b>{DUREE_LIEN_HEURES} heures</b> s’affiche : vous l’envoyez par <b>WhatsApp</b> en un clic. L’administrateur choisit lui-même son mot de passe.</li>
         <li>La création est notée au journal d’activités.</li>
       </ol>
       <p className="mt-4 flex gap-2 rounded-xl bg-brand-50 px-3.5 py-3 text-[12.5px] font-semibold text-brand-700">
         <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />Vous ne créez ni ne voyez aucun mot de passe. Personne ne le connaît à part l’administrateur.
       </p>
       <div className="mt-5 grid gap-2">
-        <Button type="submit" icon={Send}>Créer et envoyer le lien</Button>
+        <Button type="submit" icon={Send} disabled={envoi}>{envoi ? 'Création…' : 'Créer l’école et le lien'}</Button>
         <Button type="button" variant="secondary" onClick={() => navigate('/plateforme/etablissements')}>Annuler</Button>
       </div>
     </Panel>
   );
 
   return (
-    <form ref={racine} noValidate onSubmit={(e) => { e.preventDefault(); creer(); }}>
+    <form ref={racine} noValidate onSubmit={(e) => { e.preventDefault(); void creer(); }}>
       <Link to="/plateforme/etablissements" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft className="size-4" aria-hidden />Établissements</Link>
       <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] sm:text-[34px]">Nouvel établissement</h1>
       <p className="mt-2 max-w-3xl text-[15px] text-encre-doux">Pour une école qui n’est pas passée par une demande d’inscription (contrat signé sur place, par exemple).</p>
@@ -182,6 +227,18 @@ export default function NouvelEtablissement() {
         <div className="grid min-w-0 gap-4">
           <Etape n={1} titre="L’école" texte="Identité et coordonnées. Le nom doit être unique sur la plateforme." fait={ecoleOk}>
             {champ('nom', 'Nom de l’établissement', { plein: true, placeholder: 'Collège Privé …' })}
+            <label className="block min-w-0">
+              <span className="field-label">Type d’école</span>
+              <select name="type" value={f.type} onChange={(e) => set('type', e.target.value)} className="field-input">
+                {TYPES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+            </label>
+            <label className="block min-w-0">
+              <span className="field-label">Sous-système</span>
+              <select name="sousSysteme" value={f.sousSysteme} onChange={(e) => set('sousSysteme', e.target.value)} className="field-input">
+                {SOUS_SYSTEMES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+            </label>
             {champ('ville', 'Ville')}
             <label className="block min-w-0">
               <span className="field-label">Région</span>
@@ -196,45 +253,21 @@ export default function NouvelEtablissement() {
             {champ('email', 'E-mail de l’école', { type: 'email' })}
           </Etape>
 
-          <Etape n={2} titre="Formule et abonnement" texte="Comme pour une demande acceptée : un essai gratuit ou un abonnement payant." fait={true}>
+          <Etape n={2} titre="Formule et essai gratuit" texte={`L’école commence par un essai gratuit de ${dureeEssai} jours. Le paiement viendra ensuite (lot 8).`} fait={ok(['formule'])}>
             <label className="block min-w-0 sm:col-span-2">
               <span className="field-label">Formule</span>
-              <select value={f.formule} onChange={(e) => set('formule', e.target.value)} className="field-input">
+              <select name="formule" value={f.formule} onChange={(e) => set('formule', e.target.value)} className="field-input">
                 {formules.map((x) => <option key={x.id}>{x.nom}</option>)}
               </select>
               {formule && <p className="mt-1 text-[12.5px] text-encre-doux">{formule.mensuel ? `${fr(formule.mensuel)} FCFA / mois` : 'Sur devis'} · {formule.max ? `jusqu’à ${fr(formule.max)} élèves` : 'sans limite d’élèves'}</p>}
             </label>
-            <fieldset className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-              <legend className="sr-only">Début</legend>
-              {[
-                { v: true, t: `Essai gratuit de ${dureeEssai} jours`, d: 'Puis conversion depuis « Abonnements »' },
-                { v: false, t: 'Abonnement payant', d: 'Un mois, renouvelable dans « Abonnements »' },
-              ].map((o) => (
-                <label key={o.t} className={clsx('flex cursor-pointer gap-3 rounded-xl px-4 py-3.5 transition-shadow', f.essai === o.v ? 'bg-brand-50/60 ring-2 ring-brand-700' : 'ring-1 ring-papier-ligne hover:ring-brand-300')}>
-                  <input type="radio" name="debut" checked={f.essai === o.v} onChange={() => set('essai', o.v)} className="mt-1 size-4 accent-brand-700" />
-                  <span><span className="block font-semibold">{o.t}</span><span className="block text-[12.5px] text-encre-doux">{o.d}</span></span>
-                </label>
-              ))}
-            </fieldset>
           </Etape>
 
           <Etape n={3} titre="Administrateur de l’école" texte="La personne qui gérera l’école : secrétaires, enseignants, classes, frais." fait={adminOk}>
-            {champ('adminNom', 'Nom complet', { placeholder: 'Mme …' })}
-            {champ('adminFonction', 'Fonction (facultatif)', { placeholder: 'Directrice', aide: 'Affichée dans sa fiche, sans effet sur les droits.' })}
-            {champ('adminEmail', 'E-mail', { type: 'email', aide: 'Sert d’identifiant de connexion.' })}
-            {champ('adminTelephone', 'Téléphone', { type: 'tel', placeholder: '+237 6 …', aide: 'Pour le SMS et la double authentification.' })}
-            <fieldset className="sm:col-span-2">
-              <legend className="field-label">Envoyer le lien d’activation par</legend>
-              <div className="flex flex-wrap gap-5">
-                {(['email', 'sms'] as Canal[]).map((c) => (
-                  <label key={c} className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-medium">
-                    <input type="checkbox" name="canaux" checked={f.canaux.includes(c)} onChange={() => set('canaux', f.canaux.includes(c) ? f.canaux.filter((x) => x !== c) : [...f.canaux, c])} className="size-5 accent-brand-700" />
-                    {c === 'email' ? 'E-mail' : 'SMS'}
-                  </label>
-                ))}
-              </div>
-              {err('canaux')}
-            </fieldset>
+            {champ('adminPrenom', 'Prénom')}
+            {champ('adminNom', 'Nom')}
+            {champ('adminEmail', 'E-mail', { type: 'email', aide: 'Sert d’identifiant de connexion. Gardé pour les e-mails (plus tard).' })}
+            {champ('adminTelephone', 'Téléphone WhatsApp', { type: 'tel', placeholder: '+237 6 …', aide: 'Le lien d’activation part sur ce numéro WhatsApp.' })}
           </Etape>
         </div>
         <div className="lg:sticky lg:top-24">{recap}</div>

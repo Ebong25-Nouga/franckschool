@@ -1,5 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { MODE_API } from '@/lib/api';
+import { chargerContact } from '@/lib/etablissementsServeur';
+import { lireParametres } from '@/lib/parametres';
+import { lienWhatsApp } from '@/pages/secretariat/commun';
 import { toast } from 'sonner';
 import {
   ArrowRight,
@@ -433,7 +437,18 @@ export default function Accueil() {
 /* ---------------------------------------------------------------
  * Demande de démonstration
  * ------------------------------------------------------------- */
+/*
+ * La demande part sur le WhatsApp du propriétaire (décision 091), sans table en base.
+ * Le numéro vient de Paramètres « Téléphone / WhatsApp » : le changer là-bas change la destination.
+ */
 function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: boolean) => void }) {
+  // Lu à l'ouverture (et pas à l'envoi) : sinon le navigateur bloque la fenêtre WhatsApp.
+  const [whatsapp, setWhatsapp] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    if (!MODE_API) return setWhatsapp(lireParametres().general.telephone);
+    chargerContact().then(setWhatsapp).catch(() => setWhatsapp(null));
+  }, [ouvert]);
   const [place, setPlace] = useState<PlacementFenetre>({ haut: null, hauteurMax: 800 });
   // Recalculé à chaque ouverture, avant l'affichage
   const [dernierOuvert, setDernierOuvert] = useState(false);
@@ -454,8 +469,21 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
     e.preventDefault();
     setEssai(true);
     if (!valide) return;
+    if (!whatsapp) {
+      toast.error('Envoi impossible pour le moment', { description: 'Réessayez dans un instant.' });
+      return;
+    }
+    const message = [
+      'Bonjour, je souhaite une démonstration de FRANCK SCHOOL.',
+      `Nom : ${f.nom.trim()}`,
+      `École : ${f.ecole.trim()}`,
+      f.ville.trim() && `Ville : ${f.ville.trim()}`,
+      f.taille && `Nombre d’élèves : ${f.taille}`,
+      `Téléphone : ${f.tel.trim()}`,
+    ].filter(Boolean).join('\n');
+    window.open(lienWhatsApp(message, whatsapp), '_blank', 'noopener,noreferrer');
     onChange(false);
-    toast.success('Demande envoyée', { description: `Nous appelons ${f.nom} au ${f.tel} pour fixer la démonstration.` });
+    toast.success('WhatsApp est ouvert', { description: 'Appuyez sur « Envoyer » dans WhatsApp. Nous vous rappelons pour fixer la démonstration.' });
     setF({ nom: '', ecole: '', ville: '', tel: '', taille: '' });
     setEssai(false);
   };
@@ -476,7 +504,7 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
         <form onSubmit={envoyer} noValidate>
           <DialogHeader>
             <DialogTitle className="font-display text-xl">Demander une démonstration</DialogTitle>
-            <DialogDescription>Nous vous appelons pour vous présenter Franck School avec votre établissement.</DialogDescription>
+            <DialogDescription>Votre demande part sur notre WhatsApp. Nous vous rappelons pour vous présenter Franck School avec votre établissement.</DialogDescription>
           </DialogHeader>
           <FieldGroup className="my-6">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -516,7 +544,7 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
           </FieldGroup>
           <DialogFooter>
             <Button type="button" variant="outline" className="h-11 px-4" onClick={() => onChange(false)}>Annuler</Button>
-            <Button type="submit" className="h-11 px-5">Envoyer la demande</Button>
+            <Button type="submit" className="h-11 px-5">Envoyer par WhatsApp</Button>
           </DialogFooter>
         </form>
       </DialogContent>
