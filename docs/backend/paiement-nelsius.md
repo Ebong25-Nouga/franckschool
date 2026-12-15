@@ -65,3 +65,16 @@ Il faut aussi vérifier que ce kit est bien le kit officiel : il est publié par
 5. **En cas de doute, demander à Nelsius** (`GET payments/{référence}`) au lieu de deviner.
 6. **Tests automatiques sans réseau** : les réponses de Nelsius sont simulées (`Http::fake()`), avec les numéros inventés 677123456, 699111222, 655000111.
 7. **Essais réels en mode test seulement**, jamais avec de vrais paiements de parents.
+
+## 6. Demandes d'abonnement des écoles (décision 091, à faire au lot 8)
+
+À ne pas oublier quand on branche Nelsius :
+
+1. Sur le site, une école **choisit sa formule et sa durée** (1, 3, 6 ou 12 mois).
+2. Un **formulaire** s'affiche : nom de l'école, ville, responsable, fonction, e-mail, téléphone, nombre d'élèves.
+3. L'école **paie en ligne** (Nelsius). Le montant est **recalculé par le serveur** (`Tarifs::prix`), jamais repris de l'écran.
+4. Le propriétaire **reçoit un e-mail** : « une école a payé », avec le lien vers la demande.
+5. Dans son espace (écran **« Demandes »**), il vérifie puis **valide** (l'école est ouverte comme au 7b-1 : compte administrateur, lien d'activation) ou **refuse avec un motif** (et rembourse si besoin, voir N5).
+6. Il **contacte** ensuite l'école.
+
+Différent de la **demande de démonstration** de la page d'accueil, qui part simplement sur le WhatsApp du propriétaire (pas de paiement, pas de table).
