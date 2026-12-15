@@ -110,14 +110,23 @@ export async function ouvrirEcole(n: NouvelleEcole): Promise<{ ecole: Ecole; lie
 
 export async function modifierEcole(e: Ecole, motif: string): Promise<Ecole> {
   const corps = { nom: e.nom, ville: e.ville, region: e.region, adresse: e.adresse || null, telephone: e.telephone, email: e.email, motif };
-  await api(`/plateforme/etablissements/${e.id}`, 'PUT', corps);
-  return chargerFiche(e.id);
+  const { data } = await api<{ data: EcoleServeur }>(`/plateforme/etablissements/${e.id}`, 'PUT', corps);
+  return ficheOuReponse(e.id, data);
 }
 
 /** Suspendre ou réactiver : toujours avec un motif (écrit dans l'historique). */
 export async function changerStatutEcole(id: number, action: 'suspendre' | 'reactiver', motif: string): Promise<Ecole> {
-  await api(`/plateforme/etablissements/${id}/${action}`, 'POST', { motif });
-  return chargerFiche(id);
+  const { data } = await api<{ data: EcoleServeur }>(`/plateforme/etablissements/${id}/${action}`, 'POST', { motif });
+  return ficheOuReponse(id, data);
+}
+
+/**
+ * Le changement est déjà enregistré : si la relecture de la fiche (pour
+ * l'historique) échoue, on garde la réponse du serveur au lieu d'annoncer
+ * un échec qui pousserait à recommencer.
+ */
+function ficheOuReponse(id: number, data: EcoleServeur): Promise<Ecole> {
+  return chargerFiche(id).catch(() => versEcole(data));
 }
 
 /* ---------- Administrateurs ---------- */

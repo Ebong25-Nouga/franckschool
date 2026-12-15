@@ -481,7 +481,14 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
       f.taille && `Nombre d’élèves : ${f.taille}`,
       `Téléphone : ${f.tel.trim()}`,
     ].filter(Boolean).join('\n');
-    window.open(lienWhatsApp(message, whatsapp), '_blank', 'noopener,noreferrer');
+    const url = lienWhatsApp(message, whatsapp);
+    const fenetre = window.open(url, '_blank');
+    if (!fenetre) {
+      // Fenêtre bloquée (navigateur d'une application…) : WhatsApp s'ouvre dans cet onglet, le message reste prêt.
+      window.location.href = url;
+      return;
+    }
+    fenetre.opener = null;
     onChange(false);
     toast.success('WhatsApp est ouvert', { description: 'Appuyez sur « Envoyer » dans WhatsApp. Nous vous rappelons pour fixer la démonstration.' });
     setF({ nom: '', ecole: '', ville: '', tel: '', taille: '' });

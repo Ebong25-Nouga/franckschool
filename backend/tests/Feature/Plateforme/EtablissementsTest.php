@@ -275,6 +275,34 @@ it('suspend une école : tout le monde est bloqué avec un message clair ; la r�
         ->assertJsonPath('data.abonnement.statut', 'essai');
 });
 
+it('une personne déjà connectée est coupée de toutes les pages de l\'école dès la suspension', function () {
+    [$reponse, $jeton] = ouvrirEcole();
+    activerLien($jeton)->assertOk();
+    $id = $reponse->json('data.id');
+    $slug = $reponse->json('data.lien');
+    $admin = Utilisateur::where('email', 'paul.kamga@lareussite.cm')->firstOrFail();
+
+    nouvelleDemande();
+    Sanctum::actingAs($admin);
+    $this->getJson("/api/v1/{$slug}/annees")->assertOk();
+
+    nouvelleDemande();
+    Sanctum::actingAs($this->super);
+    $this->postJson(URL_ECOLES."/{$id}/suspendre", ['motif' => 'Retard de paiement'])->assertOk();
+
+    nouvelleDemande();
+    Sanctum::actingAs($admin->fresh());
+    $this->getJson("/api/v1/{$slug}/annees")->assertNotFound();
+
+    nouvelleDemande();
+    Sanctum::actingAs($this->super);
+    $this->postJson(URL_ECOLES."/{$id}/reactiver", ['motif' => 'Paiement reçu'])->assertOk();
+
+    nouvelleDemande();
+    Sanctum::actingAs($admin->fresh());
+    $this->getJson("/api/v1/{$slug}/annees")->assertOk();
+});
+
 it('liste les écoles avec leur abonnement et leurs administrateurs, sans aucun lien', function () {
     ouvrirEcole();
     Sanctum::actingAs($this->super);

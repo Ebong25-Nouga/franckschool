@@ -198,6 +198,7 @@ class EtablissementsController extends Controller
         $auteur = $this->utilisateur($request);
 
         $jeton = DB::transaction(function () use ($compte, $auteur) {
+            $compte = $this->verrouillerEnAttente($compte);
             $jeton = LienActivation::donner($compte, $auteur);
             $this->journal->ecrire($auteur, 'modification', 'Établissements', 'utilisateur', $compte->id,
                 "Nouveau lien d'activation pour {$compte->nomComplet()} (l'ancien ne marche plus)");
@@ -216,6 +217,7 @@ class EtablissementsController extends Controller
         $auteur = $this->utilisateur($request);
 
         DB::transaction(function () use ($compte, $auteur, $donnees) {
+            $compte = $this->verrouillerEnAttente($compte);
             LienActivation::annulerPour($compte);
             $compte->update(['statut' => 'desactive']);
             DB::table('etablissement_utilisateurs')->where('utilisateur_id', $compte->id)
@@ -314,6 +316,19 @@ class EtablissementsController extends Controller
             // Date d'expiration seulement : le lien lui-même n'est montré qu'à sa création.
             'lien_expire_le' => $lien?->expire_le->toIso8601String(),
         ];
+    }
+
+    /**
+     * Dans la transaction : verrouille les liens puis le compte (même ordre que
+     * l'activation, donc pas d'interblocage) et revérifie « en attente ».
+     * Exemple : la personne active son compte au moment où on annule
+     * l'invitation ; l'annulation attend, puis est refusée.
+     */
+    private function verrouillerEnAttente(Utilisateur $compte): Utilisateur
+    {
+        LienActivation::where('utilisateur_id', $compte->id)->lockForUpdate()->get();
+
+        return $this->adminEnAttente(Utilisateur::lockForUpdate()->findOrFail($compte->id));
     }
 
     private function adminEnAttente(Utilisateur $utilisateur): Utilisateur

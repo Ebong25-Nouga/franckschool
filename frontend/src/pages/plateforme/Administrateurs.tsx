@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { Ban, ChevronRight, KeyRound, LogOut, Mail, Monitor, Phone, Play, Plus, Send, ShieldCheck, Smartphone, UserCog, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Figure, Modal, PageHeader, Panel, Pill, SearchInput, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { ecrireAdministrateurs, emailPris, finLien, inviterAdministrateur, libCanaux, lienValable, lireAdministrateurs, DUREE_LIEN_HEURES, type Administrateur } from '../../lib/administrateurs';
@@ -115,6 +115,17 @@ export default function Administrateurs() {
   const [ouvert, setOuvert] = useState<number | null>(null);
   const [action, setAction] = useState<{ a: Administrateur; type: Intervention } | null>(null);
   const [ajout, setAjout] = useState(false);
+  const enCours = useRef(false);
+  /** Double clic : une seule demande à la fois (sinon un 2e lien remplace celui affiché). */
+  const uneFois = async (f: () => Promise<void>) => {
+    if (enCours.current) return;
+    enCours.current = true;
+    try {
+      await f();
+    } finally {
+      enCours.current = false;
+    }
+  };
 
   const recharger = () =>
     chargerAdministrateurs()
@@ -124,7 +135,7 @@ export default function Administrateurs() {
   useEffect(() => {
     if (!MODE_API) return;
     void recharger();
-    chargerEtablissements().then(setEcolesServeur).catch(() => undefined);
+    chargerEtablissements().then(setEcolesServeur).catch(() => toast('Liste des écoles indisponible : rechargez la page.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chargement unique à l'ouverture de la page
   }, []);
 
@@ -205,7 +216,7 @@ export default function Administrateurs() {
 
   const lienAction = (l: (typeof lignes)[number]) =>
     l.a.statut === 'invitation' ? (
-      <button onClick={(ev) => { ev.stopPropagation(); void renvoyer(l.a); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Nouveau lien d’activation pour ${l.a.nom}`}>Nouveau lien</button>
+      <button onClick={(ev) => { ev.stopPropagation(); void uneFois(() => renvoyer(l.a)); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Nouveau lien d’activation pour ${l.a.nom}`}>Nouveau lien</button>
     ) : (
       <button onClick={(ev) => { ev.stopPropagation(); setOuvert(l.a.id); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Gérer le compte de ${l.a.nom}`}>Gérer</button>
     );
@@ -290,11 +301,11 @@ export default function Administrateurs() {
           e={fiche.e}
           etat={fiche.etat}
           onClose={() => setOuvert(null)}
-          onRenvoyer={() => void renvoyer(fiche.a)}
+          onRenvoyer={() => void uneFois(() => renvoyer(fiche.a))}
           onAction={(type) => setAction({ a: fiche.a, type })}
         />
       )}
-      {action && <ModalIntervention a={action.a} type={action.type} onClose={() => setAction(null)} onValider={(motif) => void intervenir(action.a, action.type, motif)} />}
+      {action && <ModalIntervention a={action.a} type={action.type} onClose={() => setAction(null)} onValider={(motif) => void uneFois(() => intervenir(action.a, action.type, motif))} />}
       {lienMontre && (
         <Modal title="Lien d’activation prêt" lead={`${lienMontre.nom} · ${lienMontre.ecole}`} onClose={() => setLienMontre(null)} footer={<Button onClick={() => setLienMontre(null)}>Terminé</Button>}>
           <EnvoiLien lien={lienMontre.lien} prenom={lienMontre.prenom} ecole={lienMontre.ecole} telephone={lienMontre.telephone} />
@@ -304,7 +315,7 @@ export default function Administrateurs() {
         <ModalAjout
           ecoles={ecoles.filter((e) => e.statut !== 'cloture')}
           onClose={() => setAjout(false)}
-          onValider={async (d) => {
+          onValider={(d) => void uneFois(async () => {
             if (MODE_API) {
               try {
                 const r = await inviterAdmin(d.ecoleId, d);
@@ -322,7 +333,7 @@ export default function Administrateurs() {
             noterJournal({ ecole, categorie: 'utilisateur', action: 'Administrateur invité', detail: `${a.nom} · ${a.email} · lien d’activation par WhatsApp` });
             setAjout(false);
             montrer({ ...a, prenom: d.prenom.trim() }, lienDemo());
-          }}
+          })}
         />
       )}
     </>

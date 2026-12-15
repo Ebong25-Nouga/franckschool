@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { AlertTriangle, Building2, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { etablissements as base } from '../../data/demo';
@@ -139,6 +139,7 @@ type Filtre = 'tous' | Statut;
 
 export default function Etablissements() {
   const toast = useToast();
+  const enCours = useRef(false);
   const navigate = useNavigate();
   const [ecoles, setEcoles] = useState<Ecole[]>(() => (MODE_API ? [] : charger()));
   const [chargement, setChargement] = useState(MODE_API);
@@ -178,6 +179,8 @@ export default function Etablissements() {
   const remplacer = (n: Ecole) => setEcoles((l) => l.map((e) => (e.id === n.id ? n : e)));
   /** Mode serveur : envoie, remplace la ligne, et renvoie false si le serveur refuse (message affiché). */
   const envoyer = async (action: () => Promise<Ecole>, ok: string) => {
+    if (enCours.current) return false; // double clic : une seule demande
+    enCours.current = true;
     try {
       remplacer(await action());
       toast(ok);
@@ -185,6 +188,8 @@ export default function Etablissements() {
     } catch (e) {
       toast(e instanceof ErreurApi ? e.premier : 'Le changement n’a pas été enregistré.');
       return false;
+    } finally {
+      enCours.current = false;
     }
   };
 

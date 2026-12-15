@@ -56,7 +56,7 @@ class ActivationController extends Controller
                 throw new HttpException(410, self::LIEN_INVALIDE);
             }
 
-            $compte = $lien->utilisateur()->firstOrFail();
+            $compte = $lien->utilisateur()->lockForUpdate()->firstOrFail();
             if ($compte->statut !== 'en_attente') {
                 throw new HttpException(410, self::LIEN_INVALIDE);
             }
