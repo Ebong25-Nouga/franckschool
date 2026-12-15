@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domaines\Acces\DroitsEffectifs;
+use App\Domaines\Acces\Modeles\LienActivation;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
@@ -35,7 +36,9 @@ use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Journal\Modeles\JournalActivite;
 use App\Domaines\Notifications\Modeles\Notification;
+use App\Domaines\Plateforme\Modeles\Abonnement;
 use App\Domaines\Plateforme\Modeles\ConfigurationPlateforme;
+use App\Domaines\Plateforme\Modeles\HistoriqueAbonnement;
 use App\Domaines\Plateforme\Modeles\PlanAbonnement;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
@@ -117,6 +120,9 @@ class AppServiceProvider extends ServiceProvider
         'notification' => Notification::class,
         'plan_abonnement' => PlanAbonnement::class,
         'configuration_plateforme' => ConfigurationPlateforme::class,
+        'abonnement' => Abonnement::class,
+        'historique_abonnement' => HistoriqueAbonnement::class,
+        'lien_activation' => LienActivation::class,
     ];
 
     public function register(): void

@@ -1,7 +1,9 @@
 <?php
 
 use App\Domaines\Etablissement\NomCourt;
+use App\Http\Controllers\Compte\ActivationController;
 use App\Http\Controllers\Compte\ConnexionController;
+use App\Http\Controllers\Plateforme\ContactController;
 use App\Http\Controllers\Plateforme\FormulesController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +28,16 @@ Route::prefix('v1')->group(function () {
 
     // Prix du site public (décision 090), sans connexion. « tarifs » est un mot réservé (NomCourt).
     Route::get('tarifs', [FormulesController::class, 'tarifsPublics'])->middleware('throttle:60,1');
+
+    // Numéro WhatsApp des demandes de démonstration (décision 091), saisi dans Paramètres.
+    Route::get('contact', [ContactController::class, 'voir'])->middleware('throttle:60,1');
+
+    // Lien d'activation d'un administrateur (lot 7b) : « Choisir mon mot de passe ».
+    // « activer » est un mot réservé (NomCourt) : aucune école ne peut le prendre.
+    Route::get('activer/{jeton}', [ActivationController::class, 'voir'])
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:20,1');
+    Route::post('activer/{jeton}', [ActivationController::class, 'activer'])
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:10,1');
 
     Route::prefix('plateforme')
         ->middleware(['auth:sanctum', 'plateforme'])

@@ -6,10 +6,10 @@ use InvalidArgumentException;
 
 /**
  * Numéros de téléphone camerounais, toujours enregistrés sous la même forme :
- * « +237 » suivi des 9 chiffres (ex. +237673824683).
+ * « +237 » suivi des 9 chiffres (ex. +237677123456).
  *
- * Ainsi « 673824683 », « 6 73 82 46 83 », « 673-82-46-83 », « +237 673824683 »
- * et « 00237673824683 » sont reconnus comme le même numéro (et l'index unique
+ * Ainsi « 677123456 », « 6 77 12 34 56 », « 677-12-34-56 », « +237 677123456 »
+ * et « 00237677123456 » sont reconnus comme le même numéro (et l'index unique
  * de la base refuse le doublon).
  *
  * Numéro accepté : 9 chiffres commençant par 6 (portable) ou 2 (fixe).
@@ -39,7 +39,7 @@ final class Telephone
 
         if (preg_match(self::NUMERO_NATIONAL, $national) !== 1) {
             throw new InvalidArgumentException(
-                "Numéro de téléphone invalide : « {$saisie} ». Attendu : 9 chiffres commençant par 6 ou 2 (ex. 6 73 82 46 83)."
+                "Numéro de téléphone invalide : « {$saisie} ». Attendu : 9 chiffres commençant par 6 ou 2 (ex. 6 77 12 34 56)."
             );
         }
 

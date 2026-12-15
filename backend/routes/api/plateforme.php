@@ -7,6 +7,8 @@
  */
 
 use App\Http\Controllers\Plateforme\BulletinsEcolesController;
+use App\Http\Controllers\Plateforme\ContactController;
+use App\Http\Controllers\Plateforme\EtablissementsController;
 use App\Http\Controllers\Plateforme\FormulesController;
 use App\Http\Controllers\Plateforme\JournalPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
@@ -38,3 +40,19 @@ Route::get('formules', [FormulesController::class, 'lister']);
 Route::post('formules', [FormulesController::class, 'creer'])->middleware('throttle:30,1');
 Route::put('formules/reglages', [FormulesController::class, 'modifierReglages'])->middleware('throttle:30,1');
 Route::put('formules/{plan}', [FormulesController::class, 'modifier'])->whereNumber('plan')->middleware('throttle:30,1');
+
+// Lot 7b : écoles et administrateurs (décision 091). Rien ne se supprime :
+// une école se suspend (motif obligatoire), une invitation s'annule.
+Route::get('etablissements', [EtablissementsController::class, 'lister']);
+Route::post('etablissements', [EtablissementsController::class, 'creer'])->middleware('throttle:30,1');
+Route::get('etablissements/{etablissement}', [EtablissementsController::class, 'voir'])->whereNumber('etablissement');
+Route::put('etablissements/{etablissement}', [EtablissementsController::class, 'modifier'])->whereNumber('etablissement')->middleware('throttle:30,1');
+Route::post('etablissements/{etablissement}/suspendre', [EtablissementsController::class, 'suspendre'])->whereNumber('etablissement')->middleware('throttle:30,1');
+Route::post('etablissements/{etablissement}/reactiver', [EtablissementsController::class, 'reactiver'])->whereNumber('etablissement')->middleware('throttle:30,1');
+Route::post('etablissements/{etablissement}/administrateurs', [EtablissementsController::class, 'inviter'])->whereNumber('etablissement')->middleware('throttle:30,1');
+Route::get('administrateurs', [EtablissementsController::class, 'administrateurs']);
+Route::post('administrateurs/{utilisateur}/lien', [EtablissementsController::class, 'renvoyerLien'])->whereNumber('utilisateur')->middleware('throttle:30,1');
+Route::post('administrateurs/{utilisateur}/annuler', [EtablissementsController::class, 'annulerInvitation'])->whereNumber('utilisateur')->middleware('throttle:30,1');
+
+// Numéro WhatsApp qui reçoit les demandes de démonstration (écran Paramètres).
+Route::put('contact', [ContactController::class, 'modifier'])->middleware('throttle:30,1');

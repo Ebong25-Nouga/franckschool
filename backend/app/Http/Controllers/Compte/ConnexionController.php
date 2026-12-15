@@ -40,6 +40,8 @@ class ConnexionController extends Controller
 
     private const MESSAGE_REFUS = 'E-mail ou mot de passe incorrect.';
 
+    public const MESSAGE_SUSPENDUE = 'Cet établissement est momentanément suspendu. Contactez l\'administration de l\'école.';
+
     /** Ordre de l'espace ouvert quand une personne a plusieurs comptes dans l'école. */
     private const ESPACE_PAR_TYPE = ['administrateur' => 'admin', 'secretaire' => 'secretaire', 'professeur' => 'prof', 'parent' => 'parent'];
 
@@ -84,6 +86,8 @@ class ConnexionController extends Controller
         RateLimiter::clear($cle);
         RateLimiter::clear($cleCompte);
 
+        $this->refuserSiEcoleSuspendue($utilisateur);
+
         if ($this->espace($utilisateur) === null) {
             throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.');
         }
@@ -107,6 +111,8 @@ class ConnexionController extends Controller
     {
         /** @var Utilisateur $utilisateur */
         $utilisateur = $request->user();
+
+        $this->refuserSiEcoleSuspendue($utilisateur);
 
         if ($this->espace($utilisateur) === null) {
             throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué.');
@@ -138,6 +144,18 @@ class ConnexionController extends Controller
         $etablissementId = Etablissement::where('slug', $ecole)->value('id');
 
         return $etablissementId === null ? null : $requete->where('etablissement_id', $etablissementId)->first();
+    }
+
+    /**
+     * École suspendue par le Super Admin (lot 7b, décision 091) : tout le monde
+     * est bloqué, parents compris, avec un message clair. Rien n'est supprimé.
+     */
+    private function refuserSiEcoleSuspendue(Utilisateur $utilisateur): void
+    {
+        if ($utilisateur->etablissement_id !== null
+            && Etablissement::whereKey($utilisateur->etablissement_id)->value('statut') === 'suspendu') {
+            throw new AccessDeniedHttpException(self::MESSAGE_SUSPENDUE);
+        }
     }
 
     /** Espace ouvert à la connexion, ou null si le compte ne peut rien ouvrir. */
