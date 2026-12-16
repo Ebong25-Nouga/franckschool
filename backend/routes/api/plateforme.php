@@ -12,6 +12,7 @@ use App\Http\Controllers\Plateforme\EtablissementsController;
 use App\Http\Controllers\Plateforme\FormulesController;
 use App\Http\Controllers\Plateforme\JournalPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
+use App\Http\Controllers\Plateforme\PaiementsAbonnementsController;
 use Illuminate\Support\Facades\Route;
 
 // Lot 1b : liste des niveaux et des séries, commune à toutes les écoles (décision 067).
@@ -49,6 +50,8 @@ Route::get('etablissements/{etablissement}', [EtablissementsController::class, '
 Route::put('etablissements/{etablissement}', [EtablissementsController::class, 'modifier'])->whereNumber('etablissement')->middleware('throttle:30,1');
 Route::post('etablissements/{etablissement}/suspendre', [EtablissementsController::class, 'suspendre'])->whereNumber('etablissement')->middleware('throttle:30,1');
 Route::post('etablissements/{etablissement}/reactiver', [EtablissementsController::class, 'reactiver'])->whereNumber('etablissement')->middleware('throttle:30,1');
+// Lot 7c : archive .zip de l'école (Excel + copie complète). Lourde : 3 par minute.
+Route::get('etablissements/{etablissement}/archive', [EtablissementsController::class, 'archive'])->whereNumber('etablissement')->middleware('throttle:3,1,archive');
 Route::post('etablissements/{etablissement}/administrateurs', [EtablissementsController::class, 'inviter'])->whereNumber('etablissement')->middleware('throttle:30,1');
 Route::get('administrateurs', [EtablissementsController::class, 'administrateurs']);
 Route::post('administrateurs/{utilisateur}/lien', [EtablissementsController::class, 'renvoyerLien'])->whereNumber('utilisateur')->middleware('throttle:30,1');
@@ -56,3 +59,14 @@ Route::post('administrateurs/{utilisateur}/annuler', [EtablissementsController::
 
 // Numéro WhatsApp qui reçoit les demandes de démonstration (écran Paramètres).
 Route::put('contact', [ContactController::class, 'modifier'])->middleware('throttle:30,1');
+
+// Lot 7d : paiements des écoles reçus hors du site (décision 095). Rien ne se supprime :
+// un paiement se confirme (l'abonnement est prolongé) ou se refuse (à rembourser → remboursé).
+Route::get('paiements-abonnements', [PaiementsAbonnementsController::class, 'lister']);
+Route::get('paiements-abonnements/montant', [PaiementsAbonnementsController::class, 'montantAttendu']);
+Route::post('paiements-abonnements', [PaiementsAbonnementsController::class, 'creer'])->middleware('throttle:30,1');
+Route::post('paiements-abonnements/{paiement}/valider', [PaiementsAbonnementsController::class, 'valider'])->whereNumber('paiement')->middleware('throttle:30,1');
+Route::post('paiements-abonnements/{paiement}/refuser', [PaiementsAbonnementsController::class, 'refuser'])->whereNumber('paiement')->middleware('throttle:30,1');
+Route::post('paiements-abonnements/{paiement}/rembourse', [PaiementsAbonnementsController::class, 'rembourse'])->whereNumber('paiement')->middleware('throttle:30,1');
+Route::get('paiements-abonnements/{paiement}/justificatif', [PaiementsAbonnementsController::class, 'justificatif'])->whereNumber('paiement');
+Route::get('revenus', [PaiementsAbonnementsController::class, 'revenus']);

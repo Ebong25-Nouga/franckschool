@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BandeauAbonnement } from '@/components/BandeauAbonnement';
 import { useAuth } from '@/auth';
 import EnteteBureau, { type NotificationEntete, type ResultatRecherche } from '@/components/EnteteBureau';
 import { Avatar, Button } from '@/components/kit';
@@ -339,6 +340,7 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
       <Entete config={config} onDeconnexion={sortir} />
 
       <main className="mx-auto w-full max-w-[1240px] px-4 pb-20 pt-6 sm:px-6 lg:px-10 lg:pt-9">
+        {session?.espace === 'admin' && <BandeauAbonnement etat={session.abonnement} />}
         <div key={loc.pathname} className="animate-entree">
           <Outlet />
         </div>

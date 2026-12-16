@@ -122,9 +122,13 @@ class FormulesController extends Controller
             'delai_grace_jours' => ['required', 'integer', 'min:0', 'max:60'],
             'rappels_avant_echeance_jours' => ['required', 'list', 'min:1', 'max:5'],
             'rappels_avant_echeance_jours.*' => ['integer', 'distinct', 'min:1', 'max:60'],
+            'delai_grace_6_mois_jours' => ['required', 'integer', 'min:0', 'max:60'],
+            'rappels_autres_durees_jours' => ['required', 'list', 'min:1', 'max:5'],
+            'rappels_autres_durees_jours.*' => ['integer', 'distinct', 'min:1', 'max:60'],
             'motif' => self::MOTIF,
         ], $this->messages() + [
             'rappels_avant_echeance_jours.*.distinct' => 'Deux rappels le même jour : retirez le doublon.',
+            'rappels_autres_durees_jours.*.distinct' => 'Deux rappels le même jour : retirez le doublon.',
         ]);
         $auteur = $this->utilisateur($request);
         $nouveaux = collect($donnees)->except('motif')
@@ -220,8 +224,9 @@ class FormulesController extends Controller
         'modules' => 'fonctions', 'actif' => 'active',
         'reduction_3_mois' => 'réduction 3 mois (%)', 'reduction_6_mois' => 'réduction 6 mois (%)',
         'reduction_12_mois' => 'réduction 12 mois (%)', 'mois_offerts_12_mois' => 'mois offerts sur 12',
-        'duree_essai_jours' => 'essai (jours)', 'delai_grace_jours' => 'délai de grâce (jours)',
-        'rappels_avant_echeance_jours' => 'rappels (jours avant)',
+        'duree_essai_jours' => 'essai (jours)', 'delai_grace_jours' => 'jours en plus, 12 mois',
+        'rappels_avant_echeance_jours' => 'rappels 12 mois (jours avant)',
+        'delai_grace_6_mois_jours' => 'jours en plus, 6 mois', 'rappels_autres_durees_jours' => 'rappels autres durées (jours avant)',
     ];
 
     /**

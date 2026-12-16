@@ -1,12 +1,12 @@
 import clsx from 'clsx';
-import { AlertTriangle, Building2, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
+import { AlertTriangle, Building2, Download, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { etablissements as base } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
-import { ErreurApi, MODE_API } from '../../lib/api';
+import { ErreurApi, MODE_API, telechargerFichier } from '../../lib/api';
 import { changerStatutEcole, chargerEtablissements, chargerFiche, modifierEcole } from '../../lib/etablissementsServeur';
 
 /*
@@ -19,7 +19,8 @@ import { changerStatutEcole, chargerEtablissements, chargerFiche, modifierEcole 
  * Suspendre et réactiver demandent toujours un motif, écrit dans l'historique.
  */
 
-export type Statut = 'actif' | 'essai' | 'suspendu' | 'expire' | 'cloture';
+/** « grace » : abonnement fini, jours en plus en cours (décision 094) ; tout marche encore. */
+export type Statut = 'actif' | 'essai' | 'grace' | 'suspendu' | 'expire' | 'cloture';
 interface Evenement { quand: string; texte: string }
 export interface Ecole {
   id: number;
@@ -41,6 +42,8 @@ export interface Ecole {
   recouvrement: number;
   couleur: string;
   motifSuspension?: string;
+  /** Dernier jour d'accès (fin + jours en plus), en mode serveur. */
+  finAcces?: string;
   evenements: Evenement[];
 }
 
@@ -50,6 +53,7 @@ const LIMITES: Record<string, number | null> = { Essentiel: 500, 'Établissement
 const statuts: Record<Statut, { label: string; ton: PillTone }> = {
   actif: { label: 'Actif', ton: 'valide' },
   essai: { label: 'En essai', ton: 'encre' },
+  grace: { label: 'À payer', ton: 'orange' },
   suspendu: { label: 'Suspendu', ton: 'stylo' },
   expire: { label: 'Abonnement expiré', ton: 'orange' },
   cloture: { label: 'Clôturé', ton: 'neutre' },
@@ -135,7 +139,10 @@ export function majEtablissement(id: number, patch: Partial<Ecole>, evenement: s
   }
 }
 
-type Filtre = 'tous' | Statut;
+type Filtre = 'tous' | 'echeance' | Statut;
+
+/** Bientôt à échéance : encore ouverte, fin dans 30 jours au plus (ou déjà dans les jours en plus). */
+const aEcheance = (e: Ecole) => e.statut === 'grace' || ((e.statut === 'actif' || e.statut === 'essai') && new Date(e.echeance).getTime() - maintenant().getTime() <= 30 * 86_400_000);
 
 export default function Etablissements() {
   const toast = useToast();
@@ -199,9 +206,28 @@ export default function Etablissements() {
     setEcoles((l) => l.map((e) => (e.id === id ? { ...f(e), evenements: [{ quand: horodatage(), texte: evenement }, ...e.evenements] } : e)));
   };
 
+  // Archive .zip (Excel + copie complète) : surtout quand une école arrête (décision 094).
+  const archiveEnCours = useRef(false);
+  const archive = async (e: Ecole) => {
+    if (!MODE_API) {
+      toast('Démonstration : l’archive (.zip avec les fichiers Excel) se télécharge avec le serveur.');
+      return;
+    }
+    if (archiveEnCours.current) return; // un seul .zip à la fois (double clic)
+    archiveEnCours.current = true;
+    toast('Préparation de l’archive… cela peut prendre quelques secondes.');
+    try {
+      await telechargerFichier(`/plateforme/etablissements/${e.id}/archive`, `archive-${e.identifiant}.zip`, 'L’archive');
+    } catch (err: unknown) {
+      toast(err instanceof ErreurApi ? err.premier : 'L’archive n’a pas pu être téléchargée.');
+    } finally {
+      archiveEnCours.current = false;
+    }
+  };
+
   const t = q.trim().toLowerCase();
   const liste = ecoles
-    .filter((e) => filtre === 'tous' || e.statut === filtre)
+    .filter((e) => filtre === 'tous' || (filtre === 'echeance' ? aEcheance(e) : e.statut === filtre))
     .filter((e) => formule === 'Toutes les formules' || e.formule === formule)
     .filter((e) => !t || [e.nom, e.identifiant, e.ville, e.region].some((x) => x.toLowerCase().includes(t)));
   const compte = (s: Statut) => ecoles.filter((e) => e.statut === s).length;
@@ -231,7 +257,9 @@ export default function Etablissements() {
             options={[
               { value: 'tous', label: 'Tous', count: ecoles.length },
               { value: 'actif', label: 'Actifs', count: compte('actif') },
+              { value: 'echeance', label: 'Bientôt à échéance', count: ecoles.filter(aEcheance).length },
               { value: 'essai', label: 'En essai', count: compte('essai') },
+              { value: 'grace', label: 'À payer', count: compte('grace') },
               { value: 'suspendu', label: 'Suspendus', count: compte('suspendu') },
               { value: 'expire', label: 'Expirés', count: compte('expire') },
               { value: 'cloture', label: 'Clôturés', count: compte('cloture') },
@@ -292,6 +320,7 @@ export default function Etablissements() {
           onModifier={() => setEdition(fiche)}
           onSuspendre={() => setSuspension(fiche)}
           onReactiver={() => setReactivation(fiche)}
+          onArchive={() => archive(fiche)}
         />
       )}
       {edition && (
@@ -360,7 +389,7 @@ function Personnes({ e }: { e: Ecole }) {
   );
 }
 
-function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver }: { e: Ecole; onClose: () => void; onModifier: () => void; onSuspendre: () => void; onReactiver: () => void }) {
+function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive }: { e: Ecole; onClose: () => void; onModifier: () => void; onSuspendre: () => void; onReactiver: () => void; onArchive: () => void }) {
   const [onglet, setOnglet] = useState<'fiche' | 'utilisation' | 'historique'>('fiche');
   return (
     <Drawer onClose={onClose} label={`Fiche de ${e.nom}`}>
@@ -387,6 +416,12 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver }: { e: Ecole;
           <p className="mb-5 flex items-start gap-2 rounded-xl bg-stylo-50 px-3.5 py-3 font-semibold text-stylo-700">
             <ShieldOff className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span>Accès bloqué. Motif : {e.motifSuspension}<span className="block font-medium">Les données de l’école sont conservées.</span></span>
+          </p>
+        )}
+        {e.statut === 'grace' && (
+          <p className="mb-5 flex items-start gap-2 rounded-xl bg-orange-50 px-3.5 py-3 font-semibold text-orange">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>Abonnement terminé le {date(e.echeance)}. Jours en plus : tout marche jusqu’au {date(e.finAcces ?? e.echeance)}, avec le bandeau « Abonnement à payer ».</span>
           </p>
         )}
         {e.statut === 'expire' && (
@@ -450,10 +485,11 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver }: { e: Ecole;
         )}
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-6 py-4">
+        <Button variant="secondary" icon={Download} onClick={onArchive}>Télécharger l’archive</Button>
         <Button variant="secondary" icon={Pencil} onClick={onModifier}>Modifier les informations</Button>
         {e.statut === 'suspendu' ? (
           <Button variant="success" icon={Play} onClick={onReactiver}>Réactiver</Button>
-        ) : e.statut !== 'cloture' ? (
+        ) : e.statut !== 'cloture' && e.statut !== 'expire' ? (
           <Button variant="danger" icon={ShieldOff} onClick={onSuspendre}>Suspendre</Button>
         ) : null}
       </div>

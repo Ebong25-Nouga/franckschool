@@ -1644,3 +1644,11 @@ Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiem
 | E-mail de l'administrateur | enregistré dès l'ouverture, envoyé au lot 9 | Pour l'instant le lien part par WhatsApp. |
 | Numéro WhatsApp du propriétaire | réglage `contact.whatsapp` dans `configurations_plateforme` | Saisi dans Paramètres, jamais écrit dans le code. |
 
+## 5.19 Fin d'abonnement et paiements des écoles (v1.14, décisions 094 et 095)
+
+| Élément | Choix | Pourquoi |
+|---|---|---|
+| `abonnements.dernier_rappel_jours` | le dernier rappel envoyé (15, 7 ou 1) | Un rappel n'est jamais envoyé deux fois, même si la vérification de la nuit tourne deux fois. |
+| `etablissements.statut` = `expire` | l'école est bloquée après les jours en plus | Rien n'est supprimé : un paiement confirmé la remet `actif`. |
+| `paiements_abonnements` | numéro `PAY-année-00001`, école, formule, durée, montant attendu et montant reçu, mode (`especes`, `mtn_momo`, `orange_money`, `virement`), référence (unique par mode), date, justificatif (fichier privé), statut (`a_verifier`, `confirme`, `rejete`, `a_rembourser`, `rembourse`), qui l'a saisi, traité, remboursé et quand | Exemple : « PAY-2026-00002 · Collège X · Essentiel 12 mois · 200 000 FCFA · MTN · confirmé ». Les liens vers les personnes empêchent la suppression d'un compte qui a traité un paiement (`restrictOnDelete`). |
+| Abonnement après confirmation | une **nouvelle ligne** d'abonnement, reliée à l'ancienne (`abonnement_precedent_id`) | L'historique des contrats reste complet. |

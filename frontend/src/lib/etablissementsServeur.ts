@@ -30,7 +30,7 @@ interface EcoleServeur {
   email: string;
   statut: string;
   cree_le: string | null;
-  abonnement: { formule: string; est_essai: boolean; statut: string; date_fin: string } | null;
+  abonnement: { formule: string; est_essai: boolean; statut: string; date_fin: string; fin_acces?: string } | null;
   administrateurs: AdminServeur[];
   historique?: { ancien_statut: string | null; nouveau_statut: string; motif: string | null; created_at: string; par: string }[];
 }
@@ -40,11 +40,20 @@ const COULEURS = ['#1d4ed8', '#0f766e', '#b45309', '#7c3aed', '#be123c', '#0369a
 function statut(e: EcoleServeur): Statut {
   if (e.statut === 'suspendu') return 'suspendu';
   if (e.statut === 'cloture') return 'cloture';
-  if (e.abonnement?.statut === 'expire') return 'expire';
+  if (e.statut === 'expire' || e.abonnement?.statut === 'expire') return 'expire';
+  if (e.abonnement?.statut === 'grace') return 'grace';
   return e.abonnement?.est_essai ? 'essai' : 'actif';
 }
 
-const LIBELLES: Record<string, string> = { essai: 'Essai gratuit commencé', active: 'École réactivée', suspendue: 'École suspendue' };
+const LIBELLES: Record<string, string> = {
+  essai: 'Essai gratuit commencé',
+  active: 'École réactivée',
+  suspendue: 'École suspendue',
+  rappel: 'Rappel envoyé à la direction',
+  grace: 'Abonnement à payer (jours en plus)',
+  expire: 'Accès bloqué : abonnement terminé',
+  paiement: 'Paiement confirmé',
+};
 
 export function versEcole(e: EcoleServeur): Ecole {
   const admin = e.administrateurs[0];
@@ -62,6 +71,7 @@ export function versEcole(e: EcoleServeur): Ecole {
     formule: e.abonnement?.formule ?? '—',
     statut: statut(e),
     echeance: e.abonnement?.date_fin ?? e.cree_le ?? new Date().toISOString(),
+    finAcces: e.abonnement?.fin_acces,
     eleves: 0,
     utilisateurs: e.administrateurs.length,
     connexions7j: 0,

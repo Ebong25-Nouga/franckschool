@@ -14,3 +14,6 @@ Schedule::command('notes:fermer-saisie')->dailyAt('00:05')->timezone('Africa/Dou
 
 // Cloche (décision 089) : les messages de plus de 12 mois sont effacés chaque nuit.
 Schedule::command('model:prune', ['--model' => [Notification::class]])->dailyAt('01:15')->timezone('Africa/Douala')->withoutOverlapping(10);
+
+// Abonnements (décision 094) : rappels avant la fin, jours en plus, puis blocage. Rien n'est supprimé.
+Schedule::command('abonnements:echeances')->dailyAt('00:20')->timezone('Africa/Douala')->withoutOverlapping(10);

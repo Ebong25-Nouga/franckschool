@@ -39,6 +39,7 @@ use App\Domaines\Notifications\Modeles\Notification;
 use App\Domaines\Plateforme\Modeles\Abonnement;
 use App\Domaines\Plateforme\Modeles\ConfigurationPlateforme;
 use App\Domaines\Plateforme\Modeles\HistoriqueAbonnement;
+use App\Domaines\Plateforme\Modeles\PaiementAbonnement;
 use App\Domaines\Plateforme\Modeles\PlanAbonnement;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
@@ -119,6 +120,7 @@ class AppServiceProvider extends ServiceProvider
         'journal_activite' => JournalActivite::class,
         'notification' => Notification::class,
         'plan_abonnement' => PlanAbonnement::class,
+        'paiement_abonnement' => PaiementAbonnement::class,
         'configuration_plateforme' => ConfigurationPlateforme::class,
         'abonnement' => Abonnement::class,
         'historique_abonnement' => HistoriqueAbonnement::class,

@@ -25,6 +25,8 @@ interface ReglagesServeur {
   duree_essai_jours: number;
   delai_grace_jours: number;
   rappels_avant_echeance_jours: number[];
+  rappels_autres_durees_jours: number[];
+  delai_grace_6_mois_jours: number;
 }
 
 const URL = '/plateforme/formules';
@@ -43,7 +45,13 @@ const versFormule = (p: PlanServeur): Formule => ({
 
 const versReglages = (r: ReglagesServeur): Pick<Tarifs, 'reductions' | 'regles'> => ({
   reductions: { m3: r.reduction_3_mois, m6: r.reduction_6_mois, m12: r.reduction_12_mois, moisOfferts12: r.mois_offerts_12_mois },
-  regles: { rappels: r.rappels_avant_echeance_jours, grace: r.delai_grace_jours, essai: r.duree_essai_jours },
+  regles: {
+    rappels: r.rappels_avant_echeance_jours,
+    rappelsAutres: r.rappels_autres_durees_jours,
+    grace: r.delai_grace_jours,
+    grace6: r.delai_grace_6_mois_jours,
+    essai: r.duree_essai_jours,
+  },
 });
 
 export async function chargerTarifs(): Promise<Tarifs> {
@@ -79,6 +87,8 @@ export async function enregistrerReglages(r: Reductions, g: Regles, motif: strin
     duree_essai_jours: g.essai,
     delai_grace_jours: g.grace,
     rappels_avant_echeance_jours: g.rappels,
+    rappels_autres_durees_jours: g.rappelsAutres,
+    delai_grace_6_mois_jours: g.grace6,
     motif,
   });
   return versReglages(data);

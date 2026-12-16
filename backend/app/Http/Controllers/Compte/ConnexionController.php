@@ -6,6 +6,8 @@ use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Etablissement\NomCourt;
+use App\Domaines\Plateforme\Echeances;
+use App\Domaines\Plateforme\Tarifs;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +43,8 @@ class ConnexionController extends Controller
     private const MESSAGE_REFUS = 'E-mail ou mot de passe incorrect.';
 
     public const MESSAGE_SUSPENDUE = 'Cet établissement est momentanément suspendu. Contactez l\'administration de l\'école.';
+
+    public const MESSAGE_EXPIRE = 'L\'abonnement de cet établissement est terminé. Contactez l\'administration de l\'école.';
 
     /** Ordre de l'espace ouvert quand une personne a plusieurs comptes dans l'école. */
     private const ESPACE_PAR_TYPE = ['administrateur' => 'admin', 'secretaire' => 'secretaire', 'professeur' => 'prof', 'parent' => 'parent'];
@@ -152,10 +156,12 @@ class ConnexionController extends Controller
      */
     private function refuserSiEcoleSuspendue(Utilisateur $utilisateur): void
     {
-        if ($utilisateur->etablissement_id !== null
-            && Etablissement::whereKey($utilisateur->etablissement_id)->value('statut') === 'suspendu') {
-            throw new AccessDeniedHttpException(self::MESSAGE_SUSPENDUE);
-        }
+        $statut = $utilisateur->etablissement_id === null ? null : Etablissement::whereKey($utilisateur->etablissement_id)->value('statut');
+        match ($statut) {
+            'suspendu' => throw new AccessDeniedHttpException(self::MESSAGE_SUSPENDUE),
+            'expire' => throw new AccessDeniedHttpException(self::MESSAGE_EXPIRE),
+            default => null,
+        };
     }
 
     /** Espace ouvert à la connexion, ou null si le compte ne peut rien ouvrir. */
@@ -183,15 +189,20 @@ class ConnexionController extends Controller
             ? null
             : Etablissement::whereKey($utilisateur->etablissement_id)->first(['slug', 'nom']);
 
+        $espace = $this->espace($utilisateur);
+        // Bandeau de la direction (décision 094) : bientôt la fin, ou « Abonnement à payer ».
+        $abonnement = $espace === 'admin' ? Echeances::courant((int) $utilisateur->etablissement_id) : null;
+
         return [
             'id' => $utilisateur->id,
             'nom' => $utilisateur->nomComplet(),
             'email' => $utilisateur->email,
-            'espace' => $this->espace($utilisateur),
+            'espace' => $espace,
             'ecole' => $ecole === null ? null : ['lien' => $ecole->slug, 'nom' => $ecole->nom],
             'droits' => $utilisateur->etablissement_id === null
                 ? []
                 : $this->droits->codesDansLEcole($utilisateur, $utilisateur->etablissement_id),
+            'abonnement' => $abonnement === null ? null : Echeances::etat($abonnement, Tarifs::reglages()),
         ];
     }
 }

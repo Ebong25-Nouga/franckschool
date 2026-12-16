@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, fixerEcole, MODE_API } from './lib/api';
 import { TOUS_DROITS_SECRETAIRE } from './lib/permissions';
+import type { EtatAbonnement } from './components/BandeauAbonnement';
 
 /**
  * Authentification de démonstration (sans API).
@@ -16,6 +17,8 @@ export interface Session {
   permissions: string[];
   /** Lien de l'école (« etoiles »), en mode serveur. */
   ecole?: string;
+  /** Direction seulement : fin d'abonnement proche ou « à payer » (bandeau, décision 094). */
+  abonnement?: EtatAbonnement | null;
 }
 
 /** Profil rendu par Laravel (POST /connexion, GET /moi). */
@@ -25,6 +28,7 @@ interface ProfilServeur {
   espace: Espace;
   ecole: { lien: string; nom: string } | null;
   droits: string[];
+  abonnement?: EtatAbonnement | null;
 }
 
 const FONCTION: Record<Espace, string> = {
@@ -37,7 +41,7 @@ const FONCTION: Record<Espace, string> = {
 
 function depuisServeur(p: ProfilServeur): Session {
   fixerEcole(p.ecole?.lien ?? '');
-  return { espace: p.espace, email: p.email ?? undefined, nom: p.nom, fonction: p.ecole ? `${FONCTION[p.espace]} · ${p.ecole.nom}` : FONCTION[p.espace], permissions: p.droits, ecole: p.ecole?.lien };
+  return { espace: p.espace, email: p.email ?? undefined, nom: p.nom, fonction: p.ecole ? `${FONCTION[p.espace]} · ${p.ecole.nom}` : FONCTION[p.espace], permissions: p.droits, ecole: p.ecole?.lien, abonnement: p.abonnement ?? null };
 }
 
 const TOUTES = ['eleves', 'classes', 'professeurs', 'notes', 'bulletins', 'caisse', 'remboursements.decider', 'utilisateurs', 'parametres', 'emplois', 'absences'];

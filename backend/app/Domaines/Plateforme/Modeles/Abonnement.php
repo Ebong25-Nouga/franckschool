@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $date_debut
  * @property Carbon $date_fin
  * @property bool $est_essai
+ * @property int|null $dernier_rappel_jours dernier rappel envoyé (15, 7, 1 jour avant), pour ne pas le répéter
  */
 class Abonnement extends Model
 {
@@ -32,7 +33,7 @@ class Abonnement extends Model
 
     protected $fillable = [
         'etablissement_id', 'plan_id', 'statut', 'duree_mois', 'mois_offerts', 'montant',
-        'date_debut', 'date_fin', 'est_essai', 'abonnement_precedent_id', 'renouvellement_auto', 'cree_par',
+        'date_debut', 'date_fin', 'est_essai', 'abonnement_precedent_id', 'renouvellement_auto', 'cree_par', 'dernier_rappel_jours',
     ];
 
     protected $hidden = ['essai_unique'];
@@ -49,6 +50,7 @@ class Abonnement extends Model
             'date_fin' => 'date:Y-m-d',
             'est_essai' => 'boolean',
             'renouvellement_auto' => 'boolean',
+            'dernier_rappel_jours' => 'integer',
         ];
     }
 

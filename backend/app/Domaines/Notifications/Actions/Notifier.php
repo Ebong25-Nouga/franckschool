@@ -99,6 +99,21 @@ final class Notifier
             ->values();
     }
 
+    /**
+     * Les administrateurs (direction) de l'école : abonnement, paiement de l'école.
+     * Pas de contrôle des droits ici : l'école peut être bloquée, ils doivent quand même être prévenus.
+     *
+     * @return Collection<int, Utilisateur>
+     */
+    public function administrateurs(): Collection
+    {
+        $ids = DB::table('etablissement_utilisateurs')->where('etablissement_id', $this->ecole->id())
+            ->where('statut', 'actif')->where('type_compte', 'administrateur')
+            ->distinct()->pluck('utilisateur_id');
+
+        return $this->valides($ids->all());
+    }
+
     /** @return array<string, array{email: bool, push: bool}> */
     public static function preferences(Utilisateur $utilisateur): array
     {

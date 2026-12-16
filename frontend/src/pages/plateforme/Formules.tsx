@@ -218,9 +218,11 @@ export default function Formules() {
           <h2 className="text-[17px] font-semibold">Règles d’échéance</h2>
           <p className="mt-1 text-[13px] text-encre-doux">Pour toutes les formules</p>
           <dl className="mt-3">
-            <Regle titre="Rappels avant l’échéance" detail="Par e-mail, SMS et dans l’espace de l’école" valeur={t.regles.rappels.map((j) => `${j} j`).join(' · ')} />
-            <Regle titre="Délai de grâce" detail="Tout fonctionne, avec un bandeau « à payer »" valeur={`${t.regles.grace} jours`} />
-            <Regle titre="Après le délai de grâce" detail="Aucune donnée n’est supprimée" valeur="Accès bloqué" />
+            <Regle titre="Rappels, abonnement de 12 mois" detail="Dans la cloche, par e-mail et sur le téléphone de la direction" valeur={jours(t.regles.rappels)} />
+            <Regle titre="Rappels, autres durées et essai" detail="6, 3 et 1 mois, essai gratuit" valeur={jours(t.regles.rappelsAutres)} />
+            <Regle titre="Jours en plus après la fin" detail="Tout fonctionne, avec un bandeau « Abonnement à payer »" valeur={`12 mois : ${t.regles.grace} j · 6 mois : ${t.regles.grace6} j`} />
+            <Regle titre="3 mois, 1 mois et essai" detail="Pas de jours en plus" valeur="Bloqué le lendemain" />
+            <Regle titre="Après les jours en plus" detail="Aucune donnée n’est supprimée" valeur="Accès bloqué" />
             <Regle titre="Essai gratuit à l’inscription" detail="Formule choisie, sans paiement" valeur={`${t.regles.essai} jours`} />
           </dl>
           <div className="mt-4 flex justify-end"><Button variant="secondary" size="sm" icon={Pencil} onClick={() => setRegles(true)}>Modifier les règles</Button></div>
@@ -271,7 +273,7 @@ export default function Formules() {
           onClose={() => setRegles(false)}
           onValider={async (r, motif) => {
             await enregistrerReglagesPage(t.reductions, r, motif);
-            if (!MODE_API) journal('Règles d’échéance modifiées', `Rappels ${r.rappels.join(', ')} j · grâce ${r.grace} j · essai ${r.essai} j · motif : ${motif}`);
+            if (!MODE_API) journal('Règles d’échéance modifiées', `Rappels 12 mois ${r.rappels.join(', ')} j · autres ${r.rappelsAutres.join(', ')} j · en plus ${r.grace} j (12 mois), ${r.grace6} j (6 mois) · essai ${r.essai} j · motif : ${motif}`);
             setRegles(false);
             toast('Règles enregistrées.');
           }}
@@ -389,24 +391,44 @@ function ModalReductions({ r, onClose, onValider }: { r: Reductions; onClose: ()
   );
 }
 
+const jours = (l: number[]) => l.map((j) => `${j} j`).join(' · ');
+
+/** « 15, 7, 1 » → [15, 7, 1] : sans doublon, du plus loin au plus proche. */
+const lireRappels = (texte: string) => Array.from(new Set(texte.split(/[,;\s]+/).map((x) => nombre(x)).filter((x) => x > 0))).sort((a, b) => b - a);
+
+function erreurRappels(liste: number[], quoi: string) {
+  if (!liste.length) return `Indiquez au moins un rappel (${quoi}).`;
+  if (liste.length > 5) return `Au plus 5 rappels (${quoi}).`;
+  return liste[0] > 60 ? `Un rappel se fait au plus 60 jours avant (${quoi}).` : '';
+}
+
 function ModalRegles({ r, onClose, onValider }: { r: Regles; onClose: () => void; onValider: (r: Regles, motif: string) => Promise<void> }) {
   const e = useEnvoi();
   const [rappels, setRappels] = useState(r.rappels.join(', '));
+  const [rappelsAutres, setRappelsAutres] = useState(r.rappelsAutres.join(', '));
   const [grace, setGrace] = useState(String(r.grace));
+  const [grace6, setGrace6] = useState(String(r.grace6));
   const [essai, setEssai] = useState(String(r.essai));
-  const liste = Array.from(new Set(rappels.split(/[,;\s]+/).map((x) => nombre(x)).filter((x) => x > 0))).sort((a, b) => b - a);
-  const erreur = !liste.length ? 'Indiquez au moins un rappel (en jours).' : liste.length > 5 ? 'Au plus 5 rappels.' : liste[0] > 60 ? 'Un rappel se fait au plus 60 jours avant.' : nombre(grace) > 60 ? 'Le délai de grâce ne peut pas dépasser 60 jours.' : nombre(essai) > 90 ? 'L’essai ne peut pas dépasser 90 jours.' : '';
+  const liste = lireRappels(rappels);
+  const listeAutres = lireRappels(rappelsAutres);
+  const erreur =
+    erreurRappels(liste, '12 mois') ||
+    erreurRappels(listeAutres, 'autres durées') ||
+    (nombre(grace) > 60 || nombre(grace6) > 60 ? 'Les jours en plus ne peuvent pas dépasser 60.' : nombre(essai) > 90 ? 'L’essai ne peut pas dépasser 90 jours.' : '');
+  const regles = { rappels: liste, rappelsAutres: listeAutres, grace: nombre(grace), grace6: nombre(grace6), essai: nombre(essai) };
   return (
     <Modal
       title="Modifier les règles d’échéance"
       lead="Elles s’appliquent à toutes les formules. Aucune donnée n’est jamais supprimée."
       onClose={e.envoi ? () => undefined : onClose}
-      footer={<><Button variant="secondary" disabled={e.envoi} onClick={onClose}>Annuler</Button><Button disabled={!!erreur || e.motifManquant || e.envoi} onClick={() => e.lancer((motif) => onValider({ rappels: liste, grace: nombre(grace), essai: nombre(essai) }, motif))}>{e.envoi ? 'Enregistrement…' : 'Enregistrer'}</Button></>}
+      footer={<><Button variant="secondary" disabled={e.envoi} onClick={onClose}>Annuler</Button><Button disabled={!!erreur || e.motifManquant || e.envoi} onClick={() => e.lancer((motif) => onValider(regles, motif))}>{e.envoi ? 'Enregistrement…' : 'Enregistrer'}</Button></>}
     >
       <div className="grid gap-4">
-        <Champ label="Rappels avant l’échéance (jours)" note="Séparés par des virgules, par exemple : 15, 7, 1"><input className="field-input" value={rappels} onChange={(e) => setRappels(e.target.value)} /></Champ>
-        <div className="grid grid-cols-2 gap-4">
-          <Champ label="Délai de grâce (jours)"><input inputMode="numeric" className="field-input" value={grace} onChange={(e) => setGrace(e.target.value)} /></Champ>
+        <Champ label="Rappels, abonnement de 12 mois (jours avant la fin)" note="Séparés par des virgules, par exemple : 15, 7, 1"><input className="field-input" value={rappels} onChange={(e) => setRappels(e.target.value)} /></Champ>
+        <Champ label="Rappels, autres durées et essai (jours avant la fin)" note="Par exemple : 7, 1"><input className="field-input" value={rappelsAutres} onChange={(e) => setRappelsAutres(e.target.value)} /></Champ>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Champ label="Jours en plus, 12 mois"><input inputMode="numeric" className="field-input" value={grace} onChange={(e) => setGrace(e.target.value)} /></Champ>
+          <Champ label="Jours en plus, 6 mois"><input inputMode="numeric" className="field-input" value={grace6} onChange={(e) => setGrace6(e.target.value)} /></Champ>
           <Champ label="Essai à l’inscription (jours)"><input inputMode="numeric" className="field-input" value={essai} onChange={(e) => setEssai(e.target.value)} /></Champ>
         </div>
       </div>

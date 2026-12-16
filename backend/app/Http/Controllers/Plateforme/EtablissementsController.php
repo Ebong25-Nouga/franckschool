@@ -8,9 +8,12 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Journal\Journaliser;
 use App\Domaines\Plateforme\Actions\OuvrirEcole;
+use App\Domaines\Plateforme\ArchiveEcole;
+use App\Domaines\Plateforme\Echeances;
 use App\Domaines\Plateforme\Modeles\Abonnement;
 use App\Domaines\Plateforme\Modeles\HistoriqueAbonnement;
 use App\Domaines\Plateforme\Modeles\PlanAbonnement;
+use App\Domaines\Plateforme\Tarifs;
 use App\Http\Controllers\Controller;
 use App\Socle\Contacts\RegleTelephone;
 use App\Socle\Ecole\EcoleCourante;
@@ -22,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
@@ -145,21 +149,45 @@ class EtablissementsController extends Controller
                     : 'Cette école n\'est pas suspendue.']);
             }
 
+            // Réactiver une école dont l'abonnement est fini la laisse bloquée (« expire ») jusqu'au paiement (décision 094).
+            $courant = $this->abonnementCourant($ecole->id);
+            if ($vers === 'actif' && $courant?->statut === 'expire') {
+                $vers = 'expire';
+            }
             $ecole->update(['statut' => $vers]);
             HistoriqueAbonnement::create([
                 'etablissement_id' => $ecole->id,
-                'abonnement_id' => $this->abonnementCourant($ecole->id)?->id,
+                'abonnement_id' => $courant?->id,
                 'ancien_statut' => $depuis === 'actif' ? 'active' : 'suspendue',
-                'nouveau_statut' => $vers === 'actif' ? 'active' : 'suspendue',
+                'nouveau_statut' => match ($vers) {
+                    'actif' => 'active', 'expire' => 'expire', default => 'suspendue'
+                },
                 'motif' => $donnees['motif'],
                 'effectue_par' => $auteur->id,
             ]);
             $this->journal->ecrire($auteur, 'modification', 'Établissements', 'etablissement', $ecole->id,
-                'École '.$ecole->nom.($vers === 'suspendu' ? ' suspendue' : ' réactivée')." (motif : {$donnees['motif']})",
+                'École '.$ecole->nom.match ($vers) {
+                    'suspendu' => ' suspendue', 'expire' => ' réactivée (abonnement fini : reste bloquée jusqu\'au paiement)', default => ' réactivée'
+                }." (motif : {$donnees['motif']})",
                 ['avant' => ['statut' => $depuis], 'apres' => ['statut' => $vers], 'motif' => $donnees['motif']]);
         });
 
         return response()->json(['data' => $this->presenter(collect([$etablissement->refresh()]))[0]]);
+    }
+
+    /**
+     * Archive .zip de l'école (Excel + copie complète), surtout quand elle arrête (décision 094).
+     * Données de toute une école : chaque téléchargement est noté dans le journal.
+     */
+    public function archive(Request $request, Etablissement $etablissement, ArchiveEcole $archive): BinaryFileResponse
+    {
+        $chemin = $archive->creer($etablissement);
+        $this->journal->ecrire($this->utilisateur($request), 'creation', 'Établissements', 'etablissement', $etablissement->id,
+            'Archive téléchargée : '.$etablissement->nom);
+
+        return response()->download($chemin, 'archive-'.$etablissement->slug.'-'.now('Africa/Douala')->format('Y-m-d').'.zip', [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend();
     }
 
     /* ---------------- Administrateurs ---------------- */
@@ -238,6 +266,7 @@ class EtablissementsController extends Controller
     private function presenter(Collection $ecoles): array
     {
         $ids = $ecoles->pluck('id')->all();
+        $reglages = Tarifs::reglages();
         $abonnements = Abonnement::with('plan:id,nom')->whereIn('etablissement_id', $ids)
             ->orderByDesc('date_fin')->orderByDesc('id')->get()->unique('etablissement_id')->keyBy('etablissement_id');
         $admins = collect($this->presenterAdmins($this->requeteAdmins()->whereIn('utilisateurs.etablissement_id', $ids)->orderBy('utilisateurs.id')->get()))
@@ -265,7 +294,8 @@ class EtablissementsController extends Controller
                 'date_debut' => $a->date_debut->toDateString(),
                 'date_fin' => $a->date_fin->toDateString(),
                 'montant' => $a->montant,
-            ],
+                'duree_mois' => $a->duree_mois,
+            ] + array_intersect_key(Echeances::etat($a, $reglages), array_flip(['fin_acces', 'jours_avant_fin', 'alerte'])),
             'administrateurs' => $admins->get($e->id, collect())->values()->all(),
         ])->values()->all();
     }

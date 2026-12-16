@@ -28,11 +28,12 @@ export interface Formule {
   active: boolean;
 }
 export interface Reductions { m3: number; m6: number; m12: number; moisOfferts12: number }
-export interface Regles { rappels: number[]; grace: number; essai: number }
+/** Décision 094 : 12 mois → rappels 15, 7, 1 et 15 jours en plus ; 6 mois → 5 jours en plus ; autres durées → rappels 7, 1, rien en plus. */
+export interface Regles { rappels: number[]; rappelsAutres: number[]; grace: number; grace6: number; essai: number }
 export interface Tarifs { v: number; formules: Formule[]; reductions: Reductions; regles: Regles }
 
 const CLE = 'fs.formules';
-const VERSION = 2; // 2 : décision 090 (Établissement 40 000, 10/15/20 %, 2 mois offerts)
+const VERSION = 3; // 2 : décision 090 (Établissement 40 000, 10/15/20 %, 2 mois offerts) ; 3 : décision 094 (rappels et jours en plus selon la durée)
 
 export const tarifsParDefaut = (): Tarifs => ({
   v: VERSION,
@@ -43,7 +44,7 @@ export const tarifsParDefaut = (): Tarifs => ({
   ],
   // Décision 090 : mêmes réductions pour toutes les formules
   reductions: { m3: 10, m6: 15, m12: 20, moisOfferts12: 2 },
-  regles: { rappels: [15, 7, 1], grace: 15, essai: 30 },
+  regles: { rappels: [15, 7, 1], rappelsAutres: [7, 1], grace: 15, grace6: 5, essai: 30 },
 });
 
 export function lireTarifs(): Tarifs {

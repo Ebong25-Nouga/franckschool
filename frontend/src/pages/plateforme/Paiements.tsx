@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/auth';
 import { Button, Drawer, EmptyState, Feuille, Figure, Modal, PageHeader, Panel, Pill, SearchInput, Segmented, Table, Td, useToast, type PillTone } from '../../components/kit';
+import { MODE_API } from '../../lib/api';
+import PaiementsServeur from './PaiementsServeur';
 import { aujourdhui, ecrireAbonnements, lireAbonnements, type Abonnement } from '../../lib/abonnements';
 import { maintenant } from '../../lib/horloge';
 import { imprimerDocument } from '../../lib/imprimer';
@@ -61,6 +63,10 @@ function Methode({ mode, children }: { mode: ModePaiement; children?: ReactNode 
 }
 
 export default function Paiements() {
+  return MODE_API ? <PaiementsServeur /> : <PaiementsDemo />;
+}
+
+function PaiementsDemo() {
   const toast = useToast();
   const { session } = useAuth();
   const moi = session?.nom ?? 'Super Administrateur';

@@ -88,7 +88,8 @@ it('montre au Super Admin les formules, la base interne des devis et les réglag
     expect(collect($data['formules'])->pluck('nom')->all())->toBe(['Essentiel', 'Établissement', 'Premium'])
         ->and($data['formules'][2]['base_interne_devis'])->toBe(100000)
         ->and($data['reglages'])->toMatchArray(['reduction_3_mois' => 10, 'reduction_6_mois' => 15, 'reduction_12_mois' => 20,
-            'mois_offerts_12_mois' => 2, 'duree_essai_jours' => 30, 'rappels_avant_echeance_jours' => [15, 7, 1], 'delai_grace_jours' => 15]);
+            'mois_offerts_12_mois' => 2, 'duree_essai_jours' => 30, 'rappels_avant_echeance_jours' => [15, 7, 1], 'delai_grace_jours' => 15,
+            'rappels_autres_durees_jours' => [7, 1], 'delai_grace_6_mois_jours' => 5]);
 });
 
 // ─── Modifier une formule ─────────────────────────────────────────────────

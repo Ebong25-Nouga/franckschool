@@ -26,8 +26,11 @@ final class Tarifs
         'reduction_12_mois' => [20, 'nombre', 'Réduction pour 12 mois, appliquée après les mois offerts (%)'],
         'mois_offerts_12_mois' => [2, 'nombre', 'Mois non payés sur 12 mois'],
         'duree_essai_jours' => [30, 'nombre', 'Essai gratuit à l\'inscription, une fois par école (jours)'],
-        'rappels_avant_echeance_jours' => [[15, 7, 1], 'liste', 'Rappels avant la fin de l\'abonnement (jours)'],
-        'delai_grace_jours' => [15, 'nombre', 'Délai de grâce après la fin, avant le blocage (jours)'],
+        // Décision 094 : les rappels et les jours en plus dépendent de la durée payée.
+        'rappels_avant_echeance_jours' => [[15, 7, 1], 'liste', 'Rappels avant la fin, abonnement de 12 mois (jours)'],
+        'rappels_autres_durees_jours' => [[7, 1], 'liste', 'Rappels avant la fin, autres durées et essai (jours)'],
+        'delai_grace_jours' => [15, 'nombre', 'Jours en plus après la fin, abonnement de 12 mois'],
+        'delai_grace_6_mois_jours' => [5, 'nombre', 'Jours en plus après la fin, abonnement de 6 mois'],
     ];
 
     public static function cle(string $nomCourt): string
