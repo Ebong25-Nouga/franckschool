@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { dateFr, nomEleve, Note, useDroit } from './commun';
 import type { EleveS, Matiere, StatutReleve } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { MODE_API } from '@/lib/api';
+import { NotesBulletinsServeur } from './NotesServeur';
 
 /* =========================================================
  * Notes et bulletins (décision du 28/11/2026)
@@ -87,7 +89,7 @@ function useCalculs(periode: Periode) {
   return { classes, classe };
 }
 
-export function NotesBulletins({ direction = false }: { direction?: boolean }) {
+function NotesBulletinsDemo({ direction = false }: { direction?: boolean }) {
   const { etat, modifier, journaliser, etatBulletins } = useSecretariat();
   const [publier, setPublier] = useState<string | null>(null);
   const peut = useDroit();
@@ -320,4 +322,8 @@ function Detail({ c, periode, peutRelancer, onRelancer, onBulletin }: {
       )}
     </div>
   );
+}
+
+export function NotesBulletins({ direction = false }: { direction?: boolean }) {
+  return MODE_API ? <NotesBulletinsServeur direction={direction} /> : <NotesBulletinsDemo direction={direction} />;
 }

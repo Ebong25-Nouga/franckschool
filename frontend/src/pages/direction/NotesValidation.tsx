@@ -8,6 +8,8 @@ import { Champ, dateHeureFr, Liste, nomEleve, Note, Zone } from '../secretariat/
 import { isoMinute, type Releve } from '../secretariat/donnees';
 import { noteSeq } from '../secretariat/Evaluations';
 import { useSecretariat, visibles } from '../secretariat/store';
+import { MODE_API } from '@/lib/api';
+import { RelevesServeur } from '../secretariat/NotesServeur';
 
 /**
  * Notes et validation (cahier admin § 8).
@@ -19,7 +21,7 @@ import { useSecretariat, visibles } from '../secretariat/store';
  */
 type Onglet = 'a_valider' | 'en_partie' | 'corrections' | 'validees' | 'historique';
 
-export default function NotesValidation() {
+function NotesValidationDemo() {
   const { etat, modifier, utilisateur, avertirParents } = useSecretariat();
   const toast = useToast();
   const [onglet, setOnglet] = useState<Onglet>('a_valider');
@@ -212,4 +214,8 @@ function Detail({ r, onValider, onCorriger, onSimuler }: { r: Releve; onValider:
       )}
     </section>
   );
+}
+
+export default function NotesValidation() {
+  return MODE_API ? <RelevesServeur /> : <NotesValidationDemo />;
 }

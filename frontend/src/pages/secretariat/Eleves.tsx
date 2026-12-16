@@ -8,11 +8,13 @@ import { entete, html, imprimer } from '@/lib/imprimer';
 import { BoutonsRetrait, Champ, dateFr, Grille, Liste, MenuActions, ModalMotif, montant, nomEleve, Pagination, Saisie, useDroit, Zone, type ActionMenu, espaceCourant, chemin } from './commun';
 import type { EleveS, TypeDepart } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { MODE_API } from '@/lib/api';
+import { ElevesServeur } from './ElevesServeur';
 
 const tonStatut = { nouveau: 'encre', ancien: 'neutre', redoublant: 'orange' } as const;
 const PAR_PAGE = 12;
 
-export default function Eleves() {
+function ElevesDemo() {
   const { etat } = useSecretariat();
   const peut = useDroit();
   const [onglet, setOnglet] = useState<'inscrits' | 'partis'>('inscrits');
@@ -375,3 +377,8 @@ function Depart({ e, onClose }: { e: EleveS; onClose: () => void }) {
   );
 }
 
+
+/** En mode serveur, l'écran lit et écrit sur le serveur ; sinon, la démo dans le navigateur. */
+export default function Eleves() {
+  return MODE_API ? <ElevesServeur /> : <ElevesDemo />;
+}

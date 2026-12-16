@@ -9,6 +9,8 @@ import { maintenant } from '@/lib/horloge';
 import { isoJour, jours as joursSemaine, type Appel, type Creneau } from './donnees';
 import { useSecretariat, visibles } from './store';
 import { chemin, dateFr, Liste, nomEleve } from './commun';
+import { MODE_API } from '@/lib/api';
+import { SuiviAppelsServeur } from './PresencesServeur';
 
 /* =========================================================
  * Appels des enseignants (décision 038)
@@ -45,7 +47,12 @@ export function OngletsPresence() {
   );
 }
 
-export function AppelsEnseignants({ lectureSeule = false, classe: classeFixe }: { lectureSeule?: boolean; classe?: string }) {
+export function AppelsEnseignants(props: { lectureSeule?: boolean; classe?: string }) {
+  // La vue « classe principale » reste en démonstration : le serveur n'a pas encore de route pour elle.
+  return MODE_API && !props.classe ? <SuiviAppelsServeur /> : <AppelsEnseignantsDemo {...props} />;
+}
+
+function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { lectureSeule?: boolean; classe?: string }) {
   const { etat, journaliser } = useSecretariat();
   const toast = useToast();
   const [now, setNow] = useState(maintenant);

@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils';
 import { BoutonsRetrait, Champ, ChoisirEleve, dateFr, Grille, Liste, ModalMotif, nomEleve, Note, Saisie } from './commun';
 import { bornesPlage, casesDuJour, dureePlage, enHeure, enMinutes, isoMinute, jours, lignesHoraires, plageDe, seCroisent, texteDuree, type Absence, type Creneau, type Justification, type Pause, type StatutAbsence } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { MODE_API } from '@/lib/api';
+import { EmploisServeur } from './EmploisServeur';
+import { AbsencesServeur } from './PresencesServeur';
 
 const tonAbsence: Record<StatutAbsence, 'stylo' | 'feutre' | 'valide'> = { non_justifiee: 'stylo', en_attente: 'feutre', justifiee: 'valide' };
 const libAbsence: Record<StatutAbsence, string> = { non_justifiee: 'Non justifiée', en_attente: 'Justificatif à vérifier', justifiee: 'Justifiée' };
@@ -17,6 +20,10 @@ const libAbsence: Record<StatutAbsence, string> = { non_justifiee: 'Non justifi�
  * Absences et retards
  * ======================================================= */
 export function Absences() {
+  return MODE_API ? <AbsencesServeur /> : <AbsencesDemo />;
+}
+
+function AbsencesDemo() {
   const { etat, modifier, retirer } = useSecretariat();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
@@ -270,6 +277,10 @@ function Selecteur({ label, valeur, options, onChange }: { label: string; valeur
  * L'emploi du temps d'un enseignant est déduit automatiquement de celui des classes.
  */
 export function EmploisDuTemps({ lectureSeule = false }: { lectureSeule?: boolean }) {
+  return MODE_API ? <EmploisServeur lectureSeule={lectureSeule} /> : <EmploisDemo lectureSeule={lectureSeule} />;
+}
+
+function EmploisDemo({ lectureSeule = false }: { lectureSeule?: boolean }) {
   const { etat, ajouter, modifier, enlever, avertirParents } = useSecretariat();
   const toast = useToast();
   const [params] = useSearchParams();

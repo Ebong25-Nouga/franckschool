@@ -40,9 +40,9 @@ class InscriptionsController extends Controller
             return response()->json(['data' => [], 'meta' => ['total' => 0, 'page' => 1, 'par_page' => self::PAR_PAGE], 'annee' => null]);
         }
 
-        $page = Inscription::where('annee_scolaire_id', $annee->id)
-            ->when($filtres['classe_id'] ?? null, fn ($requete, $classe) => $requete->where('classe_id', $classe))
-            ->when($filtres['statut'] ?? null, fn ($requete, $statut) => $requete->where('statut', $statut))
+        $page = Inscription::where('inscriptions.annee_scolaire_id', $annee->id)
+            ->when($filtres['classe_id'] ?? null, fn ($requete, $classe) => $requete->where('inscriptions.classe_id', $classe))
+            ->when($filtres['statut'] ?? null, fn ($requete, $statut) => $requete->where('inscriptions.statut', $statut))
             ->when($filtres['recherche'] ?? null, function ($requete, string $texte) {
                 $motif = '%'.addcslashes(trim($texte), '%_\\').'%';
                 $requete->whereHas('eleve', fn ($eleve) => $eleve->where(fn ($ou) => $ou

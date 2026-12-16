@@ -8,6 +8,12 @@ import { ecole } from '@/data/demo';
 import { isoMinute } from './donnees';
 import type { Enseignant, Parent } from './donnees';
 import { useSecretariat, visibles } from './store';
+import { MODE_API } from '@/lib/api';
+import { EnseignantsServeur } from './EnseignantsServeur';
+
+export function Enseignants() {
+  return MODE_API ? <EnseignantsServeur /> : <EnseignantsDemo />;
+}
 
 const telOk = (t: string) => /^(\+237)?6\d{8}$/.test(t.replace(/\s/g, ''));
 
@@ -164,7 +170,7 @@ function LierEnfant({ p, onClose }: { p: Parent; onClose: () => void }) {
 /* =========================================================
  * Enseignants
  * ======================================================= */
-export function Enseignants() {
+function EnseignantsDemo() {
   const { etat, retirer } = useSecretariat();
   const toast = useToast();
   const [q, setQ] = useState('');

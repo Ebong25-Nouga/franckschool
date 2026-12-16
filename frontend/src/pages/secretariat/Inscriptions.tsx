@@ -9,6 +9,8 @@ import { entete, html, imprimer } from '@/lib/imprimer';
 import { Champ, ChoisirEleve, dateFr, Grille, Liste, montant, nomEleve, Note, Saisie, useDroit, espaceCourant } from './commun';
 import { fraisDeClasse, type AncienEleve, type EleveS } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { MODE_API } from '@/lib/api';
+import { InscriptionsServeur } from './InscriptionsServeur';
 
 const suivant: Record<string, string> = { '6ème': '5ème', '5ème': '4ème', '4ème': '3ème', '3ème': '2nde', '2nde': '1ère', '1ère': 'Tle' };
 
@@ -26,7 +28,7 @@ export function ficheInscription(e: EleveS, tuteur: string, telephone: string) {
     <div class="signature"><div>Le parent ou tuteur<div class="ligne"></div></div><div>Le secrétariat<div class="ligne"></div></div></div>`);
 }
 
-export default function Inscriptions() {
+function InscriptionsDemo() {
   const { etat } = useSecretariat();
   const [onglet, setOnglet] = useState<'nouvelle' | 'reinscription' | 'liste'>('nouvelle');
   const annee = etat.annees[0];
@@ -366,4 +368,9 @@ function ListeInscriptions() {
       </Bloc>
     </div>
   );
+}
+
+/** En mode serveur, l'écran lit et écrit sur le serveur ; sinon, la démo dans le navigateur. */
+export default function Inscriptions() {
+  return MODE_API ? <InscriptionsServeur /> : <InscriptionsDemo />;
 }

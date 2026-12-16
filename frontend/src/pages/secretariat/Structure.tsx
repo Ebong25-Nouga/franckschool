@@ -6,11 +6,21 @@ import { ecole } from '@/data/demo';
 import { BoutonsRetrait, Champ, Grille, Liste, nombre, Note, Saisie } from './commun';
 import type { Classe, Matiere } from './donnees';
 import { useSecretariat, visibles } from './store';
+import { MODE_API } from '@/lib/api';
+import { ClassesServeur, MatieresServeur } from './StructureServeur';
+
+/** En mode serveur, les écrans lisent et écrivent sur le serveur ; sinon, la démo dans le navigateur. */
+export function Classes() {
+  return MODE_API ? <ClassesServeur /> : <ClassesDemo />;
+}
+export function Matieres() {
+  return MODE_API ? <MatieresServeur /> : <MatieresDemo />;
+}
 
 /* =========================================================
  * Classes
  * ======================================================= */
-export function Classes() {
+function ClassesDemo() {
   const { etat, retirer } = useSecretariat();
   const toast = useToast();
   const [edition, setEdition] = useState<Classe | 'nouvelle' | null>(null);
@@ -111,7 +121,7 @@ function EditionClasse({ c, onClose }: { c: Classe | null; onClose: () => void }
  * ======================================================= */
 const groupes = { 1: 'Groupe 1 · Littéraire', 2: 'Groupe 2 · Scientifique', 3: 'Groupe 3 · Complémentaire' } as const;
 
-export function Matieres() {
+function MatieresDemo() {
   const { etat, retirer } = useSecretariat();
   const toast = useToast();
   const classes = visibles(etat.classes);

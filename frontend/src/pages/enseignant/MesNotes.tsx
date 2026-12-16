@@ -8,6 +8,8 @@ import { appreciation, note } from '@/data/demo';
 import { datesSaisie, isoMinute, type EtapeValidation, type Releve, type StatutReleve } from '../secretariat/donnees';
 import { aujourdhui, useSecretariat, visibles } from '../secretariat/store';
 import { useEnseignant } from './EspaceEnseignant';
+import { MODE_API } from '@/lib/api';
+import { MesNotesServeur } from './MesNotesServeur';
 
 /* =========================================================
  * Circuit des notes (décision 061)
@@ -92,7 +94,7 @@ const derniere = (r: Releve, action: EtapeValidation['action']) => [...r.histori
 /* ===============================================================
  * Page « Mes notes »
  * ============================================================= */
-export function MesNotes() {
+function MesNotesDemo() {
   const { profil } = useEnseignant();
   const { releves, elevesDe, finSaisie } = useMesReleves();
   const [params, setParams] = useSearchParams();
@@ -482,4 +484,6 @@ export function ListeEleves() {
   );
 }
 
-
+export function MesNotes() {
+  return MODE_API ? <MesNotesServeur /> : <MesNotesDemo />;
+}

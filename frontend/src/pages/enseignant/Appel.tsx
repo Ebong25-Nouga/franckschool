@@ -8,6 +8,8 @@ import { useEnseignant } from './EspaceEnseignant';
 import { isoJour, isoMinute, jours as joursSemaine, type Appel, type Creneau, type Signale } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
 import { AppelsEnseignants } from '../secretariat/Appels';
+import { MODE_API } from '@/lib/api';
+import { AppelServeur } from './AppelServeur';
 
 /* =========================================================
  * Faire l'appel (décision 038)
@@ -142,6 +144,10 @@ function Choix({ id, label, aide, valeur, options, onChange, note, className }: 
 
 /* ---------- Page ---------- */
 export default function FaireAppel() {
+  return MODE_API ? <AppelServeur /> : <FaireAppelDemo />;
+}
+
+function FaireAppelDemo() {
   const appels = useAppels();
   const simulee = heureSimulee();
   const { now, setNow } = appels;

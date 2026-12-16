@@ -283,6 +283,8 @@ it('liste les inscrits de l\'année active par ordre alphabétique, par classe o
 
     expect(collect($this->getJson(URL_INSCRIPTIONS.'?classe_id='.$this->sixiemeA['id'])->json('data'))->pluck('eleve.nom')->all())->toBe(['NGONO', 'ZANG']);
     expect($this->getJson(URL_INSCRIPTIONS.'?recherche=aben')->json('data'))->toHaveCount(1);
+    // Filtre par statut avec la classe (fenêtre « Saisir une absence ») : plus d'erreur 500.
+    expect($this->getJson(URL_INSCRIPTIONS.'?statut=active&par_page=200&classe_id='.$this->sixiemeA['id'])->assertOk()->json('data'))->toHaveCount(2);
     expect($this->getJson(URL_INSCRIPTIONS.'?annee_scolaire_id='.$this->an2->id)->json('data'))->toHaveCount(0);
 
     // Sur la page « Élèves », la classe de l'année active apparaît.

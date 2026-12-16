@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import { Champ, Grille, Note, Saisie } from '../secretariat/commun';
 import { modeleBulletinDefaut, type ModeleBulletin as Modele, type Parametres } from '../secretariat/donnees';
 import { useSecretariat } from '../secretariat/store';
+import { MODE_API } from '@/lib/api';
+import { ModeleBulletinServeur } from '../secretariat/NotesServeur';
 
 /* =========================================================
  * Modèle de bulletin (décisions 033-034)
@@ -129,7 +131,7 @@ function Apercu({ p }: { p: Parametres }) {
 }
 
 /* ---------- Page ---------- */
-export default function ModeleBulletin() {
+function ModeleBulletinDemo() {
   const { etat, majParametres } = useSecretariat();
   const toast = useToast();
   const [p, setP] = useState<Parametres>(etat.parametres);
@@ -313,4 +315,8 @@ export default function ModeleBulletin() {
       )}
     </>
   );
+}
+
+export default function ModeleBulletin() {
+  return MODE_API ? <ModeleBulletinServeur /> : <ModeleBulletinDemo />;
 }
