@@ -4,6 +4,7 @@ use App\Socle\Http\ErreursApi;
 use App\Socle\Http\ExigerLeDroit;
 use App\Socle\Http\FixerEcoleDuLien;
 use App\Socle\Http\ForcerReponseJson;
+use App\Socle\Http\LimiterParRoute;
 use App\Socle\Http\ReserveALaPlateforme;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -29,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'ecole' => FixerEcoleDuLien::class,
             'plateforme' => ReserveALaPlateforme::class,
             'droit' => ExigerLeDroit::class,
+            // Un compteur de limite par adresse, pas un seul pour toutes (décision 098).
+            'throttle' => LimiterParRoute::class,
         ]);
 
         // L'école est fixée juste après la connexion et AVANT la recherche des

@@ -7,6 +7,7 @@ use App\Domaines\Caisse\Actions\EnregistrerDepense;
 use App\Domaines\Caisse\Modeles\DemandeRemboursement;
 use App\Domaines\Caisse\Modeles\Paiement;
 use App\Domaines\Eleves\Modeles\Inscription;
+use App\Domaines\PaiementEnLigne\Modeles\PaiementEnLigne;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
@@ -73,6 +74,25 @@ final class PrevenirEcole
             "Paiement reçu pour {$eleve}",
             'Paiement de '.EnregistrerDepense::fcfa($paiement->montant)." enregistré pour {$eleve} (reçu {$numeroRecu}). Merci.",
             '/parent/paiements', $paiement);
+    }
+
+    /**
+     * Lot 8a, pour la caisse : « Paiement en ligne de 10 000 FCFA reçu pour NGONO Marie ».
+     * Argent en trop (scolarité déjà soldée) : dit clairement, à garder ou à rembourser.
+     */
+    public function paiementEnLigne(PaiementEnLigne $paiement, Inscription $inscription): void
+    {
+        $eleve = $inscription->eleve->nomComplet();
+        $texte = 'Paiement en ligne de '.EnregistrerDepense::fcfa($paiement->montant)." reçu pour {$eleve}, enregistré dans la caisse.";
+
+        if ($paiement->montant_en_trop > 0) {
+            $texte = 'Paiement en ligne de '.EnregistrerDepense::fcfa($paiement->montant)." reçu pour {$eleve}. Attention : "
+                .EnregistrerDepense::fcfa($paiement->montant_en_trop).' en trop (scolarité déjà soldée). À garder pour plus tard ou à rembourser depuis Nelsius.';
+        }
+
+        $this->notifier->envoyer($this->notifier->ayantLeDroit('caisse'), 'paiement_en_ligne', 'paiements',
+            $paiement->montant_en_trop > 0 ? "Paiement en ligne en trop pour {$eleve}" : "Paiement en ligne reçu pour {$eleve}",
+            $texte, '/secretariat/caisse', $paiement);
     }
 
     public function remboursementDemande(DemandeRemboursement $demande, string $eleve, Utilisateur $auteur): void

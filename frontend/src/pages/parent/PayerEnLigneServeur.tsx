@@ -1,0 +1,144 @@
+/**
+ * Bloc « Payer en ligne » du parent (lot 8a, décision 098), en mode serveur.
+ * - École sans clé Nelsius : « payez au secrétariat ».
+ * - Scolarité soldée : plus de bouton.
+ * - Paiement déjà en cours (autre parent, moins de 15 minutes) : on ne peut payer que le reste.
+ * Le serveur revérifie toujours le montant : ce bloc aide seulement à bien le choisir.
+ */
+import { CheckCircle2, Clock, Smartphone } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/kit';
+import { ErreurApi } from '@/lib/api';
+import { fcfa } from '@/lib/caisseServeur';
+import { adresseSure, demarrerPaiement, type EtatEnLigne, etatEnLigne } from '@/lib/paiementEnLigneServeur';
+
+const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const encadre = 'mt-5 rounded-2xl bg-papier p-4 text-[13.5px] leading-relaxed';
+
+export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; prenom: string }) {
+  const [etat, setEtat] = useState<EtatEnLigne | null>(null);
+  const [montant, setMontant] = useState('');
+  const [erreur, setErreur] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const occupe = useRef(false);
+
+  // Retour arrière depuis la page Nelsius (page gardée en mémoire) : le bouton redevient utilisable.
+  useEffect(() => {
+    const retour = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      occupe.current = false;
+      setEnvoi(false);
+    };
+    window.addEventListener('pageshow', retour);
+    return () => window.removeEventListener('pageshow', retour);
+  }, []);
+
+  useEffect(() => {
+    let actif = true;
+    etatEnLigne(eleveId)
+      .then((e) => {
+        if (!actif) return;
+        setEtat(e);
+        setMontant(e.scolarite && e.scolarite.maximum > 0 ? String(e.scolarite.maximum) : '');
+      })
+      .catch((e: unknown) => {
+        if (actif) setErreur(e instanceof ErreurApi ? e.premier : 'Le paiement en ligne n’a pas pu être chargé.');
+      });
+    return () => {
+      actif = false;
+    };
+  }, [eleveId]);
+
+  if (erreur && !etat) return <p role="alert" className="mt-4 text-[13px] font-semibold text-stylo">{erreur}</p>;
+  if (!etat) return <p role="status" className="mt-4 text-[13px] text-encre-doux">Chargement du paiement en ligne…</p>;
+
+  const s = etat.scolarite;
+  if (!etat.actif) {
+    return <p className={`${encadre} text-encre-doux`}>Le paiement en ligne n’est pas encore disponible pour cette école. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).</p>;
+  }
+  if (!s || s.reste === null) return <p className={`${encadre} text-encre-doux`}>L’école n’a pas encore fixé le prix : le paiement en ligne s’ouvrira ensuite.</p>;
+  if (s.reste <= 0) {
+    return (
+      <p className={`${encadre} flex items-center gap-2 font-semibold text-valide`}>
+        <CheckCircle2 className="size-5 shrink-0" aria-hidden /> Scolarité soldée. Merci.
+      </p>
+    );
+  }
+
+  const valeur = Number(montant);
+  const valide = montant !== '' && Number.isInteger(valeur) && valeur >= s.minimum && valeur <= s.maximum;
+  const mien = etat.en_cours.find((p) => p.mien);
+  const autres = etat.en_cours.filter((p) => !p.mien);
+
+  const payer = async () => {
+    if (occupe.current || !valide) return;
+    occupe.current = true;
+    setEnvoi(true);
+    setErreur('');
+    try {
+      const r = await demarrerPaiement(eleveId, valeur);
+      if (!adresseSure(r.adresse)) throw new Error('adresse');
+      window.location.assign(r.adresse);
+    } catch (e: unknown) {
+      setErreur(e instanceof ErreurApi ? e.premier : 'Le paiement n’a pas pu commencer. Réessayez.');
+      occupe.current = false;
+      setEnvoi(false);
+    }
+  };
+
+  return (
+    <div className="mt-5 rounded-2xl bg-papier p-4">
+      <h3 className="flex items-center gap-2 font-display text-base font-bold">
+        <Smartphone className="size-4" aria-hidden /> Payer en ligne
+      </h3>
+
+      {mien && (
+        <p className="mt-2 flex items-start gap-2 text-[13.5px] text-encre-doux">
+          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            Votre paiement de {fcfa(mien.montant)} est en cours (jusqu’à {heure(mien.expire_a)}).{' '}
+            {mien.reference && (
+              <Link className="font-semibold text-brand-700 underline" to={`/parent/paiements/retour?reference=${encodeURIComponent(mien.reference)}`}>
+                Voir où il en est
+              </Link>
+            )}
+          </span>
+        </p>
+      )}
+      {autres.length > 0 && (
+        <p className="mt-2 flex items-start gap-2 text-[13.5px] text-encre-doux">
+          <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            Un autre paiement de {fcfa(autres.reduce((t, p) => t + p.montant, 0))} est en cours pour {prenom}.
+          </span>
+        </p>
+      )}
+
+      {s.maximum <= 0 ? (
+        <p className="mt-3 text-[13.5px] font-semibold">Tout le reste est déjà en cours de paiement. Réessayez dans quelques minutes si ce paiement n’aboutit pas.</p>
+      ) : (
+        <>
+          <label className="mt-3 block">
+            <span className="field-label">Montant à payer (FCFA)</span>
+            <input
+              inputMode="numeric"
+              className="field-input chiffres"
+              value={montant}
+              onChange={(e) => setMontant(e.target.value.replace(/\D/g, ''))}
+              aria-describedby={erreur ? 'aide-montant erreur-montant' : 'aide-montant'}
+              aria-invalid={montant !== '' && !valide}
+            />
+          </label>
+          <p id="aide-montant" className="mt-1.5 text-[13px] text-encre-doux">
+            Minimum {fcfa(s.minimum)} · maximum {fcfa(s.maximum)}. Vous pouvez payer petit à petit. Les frais Mobile Money sont ajoutés par Nelsius.
+          </p>
+          {erreur && <p id="erreur-montant" role="alert" className="mt-2 text-[13px] font-semibold text-stylo">{erreur}</p>}
+          <Button className="mt-3 w-full sm:w-auto" icon={Smartphone} disabled={!valide || envoi} onClick={payer}>
+            {envoi ? 'Ouverture de la page de paiement…' : valide ? `Payer ${fcfa(valeur)} en ligne` : 'Payer en ligne'}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

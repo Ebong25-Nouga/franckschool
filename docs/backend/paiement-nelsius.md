@@ -30,11 +30,11 @@ Il faut aussi vérifier que ce kit est bien le kit officiel : il est publié par
 | Sujet | Ce que dit le kit | Explication simple |
 |---|---|---|
 | Adresse de l'API | `https://api.nelsiuspay.com/api/v1` | L'adresse à laquelle notre serveur parle à Nelsius |
-| Clé secrète | `sk_…`, envoyée dans l'en-tête `Authorization: Bearer sk_…` | Comme le mot de passe de l'école chez Nelsius. **Seulement sur le serveur, jamais dans les écrans** |
-| Clé publique | `pk_…`, envoyée dans l'en-tête `X-Api-Key` | Peut être vue, mais ne permet pas de tout faire |
+| Clé secrète | `sk_…`, envoyée dans l'en-tête `X-Api-Key: sk_…` (documentation officielle ; le vieux kit disait `Authorization: Bearer`) | Comme le mot de passe de l'école chez Nelsius. **Seulement sur le serveur, jamais dans les écrans** |
+| Clé publique | `pk_…` (pour les formulaires intégrés, pas utilisée) | Peut être vue, mais ne permet pas de tout faire |
 | Payer par Mobile Money | `POST payments/charge` | Demande d'encaissement sur le téléphone du parent |
 | Vérifier un paiement | `GET payments/{référence}` | Utile si l'avis de paiement n'arrive pas : on demande nous-mêmes « PAY-0042 est-il payé ? » |
-| Page de paiement Nelsius | `POST checkout/initiate` | Nelsius donne un lien (`payment_url`) ; le parent paie sur la page de Nelsius |
+| Page de paiement Nelsius | `POST checkout/initiate` | Nelsius donne un lien (`checkout_url`) ; le parent paie sur la page de Nelsius |
 | Avis de paiement signé | Signature HMAC-SHA256 du message reçu, avec la clé `whsec_…`, dans l'en-tête `X-Nelsius-Signature` | Un « cachet » qui prouve que l'avis vient de Nelsius et n'a pas été modifié |
 | Événement « payé » | `payment.success` | Le seul avis qui permet de marquer un paiement comme payé |
 | Opérateurs | `mtn_momo`, `orange_money` | — |
@@ -48,17 +48,17 @@ Il faut aussi vérifier que ce kit est bien le kit officiel : il est publié par
 
 | # | Question | Pourquoi c'est important |
 |---|---|---|
-| N1 | Noms exacts des champs pour payer par Mobile Money | Le kit se contredit : le code dit `phone` et `operator`, le mode d'emploi dit `phone_number`, `payment_method` et `country` |
-| N2 | Existe-t-il un **mode test** (sandbox) ? | Pour essayer sans vrai argent |
+| N1 | **Sans objet** : on utilise la page de paiement Nelsius (`checkout/initiate`), pas `payments/charge`. Noms exacts des champs pour payer par Mobile Money | Le kit se contredit : le code dit `phone` et `operator`, le mode d'emploi dit `phone_number`, `payment_method` et `country` |
+| N2 | **Réponse : oui**, clé `sk_test_` (numéro finissant par 000 = payé, 111 = échoué). Existe-t-il un **mode test** (sandbox) ? | Pour essayer sans vrai argent |
 | N3 | Liste des **états** d'un paiement (en attente, payé, échoué, expiré…) | Pour afficher le bon état au parent et à la caisse |
-| N4 | **Frais** de Nelsius, et qui les paie | Lié au point B4 de `a-faire-backend.md` |
-| N5 | **Remboursements** possibles ou non | En cas d'erreur de montant |
-| N6 | Un compte Nelsius par école, ou un seul compte pour la plateforme ? | Change où l'argent arrive |
-| N7 | Le kit est-il officiel ? | Sinon, appeler l'API directement avec le client HTTP de Laravel |
+| N4 | **Réponse : le parent** (`fee_bearer: customer`, décision 098). **Frais** de Nelsius, et qui les paie | Lié au point B4 de `a-faire-backend.md` |
+| N5 | **Réponse : à la main depuis le tableau de bord Nelsius**, noté dans l'écran Remboursements. **Remboursements** possibles ou non | En cas d'erreur de montant |
+| N6 | **Réponse : un compte par école** (décision 098). Un compte Nelsius par école, ou un seul compte pour la plateforme ? | Change où l'argent arrive |
+| N7 | **Réponse : on n'utilise pas le kit**, l'API est appelée avec le client HTTP de Laravel. Le kit est-il officiel ? | Sinon, appeler l'API directement avec le client HTTP de Laravel |
 
 ## 5. Règles de sécurité à respecter (lot 8)
 
-1. **Les clés vont dans `.env`**, jamais dans le code, les tests ou le dépôt. Exemple : `NELSIUS_SECRET_KEY=` (vide dans `.env.example`).
+1. **Les clés de chaque école sont collées dans Paramètres et gardées chiffrées en base** (décision 098), jamais dans le code, les tests, le dépôt ou une discussion. Le `.env` ne contient que l'adresse de l'API (`NELSIUS_URL`, facultative).
 2. **Vérifier la signature de chaque avis de paiement** avec `hash_equals` avant de croire quoi que ce soit. Un avis sans bonne signature est refusé.
 3. **Ne jamais croire le montant envoyé par l'écran** : le serveur recalcule le montant dû à partir des échéances.
 4. **Une référence ne sert qu'une fois** : si Nelsius envoie deux fois le même avis, le paiement n'est enregistré qu'une seule fois.
@@ -78,3 +78,25 @@ Il faut aussi vérifier que ce kit est bien le kit officiel : il est publié par
 6. Il **contacte** ensuite l'école.
 
 Différent de la **demande de démonstration** de la page d'accueil, qui part simplement sur le WhatsApp du propriétaire (pas de paiement, pas de table).
+
+
+## 7. Ce qui est fait (lot 8a, décision 098)
+
+| Partie | Où | En clair |
+|---|---|---|
+| Table `paiements_en_ligne` | migration `2027_01_02_000001` | Une ligne par essai : référence `FS-…`, montant, état (`en_attente`, `reussi`, `echoue`, `expire`), fin de réservation (`expire_a`), lien vers le paiement de la caisse, montant en trop. Règles MySQL : montant > 0, état connu, même école partout. |
+| Clés de l'école | `parametres_etablissements.nelsius_cle_secrete` et `nelsius_secret_webhook` | Chiffrées par Laravel, cachées dans les réponses. Écran : Direction > Paramètres > Paiement en ligne (droit `parametres.gerer`). |
+| Lancer un paiement | `POST /{ecole}/parent/eleves/{eleve}/paiement-en-ligne` | Vérifie le montant (min 1 000 F, max = reste − réservé), réserve 15 min, demande la page à Nelsius (`checkout/initiate`, `fee_bearer: customer`). |
+| Avis de Nelsius | `POST /webhooks/nelsius/{ecole}` | Signature `X-Nelsius-Signature` vérifiée, puis `GET payments/{ref}` pour connaître le vrai état. |
+| Page de retour | `/parent/paiements/retour?reference=FS-…` | Redemande l'état toutes les 4 s (2 min au plus) : marche même si l'avis n'arrive pas. |
+| Encaissement | `ConfirmerPaiementEnLigne` → `EncaisserPaiement` | Mode `en_ligne` (jamais proposé au guichet), clé `nelsius:FS-…` : une seule fois en caisse. |
+| Tests | `tests/Feature/PaiementEnLigne` (17 tests) | Nelsius simulé, aucun réseau, aucune vraie clé. |
+
+**Essai réel à faire par le propriétaire (en local, clé `sk_test_`)** : dans `.env`, rien à mettre pour la clé ; coller la clé
+et le secret dans Paramètres ; donner l'adresse webhook affichée à Nelsius (il faut une adresse publique, par exemple un tunnel).
+Numéro finissant par 000 → payé, par 111 → échoué. **À vérifier pendant cet essai** : le champ `amount` renvoyé par
+`GET payments/{ref}` est-il le montant **sans** les frais ? Si Nelsius y ajoute les frais, le paiement reste « en attente »
+(rien n'est crédité par erreur) et il faudra changer une ligne dans `ConfirmerPaiementEnLigne`.
+
+**Reste (noté dans `a-faire-backend.md`, B70)** : vérification de nuit des paiements restés sans avis ; prévenir l'école
+quand Nelsius donne un autre montant ; le guichet ne tient pas compte d'une réservation en ligne (le cas finit en « argent en trop »).

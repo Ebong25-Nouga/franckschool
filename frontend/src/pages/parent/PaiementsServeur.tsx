@@ -3,13 +3,14 @@
  * de l'administration de l'école, lu à chaque visite. Quand l'école change le
  * prix, le parent voit tout de suite le nouveau total et le nouveau reste ;
  * ce qui est déjà payé et les reçus ne changent pas.
- * Le paiement en ligne (MTN MoMo, Orange Money) arrive avec le lot 8.
+ * Le paiement en ligne (lot 8a, Nelsius) est dans PayerEnLigneServeur.
  */
 import { type ReactNode, useEffect, useState } from 'react';
 import { Titre } from '@/components/espace';
 import { Segmented } from '@/components/kit';
 import { api, ecole, ErreurApi } from '@/lib/api';
 import { type DossierServeur, Echeancier, fcfa, ListePaiements } from '@/lib/caisseServeur';
+import { PayerEnLigneServeur } from './PayerEnLigneServeur';
 
 interface Enfant {
   id: number;
@@ -83,9 +84,11 @@ export function PaiementsServeur() {
           {situation ? (
             <>
               <Echeancier situation={situation} />
-              <p className="mt-4 text-[13px] text-encre-doux">
-                {situation.reste > 0 ? 'Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque). Le paiement en ligne arrive bientôt.' : 'Toutes les tranches sont réglées. Merci.'}
-              </p>
+              {situation.reste > 0 && enfant ? (
+                <PayerEnLigneServeur key={enfant.id} eleveId={enfant.id} prenom={enfant.prenom} />
+              ) : (
+                <p className="mt-4 text-[13px] text-encre-doux">Toutes les tranches sont réglées. Merci.</p>
+              )}
             </>
           ) : (
             <p className="text-sm text-encre-doux">L’école n’a pas encore fixé le prix de l’année pour cette classe.</p>

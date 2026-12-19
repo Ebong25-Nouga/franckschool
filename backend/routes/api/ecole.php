@@ -30,6 +30,8 @@ use App\Http\Controllers\Ecole\MesNotesController;
 use App\Http\Controllers\Ecole\ModeleBulletinController;
 use App\Http\Controllers\Ecole\NiveauxController;
 use App\Http\Controllers\Ecole\NotificationController;
+use App\Http\Controllers\Ecole\PaiementEnLigneEcoleController;
+use App\Http\Controllers\Ecole\PaiementEnLigneParentController;
 use App\Http\Controllers\Ecole\ParametresController;
 use App\Http\Controllers\Ecole\ParcoursController;
 use App\Http\Controllers\Ecole\PhotosElevesController;
@@ -268,6 +270,19 @@ Route::prefix('clotures')->group(function () {
 Route::get('parent/eleves', [ScolariteParentController::class, 'enfants'])->middleware('throttle:120,1');
 Route::get('parent/eleves/{eleve}/scolarite', [ScolariteParentController::class, 'situation'])->middleware('throttle:120,1');
 Route::get('parent/eleves/{eleve}/recus/{recu}/pdf', [ScolariteParentController::class, 'recu'])->middleware('throttle:30,1');
+
+// Lot 8a : payer la scolarité en ligne (Nelsius, décision 098). Même règle : parent de CET élève.
+Route::get('parent/eleves/{eleve}/paiement-en-ligne', [PaiementEnLigneParentController::class, 'etat'])->middleware('throttle:120,1');
+Route::post('parent/eleves/{eleve}/paiement-en-ligne', [PaiementEnLigneParentController::class, 'demarrer'])->middleware('throttle:10,1');
+Route::get('parent/paiements-en-ligne/{reference}', [PaiementEnLigneParentController::class, 'voir'])
+    ->where('reference', 'FS-[0-9A-Z]{26}')->middleware('throttle:30,1');
+
+// Clés Nelsius de l'école : administration seulement (changer la clé change le compte qui reçoit l'argent).
+Route::middleware('droit:parametres.gerer')->prefix('parametres/paiement-en-ligne')->group(function () {
+    Route::get('/', [PaiementEnLigneEcoleController::class, 'voir'])->middleware('throttle:60,1');
+    Route::put('/', [PaiementEnLigneEcoleController::class, 'enregistrer'])->middleware('throttle:10,1');
+    Route::delete('/', [PaiementEnLigneEcoleController::class, 'retirer'])->middleware('throttle:10,1');
+});
 
 // Lot 6 : la cloche de chacun (décision 089). Pas de droit : chacun ne voit que SES messages.
 Route::prefix('notifications')->middleware('throttle:120,1')->group(function () {

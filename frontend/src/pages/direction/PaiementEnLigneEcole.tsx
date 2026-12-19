@@ -1,0 +1,121 @@
+/**
+ * Paramètres > Paiement en ligne (lot 8a, décision 098), mode serveur seulement.
+ * L'école colle sa clé secrète Nelsius et son secret webhook : le serveur les garde
+ * chiffrés et ne les renvoie jamais (on voit seulement les 4 derniers caractères).
+ * Sans clé, les parents voient « payez au secrétariat ».
+ */
+import { Copy, KeyRound, Power, Save } from 'lucide-react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { Bloc } from '@/components/espace';
+import { Button, Modal, Pill, useToast } from '@/components/kit';
+import { ErreurApi } from '@/lib/api';
+import { type ClesNelsius, clesNelsius, enregistrerClesNelsius, retirerClesNelsius } from '@/lib/paiementEnLigneServeur';
+import { Champ, Grille, Note, Saisie } from '../secretariat/commun';
+
+const message = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
+
+export function PaiementEnLigneEcole() {
+  const toast = useToast();
+  const [etat, setEtat] = useState<ClesNelsius | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [cle, setCle] = useState('');
+  const [secret, setSecret] = useState('');
+  const [champs, setChamps] = useState<Record<string, string[]>>({});
+  const [envoi, setEnvoi] = useState(false);
+  const [confirmer, setConfirmer] = useState(false);
+
+  useEffect(() => {
+    clesNelsius()
+      .then(setEtat)
+      .catch((e: unknown) => setErreur(message(e, 'Les réglages du paiement en ligne n’ont pas pu être chargés.')));
+  }, []);
+
+  const enregistrer = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (envoi) return;
+    setEnvoi(true);
+    setChamps({});
+    try {
+      setEtat(await enregistrerClesNelsius(cle.trim(), secret.trim()));
+      setCle('');
+      setSecret('');
+      toast('Paiement en ligne activé. Les parents peuvent payer depuis leur espace.');
+    } catch (e: unknown) {
+      if (e instanceof ErreurApi && Object.keys(e.champs).length) setChamps(e.champs);
+      else toast(message(e, 'Les clés n’ont pas pu être enregistrées.'));
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const desactiver = async () => {
+    setEnvoi(true);
+    try {
+      setEtat(await retirerClesNelsius());
+      toast('Paiement en ligne désactivé. Les parents paient au secrétariat.');
+    } catch (e: unknown) {
+      toast(message(e, 'La désactivation a échoué.'));
+    } finally {
+      setEnvoi(false);
+      setConfirmer(false);
+    }
+  };
+
+  if (erreur) return <Bloc titre="Paiement en ligne"><p role="alert" className="text-sm font-semibold text-stylo">{erreur}</p></Bloc>;
+  if (!etat) return <Bloc titre="Paiement en ligne"><p role="status" className="text-sm text-encre-doux">Chargement…</p></Bloc>;
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <Bloc titre="Clés Nelsius de l’école">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {etat.actif ? <Pill tone="valide">Activé</Pill> : <Pill tone="neutre">Désactivé</Pill>}
+          {etat.actif && <Pill tone={etat.mode === 'test' ? 'feutre' : 'encre'}>{etat.mode === 'test' ? 'Mode test (pas de vrai argent)' : 'Mode réel'}</Pill>}
+          {etat.fin_cle && <span className="text-sm text-encre-doux">Clé enregistrée : …{etat.fin_cle}</span>}
+        </div>
+        <form onSubmit={enregistrer} className="space-y-4">
+          <Grille>
+            <Champ label="Clé secrète (sk_test_… ou sk_live_…)" className="sm:col-span-2" erreur={champs.cle_secrete?.[0]}>
+              <Saisie type="password" autoComplete="new-password" spellCheck={false} value={cle} onChange={(e) => setCle(e.target.value)} placeholder="sk_test_…" required />
+            </Champ>
+            <Champ label="Secret webhook" className="sm:col-span-2" erreur={champs.secret_webhook?.[0]}>
+              <Saisie type="password" autoComplete="new-password" spellCheck={false} value={secret} onChange={(e) => setSecret(e.target.value)} required />
+            </Champ>
+          </Grille>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" icon={Save} disabled={envoi || !cle.trim() || !secret.trim()}>{etat.actif ? 'Remplacer les clés' : 'Activer le paiement en ligne'}</Button>
+            {etat.actif && <Button type="button" variant="ghost" icon={Power} disabled={envoi} onClick={() => setConfirmer(true)}>Désactiver</Button>}
+          </div>
+        </form>
+      </Bloc>
+
+      <div className="space-y-6">
+        <Bloc titre="Adresse à donner à Nelsius">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
+            <span className="min-w-0 break-all text-sm font-semibold">{etat.adresse_webhook}</span>
+            <Button size="sm" variant="ghost" icon={Copy} onClick={() => void navigator.clipboard?.writeText(etat.adresse_webhook)?.then(() => toast('Adresse copiée.'), () => undefined)}>Copier</Button>
+          </div>
+          <p className="mt-2 text-xs text-encre-doux">Dans le tableau de bord Nelsius, collez cette adresse dans « Webhook ». Nelsius prévient ainsi l’école dès qu’un parent a payé.</p>
+        </Bloc>
+        <Note>
+          <span className="inline-flex items-center gap-1.5 font-semibold"><KeyRound className="size-3.5" aria-hidden /> Ne partagez jamais ces clés</span> (ni WhatsApp, ni e-mail). Elles sont gardées chiffrées. L’argent arrive dans le compte Nelsius de l’école ; les frais Mobile Money sont payés par le parent.
+        </Note>
+      </div>
+
+      {confirmer && (
+        <Modal
+          title="Désactiver le paiement en ligne ?"
+          lead="Les clés seront effacées. Les parents devront payer au secrétariat jusqu’à ce que vous colliez de nouvelles clés."
+          onClose={() => setConfirmer(false)}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setConfirmer(false)}>Annuler</Button>
+              <Button variant="danger" icon={Power} disabled={envoi} onClick={desactiver}>Désactiver</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-encre-doux">Les paiements déjà faits et les reçus ne changent pas.</p>
+        </Modal>
+      )}
+    </div>
+  );
+}

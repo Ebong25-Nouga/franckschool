@@ -12,6 +12,8 @@ import { DatesSaisieNotes } from '../secretariat/DatesSaisie';
 import type { AnneeScolaire, Parametres as ParametresT } from '../secretariat/donnees';
 import { aujourdhui, useSecretariat } from '../secretariat/store';
 import { useNotificationsDirection } from './EspaceDirection';
+import { MODE_API } from '@/lib/api';
+import { PaiementEnLigneEcole } from './PaiementEnLigneEcole';
 
 /* =========================================================
  * Années scolaires (cahier admin § 12)
@@ -157,7 +159,7 @@ export function Parametres() {
   const { etat, majParametres } = useSecretariat();
   const toast = useToast();
   const [p, setP] = useState<ParametresT>(etat.parametres);
-  const [onglet, setOnglet] = useState<'identite' | 'bulletins' | 'scolaires'>('identite');
+  const [onglet, setOnglet] = useState<'identite' | 'bulletins' | 'scolaires' | 'enligne'>('identite');
   const change = JSON.stringify(p) !== JSON.stringify(etat.parametres);
   const champ = <K extends keyof ParametresT>(k: K) => ({ value: p[k] as string, onChange: (e: { target: { value: string } }) => setP({ ...p, [k]: e.target.value }) });
   const enregistrer = () => {
@@ -176,8 +178,8 @@ export function Parametres() {
 
   return (
     <>
-      <Titre titre="Paramètres de l’établissement" texte="Identité de l’école, informations des bulletins et paramètres scolaires." action={<Button icon={Save} disabled={!change} onClick={enregistrer}>Enregistrer</Button>} />
-      <div className="mb-5"><Segmented label="Rubrique" value={onglet} onChange={setOnglet} options={[{ value: 'identite', label: 'Identité et coordonnées' }, { value: 'bulletins', label: 'Bulletins' }, { value: 'scolaires', label: 'Paramètres scolaires' }]} /></div>
+      <Titre titre="Paramètres de l’établissement" texte="Identité de l’école, informations des bulletins et paramètres scolaires." action={onglet === 'enligne' ? undefined : <Button icon={Save} disabled={!change} onClick={enregistrer}>Enregistrer</Button>} />
+      <div className="mb-5"><Segmented label="Rubrique" value={onglet} onChange={setOnglet} options={[{ value: 'identite', label: 'Identité et coordonnées' }, { value: 'bulletins', label: 'Bulletins' }, { value: 'scolaires', label: 'Paramètres scolaires' }, ...(MODE_API ? [{ value: 'enligne' as const, label: 'Paiement en ligne' }] : [])]} /></div>
 
       {onglet === 'identite' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
@@ -235,7 +237,8 @@ export function Parametres() {
           <Link to="/direction/frais" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Ouvrir les frais de scolarité</Link>
         </Bloc>
       )}
-      {change && <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-encre px-5 py-3 text-white shadow-leve"><span className="text-sm">Modifications non enregistrées.</span><div className="flex gap-2"><Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setP(etat.parametres)}>Annuler</Button><Button size="sm" variant="success" onClick={enregistrer}>Enregistrer</Button></div></div>}
+      {MODE_API && onglet === 'enligne' && <PaiementEnLigneEcole />}
+      {change && onglet !== 'enligne' && <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-encre px-5 py-3 text-white shadow-leve"><span className="text-sm">Modifications non enregistrées.</span><div className="flex gap-2"><Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setP(etat.parametres)}>Annuler</Button><Button size="sm" variant="success" onClick={enregistrer}>Enregistrer</Button></div></div>}
     </>
   );
 }

@@ -36,6 +36,7 @@ use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
 use App\Domaines\Journal\Modeles\JournalActivite;
 use App\Domaines\Notifications\Modeles\Notification;
+use App\Domaines\PaiementEnLigne\Modeles\PaiementEnLigne;
 use App\Domaines\Plateforme\Modeles\Abonnement;
 use App\Domaines\Plateforme\Modeles\ConfigurationPlateforme;
 use App\Domaines\Plateforme\Modeles\HistoriqueAbonnement;
@@ -112,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
         'transaction' => Transaction::class,
         'paiement' => Paiement::class,
         'paiement_echeance' => PaiementEcheance::class,
+        'paiement_en_ligne' => PaiementEnLigne::class,
         'recu' => Recu::class,
         'categorie_depense' => CategorieDepense::class,
         'depense' => Depense::class,

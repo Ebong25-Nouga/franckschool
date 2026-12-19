@@ -3,6 +3,7 @@
 use App\Domaines\Etablissement\NomCourt;
 use App\Http\Controllers\Compte\ActivationController;
 use App\Http\Controllers\Compte\ConnexionController;
+use App\Http\Controllers\Ecole\WebhookNelsiusController;
 use App\Http\Controllers\Plateforme\ContactController;
 use App\Http\Controllers\Plateforme\FormulesController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +42,11 @@ Route::prefix('v1')->group(function () {
         ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:20,1,activer-voir');
     Route::post('activer/{jeton}', [ActivationController::class, 'activer'])
         ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:10,1,activer');
+
+    // Avis de paiement Nelsius (lot 8a) : sans connexion, mais signé avec le secret de l'école.
+    // « webhooks » est un mot réservé (NomCourt) : aucune école ne peut le prendre.
+    Route::post('webhooks/nelsius/{ecole}', [WebhookNelsiusController::class, 'recevoir'])
+        ->where('ecole', NomCourt::MOTIF_ROUTE)->middleware('throttle:120,1,webhook-nelsius');
 
     Route::prefix('plateforme')
         ->middleware(['auth:sanctum', 'plateforme'])

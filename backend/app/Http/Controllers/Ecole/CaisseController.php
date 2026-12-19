@@ -32,7 +32,8 @@ class CaisseController extends Controller
 
     public function modes(): JsonResponse
     {
-        return response()->json(['data' => ModePaiement::where('actif', true)->orderBy('id')
+        // « en_ligne » : réservé au serveur (paiements Nelsius des parents), jamais choisi au guichet.
+        return response()->json(['data' => ModePaiement::where('actif', true)->where('code', '!=', 'en_ligne')->orderBy('id')
             ->get(['code', 'libelle', 'nature', 'reference_obligatoire'])]);
     }
 
@@ -92,7 +93,7 @@ class CaisseController extends Controller
     {
         $d = $request->validate([
             'montant' => ['required', 'integer', 'min:1', 'max:100000000'],
-            'mode' => ['required', 'string', Rule::exists('modes_paiement', 'code')->where('actif', true)],
+            'mode' => ['required', 'string', Rule::exists('modes_paiement', 'code')->where('actif', true)->whereNot('code', 'en_ligne')],
             'reference_externe' => ['sometimes', 'nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._\/-]+$/'],
             'payeur_nom' => ['required', 'string', 'max:120'],
             'payeur_telephone' => ['sometimes', 'nullable', 'string', 'max:30', new RegleTelephone],

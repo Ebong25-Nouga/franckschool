@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $autorisation_ouverture
  * @property array<int, array{min: float, libelle: string}>|null $bareme_appreciations
  * @property array<string, mixed>|null $options
+ * @property string|null $nelsius_cle_secrete Clé secrète Nelsius de l'école (chiffrée en base, lot 8a)
+ * @property string|null $nelsius_secret_webhook Secret du webhook Nelsius (chiffré en base)
  */
 class ParametresEtablissement extends Model
 {
@@ -31,6 +33,9 @@ class ParametresEtablissement extends Model
         'devise', 'autorisation_ouverture', 'bareme_appreciations', 'options',
     ];
 
+    /** Jamais renvoyées par l'API, même par erreur : seul le serveur s'en sert. */
+    protected $hidden = ['nelsius_cle_secrete', 'nelsius_secret_webhook'];
+
     protected function casts(): array
     {
         return [
@@ -38,6 +43,14 @@ class ParametresEtablissement extends Model
             'seuil_reussite' => 'decimal:2',
             'bareme_appreciations' => 'array',
             'options' => 'array',
+            'nelsius_cle_secrete' => 'encrypted',
+            'nelsius_secret_webhook' => 'encrypted',
         ];
+    }
+
+    /** Paiement en ligne ouvert pour les parents : les deux secrets Nelsius sont enregistrés. */
+    public function paiementEnLigneActif(): bool
+    {
+        return filled($this->nelsius_cle_secrete) && filled($this->nelsius_secret_webhook);
     }
 }

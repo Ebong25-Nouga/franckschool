@@ -12,6 +12,7 @@ import * as Ens from './pages/enseignant/PagesEnseignant';
 import FaireAppel, { AppelsClasse } from './pages/enseignant/Appel';
 import { ListeEleves as ListeElevesEns, MesClasses as MesClassesEns, MesNotes as MesNotesEns } from './pages/enseignant/MesNotes';
 import EspaceParent from './pages/parent/EspaceParent';
+import { PaiementRetour } from './pages/parent/PaiementRetour';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { TableauPlateforme } from './pages/plateforme/Plateforme';
 import IA from './pages/plateforme/IA';
@@ -205,6 +206,7 @@ export default function App() {
               <Route path="/parent/presences" element={<PresencesParent />} />
               <Route path="/parent/notes" element={<NotesBulletins />} />
               <Route path="/parent/paiements" element={<PaiementsHistorique />} />
+              <Route path="/parent/paiements/retour" element={<PaiementRetour />} />
               <Route path="/parent/recus" element={<Recus />} />
               <Route path="/parent/notifications" element={MODE_API ? <PageNotificationsServeur /> : <NotificationsParent />} />
               <Route path="/parent/compte" element={<ParametresCompte />} />

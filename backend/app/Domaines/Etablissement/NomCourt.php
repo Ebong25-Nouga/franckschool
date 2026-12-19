@@ -35,7 +35,7 @@ final class NomCourt
         'activer', 'admin', 'administration', 'aide', 'api', 'compte', 'connexion', 'contact',
         'demo', 'direction', 'enseignant', 'etablissement', 'franckschool', 'mot-de-passe-oublie',
         'parent', 'plateforme', 'public', 'reinitialiser', 'sanctum', 'secretariat', 'storage',
-        'super-admin', 'tarifs', 'up', 'www',
+        'super-admin', 'tarifs', 'up', 'webhooks', 'www',
     ];
 
     /** Petits mots retirés : « Les Étoiles » → etoiles. */
