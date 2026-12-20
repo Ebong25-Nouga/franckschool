@@ -3,6 +3,7 @@
 use App\Domaines\Etablissement\NomCourt;
 use App\Http\Controllers\Compte\ActivationController;
 use App\Http\Controllers\Compte\ConnexionController;
+use App\Http\Controllers\Compte\ConnexionPlateformeController;
 use App\Http\Controllers\Ecole\WebhookNelsiusController;
 use App\Http\Controllers\Plateforme\ContactController;
 use App\Http\Controllers\Plateforme\FormulesController;
@@ -31,6 +32,18 @@ Route::prefix('v1')->group(function () {
     Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1,connexion');
     Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1,deconnexion');
     Route::get('moi', [ConnexionController::class, 'moi'])->middleware('auth:sanctum');
+
+    // Lot 9a (décision 101) : que montre franckschool.cm/<lien> ? (administration centrale ou école).
+    Route::get('adresse/{lien}', [ConnexionPlateformeController::class, 'adresse'])
+        ->where('lien', NomCourt::MOTIF_ROUTE)->middleware('throttle:30,1,adresse');
+    // Connexion de l'administration centrale : mot de passe, puis « Est-ce bien vous ? » par e-mail.
+    Route::post('connexion-centrale', [ConnexionPlateformeController::class, 'demander'])->middleware('throttle:10,1,connexion-centrale');
+    Route::get('connexion-centrale/attente', [ConnexionPlateformeController::class, 'attendre'])->middleware('throttle:60,1,connexion-centrale-attente');
+    Route::post('connexion-centrale/secours', [ConnexionPlateformeController::class, 'secours'])->middleware('throttle:5,1,connexion-centrale-secours');
+    Route::get('verification-connexion/{jeton}', [ConnexionPlateformeController::class, 'voirLien'])
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:20,1,verification-voir');
+    Route::post('verification-connexion/{jeton}', [ConnexionPlateformeController::class, 'repondre'])
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:10,1,verification-repondre');
 
     // Prix du site public (décision 090), sans connexion. « tarifs » est un mot réservé (NomCourt).
     Route::get('tarifs', [FormulesController::class, 'tarifsPublics'])->middleware('throttle:60,1,tarifs');

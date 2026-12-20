@@ -7,6 +7,7 @@ use App\Domaines\Acces\Modeles\LienActivation;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Acces\Modeles\ValidationConnexion;
 use App\Domaines\Bulletins\Lecture\LecteurBulletin;
 use App\Domaines\Bulletins\Lecture\LecteurTesseract;
 use App\Domaines\Bulletins\Modeles\Bulletin;
@@ -79,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public const CORRESPONDANCE_MODELES = [
         'utilisateur' => Utilisateur::class,
+        'validation_connexion' => ValidationConnexion::class,
         'etablissement' => Etablissement::class,
         'role' => Role::class,
         'permission' => Permission::class,

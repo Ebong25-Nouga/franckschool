@@ -32,10 +32,10 @@ final class NomCourt
      * (franckschool.cm/connexion, /plateforme…) : jamais attribués à une école.
      */
     public const RESERVES = [
-        'activer', 'admin', 'administration', 'aide', 'api', 'compte', 'connexion', 'contact',
+        'activer', 'admin', 'administration', 'adresse', 'aide', 'api', 'compte', 'connexion', 'connexion-centrale', 'contact',
         'demo', 'direction', 'enseignant', 'etablissement', 'franckschool', 'inscription', 'inscription-en-ligne', 'mot-de-passe-oublie',
         'parent', 'plateforme', 'public', 'reinitialiser', 'sanctum', 'secretariat', 'storage',
-        'super-admin', 'tarifs', 'up', 'webhooks', 'www',
+        'super-admin', 'tarifs', 'up', 'verification-connexion', 'webhooks', 'www',
     ];
 
     /** Petits mots retirés : « Les Étoiles » → etoiles. */
@@ -81,7 +81,9 @@ final class NomCourt
         return $longueur >= self::LONGUEUR_MIN
             && $longueur <= self::LONGUEUR_MAX
             && preg_match(self::MOTIF, $nomCourt) === 1
-            && ! in_array($nomCourt, self::RESERVES, true);
+            && ! in_array($nomCourt, self::RESERVES, true)
+            // L'adresse secrète de l'administration centrale n'est jamais donnée à une école (lot 9a).
+            && $nomCourt !== config('connexion.adresse_admin');
     }
 
     /** « Collège Bilingue Les Étoiles » → college-bilingue-etoiles. */

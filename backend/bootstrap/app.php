@@ -4,6 +4,7 @@ use App\Socle\Http\ErreursApi;
 use App\Socle\Http\ExigerLeDroit;
 use App\Socle\Http\FixerEcoleDuLien;
 use App\Socle\Http\ForcerReponseJson;
+use App\Socle\Http\LimiterDureeSession;
 use App\Socle\Http\LimiterParRoute;
 use App\Socle\Http\ReserveALaPlateforme;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Toute adresse /api/... répond en JSON.
         $middleware->api(prepend: [ForcerReponseJson::class]);
+        // Connexion fermée après un temps sans activité ou une durée maximale (lot 9a).
+        $middleware->api(append: [LimiterDureeSession::class]);
 
         $middleware->alias([
             'ecole' => FixerEcoleDuLien::class,
@@ -38,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // éléments de l'adresse ({eleve}, {classe}…), pour qu'ils soient cherchés
         // seulement dans cette école.
         $middleware->appendToPriorityList(AuthenticatesRequests::class, FixerEcoleDuLien::class);
+        // La durée de connexion est vérifiée AVANT le contrôle « connecté ? » : une
+        // session trop vieille est refusée dès cette demande-ci (401), pas à la suivante.
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, LimiterDureeSession::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => ErreursApi::concerne($request));

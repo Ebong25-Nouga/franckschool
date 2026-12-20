@@ -1,6 +1,6 @@
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CadreAuth } from './CadreAuth';
 import { accueilParEspace, comptesDemo, useAuth } from '../../auth';
 import { Avatar } from '../../components/kit';
@@ -11,7 +11,9 @@ const demo = !MODE_API && (import.meta.env.DEV || import.meta.env.VITE_DEMO === 
 export default function Connexion() {
   const { connexion, connexionServeur } = useAuth();
   const nav = useNavigate();
-  const [ecole, setEcole] = useState('');
+  // franckschool.cm/etoiles mène ici avec ?ecole=etoiles : le lien est déjà rempli.
+  const [parametres] = useSearchParams();
+  const [ecole, setEcole] = useState(() => (parametres.get('ecole') ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 60));
   const [email, setEmail] = useState('');
   const [mdp, setMdp] = useState('');
   const [voir, setVoir] = useState(false);
@@ -77,7 +79,6 @@ export default function Connexion() {
                   <span className="pl-3.5 text-sm text-encre-doux">franckschool.cm/</span>
                   <input id="ecole" type="text" autoComplete="organization" value={ecole} onChange={(e) => setEcole(e.target.value.replace(/[^a-zA-Z0-9-]/g, ''))} className="min-h-12 w-full min-w-0 rounded-[10px] bg-transparent px-1 outline-none" placeholder="etoiles" maxLength={60} />
                 </div>
-                <p className="mt-1.5 text-[13px] text-encre-doux">Laissez vide pour l’équipe FRANCK SCHOOL (plateforme).</p>
               </div>
             )}
             <div>

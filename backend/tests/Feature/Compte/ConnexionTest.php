@@ -1,6 +1,7 @@
 <?php
 
 use App\Domaines\Acces\Modeles\Utilisateur;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /*
@@ -60,12 +61,43 @@ it('refuse un compte désactivé même avec le bon mot de passe', function () {
     $this->assertGuest('web');
 });
 
-it('connecte le Super Admin sans école', function () {
-    $super = Utilisateur::factory()->superAdmin()->create(['email' => 'super@plateforme.test', 'password' => Hash::make('Secret-2026')]);
+it('ne connecte plus le Super Admin par la page des écoles (lot 9a : adresse secrète)', function () {
+    Utilisateur::factory()->superAdmin()->create(['email' => 'super@plateforme.test', 'password' => Hash::make('Secret-2026')]);
 
-    seConnecter(['email' => 'super@plateforme.test', 'mot_de_passe' => 'Secret-2026'])->assertOk()
-        ->assertJsonPath('data.espace', 'super')->assertJsonPath('data.ecole', null);
-    $this->assertAuthenticatedAs($super, 'web');
+    seConnecter(['email' => 'super@plateforme.test', 'mot_de_passe' => 'Secret-2026'])->assertStatus(422);
+    $this->assertGuest('web');
+});
+
+it('note chaque connexion dans le journal des connexions', function () {
+    seConnecter(['ecole' => 'etoiles', 'email' => 'admin@etoiles.test', 'mot_de_passe' => 'mauvais'])->assertStatus(422);
+    seConnecter(['ecole' => 'etoiles', 'email' => 'Admin@Etoiles.test', 'mot_de_passe' => 'Secret-2026'])->assertOk();
+
+    $lignes = DB::table('journal_connexions')->orderBy('id')->get();
+    expect($lignes->pluck('resultat')->all())->toBe(['echouee', 'reussie'])
+        ->and($lignes->pluck('email')->unique()->all())->toBe(['admin@etoiles.test'])
+        ->and($lignes->last()->utilisateur_id)->toBe($this->admin->id);
+});
+
+it('ferme la session du personnel après 2 h sans activité', function () {
+    seConnecter(['ecole' => 'etoiles', 'email' => 'admin@etoiles.test', 'mot_de_passe' => 'Secret-2026'])->assertOk();
+    $this->getJson('/api/v1/moi')->assertOk();
+
+    $this->travel(119)->minutes();
+    $this->getJson('/api/v1/moi')->assertOk();
+
+    $this->travel(121)->minutes();
+    $this->getJson('/api/v1/moi')->assertUnauthorized();
+});
+
+it('ferme la session du personnel après 12 h même avec de l\'activité', function () {
+    seConnecter(['ecole' => 'etoiles', 'email' => 'admin@etoiles.test', 'mot_de_passe' => 'Secret-2026'])->assertOk();
+
+    foreach (range(1, 7) as $_) {
+        $this->travel(100)->minutes();
+        $this->getJson('/api/v1/moi')->assertOk();
+    }
+    $this->travel(100)->minutes();
+    $this->getJson('/api/v1/moi')->assertUnauthorized();
 });
 
 it('déconnecte', function () {

@@ -43,11 +43,17 @@ const MESSAGES_STATUT: Record<number, string> = {
   419: 'La page est restée ouverte trop longtemps. Rechargez-la puis réessayez.',
 };
 
+/** Au-delà, l'écran s'arrête et le dit (décision 101). Rien n'est renvoyé tout seul : un paiement ne part jamais deux fois. */
+const DELAI_MAX_MS = 20_000;
+
 async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promise<Response> {
+  const arret = new AbortController();
+  const minuteur = setTimeout(() => arret.abort(), DELAI_MAX_MS);
   try {
     return await fetch(`${BASE}/api/v1${chemin}`, {
       method: methode,
       credentials: 'include',
+      signal: arret.signal,
       headers: {
         Accept: 'application/json',
         // FormData (fichier joint) : le navigateur pose lui-même l'en-tête multipart.
@@ -57,7 +63,12 @@ async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promi
       body: corps === undefined ? undefined : corps instanceof FormData ? corps : JSON.stringify(corps),
     });
   } catch {
-    throw new ErreurApi('Le serveur ne répond pas. Vérifiez votre connexion internet.', 0);
+    throw new ErreurApi(
+      arret.signal.aborted ? 'Le serveur met trop de temps à répondre. Réessayez dans un instant.' : 'Le serveur ne répond pas. Vérifiez votre connexion internet.',
+      0,
+    );
+  } finally {
+    clearTimeout(minuteur);
   }
 }
 

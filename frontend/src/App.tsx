@@ -64,6 +64,8 @@ import AssistantPlateforme from './pages/plateforme/Assistant';
 import NouvelEtablissement from './pages/plateforme/NouvelEtablissement';
 import Connexion from './pages/public/Connexion';
 import ConnexionEcole from './pages/public/ConnexionEcole';
+import Adresse from './pages/public/Adresse';
+import VerificationConnexion from './pages/public/VerificationConnexion';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
 import Activation from './pages/public/Activation';
 
@@ -222,7 +224,9 @@ export default function App() {
             </Route>
 
             {/* Lien propre à chaque école, partagé dans le groupe WhatsApp des parents (décision 022) */}
-            <Route path="/:ecole" element={<ConnexionEcole />} />
+            {MODE_API && <Route path="/verification-connexion/:jeton" element={<VerificationConnexion />} />}
+            {/* Mode serveur : le serveur dit si l'adresse est une école ou l'administration centrale (lot 9a). */}
+            <Route path="/:ecole" element={MODE_API ? <Adresse /> : <ConnexionEcole />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Router>

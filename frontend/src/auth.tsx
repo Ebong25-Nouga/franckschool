@@ -22,7 +22,7 @@ export interface Session {
 }
 
 /** Profil rendu par Laravel (POST /connexion, GET /moi). */
-interface ProfilServeur {
+export interface ProfilServeur {
   nom: string;
   email: string | null;
   espace: Espace;
@@ -72,6 +72,8 @@ interface ContexteAuth {
   pret: boolean;
   connexion: (email: string) => Session | null;
   connexionServeur: (ecole: string, email: string, motDePasse: string) => Promise<Session>;
+  /** Connexion de l'administration centrale : le serveur a validé, il rend le profil (lot 9a). */
+  ouvrirSession: (profil: ProfilServeur) => Session;
   /** true si la session est fermée ; false si le serveur n'a pas pu la fermer (on reste connecté). */
   deconnexion: () => Promise<boolean>;
 }
@@ -135,6 +137,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(s);
     return s;
   };
+  const ouvrirSession = (profil: ProfilServeur) => {
+    const s = depuisServeur(profil);
+    setSession(s);
+    return s;
+  };
   const connexion = (email: string) => {
     const cle = email.trim().toLowerCase();
     const s = comptesDemo[cle] ? avecDroitsEcole(cle, comptesDemo[cle]) : null;
@@ -167,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return true;
   };
-  return <Ctx.Provider value={{ session, pret, connexion, connexionServeur, deconnexion }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ session, pret, connexion, connexionServeur, ouvrirSession, deconnexion }}>{children}</Ctx.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

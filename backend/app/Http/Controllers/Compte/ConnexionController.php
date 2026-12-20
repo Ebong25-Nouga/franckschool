@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -30,6 +31,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * Sécurité : message unique quand l'e-mail ou le mot de passe est faux (on ne
  * révèle pas qu'un compte existe), 5 essais par minute pour un e-mail et une
  * adresse IP, nouvel identifiant de session après la connexion.
+ *
+ * Lot 9a (décision 101) : chaque essai va dans journal_connexions. Le Super Admin
+ * n'entre plus ici : il passe par son adresse secrète (ConnexionPlateformeController).
  */
 class ConnexionController extends Controller
 {
@@ -40,7 +44,7 @@ class ConnexionController extends Controller
 
     private const DUREE_BLOCAGE_COMPTE = 900;
 
-    private const MESSAGE_REFUS = 'E-mail ou mot de passe incorrect.';
+    protected const MESSAGE_REFUS = 'E-mail ou mot de passe incorrect.';
 
     public const MESSAGE_SUSPENDUE = 'Cet établissement est momentanément suspendu. Contactez l\'administration de l\'école.';
 
@@ -49,7 +53,7 @@ class ConnexionController extends Controller
     /** Ordre de l'espace ouvert quand une personne a plusieurs comptes dans l'école. */
     private const ESPACE_PAR_TYPE = ['administrateur' => 'admin', 'secretaire' => 'secretaire', 'professeur' => 'prof', 'parent' => 'parent'];
 
-    public function __construct(private DroitsEffectifs $droits) {}
+    public function __construct(protected DroitsEffectifs $droits) {}
 
     public function connecter(Request $request): JsonResponse
     {
@@ -83,6 +87,7 @@ class ConnexionController extends Controller
         if ($utilisateur === null || ! $motDePasseJuste) {
             RateLimiter::hit($cle, 60);
             RateLimiter::hit($cleCompte, self::DUREE_BLOCAGE_COMPTE);
+            self::noter($request, 'echouee', $utilisateur, $donnees['email']);
 
             throw ValidationException::withMessages(['email' => self::MESSAGE_REFUS]);
         }
@@ -96,15 +101,74 @@ class ConnexionController extends Controller
             throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.');
         }
 
+        return response()->json(['data' => $this->ouvrirSession($request, $utilisateur)]);
+    }
+
+    /**
+     * Ouvre la session : nouvel identifiant, heure de début et espace (pour
+     * LimiterDureeSession), dernière connexion, journal. Rend le profil.
+     *
+     * @return array<string, mixed>
+     */
+    protected function ouvrirSession(Request $request, Utilisateur $utilisateur): array
+    {
         Auth::guard('web')->login($utilisateur);
         $request->session()->regenerate();
+        $profil = $this->profil($utilisateur);
+        $request->session()->put([
+            'connecte_le' => now()->getTimestamp(),
+            'derniere_activite' => now()->getTimestamp(),
+            'espace' => $profil['espace'],
+        ]);
         $utilisateur->forceFill(['derniere_connexion_at' => now()])->saveQuietly();
+        self::noter($request, 'reussie', $utilisateur, $utilisateur->email);
 
-        return response()->json(['data' => $this->profil($utilisateur)]);
+        return $profil;
+    }
+
+    /** Une ligne dans journal_connexions (l'e-mail tapé est gardé même sans compte). */
+    protected static function noter(Request $request, string $resultat, ?Utilisateur $utilisateur, ?string $email): void
+    {
+        DB::table('journal_connexions')->insert([
+            'utilisateur_id' => $utilisateur?->id,
+            'etablissement_id' => $utilisateur?->etablissement_id,
+            'email' => $email === null ? null : Str::limit(Str::lower($email), 186, ''),
+            'ip' => (string) $request->ip(),
+            'appareil' => self::appareil($request),
+            'resultat' => $resultat,
+            'created_at' => now(),
+        ]);
+    }
+
+    /** « Chrome sur Windows » : assez pour se reconnaître, sans garder tout l'en-tête. */
+    protected static function appareil(Request $request): ?string
+    {
+        $agent = (string) $request->userAgent();
+        if ($agent === '') {
+            return null;
+        }
+        $systeme = match (true) {
+            str_contains($agent, 'Android') => 'Android',
+            str_contains($agent, 'iPhone'), str_contains($agent, 'iPad') => 'iPhone/iPad',
+            str_contains($agent, 'Windows') => 'Windows',
+            str_contains($agent, 'Mac OS') => 'Mac',
+            str_contains($agent, 'Linux') => 'Linux',
+            default => 'appareil inconnu',
+        };
+        $navigateur = match (true) {
+            str_contains($agent, 'Edg/') => 'Edge',
+            str_contains($agent, 'OPR/') => 'Opera',
+            str_contains($agent, 'Firefox/') => 'Firefox',
+            str_contains($agent, 'Chrome/') => 'Chrome',
+            str_contains($agent, 'Safari/') => 'Safari',
+            default => 'navigateur inconnu',
+        };
+
+        return "{$navigateur} sur {$systeme}";
     }
 
     /** Empreinte calculée avec le coût réglé de l'application, pour que le temps de réponse soit le même. */
-    private static function empreinteFactice(): string
+    protected static function empreinteFactice(): string
     {
         static $empreinte = null;
 
@@ -141,8 +205,9 @@ class ConnexionController extends Controller
     {
         $requete = Utilisateur::where('email', Str::lower($email));
 
+        // Le Super Admin passe par son adresse secrète (lot 9a), jamais par ici.
         if ($ecole === null) {
-            return $requete->whereNull('etablissement_id')->where('est_super_admin', true)->first();
+            return null;
         }
 
         $etablissementId = Etablissement::where('slug', $ecole)->value('id');
@@ -165,7 +230,7 @@ class ConnexionController extends Controller
     }
 
     /** Espace ouvert à la connexion, ou null si le compte ne peut rien ouvrir. */
-    private function espace(Utilisateur $utilisateur): ?string
+    protected function espace(Utilisateur $utilisateur): ?string
     {
         if ($utilisateur->etablissement_id === null) {
             return $this->droits->peutGererLaPlateforme($utilisateur) ? 'super' : null;
@@ -183,7 +248,7 @@ class ConnexionController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function profil(Utilisateur $utilisateur): array
+    protected function profil(Utilisateur $utilisateur): array
     {
         $ecole = $utilisateur->etablissement_id === null
             ? null
