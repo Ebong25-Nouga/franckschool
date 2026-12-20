@@ -1,4 +1,6 @@
 import { AlertTriangle, CalendarClock } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MODE_API } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 /** État de l'abonnement envoyé par le serveur avec le profil de la direction (décision 094). */
@@ -36,6 +38,7 @@ export function BandeauAbonnement({ etat }: { etat?: EtatAbonnement | null }) {
             <b>{etat.est_essai ? 'Fin de l’essai gratuit' : 'Fin de l’abonnement'} {quand}</b> (le {date(etat.date_fin)}). Pensez à le renouveler pour continuer sans coupure.
           </>
         )}
+        {MODE_API && <> <Link to="/direction/abonnement" className="font-semibold underline underline-offset-2">Renouveler en ligne</Link></>}
       </p>
     </div>
   );

@@ -14,11 +14,15 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  *  - ouvrir une page de paiement hébergée (POST checkout/initiate) ;
  *  - redemander l'état d'un paiement (GET payments/{référence}).
  * Chaque école a sa propre clé : l'argent arrive sur SON compte Nelsius.
+ * Les abonnements des écoles utilisent la clé du propriétaire (lot 8b).
  * La clé n'est jamais écrite dans les journaux.
  */
 final class ClientNelsius
 {
-    public function __construct(private string $cleSecrete) {}
+    public function __construct(
+        private string $cleSecrete,
+        private string $cleRefusee = 'La clé Nelsius de l\'école est refusée. L\'administration doit la vérifier dans Paramètres.',
+    ) {}
 
     /**
      * @param  array<string, mixed>  $donnees
@@ -74,7 +78,7 @@ final class ClientNelsius
             Log::warning('Nelsius a refusé une demande.', ['statut' => $reponse->status()]);
 
             throw new HttpException(502, $reponse->status() === 401
-                ? 'La clé Nelsius de l\'école est refusée. L\'administration doit la vérifier dans Paramètres.'
+                ? $this->cleRefusee
                 : 'Le service de paiement a refusé la demande. Réessayez dans quelques minutes.');
         }
 

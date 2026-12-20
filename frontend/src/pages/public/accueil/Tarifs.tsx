@@ -1,4 +1,6 @@
 import { Check, Info, Minus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { MODE_API } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -71,6 +73,9 @@ function offresAJour(): Offre[] {
 
 export function Tarifs({ onDemo }: { onDemo: () => void }) {
   const liste = offresAJour();
+  const naviguer = useNavigate();
+  // Mode serveur : une formule avec prix s'achète en ligne (lot 8b). La démonstration ne change pas.
+  const enLigne = (o: Offre) => MODE_API && o.mensuel !== null;
   return (
     <section id="tarifs" className="scroll-mt-20 bg-white py-28">
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
@@ -128,11 +133,11 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
                   ))}
                 </ul>
                 <Button
-                  onClick={onDemo}
+                  onClick={enLigne(o) ? () => naviguer('/inscription') : onDemo}
                   variant={o.recommande ? 'default' : 'outline'}
                   className={cn('mt-8 h-12 text-[15px] font-semibold', o.recommande && 'bg-feutre text-encre hover:bg-[#FFD93A]')}
                 >
-                  {o.mensuel === null ? 'Demander un devis' : 'Demander une démonstration'}
+                  {o.mensuel === null ? 'Demander un devis' : enLigne(o) ? 'Inscrire mon école' : 'Demander une démonstration'}
                 </Button>
               </article>
             );

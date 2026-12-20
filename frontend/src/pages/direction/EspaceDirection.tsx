@@ -2,6 +2,7 @@ import {
   Archive,
   Banknote,
   Coins,
+  CreditCard,
   BarChart3,
   Bell,
   BookMarked,
@@ -28,6 +29,7 @@ import {
   Vault,
 } from 'lucide-react';
 import type { NotificationEntete } from '@/components/EnteteBureau';
+import { MODE_API } from '@/lib/api';
 import { CadreEspace, type Groupe } from '../secretariat/EspaceSecretaire';
 import { aujourdhui, SecretariatProvider, useSecretariat, visibles } from '../secretariat/store';
 
@@ -104,6 +106,7 @@ function Direction() {
         { to: '/direction/notifications', label: 'Notifications', icon: Bell, badge: notifications.length },
         { to: '/direction/historique', label: 'Historique des activités', icon: History },
         { to: '/direction/parametres', label: 'Paramètres', icon: Settings2 },
+        ...(MODE_API ? [{ to: '/direction/abonnement', label: 'Abonnement', icon: CreditCard }] : []),
         { to: '/direction/profil', label: 'Mon profil', icon: UserRound },
       ],
     },

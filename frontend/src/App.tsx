@@ -13,10 +13,13 @@ import FaireAppel, { AppelsClasse } from './pages/enseignant/Appel';
 import { ListeEleves as ListeElevesEns, MesClasses as MesClassesEns, MesNotes as MesNotesEns } from './pages/enseignant/MesNotes';
 import EspaceParent from './pages/parent/EspaceParent';
 import { PaiementRetour } from './pages/parent/PaiementRetour';
+import { AbonnementEnLigne, AbonnementRetour } from './pages/direction/AbonnementEnLigne';
+import { Inscription, InscriptionRetour } from './pages/public/Inscription';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { TableauPlateforme } from './pages/plateforme/Plateforme';
 import IA from './pages/plateforme/IA';
 import Demandes from './pages/plateforme/Demandes';
+import DemandesServeur from './pages/plateforme/DemandesServeur';
 import Statistiques from './pages/plateforme/Statistiques';
 import Journal from './pages/plateforme/Journal';
 import Formules from './pages/plateforme/Formules';
@@ -87,13 +90,15 @@ export default function App() {
             <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
             <Route path="/reinitialiser" element={<MotDePasseOublie key="lien" depuisLien />} />
             <Route path="/activer/:jeton" element={<Activation />} />
+            {MODE_API && <Route path="/inscription" element={<Inscription />} />}
+            {MODE_API && <Route path="/inscription/retour" element={<InscriptionRetour />} />}
 
             {/* Interface 2 — Administration centrale */}
             <Route element={<Protege espaces={['super']}><AppShell /></Protege>}>
               <Route path="/plateforme" element={<TableauPlateforme />} />
               <Route path="/plateforme/niveaux" element={<Niveaux />} />
               <Route path="/plateforme/bulletins-ecoles" element={<BulletinsEcoles />} />
-              <Route path="/plateforme/demandes" element={<Demandes />} />
+              <Route path="/plateforme/demandes" element={MODE_API ? <DemandesServeur /> : <Demandes />} />
               <Route path="/plateforme/etablissements" element={<GestionEtablissements />} />
               <Route path="/plateforme/etablissements/nouveau" element={<NouvelEtablissement />} />
               <Route path="/plateforme/administrateurs" element={<Administrateurs />} />
@@ -162,6 +167,8 @@ export default function App() {
               <Route path="/direction/historique" element={<Historique />} />
               <Route path="/direction/parametres" element={<ParametresDirection />} />
               <Route path="/direction/profil" element={<MonProfil />} />
+              {MODE_API && <Route path="/direction/abonnement" element={<AbonnementEnLigne />} />}
+              {MODE_API && <Route path="/direction/abonnement/retour" element={<AbonnementRetour />} />}
               <Route path="/direction/inscriptions" element={<Inscriptions />} />
               <Route path="/direction/appels" element={<AppelsEnseignants lectureSeule />} />
               <Route path="/direction/absences" element={<AbsencesSecretariat />} />

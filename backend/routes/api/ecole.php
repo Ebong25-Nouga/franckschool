@@ -7,6 +7,7 @@
  * Les routes arrivent lot par lot (lot 1 : structure de l'école).
  */
 
+use App\Http\Controllers\Ecole\AbonnementEnLigneController;
 use App\Http\Controllers\Ecole\AbsencesController;
 use App\Http\Controllers\Ecole\AnciennesAnneesController;
 use App\Http\Controllers\Ecole\AnneesScolairesController;
@@ -282,6 +283,14 @@ Route::middleware('droit:parametres.gerer')->prefix('parametres/paiement-en-lign
     Route::get('/', [PaiementEnLigneEcoleController::class, 'voir'])->middleware('throttle:60,1');
     Route::put('/', [PaiementEnLigneEcoleController::class, 'enregistrer'])->middleware('throttle:10,1');
     Route::delete('/', [PaiementEnLigneEcoleController::class, 'retirer'])->middleware('throttle:10,1');
+});
+
+// Lot 8b : l'école renouvelle son abonnement en ligne (compte Nelsius du propriétaire). Direction seulement.
+Route::middleware('droit:parametres.gerer')->prefix('abonnement/en-ligne')->group(function () {
+    Route::get('/', [AbonnementEnLigneController::class, 'voir'])->middleware('throttle:60,1');
+    Route::post('/', [AbonnementEnLigneController::class, 'demarrer'])->middleware('throttle:10,1');
+    Route::get('{reference}', [AbonnementEnLigneController::class, 'suivre'])
+        ->where('reference', 'FS-ABO-[0-9A-Z]{26}')->middleware('throttle:30,1');
 });
 
 // Lot 6 : la cloche de chacun (décision 089). Pas de droit : chacun ne voit que SES messages.

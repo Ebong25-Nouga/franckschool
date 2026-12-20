@@ -1652,3 +1652,10 @@ Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiem
 | `etablissements.statut` = `expire` | l'école est bloquée après les jours en plus | Rien n'est supprimé : un paiement confirmé la remet `actif`. |
 | `paiements_abonnements` | numéro `PAY-année-00001`, école, formule, durée, montant attendu et montant reçu, mode (`especes`, `mtn_momo`, `orange_money`, `virement`), référence (unique par mode), date, justificatif (fichier privé), statut (`a_verifier`, `confirme`, `rejete`, `a_rembourser`, `rembourse`), qui l'a saisi, traité, remboursé et quand | Exemple : « PAY-2026-00002 · Collège X · Essentiel 12 mois · 200 000 FCFA · MTN · confirmé ». Les liens vers les personnes empêchent la suppression d'un compte qui a traité un paiement (`restrictOnDelete`). |
 | Abonnement après confirmation | une **nouvelle ligne** d'abonnement, reliée à l'ancienne (`abonnement_precedent_id`) | L'historique des contrats reste complet. |
+
+## 5.20 Abonnements payés en ligne (v1.15, décision 100)
+
+- **`paiements_abonnements.mode`** accepte maintenant `en_ligne` (paiement par Nelsius, `source` = `nelsius`, `reference_externe` = `FS-ABO-…` ou `FS-INS-…`). Un paiement en ligne ne se valide pas à la main.
+- **Nouvelle table `demandes_inscription`** (pas d'école au départ, donc pas de filtre par école) : `reference` unique `FS-INS-…`, `statut` (`paiement_en_cours`, `echoue`, `a_verifier`, `validee`, `a_rembourser`, `rembourse`), informations du formulaire (école, type, sous-système, ville, région, responsable, e-mail, téléphone, nombre d'élèves), `plan_id`, `duree_mois` (1, 3, 6, 12), `montant` (> 0, calculé par le serveur), `paye_le`, `etablissement_id` et `paiement_abonnement_id` (remplis à la validation), `traite_par/le`, `motif_traitement`, `rembourse_par/le`, `reference_remboursement`.
+- Contraintes : le traitement (qui, quand, motif) est obligatoire dès que la demande dépasse « à vérifier » ; une demande `validee` a forcément son école.
+- **Clés Nelsius du propriétaire** : deux lignes chiffrées dans `configurations_plateforme` (`nelsius.cle_secrete`, `nelsius.secret_webhook`, rubrique `nelsius`, `sensible` = vrai).

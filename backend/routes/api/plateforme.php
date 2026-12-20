@@ -8,9 +8,11 @@
 
 use App\Http\Controllers\Plateforme\BulletinsEcolesController;
 use App\Http\Controllers\Plateforme\ContactController;
+use App\Http\Controllers\Plateforme\DemandesInscriptionController;
 use App\Http\Controllers\Plateforme\EtablissementsController;
 use App\Http\Controllers\Plateforme\FormulesController;
 use App\Http\Controllers\Plateforme\JournalPlateformeController;
+use App\Http\Controllers\Plateforme\NelsiusPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
 use App\Http\Controllers\Plateforme\PaiementsAbonnementsController;
 use App\Http\Controllers\Plateforme\PaiementsEnLigneController;
@@ -78,3 +80,14 @@ Route::post('paiements-en-ligne/bloquer-tout', [PaiementsEnLigneController::clas
 Route::post('paiements-en-ligne/debloquer-tout', [PaiementsEnLigneController::class, 'debloquerTout'])->middleware('throttle:10,1');
 Route::post('paiements-en-ligne/{etablissement}/bloquer', [PaiementsEnLigneController::class, 'bloquer'])->whereNumber('etablissement')->middleware('throttle:30,1');
 Route::post('paiements-en-ligne/{etablissement}/debloquer', [PaiementsEnLigneController::class, 'debloquer'])->whereNumber('etablissement')->middleware('throttle:30,1');
+
+// Lot 8b (décision 100) : clés Nelsius du propriétaire (chiffrées, jamais renvoyées).
+Route::get('nelsius', [NelsiusPlateformeController::class, 'voir']);
+Route::put('nelsius', [NelsiusPlateformeController::class, 'enregistrer'])->middleware('throttle:10,1');
+Route::delete('nelsius', [NelsiusPlateformeController::class, 'retirer'])->middleware('throttle:10,1');
+
+// Lot 8b : écoles inscrites et payées depuis le site public. Valider = ouvrir l'école ; refuser = à rembourser.
+Route::get('demandes-inscription', [DemandesInscriptionController::class, 'lister']);
+Route::post('demandes-inscription/{demande}/valider', [DemandesInscriptionController::class, 'valider'])->whereNumber('demande')->middleware('throttle:30,1');
+Route::post('demandes-inscription/{demande}/refuser', [DemandesInscriptionController::class, 'refuser'])->whereNumber('demande')->middleware('throttle:30,1');
+Route::post('demandes-inscription/{demande}/rembourse', [DemandesInscriptionController::class, 'rembourse'])->whereNumber('demande')->middleware('throttle:30,1');

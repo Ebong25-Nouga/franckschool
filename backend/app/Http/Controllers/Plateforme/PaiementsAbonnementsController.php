@@ -24,13 +24,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Paiements des écoles reçus hors du site (décision 095) : espèces, MTN MoMo,
  * Orange Money, virement. Le Super Admin les saisit, puis les confirme (l'abonnement
  * est prolongé) ou les refuse (à rembourser → remboursé). Rien n'est supprimé.
- * Le paiement en ligne (Nelsius) viendra au lot 8.
+ * Les paiements en ligne (lot 8b, mode « en_ligne ») apparaissent ici une fois confirmés par Nelsius.
  */
 class PaiementsAbonnementsController extends Controller
 {
@@ -53,7 +54,8 @@ class PaiementsAbonnementsController extends Controller
         ]);
 
         $page = PaiementAbonnement::with(self::RELATIONS)
-            ->when($filtres['statut'] ?? null, fn ($q, $s) => $q->where('statut', $s))
+            // Paiements en ligne pas encore payés (lot 8b) : pas montrés, ce n'est pas encore de l'argent reçu.
+            ->when($filtres['statut'] ?? null, fn ($q, $s) => $q->where('statut', $s), fn ($q) => $q->whereNotIn('statut', ['en_attente', 'echoue']))
             ->when($filtres['etablissement_id'] ?? null, fn ($q, $id) => $q->where('etablissement_id', $id))
             ->orderByDesc('date_paiement')->orderByDesc('id')
             ->paginate(25);
@@ -133,7 +135,7 @@ class PaiementsAbonnementsController extends Controller
                     'note' => $donnees['note'] ?? null,
                     'saisi_par' => $auteur->id,
                 ]);
-                $paiement->update(['numero' => 'PAY-'.now('Africa/Douala')->format('Y').'-'.str_pad((string) $paiement->id, 5, '0', STR_PAD_LEFT)]);
+                $paiement->donnerNumero();
                 $this->journal->ecrire($auteur, 'creation', 'Paiements des écoles', 'paiement_abonnement', $paiement->id,
                     "Paiement {$paiement->numero} saisi ({$paiement->montant} FCFA, {$paiement->mode})");
 
@@ -156,6 +158,7 @@ class PaiementsAbonnementsController extends Controller
 
     public function valider(Request $request, PaiementAbonnement $paiement, ValiderPaiementAbonnement $valider): JsonResponse
     {
+        self::pasEnLigne($paiement);
         $donnees = $request->validate(['motif' => ['nullable', 'string', 'max:255']]);
         $valider->executer($paiement, $this->utilisateur($request), $donnees['motif'] ?? null);
 
@@ -165,6 +168,7 @@ class PaiementsAbonnementsController extends Controller
     /** Refusé : à rembourser si l'argent a bien été reçu, sinon simplement rejeté. */
     public function refuser(Request $request, PaiementAbonnement $paiement): JsonResponse
     {
+        self::pasEnLigne($paiement);
         $donnees = $request->validate([
             'motif' => ['required', 'string', 'min:5', 'max:255'],
             'rembourser' => ['required', 'boolean'],
@@ -264,6 +268,14 @@ class PaiementsAbonnementsController extends Controller
         });
 
         return response()->json(['data' => $this->presenter($paiement->refresh()->load(self::RELATIONS))]);
+    }
+
+    /** Un paiement en ligne est confirmé par Nelsius, jamais à la main (lot 8b). */
+    private static function pasEnLigne(PaiementAbonnement $paiement): void
+    {
+        if ($paiement->mode === 'en_ligne') {
+            throw new ConflictHttpException('Un paiement en ligne est confirmé automatiquement par Nelsius.');
+        }
     }
 
     private function attendu(PlanAbonnement $plan, int $mois): ?int

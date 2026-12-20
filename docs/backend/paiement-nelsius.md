@@ -66,7 +66,7 @@ Il faut aussi vérifier que ce kit est bien le kit officiel : il est publié par
 6. **Tests automatiques sans réseau** : les réponses de Nelsius sont simulées (`Http::fake()`), avec les numéros inventés 677123456, 699111222, 655000111.
 7. **Essais réels en mode test seulement**, jamais avec de vrais paiements de parents.
 
-## 6. Demandes d'abonnement des écoles (décision 091, à faire au lot 8)
+## 6. Demandes d'abonnement des écoles (décision 091, fait au lot 8b, voir § 10)
 
 À ne pas oublier quand on branche Nelsius :
 
@@ -116,3 +116,23 @@ quand Nelsius donne un autre montant ; le guichet ne tient pas compte d'une rés
 - **Guichet** : la part d'un paiement en ligne en cours (moins de 15 minutes) ne peut pas être encaissée une deuxième fois au guichet.
 - **Reste à faire** : un essai avec une vraie clé de test Nelsius pour confirmer que le montant renvoyé ne compte pas les frais.
 
+## 10. Abonnements payés en ligne (lot 8b, décision 100)
+
+**Les clés du propriétaire** : Plateforme > Paramètres > « Paiement en ligne ». Même écran que pour une école : clé secrète et secret webhook gardés chiffrés (`configurations_plateforme`, clés `nelsius.cle_secrete` et `nelsius.secret_webhook`), on voit seulement « …1234 ». Adresse à coller dans Nelsius : `https://<serveur>/api/v1/webhooks/nelsius`. Les frais sont payés par Franck School.
+
+**A. Une école renouvelle** (Direction > Abonnement) :
+
+1. Elle choisit, par exemple, « Établissement, 6 mois ». Le serveur calcule 204 000 FCFA et ouvre la page Nelsius.
+2. Nelsius confirme → l'abonnement est prolongé tout de suite (ex. fin 30/06 → nouvelle période du 01/07 au 31/12). Paiement n° `PAY-2027-…`, mode « en ligne ».
+3. La page de retour montre la nouvelle date de fin. Le propriétaire reçoit un e-mail.
+
+**B. Une nouvelle école s'inscrit** (site public > Tarifs > « Inscrire mon école ») :
+
+1. Formulaire + formule + durée, puis paiement. Référence `FS-INS-…`.
+2. Paiement confirmé → « À vérifier » dans Demandes d'inscription (pastille dans le menu), e-mail au propriétaire.
+3. Valider → école ouverte **sans essai**, période payée à partir du jour de validation (ex. validée le 20/12, 3 mois → jusqu'au 19/03), lien d'activation à envoyer par WhatsApp.
+4. Refuser (motif) → « À rembourser » ; remboursement fait dans Nelsius, puis « Remboursé » avec la référence.
+
+**Sécurité** : le serveur ne croit jamais le corps de l'avis ; il vérifie la signature, redemande l'état à Nelsius et compare le montant. Un montant différent n'est pas crédité (seulement noté dans le journal du serveur). Le formulaire public est limité à 5 envois par minute et contient un champ caché contre les robots.
+
+**Test réalisé** (faux Nelsius local, aucune vraie clé) : clés collées, renouvellement 6 mois (127 500 FCFA, Essentiel), inscription 3 mois (67 500 FCFA), validation → école ouverte sans essai ; ordinateur et téléphone 375 px.

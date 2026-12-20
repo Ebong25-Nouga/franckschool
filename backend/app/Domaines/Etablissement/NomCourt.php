@@ -33,7 +33,7 @@ final class NomCourt
      */
     public const RESERVES = [
         'activer', 'admin', 'administration', 'aide', 'api', 'compte', 'connexion', 'contact',
-        'demo', 'direction', 'enseignant', 'etablissement', 'franckschool', 'mot-de-passe-oublie',
+        'demo', 'direction', 'enseignant', 'etablissement', 'franckschool', 'inscription', 'inscription-en-ligne', 'mot-de-passe-oublie',
         'parent', 'plateforme', 'public', 'reinitialiser', 'sanctum', 'secretariat', 'storage',
         'super-admin', 'tarifs', 'up', 'webhooks', 'www',
     ];

@@ -43,9 +43,9 @@ class EtablissementsController extends Controller
 {
     private const MOTIF = ['required', 'string', 'min:5', 'max:255'];
 
-    private const TYPES = ['maternelle', 'primaire', 'secondaire_general', 'secondaire_technique', 'complexe'];
+    public const TYPES = ['maternelle', 'primaire', 'secondaire_general', 'secondaire_technique', 'complexe'];
 
-    private const SOUS_SYSTEMES = ['francophone', 'anglophone', 'bilingue'];
+    public const SOUS_SYSTEMES = ['francophone', 'anglophone', 'bilingue'];
 
     public function __construct(private Journaliser $journal, private EcoleCourante $ecole) {}
 
@@ -410,7 +410,7 @@ class EtablissementsController extends Controller
         return Abonnement::where('etablissement_id', $etablissementId)->orderByDesc('date_fin')->orderByDesc('id')->first();
     }
 
-    private function lien(string $jeton): string
+    public static function lien(string $jeton): string
     {
         return rtrim((string) config('app.frontend_url'), '/').'/activer/'.$jeton;
     }

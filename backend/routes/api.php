@@ -6,6 +6,8 @@ use App\Http\Controllers\Compte\ConnexionController;
 use App\Http\Controllers\Ecole\WebhookNelsiusController;
 use App\Http\Controllers\Plateforme\ContactController;
 use App\Http\Controllers\Plateforme\FormulesController;
+use App\Http\Controllers\Plateforme\InscriptionEnLigneController;
+use App\Http\Controllers\Plateforme\WebhookNelsiusPlateformeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -47,6 +49,16 @@ Route::prefix('v1')->group(function () {
     // « webhooks » est un mot réservé (NomCourt) : aucune école ne peut le prendre.
     Route::post('webhooks/nelsius/{ecole}', [WebhookNelsiusController::class, 'recevoir'])
         ->where('ecole', NomCourt::MOTIF_ROUTE)->middleware('throttle:120,1,webhook-nelsius');
+
+    // Lot 8b : avis Nelsius du compte du PROPRIÉTAIRE (abonnements des écoles), signé avec son secret.
+    Route::post('webhooks/nelsius', [WebhookNelsiusPlateformeController::class, 'recevoir'])
+        ->middleware('throttle:120,1,webhook-nelsius-plateforme');
+
+    // Lot 8b : une nouvelle école s'inscrit et paie depuis le site public, sans compte.
+    // « inscription-en-ligne » est un mot réservé (NomCourt).
+    Route::post('inscription-en-ligne', [InscriptionEnLigneController::class, 'creer'])->middleware('throttle:5,1,inscription-en-ligne');
+    Route::get('inscription-en-ligne/{reference}', [InscriptionEnLigneController::class, 'voir'])
+        ->where('reference', 'FS-INS-[0-9A-Z]{26}')->middleware('throttle:30,1,inscription-suivre');
 
     Route::prefix('plateforme')
         ->middleware(['auth:sanctum', 'plateforme'])

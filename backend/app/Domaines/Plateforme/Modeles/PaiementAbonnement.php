@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
  * Un paiement d'abonnement reçu d'une école (décision 095), saisi par le Super Admin :
  * « Collège Les Palmiers, 6 mois Établissement, 192 000 FCFA par MTN MoMo, réf. 8812345 ».
  * Vie : à vérifier → confirmé (l'abonnement est prolongé) ou refusé → à rembourser → remboursé.
+ * Payé en ligne (lot 8b, mode « en_ligne ») : en_attente → confirmé dès que Nelsius le confirme, ou échoué.
  * Jamais supprimé.
  *
  * @property int $id
@@ -63,6 +64,12 @@ class PaiementAbonnement extends Model
             'traite_le' => 'datetime',
             'rembourse_le' => 'datetime',
         ];
+    }
+
+    /** PAY-2026-00012 : donné juste après l'ajout (l'identifiant sert de compteur). */
+    public function donnerNumero(): void
+    {
+        $this->update(['numero' => 'PAY-'.now('Africa/Douala')->format('Y').'-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT)]);
     }
 
     /** @return BelongsTo<Etablissement, $this> */

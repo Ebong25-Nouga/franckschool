@@ -22,12 +22,12 @@ import { EnvoiLien, lienDemo } from './EnvoiLien';
  * Mode serveur : POST /plateforme/etablissements (tout en une seule transaction).
  */
 
-const TYPES = [
+export const TYPES = [
   ['maternelle', 'Maternelle'], ['primaire', 'Primaire'], ['secondaire_general', 'Secondaire général'],
   ['secondaire_technique', 'Secondaire technique'], ['complexe', 'Complexe scolaire (plusieurs cycles)'],
 ] as const;
-const SOUS_SYSTEMES = [['francophone', 'Francophone'], ['anglophone', 'Anglophone'], ['bilingue', 'Bilingue']] as const;
-const REGIONS = ['Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral', 'Nord', 'Nord-Ouest', 'Ouest', 'Sud', 'Sud-Ouest'];
+export const SOUS_SYSTEMES = [['francophone', 'Francophone'], ['anglophone', 'Anglophone'], ['bilingue', 'Bilingue']] as const;
+export const REGIONS = ['Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral', 'Nord', 'Nord-Ouest', 'Ouest', 'Sud', 'Sud-Ouest'];
 const COULEURS = ['#7C3AED', '#0E7490', '#B45309', '#15803D', '#BE123C', '#1D4ED8'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');

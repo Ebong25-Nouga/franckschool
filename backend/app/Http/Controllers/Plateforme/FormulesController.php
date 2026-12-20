@@ -47,8 +47,11 @@ class FormulesController extends Controller
         $reglages = Tarifs::reglages();
 
         return response()->json(['data' => [
+            // `prix` par durée : le formulaire d'inscription en ligne (lot 8b) affiche le prix que le serveur prendra.
             'formules' => PlanAbonnement::where('actif', true)->orderBy('ordre')->orderBy('id')
-                ->get(['code', 'nom', 'prix_mensuel', 'personnes_min', 'personnes_max', 'modules']),
+                ->get(['id', 'code', 'nom', 'prix_mensuel', 'personnes_min', 'personnes_max', 'modules'])
+                ->map(fn (PlanAbonnement $p) => $p->toArray() + ['prix' => $p->prix_mensuel === null ? null
+                    : collect(Tarifs::DUREES)->mapWithKeys(fn (int $m) => [$m => Tarifs::prix((int) $p->prix_mensuel, $m, $reglages)])]),
             'reglages' => collect($reglages)->only(self::REGLAGES_PUBLICS),
         ]]);
     }

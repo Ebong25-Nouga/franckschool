@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-  ArrowLeft, ArrowRight, BellRing, Building2, CheckCircle2, ChevronRight, Clock3, Globe2, ImagePlus, KeyRound, Loader2, Lock, Mail, Pencil, Plug, PlugZap, RotateCcw, Send, ShieldCheck,
+  ArrowLeft, ArrowRight, BellRing, Building2, CheckCircle2, ChevronRight, Clock3, CreditCard, Globe2, ImagePlus, KeyRound, Loader2, Lock, Mail, Pencil, Plug, PlugZap, RotateCcw, Send, ShieldCheck,
   ToggleRight, Trash2, TriangleAlert, X, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -16,6 +16,7 @@ import {
   DEFAUT_MODELES, EXEMPLES_VARIABLES, LIBELLES, SENSIBLES, avecValeur, differences, ecrireIntegrations, ecrireParametres, lireIntegrations, lireParametres, remplir, texteValeur, valeur,
   type Integration, type ModeleEmail, type Parametres as P,
 } from '../../lib/parametres';
+import { PaiementEnLigneEcole } from '../direction/PaiementEnLigneEcole';
 import { ICONES } from './Notifications';
 
 /**
@@ -25,7 +26,7 @@ import { ICONES } from './Notifications';
  * Les réglages des formules restent dans « Formules et tarifs », ceux de l'IA dans « Intelligence artificielle ».
  */
 
-type Rubrique = 'general' | 'regional' | 'notifications' | 'securite' | 'conservation' | 'integrations' | 'options';
+type Rubrique = 'general' | 'regional' | 'notifications' | 'securite' | 'conservation' | 'integrations' | 'enligne' | 'options';
 const RUBRIQUES: { id: Rubrique; label: string; sous: string; icon: LucideIcon }[] = [
   { id: 'general', label: 'Général', sous: 'Nom, logo, coordonnées', icon: Building2 },
   { id: 'regional', label: 'Régional', sous: 'Langue, heure, date, devise', icon: Globe2 },
@@ -33,6 +34,8 @@ const RUBRIQUES: { id: Rubrique; label: string; sous: string; icon: LucideIcon }
   { id: 'securite', label: 'Sécurité et sessions', sous: 'Mots de passe, connexions', icon: ShieldCheck },
   { id: 'conservation', label: 'Conservation', sous: 'Journaux et sauvegardes', icon: Clock3 },
   { id: 'integrations', label: 'Intégrations', sous: 'MTN, Orange, e-mail, SMS', icon: Plug },
+  // Mode serveur seulement : la démonstration reste identique (lot 8b).
+  ...(MODE_API ? [{ id: 'enligne' as const, label: 'Paiement en ligne', sous: 'Clés Nelsius des abonnements', icon: CreditCard }] : []),
   { id: 'options', label: 'Options', sous: 'Fonctions activables', icon: ToggleRight },
 ];
 
@@ -192,6 +195,7 @@ export default function Parametres() {
           {rubrique === 'securite' && <Securite {...commun} />}
           {rubrique === 'conservation' && <Conservation {...commun} />}
           {rubrique === 'integrations' && <Integrations />}
+          {rubrique === 'enligne' && <PaiementEnLigneEcole proprietaire />}
           {rubrique === 'options' && <Options {...commun} />}
         </div>
       </div>

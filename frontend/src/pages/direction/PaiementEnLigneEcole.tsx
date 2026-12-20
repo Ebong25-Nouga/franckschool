@@ -9,12 +9,32 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Bloc } from '@/components/espace';
 import { Button, Modal, Pill, useToast } from '@/components/kit';
 import { ErreurApi } from '@/lib/api';
+import { clesProprietaire, enregistrerClesProprietaire, retirerClesProprietaire } from '@/lib/abonnementEnLigneServeur';
 import { type ClesNelsius, clesNelsius, enregistrerClesNelsius, retirerClesNelsius } from '@/lib/paiementEnLigneServeur';
 import { Champ, Grille, Note, Saisie } from '../secretariat/commun';
 
 const message = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
 
-export function PaiementEnLigneEcole() {
+/* Même écran pour l'école (lot 8a) et pour le propriétaire qui reçoit les abonnements (lot 8b). */
+const ECOLE = {
+  charger: clesNelsius, enregistrer: enregistrerClesNelsius, retirer: retirerClesNelsius,
+  titre: 'Clés Nelsius de l’école', active: 'Paiement en ligne activé. Les parents peuvent payer depuis leur espace.',
+  desactive: 'Paiement en ligne désactivé. Les parents paient au secrétariat.',
+  aide: 'Nelsius prévient ainsi l’école dès qu’un parent a payé.',
+  argent: 'L’argent arrive dans le compte Nelsius de l’école ; les frais Mobile Money sont payés par le parent.',
+  consequence: 'Les parents devront payer au secrétariat jusqu’à ce que vous colliez de nouvelles clés.',
+};
+const PROPRIETAIRE = {
+  charger: clesProprietaire, enregistrer: enregistrerClesProprietaire, retirer: retirerClesProprietaire,
+  titre: 'Clés Nelsius de Franck School', active: 'Paiement en ligne des abonnements activé.',
+  desactive: 'Paiement en ligne des abonnements désactivé.',
+  aide: 'Nelsius prévient ainsi Franck School dès qu’une école a payé son abonnement.',
+  argent: 'L’argent des abonnements arrive dans votre compte Nelsius ; les frais Mobile Money sont payés par Franck School.',
+  consequence: 'Les écoles ne pourront plus payer leur abonnement en ligne ni s’inscrire depuis le site, jusqu’à ce que vous colliez de nouvelles clés.',
+};
+
+export function PaiementEnLigneEcole({ proprietaire = false }: { proprietaire?: boolean }) {
+  const t = proprietaire ? PROPRIETAIRE : ECOLE;
   const toast = useToast();
   const [etat, setEtat] = useState<ClesNelsius | null>(null);
   const [erreur, setErreur] = useState('');
@@ -25,10 +45,10 @@ export function PaiementEnLigneEcole() {
   const [confirmer, setConfirmer] = useState(false);
 
   useEffect(() => {
-    clesNelsius()
+    t.charger()
       .then(setEtat)
       .catch((e: unknown) => setErreur(message(e, 'Les réglages du paiement en ligne n’ont pas pu être chargés.')));
-  }, []);
+  }, [t]);
 
   const enregistrer = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -36,10 +56,10 @@ export function PaiementEnLigneEcole() {
     setEnvoi(true);
     setChamps({});
     try {
-      setEtat(await enregistrerClesNelsius(cle.trim(), secret.trim()));
+      setEtat(await t.enregistrer(cle.trim(), secret.trim()));
       setCle('');
       setSecret('');
-      toast('Paiement en ligne activé. Les parents peuvent payer depuis leur espace.');
+      toast(t.active);
     } catch (e: unknown) {
       if (e instanceof ErreurApi && Object.keys(e.champs).length) setChamps(e.champs);
       else toast(message(e, 'Les clés n’ont pas pu être enregistrées.'));
@@ -51,8 +71,8 @@ export function PaiementEnLigneEcole() {
   const desactiver = async () => {
     setEnvoi(true);
     try {
-      setEtat(await retirerClesNelsius());
-      toast('Paiement en ligne désactivé. Les parents paient au secrétariat.');
+      setEtat(await t.retirer());
+      toast(t.desactive);
     } catch (e: unknown) {
       toast(message(e, 'La désactivation a échoué.'));
     } finally {
@@ -66,7 +86,7 @@ export function PaiementEnLigneEcole() {
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
-      <Bloc titre="Clés Nelsius de l’école">
+      <Bloc titre={t.titre}>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {etat.bloque ? <Pill tone="stylo">En pause par Franck School</Pill> : etat.actif ? <Pill tone="valide">Activé</Pill> : <Pill tone="neutre">Désactivé</Pill>}
           {etat.actif && <Pill tone={etat.mode === 'test' ? 'feutre' : 'encre'}>{etat.mode === 'test' ? 'Mode test (pas de vrai argent)' : 'Mode réel'}</Pill>}
@@ -99,17 +119,17 @@ export function PaiementEnLigneEcole() {
             <span className="min-w-0 break-all text-sm font-semibold">{etat.adresse_webhook}</span>
             <Button size="sm" variant="ghost" icon={Copy} onClick={() => void navigator.clipboard?.writeText(etat.adresse_webhook)?.then(() => toast('Adresse copiée.'), () => undefined)}>Copier</Button>
           </div>
-          <p className="mt-2 text-xs text-encre-doux">Dans le tableau de bord Nelsius, collez cette adresse dans « Webhook ». Nelsius prévient ainsi l’école dès qu’un parent a payé.</p>
+          <p className="mt-2 text-xs text-encre-doux">Dans le tableau de bord Nelsius, collez cette adresse dans « Webhook ». {t.aide}</p>
         </Bloc>
         <Note>
-          <span className="inline-flex items-center gap-1.5 font-semibold"><KeyRound className="size-3.5" aria-hidden /> Ne partagez jamais ces clés</span> (ni WhatsApp, ni e-mail). Elles sont gardées chiffrées. L’argent arrive dans le compte Nelsius de l’école ; les frais Mobile Money sont payés par le parent.
+          <span className="inline-flex items-center gap-1.5 font-semibold"><KeyRound className="size-3.5" aria-hidden /> Ne partagez jamais ces clés</span> (ni WhatsApp, ni e-mail). Elles sont gardées chiffrées. {t.argent}
         </Note>
       </div>
 
       {confirmer && (
         <Modal
           title="Désactiver le paiement en ligne ?"
-          lead="Les clés seront effacées. Les parents devront payer au secrétariat jusqu’à ce que vous colliez de nouvelles clés."
+          lead={`Les clés seront effacées. ${t.consequence}`}
           onClose={() => setConfirmer(false)}
           footer={
             <>

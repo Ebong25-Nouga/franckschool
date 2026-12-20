@@ -39,14 +39,15 @@ class OuvrirEcole
     /**
      * @param  array<string, mixed>  $ecole  nom, type, sous_systeme, ville, region, adresse, telephone, email
      * @param  array{prenom: string, nom: string, email: string, telephone: string}  $admin
-     * @return array{etablissement: Etablissement, abonnement: Abonnement, administrateur: Utilisateur, jeton: string}
+     * @param  bool  $avecEssai  false : l'école a déjà payé en ligne (lot 8b), la période payée est créée par l'appelant.
+     * @return array{etablissement: Etablissement, abonnement: ?Abonnement, administrateur: Utilisateur, jeton: string}
      */
-    public function executer(array $ecole, PlanAbonnement $plan, array $admin, Utilisateur $auteur): array
+    public function executer(array $ecole, PlanAbonnement $plan, array $admin, Utilisateur $auteur, bool $avecEssai = true): array
     {
-        return DB::transaction(function () use ($ecole, $plan, $admin, $auteur) {
+        return DB::transaction(function () use ($ecole, $plan, $admin, $auteur, $avecEssai) {
             $etablissement = $this->creer->executer($ecole + ['code' => $this->codeLibre(), 'statut' => 'actif']);
 
-            $abonnement = $this->ouvrirEssai($etablissement, $plan, $auteur);
+            $abonnement = $avecEssai ? $this->ouvrirEssai($etablissement, $plan, $auteur) : null;
 
             [$compte, $jeton] = $this->ecole->dans($etablissement->id, function () use ($admin, $auteur) {
                 $compte = self::nouveauCompteEnAttente($admin);
@@ -56,8 +57,8 @@ class OuvrirEcole
             });
 
             $this->journal->ecrire($auteur, 'creation', 'Établissements', 'etablissement', $etablissement->id,
-                "École {$etablissement->nom} ouverte ({$etablissement->code}) : essai {$plan->nom} jusqu'au {$abonnement->date_fin->format('d/m/Y')}, administrateur {$compte->nomComplet()}",
-                ['apres' => ['formule' => $plan->nom, 'fin_essai' => $abonnement->date_fin->toDateString(), 'administrateur' => $compte->id]]);
+                "École {$etablissement->nom} ouverte ({$etablissement->code}) : ".($abonnement === null ? "formule {$plan->nom} payée en ligne" : "essai {$plan->nom} jusqu'au {$abonnement->date_fin->format('d/m/Y')}").", administrateur {$compte->nomComplet()}",
+                ['apres' => ['formule' => $plan->nom, 'fin_essai' => $abonnement?->date_fin->toDateString(), 'administrateur' => $compte->id]]);
 
             return ['etablissement' => $etablissement, 'abonnement' => $abonnement, 'administrateur' => $compte, 'jeton' => $jeton];
         });

@@ -44,6 +44,7 @@ import { peut, useAuth, type Session } from '../auth';
 import { ecole, notifications } from '../data/demo';
 import { Avatar } from './kit';
 import { nombreDemandesNouvelles } from '../pages/plateforme/Demandes';
+import { chargerCompteurDemandes, demandesAVerifier } from '../pages/plateforme/DemandesServeur';
 import { nombreAVerifier } from '../lib/paiements';
 import { ClochePlateforme } from './ClochePlateforme';
 import { nombreNonLues } from '../lib/notifications';
@@ -75,7 +76,7 @@ function navigation(s: Session): Groupe[] {
         {
           titre: 'Plateforme',
           items: [
-            { to: '/plateforme/demandes', label: 'Demandes d’inscription', icon: Inbox, badge: nombreDemandesNouvelles() },
+            { to: '/plateforme/demandes', label: 'Demandes d’inscription', icon: Inbox, badge: MODE_API ? demandesAVerifier() : nombreDemandesNouvelles() },
             { to: '/plateforme/etablissements', label: 'Établissements', icon: Building2 },
             { to: '/plateforme/administrateurs', label: 'Administrateurs d’écoles', icon: UserCog },
             { to: '/plateforme/statistiques', label: 'Statistiques', icon: LineChart },
@@ -312,6 +313,10 @@ export default function AppShell() {
       window.removeEventListener('fs:compte', f);
     };
   }, []);
+  // Mode serveur : pastille « Demandes d'inscription » = demandes payées à vérifier (lot 8b)
+  useEffect(() => {
+    if (MODE_API && session?.espace === 'super') void chargerCompteurDemandes();
+  }, [session?.espace]);
 
   useEffect(() => {
     setOuvert(false);

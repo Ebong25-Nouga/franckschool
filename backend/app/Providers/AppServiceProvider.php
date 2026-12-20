@@ -39,6 +39,7 @@ use App\Domaines\Notifications\Modeles\Notification;
 use App\Domaines\PaiementEnLigne\Modeles\PaiementEnLigne;
 use App\Domaines\Plateforme\Modeles\Abonnement;
 use App\Domaines\Plateforme\Modeles\ConfigurationPlateforme;
+use App\Domaines\Plateforme\Modeles\DemandeInscription;
 use App\Domaines\Plateforme\Modeles\HistoriqueAbonnement;
 use App\Domaines\Plateforme\Modeles\PaiementAbonnement;
 use App\Domaines\Plateforme\Modeles\PlanAbonnement;
@@ -127,6 +128,7 @@ class AppServiceProvider extends ServiceProvider
         'abonnement' => Abonnement::class,
         'historique_abonnement' => HistoriqueAbonnement::class,
         'lien_activation' => LienActivation::class,
+        'demande_inscription' => DemandeInscription::class,
     ];
 
     public function register(): void

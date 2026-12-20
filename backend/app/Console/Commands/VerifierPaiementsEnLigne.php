@@ -5,6 +5,11 @@ namespace App\Console\Commands;
 use App\Domaines\PaiementEnLigne\Actions\ConfirmerPaiementEnLigne;
 use App\Domaines\PaiementEnLigne\ClientNelsius;
 use App\Domaines\PaiementEnLigne\Modeles\PaiementEnLigne;
+use App\Domaines\Plateforme\Actions\ConfirmerAbonnementEnLigne;
+use App\Domaines\Plateforme\Actions\DemarrerAbonnementEnLigne;
+use App\Domaines\Plateforme\ClesNelsiusProprietaire;
+use App\Domaines\Plateforme\Modeles\DemandeInscription;
+use App\Domaines\Plateforme\Modeles\PaiementAbonnement;
 use App\Domaines\Structure\Modeles\ParametresEtablissement;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Console\Command;
@@ -15,6 +20,7 @@ use Throwable;
  * expirés des 3 derniers jours, et échoués de la dernière heure (B70). Si l'avis de Nelsius s'est perdu et que le
  * parent n'est pas revenu sur la page, l'argent est quand même encaissé, avec son reçu.
  * Se fait aussi pendant une pause (décision 099). Relancer ne crédite jamais deux fois.
+ * Lot 8b : vérifie aussi les abonnements payés sur le compte du propriétaire.
  */
 class VerifierPaiementsEnLigne extends Command
 {
@@ -37,9 +43,9 @@ class VerifierPaiementsEnLigne extends Command
 
     protected $description = 'Redemande à Nelsius l\'état des paiements en ligne restés sans réponse';
 
-    public function handle(EcoleCourante $ecole, ConfirmerPaiementEnLigne $confirmer): int
+    public function handle(EcoleCourante $ecole, ConfirmerPaiementEnLigne $confirmer, ConfirmerAbonnementEnLigne $abonnements): int
     {
-        $echec = false;
+        $echec = ClesNelsiusProprietaire::configure() && ! $this->verifierAbonnements($abonnements);
         $parametres = $ecole->sansFiltre(fn () => ParametresEtablissement::orderBy('etablissement_id')->get())
             ->filter(fn (ParametresEtablissement $p) => $p->nelsiusConfigure());
 
@@ -79,5 +85,37 @@ class VerifierPaiementsEnLigne extends Command
         }
 
         return $echec ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** Lot 8b : renouvellements et inscriptions payés sur le compte du propriétaire. Faux si une vérification a raté. */
+    private function verifierAbonnements(ConfirmerAbonnementEnLigne $confirmer): bool
+    {
+        $fenetre = [now()->subDays(self::JOURS), now()->subMinutes(self::ATTENTE_MINUTES)];
+        $recents = fn ($q) => $q->where('statut', '!=', 'echoue')->orWhere('created_at', '>=', now()->subMinutes(self::ECHOUE_MINUTES));
+        $references = PaiementAbonnement::where('mode', 'en_ligne')->whereIn('statut', ['en_attente', 'echoue'])
+            ->whereBetween('created_at', $fenetre)->where($recents)->orderByDesc('id')->limit(self::MAXIMUM)->pluck('reference_externe')
+            ->merge(DemandeInscription::whereIn('statut', DemandeInscription::EN_ATTENTE_DE_PAIEMENT)
+                ->whereBetween('created_at', $fenetre)->where($recents)->orderByDesc('id')->limit(self::MAXIMUM)->pluck('reference'));
+
+        $client = DemarrerAbonnementEnLigne::client();
+        $erreurs = 0;
+        $toutBon = true;
+        foreach ($references as $reference) {
+            if ($erreurs >= self::ERREURS_DE_SUITE) {
+                $this->error('Abonnements : Nelsius ne répond pas, nouvel essai dans une heure.');
+                break;
+            }
+            try {
+                $confirmer->executer((string) $reference, $client->etat((string) $reference));
+                $erreurs = 0;
+            } catch (Throwable $e) {
+                report($e);
+                $erreurs++;
+                $toutBon = false;
+                $this->error("Abonnements : {$reference} non vérifié, nouvel essai dans une heure.");
+            }
+        }
+
+        return $toutBon;
     }
 }
