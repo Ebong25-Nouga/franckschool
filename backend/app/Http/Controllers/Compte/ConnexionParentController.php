@@ -60,6 +60,8 @@ class ConnexionParentController extends ConnexionController
         $compte = $this->chercherParent($donnees['ecole'], $donnees['telephone']);
 
         if ($compte?->bloque_jusqu_au !== null && $compte->bloque_jusqu_au->isFuture()) {
+            // Les essais sur un compte bloqué comptent aussi pour l'appareil.
+            RateLimiter::hit($cleIp, 900);
             throw ValidationException::withMessages(['code' => self::messageBlocage($compte)])->status(429);
         }
 
@@ -80,9 +82,12 @@ class ConnexionParentController extends ConnexionController
 
         if ($compte->code_provisoire_expire_le !== null) {
             if ($compte->code_provisoire_expire_le->isPast()) {
-                throw new HttpException(410, 'Ce code provisoire a expiré (7 jours). Demandez un nouveau code au secrétariat de l\'école.');
+                throw new HttpException(410, 'Ce code provisoire n\'est plus valable (7 jours passés ou trop d\'essais faux). Demandez un nouveau code au secrétariat de l\'école.');
             }
-            $request->session()->put('choisir_code', ['id' => $compte->id, 'le' => now()->getTimestamp()]);
+            $request->session()->regenerate();
+            // On garde la date du code : si le secrétariat en donne un autre, cette étape ne vaut plus.
+            $request->session()->put('choisir_code', ['id' => $compte->id, 'le' => now()->getTimestamp(),
+                'code_du' => $compte->code_provisoire_expire_le->getTimestamp()]);
 
             return response()->json(['data' => ['doit_choisir_code' => true],
                 'message' => 'Bienvenue ! Choisissez maintenant votre propre code de 6 chiffres.']);
@@ -109,7 +114,8 @@ class ConnexionParentController extends ConnexionController
         $compte = DB::transaction(function () use ($attente, $donnees) {
             $compte = Utilisateur::lockForUpdate()->find($attente['id']);
             // Le secrétariat a pu donner un autre code entre-temps : on recommence.
-            if ($compte === null || $compte->code_provisoire_expire_le === null || $compte->code_provisoire_expire_le->isPast()) {
+            if ($compte === null || $compte->code_provisoire_expire_le === null || $compte->code_provisoire_expire_le->isPast()
+                || $compte->code_provisoire_expire_le->getTimestamp() !== (int) ($attente['code_du'] ?? 0)) {
                 throw new HttpException(410, 'Ce code provisoire n\'est plus valable. Reconnectez-vous avec le dernier code du secrétariat.');
             }
             if (Hash::check($donnees['mot_de_passe'], $compte->password)) {
@@ -147,9 +153,22 @@ class ConnexionParentController extends ConnexionController
         return $compteId === null ? null : Utilisateur::where('etablissement_id', $etablissementId)->find($compteId);
     }
 
+    public const ECHECS_MAX_PROVISOIRE = 15;
+
+    public static function cleEchecsProvisoire(int $compteId): string
+    {
+        return 'code-provisoire-echecs:'.$compteId;
+    }
+
     /** Compte un code faux ; au 5e, bloque le compte 30 minutes. Renvoie true s'il vient d'être bloqué. */
     private function compterEchec(Utilisateur $compte): bool
     {
+        // Code provisoire : 15 essais faux en tout et il est annulé (le secrétariat en redonne un).
+        if ($compte->code_provisoire_expire_le !== null
+            && RateLimiter::hit(self::cleEchecsProvisoire($compte->id), 7 * 86400) >= self::ECHECS_MAX_PROVISOIRE) {
+            $compte->forceFill(['code_provisoire_expire_le' => now()->subSecond()])->saveQuietly();
+        }
+
         $cle = 'connexion-parent:'.$compte->id;
         if (RateLimiter::hit($cle, self::MINUTES_BLOCAGE * 60) < self::ESSAIS_AVANT_BLOCAGE) {
             return false;

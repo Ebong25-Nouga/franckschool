@@ -90,7 +90,8 @@ export async function api<T>(chemin: string, methode: Methode = 'GET', corps?: u
     await fetch(`${BASE}/sanctum/csrf-cookie`, { credentials: 'include' });
     reponse = await envoyer(chemin, methode, corps);
   }
-  if (reponse.status === 423 && demanderConfirmation && (await demanderConfirmation())) {
+  if (reponse.status === 423 && demanderConfirmation) {
+    if (!(await demanderConfirmation())) throw new ErreurApi('Action annulée : votre mot de passe n’a pas été confirmé.', 423);
     reponse = await envoyer(chemin, methode, corps);
   }
   const json: unknown = reponse.status === 204 ? null : await reponse.json().catch(() => null);

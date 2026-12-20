@@ -43,6 +43,7 @@ export function ParentsServeur() {
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState<number | null>(null);
   const [acces, setAcces] = useState<AccesDonne | null>(null);
+  const [aConfirmer, setAConfirmer] = useState<TuteurServeur | null>(null);
 
   useEffect(() => {
     let actif = true;
@@ -101,7 +102,7 @@ export function ParentsServeur() {
                   <Td><Pill tone={e.tone}>{e.label}</Pill></Td>
                   <Td className="text-right">
                     {t.acces.etat !== 'personnel' && (
-                      <Button size="sm" variant={deja ? 'secondary' : 'primary'} icon={enCours === t.id ? Loader2 : KeyRound} disabled={enCours !== null} onClick={() => donner(t)}>
+                      <Button size="sm" variant={deja ? 'secondary' : 'primary'} icon={enCours === t.id ? Loader2 : KeyRound} disabled={enCours !== null} onClick={() => (t.acces.etat === 'actif' || t.acces.etat === 'code_provisoire' ? setAConfirmer(t) : donner(t))}>
                         {deja ? 'Nouveau code' : 'Donner l’accès'}
                       </Button>
                     )}
@@ -114,6 +115,24 @@ export function ParentsServeur() {
         </>
       )}
       {acces && <AccesParent acces={acces} onClose={() => setAcces(null)} />}
+      {aConfirmer && (
+        <Modal
+          title="Donner un nouveau code ?"
+          lead={aConfirmer.acces.etat === 'actif'
+            ? `${nomTuteur(aConfirmer)} utilise déjà son espace. Son code actuel ne marchera plus et ses appareils seront déconnectés.`
+            : `Le code déjà remis à ${nomTuteur(aConfirmer)} ne marchera plus.`}
+          onClose={() => setAConfirmer(null)}
+          width="max-w-md"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setAConfirmer(null)}>Annuler</Button>
+              <Button icon={KeyRound} onClick={() => { const t = aConfirmer; setAConfirmer(null); donner(t); }}>Oui, nouveau code</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-encre-doux">Faites-le seulement si le parent a oublié son code ou l’a perdu.</p>
+        </Modal>
+      )}
     </>
   );
 }
@@ -121,7 +140,7 @@ export function ParentsServeur() {
 function AccesParent({ acces, onClose }: { acces: AccesDonne; onClose: () => void }) {
   const toast = useToast();
   const { session } = useAuth();
-  const lien = `${window.location.host}${import.meta.env.BASE_URL}${session?.ecole ?? ''}`;
+  const lien = `${window.location.origin}${import.meta.env.BASE_URL}${session?.ecole ?? ''}`;
   const expire = new Date(acces.expire_le).toLocaleDateString('fr-FR', { dateStyle: 'long' });
   const enfants = acces.tuteur.enfants.map((e) => e.prenom).join(', ');
   const message = `Bonjour ${nomTuteur(acces.tuteur)}, voici votre accès à l’espace parent${enfants ? ` (${enfants})` : ''}.\n\nLien : ${lien}\nNuméro : ${acces.telephone}\nCode provisoire : ${acces.code}\n\nCe code marche jusqu’au ${expire}. À la première connexion, vous choisirez votre propre code de 6 chiffres. Ne le partagez avec personne.`;
@@ -148,7 +167,7 @@ function AccesParent({ acces, onClose }: { acces: AccesDonne; onClose: () => voi
               <span className="block text-[13px] text-encre-doux">{k}</span>
               <span className={k === 'Code provisoire' ? 'font-mono text-[22px] font-bold tracking-[0.2em]' : 'break-all font-semibold'}>{v}</span>
             </span>
-            <IconButton icon={Copy} label={`Copier : ${k}`} onClick={() => navigator.clipboard?.writeText(v).then(() => toast('Copié.'), () => undefined)} />
+            <IconButton icon={Copy} label={`Copier : ${k}`} onClick={() => navigator.clipboard?.writeText(v).then(() => toast('Copié.'), () => toast('Copie impossible : notez-le à la main.'))} />
           </div>
         ))}
         <p className="text-[13px] leading-relaxed text-encre-doux">

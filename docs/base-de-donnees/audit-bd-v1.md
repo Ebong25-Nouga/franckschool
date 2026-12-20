@@ -1666,3 +1666,13 @@ Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiem
 - **Nouvelle table `validations_connexion`** (une par e-mail « Est-ce bien vous ? ») : `utilisateur_id` (supprimée avec le compte), `jeton` (empreinte SHA-256 du lien, unique ; le lien en clair n'est jamais gardé), `nombre` (10 à 99), `choix` (JSON, les 3 nombres proposés), `ip`, `appareil`, `statut` (`en_attente`, `validee`, `refusee`, `utilisee`, `annulee`), `expire_le` (+10 minutes). Une nouvelle demande annule les précédentes du compte.
 - **Codes de secours** : la colonne existante `utilisateurs.two_factor_recovery_codes` (chiffrée) garde la liste JSON des **empreintes** (bcrypt) des 10 codes ; un code utilisé est retiré de la liste. Pas de nouvelle colonne.
 - Le compte du propriétaire : `est_super_admin` = vrai, `etablissement_id` vide, `email_verified_at` rempli à la création (commande `franckschool:creer-super-admin`).
+
+## 5.22 Connexion des écoles, des parents et Mon compte (v1.17, décisions 102 à 104)
+
+- **`etablissements.slug`** : chaque lien finit par un petit code de 3 caractères tiré au hasard (ex. `etoiles-be6`). La migration `2027_01_06_000001` l'a ajouté aux écoles existantes ; l'ancien lien ne marche plus.
+- **`utilisateurs.code_provisoire_expire_le`** (nouvelle colonne, facultative) : fin du code provisoire d'un parent (+7 jours). Vide quand le parent a choisi son propre code.
+- **`utilisateurs.statut`** : nouvelle valeur **`suspendu`** (un administrateur suspendu par le Super Admin) ; la règle de contrôle accepte `actif`, `desactive`, `en_attente`, `suspendu`.
+- **Nouvelle table `codes_connexion`** (code de 6 chiffres envoyé par e-mail au personnel après 5 essais faux) : `utilisateur_id` (supprimé avec le compte), `code_hash` (empreinte, jamais le code en clair), `essais` (5 au plus), `ip`, `expire_le` (+10 minutes), `utilise_le`, `annule_le`, dates. Index (`utilisateur_id`, `created_at`).
+- **Nouvelle table `reinitialisations_mot_de_passe`** (« Mot de passe oublié ») : `utilisateur_id`, `jeton` (empreinte SHA-256 du lien, unique), `ip`, `expire_le` (+1 heure), `utilise_le`, `annule_le`, dates. Une nouvelle demande annule les précédentes.
+- **`journal_connexions.resultat`** : nouvelles valeurs `code_envoye`, `code_refuse`, `confirmation_refusee`, `codes_secours_recrees`.
+

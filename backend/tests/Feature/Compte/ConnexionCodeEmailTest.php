@@ -107,3 +107,29 @@ it('oublie le téléphone du compte à la déconnexion', function () {
 
     expect(DB::table('push_subscriptions')->count())->toBe(0);
 });
+
+it('ne remet pas l\'adresse IP à zéro quand un autre compte entre avec le bon mot de passe', function () {
+    membreDe($this->etoiles, 'secretaire', ['email' => 'secretaire@etoiles.test', 'password' => Hash::make('Autre-2026!')]);
+    foreach (range(1, 4) as $i) {
+        entrer('mauvais')->assertUnprocessable();
+    }
+    $this->postJson('/api/v1/connexion', ['ecole' => 'etoiles', 'email' => 'secretaire@etoiles.test', 'mot_de_passe' => 'Autre-2026!'])->assertOk();
+    $this->postJson('/api/v1/deconnexion');
+    app('auth')->forgetGuards();
+
+    entrer('mauvais')->assertUnprocessable();
+    entrer('Secret-2026')->assertStatus(429);
+});
+
+it('envoie au plus 3 codes par heure au même compte', function () {
+    cinqEssaisFaux();
+
+    foreach (range(1, 3) as $i) {
+        entrer('Secret-2026', "10.0.1.{$i}")->assertStatus(202);
+    }
+    entrer('Secret-2026', '10.0.1.9')->assertStatus(429);
+    Notification::assertSentToTimes($this->admin, MessageCompte::class, 3);
+
+    $this->travel(61)->minutes();
+    entrer('Secret-2026', '10.0.1.10')->assertStatus(202);
+});

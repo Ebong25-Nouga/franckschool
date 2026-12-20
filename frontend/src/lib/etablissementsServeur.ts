@@ -60,6 +60,7 @@ export function versEcole(e: EcoleServeur): Ecole {
   return {
     id: e.id,
     identifiant: e.code,
+    lien: e.lien,
     nom: e.nom,
     ville: e.ville,
     region: e.region,

@@ -58,6 +58,9 @@ class ConnexionController extends Controller
 
     private const DUREE_SUIVI = 86400;
 
+    /** Au plus 3 codes e-mail par heure et par compte : pas de boîte inondée, pas d'essais sans fin. */
+    private const CODES_PAR_HEURE = 3;
+
     protected const MESSAGE_REFUS = 'E-mail ou mot de passe incorrect.';
 
     public const MESSAGE_SUSPENDUE = 'Cet établissement est momentanément suspendu. Contactez l\'administration de l\'école.';
@@ -113,7 +116,8 @@ class ConnexionController extends Controller
             throw ValidationException::withMessages(['email' => self::MESSAGE_REFUS]);
         }
 
-        RateLimiter::clear($cleIp);
+        // L'adresse IP n'est pas remise à zéro : un bon mot de passe sur un autre compte
+        // ne doit pas offrir 5 nouveaux essais (relecture sécurité lot 9).
         RateLimiter::clear($cleCompte);
 
         $this->refuserSiEcoleSuspendue($utilisateur);
@@ -140,6 +144,14 @@ class ConnexionController extends Controller
         if ($utilisateur->email === null) {
             throw new AccessDeniedHttpException('Ce compte a besoin d\'un code envoyé par e-mail, mais il n\'a pas d\'e-mail. Demandez à l\'administration de l\'école.');
         }
+
+        $cleCodes = 'code-envoye:'.$utilisateur->id;
+        if (RateLimiter::tooManyAttempts($cleCodes, self::CODES_PAR_HEURE)) {
+            return response()->json([
+                'message' => 'Trop de codes demandés pour ce compte. Réessayez dans '.max(1, (int) ceil(RateLimiter::availableIn($cleCodes) / 60)).' minute(s).',
+            ], 429);
+        }
+        RateLimiter::hit($cleCodes, 3600);
 
         $code = CodeConnexion::donner($utilisateur, (string) $request->ip());
         try {

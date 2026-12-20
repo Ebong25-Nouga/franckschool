@@ -50,13 +50,20 @@ export default function MonCompteServeur() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [recreation, setRecreation] = useState(false);
 
-  const charger = () =>
-    api<{ data: Compte }>('/compte')
-      .then((r) => setCompte(r.data))
-      .catch((x) => setErreurChargement(x instanceof ErreurApi ? x.premier : 'Chargement impossible. Vérifiez la connexion internet.'));
+  const charger = (estActif: () => boolean = () => true) => {
+    setErreurChargement('');
+    return api<{ data: Compte }>('/compte')
+      .then((r) => estActif() && setCompte(r.data))
+      .catch((x) => estActif() && setErreurChargement(x instanceof ErreurApi ? x.premier : 'Chargement impossible. Vérifiez la connexion internet.'));
+  };
 
   useEffect(() => {
-    charger();
+    let actif = true;
+    charger(() => actif);
+    return () => {
+      actif = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chargement une seule fois à l'ouverture
   }, []);
 
   const espace = compte?.espace ?? session?.espace ?? 'admin';
@@ -91,8 +98,7 @@ export default function MonCompteServeur() {
       setCodes(r.data.codes);
       charger();
     } catch (x) {
-      // 423 refusé (fenêtre fermée) : rien à dire de plus.
-      if (!(x instanceof ErreurApi && x.statut === 423)) toast(x instanceof ErreurApi ? x.premier : 'Action impossible. Réessayez.');
+      toast(x instanceof ErreurApi ? x.premier : 'Action impossible. Réessayez.');
     } finally {
       setRecreation(false);
     }
@@ -118,7 +124,8 @@ export default function MonCompteServeur() {
     return (
       <p role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-4 text-sm text-stylo-700">
         <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        {erreurChargement}
+        <span className="flex-1">{erreurChargement}</span>
+        <Button size="sm" variant="secondary" onClick={() => charger()}>Réessayer</Button>
       </p>
     );
   }
@@ -174,15 +181,15 @@ export default function MonCompteServeur() {
       )}
 
       <Panel>
-        <PanelHead title="Dernières connexions" hint="Si une ligne ne vient pas de vous, changez votre mot de passe tout de suite." />
+        <PanelHead title="Dernières connexions" hint={`Si une ligne ne vient pas de vous, changez votre ${parent ? 'code' : 'mot de passe'} tout de suite.`} />
         {compte.connexions.length === 0 ? (
           <p className="p-5 text-sm text-encre-doux">Aucune connexion enregistrée pour le moment.</p>
         ) : (
           <Table caption="Dernières connexions au compte" head={['Date', 'Résultat', 'Appareil', 'Adresse IP']} minWidth={600}>
-            {compte.connexions.map((c) => {
+            {compte.connexions.map((c, i) => {
               const r = RESULTATS[c.resultat] ?? { label: c.resultat, tone: 'neutre' as const };
               return (
-                <tr key={`${c.le}-${c.resultat}`}>
+                <tr key={`${i}-${c.le}`}>
                   <Td>{date(c.le)}</Td>
                   <Td><Pill tone={r.tone}>{r.label}</Pill></Td>
                   <Td className="max-w-[16rem] truncate">{c.appareil ?? '—'}</Td>

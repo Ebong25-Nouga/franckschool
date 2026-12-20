@@ -140,3 +140,32 @@ it('envoie à l\'enseignant un lien par e-mail, une seule fois', function () {
     $this->connecter($this->admin);
     $this->postJson("/api/v1/etoiles/enseignants/{$profId}/acces")->assertUnprocessable()->assertJsonValidationErrors('compte');
 });
+
+it('annule le code provisoire après 15 codes faux en tout : le secrétariat doit en redonner un', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    $faux = $code === '000000' ? '111111' : '000000';
+
+    foreach (range(1, 3) as $tour) {
+        foreach (range(1, 5) as $i) {
+            parentEntre('677000001', $faux);
+        }
+        $this->travel(31)->minutes();
+    }
+    parentEntre('677000001', $code)->assertStatus(410);
+
+    $nouveau = donnerAcces($this->tuteurLuc)->json('data.code');
+    parentEntre('677000001', $nouveau)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
+});
+
+it('refuse de choisir son code si le secrétariat a donné un autre code entre-temps', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
+    $session = session()->all();
+
+    $this->travel(2)->seconds();
+    donnerAcces($this->tuteurLuc)->assertOk();
+
+    app('auth')->forgetGuards();
+    $this->withSession($session);
+    choisirCode('482915')->assertStatus(410);
+});

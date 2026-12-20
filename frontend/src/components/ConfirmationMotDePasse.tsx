@@ -17,18 +17,25 @@ export default function ConfirmationMotDePasse() {
   const [erreur, setErreur] = useState('');
   const [envoi, setEnvoi] = useState(false);
 
+  const enCours = useRef<Promise<boolean> | null>(null);
   useEffect(() => {
-    brancherConfirmation(
-      () =>
-        new Promise<boolean>((resoudre) => {
-          reponse.current?.(false);
-          reponse.current = resoudre;
-          setMdp('');
-          setErreur('');
-          setOuverte(true);
-        }),
-    );
-    return () => brancherConfirmation(null);
+    // Deux actions graves en même temps : une seule fenêtre, la même réponse pour les deux.
+    brancherConfirmation(() => {
+      enCours.current ??= new Promise<boolean>((resoudre) => {
+        reponse.current = resoudre;
+        setMdp('');
+        setErreur('');
+        setOuverte(true);
+      }).finally(() => {
+        enCours.current = null;
+      });
+      return enCours.current;
+    });
+    return () => {
+      brancherConfirmation(null);
+      reponse.current?.(false);
+      reponse.current = null;
+    };
   }, []);
 
   const finir = (ok: boolean) => {
@@ -44,8 +51,10 @@ export default function ConfirmationMotDePasse() {
     setEnvoi(true);
     setErreur('');
     try {
+      const attendue = reponse.current;
       await api('/compte/confirmer', 'POST', { mot_de_passe: mdp });
-      finir(true);
+      // Fenêtre fermée pendant l'envoi : ne pas relancer l'action.
+      if (reponse.current === attendue) finir(true);
     } catch (x) {
       // 401 : trop d'essais, le serveur a fermé la session.
       if (x instanceof ErreurApi && x.statut === 401) {

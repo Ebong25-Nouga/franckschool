@@ -115,6 +115,17 @@ function lire(): Session | null {
   }
 }
 
+/** Adresse de l'abonnement aux notifications de ce navigateur, s'il y en a un (jamais d'erreur). */
+async function adresseNotifications(): Promise<string | null> {
+  try {
+    if (!('serviceWorker' in navigator)) return null;
+    const sw = await Promise.race([navigator.serviceWorker.getRegistration(`${import.meta.env.BASE_URL}sw.js`), new Promise<undefined>((r) => setTimeout(r, 1500))]);
+    return (await sw?.pushManager.getSubscription())?.endpoint ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => (MODE_API ? null : lire()));
   const [pret, setPret] = useState(!MODE_API);
@@ -156,7 +167,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const deconnexion = async () => {
     if (MODE_API) {
       try {
-        await api('/deconnexion', 'POST');
+        // Lot 9d : on donne l'adresse des notifications de ce téléphone, pour que le serveur
+        // arrête d'y envoyer des messages après la sortie (téléphone prêté ou partagé).
+        const endpoint = await adresseNotifications();
+        await api('/deconnexion', 'POST', endpoint ? { endpoint } : undefined);
       } catch {
         // Sur un ordinateur partagé, croire qu'on est sorti alors que le cookie reste actif serait dangereux.
         window.alert('La déconnexion n’a pas abouti (connexion internet ?). Vous êtes toujours connecté : réessayez.');

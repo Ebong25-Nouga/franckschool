@@ -209,8 +209,7 @@ export default function Administrateurs() {
         await changerStatutAdmin(a.id, type, motif);
         void recharger();
       } catch (e) {
-        // 423 : la fenêtre « Confirmez votre mot de passe » a été fermée sans confirmer.
-        if (!(e instanceof ErreurApi && e.statut === 423)) toast(e instanceof ErreurApi ? e.premier : 'Le compte n’a pas changé.');
+        toast(e instanceof ErreurApi ? e.premier : 'Le compte n’a pas changé.');
         return;
       }
       toast(type === 'suspendre' ? `Compte de ${a.nom} suspendu. Ses sessions sont fermées.` : `Compte de ${a.nom} réactivé.`);

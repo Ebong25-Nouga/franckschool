@@ -97,7 +97,6 @@ class EnseignantsController extends Controller
         return $this->afficher($action->modifier($professeur, $donnees));
     }
 
-    /** Confier une matière d'une classe ; « remplacer » confirme le remplacement de l'enseignant actuel. */
     /**
      * Lot 9b (décision 102) : l'école donne l'accès à un enseignant. Un lien (72 h) part
      * sur son e-mail ; il y choisit lui-même son mot de passe. Le lien est aussi rendu
@@ -134,6 +133,7 @@ class EnseignantsController extends Controller
         ]]);
     }
 
+    /** Confier une matière d'une classe ; « remplacer » confirme le remplacement de l'enseignant actuel. */
     public function affecter(Request $request, Professeur $professeur, AffecterMatieres $action): JsonResponse
     {
         $donnees = $request->validate([

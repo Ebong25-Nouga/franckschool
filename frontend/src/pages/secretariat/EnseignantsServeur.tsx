@@ -291,7 +291,7 @@ function AccesEnvoye({ e, r, onClose }: { e: EnseignantServeur; r: AccesEnseigna
         </Note>
         <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
           <span className="min-w-0 break-all text-sm font-semibold">{r.lien_activation}</span>
-          <IconButton icon={Copy} label="Copier le lien" onClick={() => navigator.clipboard?.writeText(r.lien_activation).then(() => toast('Copié.'), () => undefined)} />
+          <IconButton icon={Copy} label="Copier le lien" onClick={() => navigator.clipboard?.writeText(r.lien_activation).then(() => toast('Copié.'), () => toast('Copie impossible : notez-le à la main.'))} />
         </div>
       </div>
     </Modal>

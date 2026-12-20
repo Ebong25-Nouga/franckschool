@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { AlertTriangle, Building2, Download, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
+import { AlertTriangle, Building2, Download, Link2, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Gauge, Modal, PageHeader, Panel, Pill, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
@@ -7,7 +7,7 @@ import { etablissements as base } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { ErreurApi, MODE_API, telechargerFichier } from '../../lib/api';
-import { changerStatutEcole, chargerEtablissements, chargerFiche, modifierEcole } from '../../lib/etablissementsServeur';
+import { changerLienEcole, changerStatutEcole, chargerEtablissements, chargerFiche, modifierEcole } from '../../lib/etablissementsServeur';
 
 /*
  * Interface n° 4 du Super Administrateur : Gestion des établissements (cahier, section 4).
@@ -42,6 +42,8 @@ export interface Ecole {
   recouvrement: number;
   couleur: string;
   motifSuspension?: string;
+  /** Lien de l'école (mode serveur), ex. « etoiles-be6 ». */
+  lien?: string;
   /** Dernier jour d'accès (fin + jours en plus), en mode serveur. */
   finAcces?: string;
   evenements: Evenement[];
@@ -159,6 +161,7 @@ export default function Etablissements() {
   const [edition, setEdition] = useState<Ecole | null>(null);
   const [suspension, setSuspension] = useState<Ecole | null>(null);
   const [reactivation, setReactivation] = useState<Ecole | null>(null);
+  const [changeLien, setChangeLien] = useState<Ecole | null>(null);
 
   useEffect(() => {
     if (!MODE_API) return;
@@ -321,6 +324,7 @@ export default function Etablissements() {
           onSuspendre={() => setSuspension(fiche)}
           onReactiver={() => setReactivation(fiche)}
           onArchive={() => archive(fiche)}
+          onLien={() => setChangeLien(fiche)}
         />
       )}
       {edition && (
@@ -351,6 +355,16 @@ export default function Etablissements() {
             maj(suspension.id, (e) => ({ ...e, statut: 'suspendu', motifSuspension: motif }), `Établissement suspendu · ${motif}`);
             setSuspension(null);
             toast(`${suspension.nom} est suspendu. Ses données sont conservées.`);
+          }}
+        />
+      )}
+      {changeLien && (
+        <ModalLien
+          e={changeLien}
+          onClose={() => setChangeLien(null)}
+          onValider={async (lien) => {
+            const avant = changeLien;
+            if (await envoyer(async () => ({ ...avant, lien: await changerLienEcole(avant.id, lien) }), 'Nouveau lien enregistré. L’ancien ne marche plus : prévenez l’école.')) setChangeLien(null);
           }}
         />
       )}
@@ -389,7 +403,7 @@ function Personnes({ e }: { e: Ecole }) {
   );
 }
 
-function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive }: { e: Ecole; onClose: () => void; onModifier: () => void; onSuspendre: () => void; onReactiver: () => void; onArchive: () => void }) {
+function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive, onLien }: { e: Ecole; onClose: () => void; onModifier: () => void; onSuspendre: () => void; onReactiver: () => void; onArchive: () => void; onLien: () => void }) {
   const [onglet, setOnglet] = useState<'fiche' | 'utilisation' | 'historique'>('fiche');
   return (
     <Drawer onClose={onClose} label={`Fiche de ${e.nom}`}>
@@ -403,7 +417,7 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive }: 
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl text-white ring-4 ring-white/10" style={{ background: e.couleur }}><Building2 className="size-7" aria-hidden /></span>
           <div className="min-w-0">
             <h2 className="font-display text-xl font-bold leading-tight tracking-[-0.02em]">{e.nom}</h2>
-            <p className="mt-0.5 font-mono text-sm text-brand-200">{e.identifiant}</p>
+            <p className="mt-0.5 font-mono text-sm text-brand-200">{e.identifiant}{e.lien && <> · /{e.lien}</>}</p>
             <div className="mt-2"><Pill tone={statuts[e.statut].ton}>{statuts[e.statut].label}</Pill></div>
           </div>
         </div>
@@ -487,6 +501,7 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive }: 
       <div className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-6 py-4">
         <Button variant="secondary" icon={Download} onClick={onArchive}>Télécharger l’archive</Button>
         <Button variant="secondary" icon={Pencil} onClick={onModifier}>Modifier les informations</Button>
+        {e.lien && <Button variant="secondary" icon={Link2} onClick={onLien}>Changer le lien</Button>}
         {e.statut === 'suspendu' ? (
           <Button variant="success" icon={Play} onClick={onReactiver}>Réactiver</Button>
         ) : e.statut !== 'cloture' && e.statut !== 'expire' ? (
@@ -554,6 +569,29 @@ function ModalSuspension({ e, reactiver = false, onClose, onValider }: { e: Ecol
         <span className="field-label">Motif</span>
         <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder={reactiver ? 'Ex. : paiement reçu' : 'Ex. : abonnement impayé'} />
         <span className="mt-1.5 block text-[12.5px] text-encre-doux">Obligatoire (5 caractères au moins). Noté dans l’historique de l’établissement.</span>
+      </label>
+    </Modal>
+  );
+}
+
+/** Lot 9b : nouveau lien de l'école. Vide = le serveur fabrique un lien avec un nouveau petit code. */
+function ModalLien({ e, onClose, onValider }: { e: Ecole; onClose: () => void; onValider: (lien: string | null) => void }) {
+  const [lien, setLien] = useState('');
+  const propre = lien.trim().toLowerCase();
+  const valide = !propre || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(propre);
+  return (
+    <Modal
+      title="Changer le lien de l’école"
+      lead={`Lien actuel : /${e.lien}. Dès l’enregistrement, l’ancien lien ne marche plus.`}
+      onClose={onClose}
+      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Link2} disabled={!valide} onClick={() => onValider(propre || null)}>Enregistrer le nouveau lien</Button></>}
+    >
+      <label className="block">
+        <span className="field-label">Nouveau lien (facultatif)</span>
+        <input className="field-input" value={lien} onChange={(ev) => setLien(ev.target.value)} placeholder="Ex. : lycee-etoiles-douala" maxLength={60} />
+        <span className="mt-1.5 block text-[12.5px] text-encre-doux">
+          {valide ? 'Laissez vide : un nouveau lien avec un petit code est créé (utile si l’ancien a circulé). Lettres sans accents, chiffres et tirets.' : 'Seulement des lettres sans accents, des chiffres et des tirets (ex. : lycee-etoiles).'}
+        </span>
       </label>
     </Modal>
   );

@@ -14,7 +14,7 @@ const bouton = 'flex min-h-12 w-full cursor-pointer items-center justify-center 
 // eslint-disable-next-line react-refresh/only-export-components
 export const REGLE_PERSONNEL = '8 caractères au moins, avec des lettres, des chiffres et un symbole (ex. @, !, #).';
 // eslint-disable-next-line react-refresh/only-export-components
-export const motDePasseSolide = (v: string) => v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v) && /[^A-Za-z0-9]/.test(v);
+export const motDePasseSolide = (v: string) => v.length >= 8 && /\p{L}/u.test(v) && /\d/.test(v) && /[^\p{L}\d]/u.test(v);
 
 function Erreur({ texte }: { texte: string }) {
   if (!texte) return null;

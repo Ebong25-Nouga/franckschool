@@ -19,6 +19,7 @@ use App\Http\Controllers\Controller;
 use App\Socle\Contacts\RegleTelephone;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -332,12 +333,17 @@ class EtablissementsController extends Controller
             throw ValidationException::withMessages(['lien' => 'Ce lien est déjà pris par une autre école.']);
         }
 
-        DB::transaction(function () use ($etablissement, $nouveau, $ancien, $auteur) {
-            $etablissement->update(['slug' => $nouveau]);
-            $this->journal->ecrire($auteur, 'modification', 'Établissements', 'etablissement', $etablissement->id,
-                "Lien de {$etablissement->nom} changé : {$ancien} → {$nouveau} (l'ancien lien ne marche plus)",
-                ['avant' => ['lien' => $ancien], 'apres' => ['lien' => $nouveau]]);
-        });
+        try {
+            DB::transaction(function () use ($etablissement, $nouveau, $ancien, $auteur) {
+                $etablissement->update(['slug' => $nouveau]);
+                $this->journal->ecrire($auteur, 'modification', 'Établissements', 'etablissement', $etablissement->id,
+                    "Lien de {$etablissement->nom} changé : {$ancien} → {$nouveau} (l'ancien lien ne marche plus)",
+                    ['avant' => ['lien' => $ancien], 'apres' => ['lien' => $nouveau]]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Deux changements en même temps vers le même lien : le second est refusé proprement.
+            throw ValidationException::withMessages(['lien' => 'Ce lien est déjà pris par une autre école.']);
+        }
 
         return response()->json(['data' => ['lien' => $nouveau], 'message' => 'Nouveau lien enregistré. L\'ancien ne marche plus : donnez le nouveau aux familles.']);
     }

@@ -36,6 +36,7 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
 
   const entrer = (profil: ProfilServeur) => nav(accueilParEspace[ouvrirSession(profil).espace]);
   const recommencer = () => {
+    setErreur('');
     setEtape('connexion');
     setSecret('');
     setCodeEmail('');

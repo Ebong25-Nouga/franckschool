@@ -9,12 +9,14 @@ use App\Domaines\Eleves\Actions\GererTuteurs;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Tuteur;
 use App\Domaines\Journal\Journaliser;
+use App\Http\Controllers\Compte\ConnexionParentController;
 use App\Http\Controllers\Controller;
 use App\Socle\Contacts\RegleTelephone;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -104,6 +106,7 @@ class TuteursController extends Controller
 
                 $premier = $compte->mot_de_passe_change_le === null && $compte->code_provisoire_expire_le === null;
                 $compte->forceFill(['password' => $code, 'code_provisoire_expire_le' => $expire, 'bloque_jusqu_au' => null])->save();
+                RateLimiter::clear(ConnexionParentController::cleEchecsProvisoire($compte->id));
                 $compte->fermerSessions();
                 $journal->ecrire($auteur, 'modification', 'Comptes', 'utilisateur', $compte->id, $premier
                     ? "Accès à l'espace parent donné à {$compte->nomComplet()} (code provisoire de 7 jours)"
