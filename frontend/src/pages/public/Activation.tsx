@@ -17,6 +17,7 @@ const regles = [
   { id: 'long', label: 'Au moins 8 caractères', test: (v: string) => v.length >= 8 },
   { id: 'lettre', label: 'Au moins une lettre', test: (v: string) => /\p{L}/u.test(v) },
   { id: 'chiffre', label: 'Au moins un chiffre', test: (v: string) => /\d/.test(v) },
+  { id: 'symbole', label: 'Au moins un symbole (@, !, #…)', test: (v: string) => /[^\p{L}\d]/u.test(v) },
 ];
 const bouton = 'flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-brand-700 font-semibold text-white shadow-encre transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50';
 const DEMO: InfosActivation = { prenom: 'Aïssatou', email: 'directrice@exemple.cm', ecole: 'Collège de démonstration', lien_ecole: 'demonstration', expire_le: '' };

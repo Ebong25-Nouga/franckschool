@@ -57,12 +57,12 @@ function ouvrirEcole(array $changements = []): array
     return [$reponse, basename($reponse->json('data.lien_activation'))];
 }
 
-function activerLien(string $jeton, string $mdp = 'Reussite2026'): TestResponse
+function activerLien(string $jeton, string $mdp = 'Reussite@2026'): TestResponse
 {
     return test()->postJson("/api/v1/activer/{$jeton}", ['mot_de_passe' => $mdp, 'mot_de_passe_confirmation' => $mdp]);
 }
 
-function connexionAEcole(string $ecole, string $email, string $mdp = 'Reussite2026'): TestResponse
+function connexionAEcole(string $ecole, string $email, string $mdp = 'Reussite@2026'): TestResponse
 {
     nouvelleDemande();
     auth()->forgetGuards();
@@ -162,7 +162,7 @@ it('active le compte : la personne choisit son mot de passe, puis se connecte pa
 it('refuse un lien déjà utilisé, inconnu ou de plus de 72 h', function () {
     [, $jeton] = ouvrirEcole();
     activerLien($jeton)->assertOk();
-    activerLien($jeton, 'Autre2026x')->assertStatus(410);
+    activerLien($jeton, 'Autre@2026x')->assertStatus(410);
     $this->getJson("/api/v1/activer/{$jeton}")->assertStatus(410);
     $this->getJson('/api/v1/activer/'.str_repeat('a', 48))->assertStatus(410);
 
@@ -172,12 +172,13 @@ it('refuse un lien déjà utilisé, inconnu ou de plus de 72 h', function () {
     expect(Utilisateur::where('email', 'b@bourgeons.cm')->value('statut'))->toBe('en_attente');
 });
 
-it('exige un mot de passe d\'au moins 8 caractères, avec lettres et chiffres, tapé deux fois pareil', function () {
+it('exige un mot de passe d\'au moins 8 caractères, avec lettres, chiffres et symbole, tapé deux fois pareil', function () {
     [, $jeton] = ouvrirEcole();
 
     activerLien($jeton, 'court1')->assertUnprocessable()->assertJsonValidationErrors('mot_de_passe');
     activerLien($jeton, 'seulementdeslettres')->assertUnprocessable();
-    $this->postJson("/api/v1/activer/{$jeton}", ['mot_de_passe' => 'Reussite2026', 'mot_de_passe_confirmation' => 'Reussite2025'])
+    activerLien($jeton, 'SansSymbole2026')->assertUnprocessable()->assertJsonValidationErrors('mot_de_passe');
+    $this->postJson("/api/v1/activer/{$jeton}", ['mot_de_passe' => 'Reussite@2026', 'mot_de_passe_confirmation' => 'Reussite@2025'])
         ->assertUnprocessable()->assertJsonPath('errors.mot_de_passe.0', 'Les deux mots de passe ne sont pas identiques.');
 
     expect(LienActivation::sole()->utilise_le)->toBeNull();

@@ -71,6 +71,7 @@ function enDirection(): void
 function clesProprietaire(): void
 {
     enSuperAdmin();
+    confirmerMotDePasse();
     test()->putJson('/api/v1/plateforme/nelsius', ['cle_secrete' => CLE_PROPRIETAIRE, 'secret_webhook' => SECRET_PROPRIETAIRE])->assertOk();
 }
 
@@ -126,6 +127,7 @@ it('range les clés du propriétaire chiffrées et ne montre que la fin', functi
 
 it('réserve les clés du propriétaire à la plateforme', function () {
     enDirection();
+    confirmerMotDePasse();
     test()->putJson('/api/v1/plateforme/nelsius', ['cle_secrete' => CLE_PROPRIETAIRE, 'secret_webhook' => SECRET_PROPRIETAIRE])->assertForbidden();
 });
 

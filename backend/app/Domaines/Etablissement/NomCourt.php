@@ -7,13 +7,14 @@ use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * Le mot du lien de chaque école : « etoiles » dans franckschool.cm/etoiles
- * (décision 022, B23, décision 065).
+ * Le mot du lien de chaque école : « etoiles-k7m » dans franckschool.cm/etoiles-k7m
+ * (décision 022, B23, décision 065, lot 9b décision 102).
  *
- * - Proposé automatiquement à partir du sigle (ou du nom) : « Les Étoiles » → etoiles.
- * - Modifiable par le Super Admin avant la création de l'école.
- * - Unique, même parmi les écoles supprimées, et fixe après la création :
- *   les liens déjà partagés dans WhatsApp doivent continuer de marcher.
+ * - Proposé automatiquement : sigle (ou nom) + un petit code au hasard
+ *   (« Les Étoiles » → etoiles-k7m), pour qu'on ne devine pas le lien d'une école.
+ * - Modifiable par le Super Admin (à la création, puis plus tard : l'ancien lien
+ *   ne marche plus, il faut donner le nouveau aux familles).
+ * - Unique, même parmi les écoles supprimées.
  */
 final class NomCourt
 {
@@ -32,7 +33,7 @@ final class NomCourt
      * (franckschool.cm/connexion, /plateforme…) : jamais attribués à une école.
      */
     public const RESERVES = [
-        'activer', 'admin', 'administration', 'adresse', 'aide', 'api', 'compte', 'connexion', 'connexion-centrale', 'contact',
+        'activer', 'admin', 'administration', 'adresse', 'aide', 'api', 'compte', 'connexion', 'connexion-centrale', 'connexion-parent', 'contact',
         'demo', 'direction', 'enseignant', 'etablissement', 'franckschool', 'inscription', 'inscription-en-ligne', 'mot-de-passe-oublie',
         'parent', 'plateforme', 'public', 'reinitialiser', 'sanctum', 'secretariat', 'storage',
         'super-admin', 'tarifs', 'up', 'verification-connexion', 'webhooks', 'www',
@@ -41,26 +42,45 @@ final class NomCourt
     /** Petits mots retirés : « Les Étoiles » → etoiles. */
     private const MOTS_VIDES = ['l', 'le', 'la', 'les', 'd', 'de', 'des', 'du', 'et', 'the', 'of', 'and'];
 
-    private const ESSAIS_MAX = 99;
+    private const ESSAIS_MAX = 50;
 
-    /** Propose un nom court libre pour une nouvelle école. */
+    /** Lettres et chiffres du petit code, sans ceux qu'on confond (l, 1, o, 0, i). */
+    private const ALPHABET_CODE = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    public const LONGUEUR_CODE = 3;
+
+    /** Propose un nom court libre pour une nouvelle école : « etoiles-k7m ». */
     public static function proposer(string $nom, ?string $sigle = null, ?string $ville = null): string
     {
         $base = self::nettoyer($sigle ?: $nom) ?: self::nettoyer($nom) ?: 'ecole';
-        $avecVille = $ville ? self::couper($base.'-'.self::nettoyer($ville)) : null;
 
-        $candidats = array_filter([$base, $avecVille]);
-        for ($n = 2; $n <= self::ESSAIS_MAX; $n++) {
-            $candidats[] = self::couper($base, strlen("-{$n}")).'-'.$n;
-        }
+        return self::avecCodeLibre($base);
+    }
 
-        foreach ($candidats as $candidat) {
+    /** « etoiles » → « etoiles-k7m », un code tiré au hasard jusqu'à trouver un lien libre. */
+    public static function avecCodeLibre(string $base): string
+    {
+        $base = self::couper($base, self::LONGUEUR_CODE + 1) ?: 'ecole';
+
+        for ($n = 0; $n < self::ESSAIS_MAX; $n++) {
+            $candidat = $base.'-'.self::code();
             if (self::estValide($candidat) && ! self::estPris($candidat)) {
                 return $candidat;
             }
         }
 
-        throw new InvalidArgumentException("Impossible de proposer un lien libre pour « {$nom} ». Saisissez-le à la main.");
+        throw new InvalidArgumentException("Impossible de proposer un lien libre pour « {$base} ». Saisissez-le à la main.");
+    }
+
+    /** Trois signes au hasard (générateur sûr) : « k7m ». */
+    public static function code(): string
+    {
+        $code = '';
+        for ($i = 0; $i < self::LONGUEUR_CODE; $i++) {
+            $code .= self::ALPHABET_CODE[random_int(0, strlen(self::ALPHABET_CODE) - 1)];
+        }
+
+        return $code;
     }
 
     /** Refuse un nom court saisi à la main s'il est mal formé ou réservé. */
@@ -96,7 +116,7 @@ final class NomCourt
     }
 
     /** Pris par une école existante, même supprimée (son lien a pu être partagé). */
-    private static function estPris(string $nomCourt): bool
+    public static function estPris(string $nomCourt): bool
     {
         return Etablissement::withTrashed()->where('slug', $nomCourt)->exists();
     }

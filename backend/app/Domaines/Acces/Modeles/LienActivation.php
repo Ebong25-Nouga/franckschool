@@ -2,12 +2,14 @@
 
 namespace App\Domaines\Acces\Modeles;
 
+use App\Domaines\Acces\Notifications\MessageCompte;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Lien d'activation d'un compte administrateur (décisions 091 et lot 7b) :
@@ -77,6 +79,35 @@ class LienActivation extends Model
             ->ouverts()
             ->where('expire_le', '>', now())
             ->first();
+    }
+
+    /** Adresse de la page « Choisir mon mot de passe ». */
+    public static function adresse(string $jeton): string
+    {
+        return rtrim((string) config('app.frontend_url'), '/').'/activer/'.$jeton;
+    }
+
+    /**
+     * Lot 9b (choix A, décision 102) : le lien part par e-mail ; WhatsApp sert seulement
+     * à prévenir la personne. Renvoie false si l'e-mail n'a pas pu partir (rien n'est annulé :
+     * le lien reste affiché une fois à l'écran, pour WhatsApp).
+     */
+    public static function envoyerParEmail(string $jeton): bool
+    {
+        $lien = self::valable($jeton)?->load(['utilisateur', 'etablissement:id,nom']);
+        if ($lien === null || $lien->utilisateur === null || $lien->utilisateur->email === null) {
+            return false;
+        }
+
+        try {
+            $lien->utilisateur->notify(MessageCompte::activation(self::adresse($jeton), (string) $lien->etablissement?->nom));
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     public static function empreinte(string $jeton): string

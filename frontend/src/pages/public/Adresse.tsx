@@ -1,14 +1,15 @@
 import { ArrowRight, Loader2, School } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { CadreAuth } from './CadreAuth';
 import ConnexionCentrale from './ConnexionCentrale';
+import ConnexionEcoleServeur from './ConnexionEcoleServeur';
 import { api, ErreurApi } from '../../lib/api';
 
 /**
  * Mode serveur : franckschool.cm/<lien> (lot 9a, décision 101).
  * Le serveur dit si c'est l'adresse secrète de l'administration centrale,
- * une école (vers sa page de connexion), ou rien.
+ * une école (sa page de connexion : parents et personnel, lots 9b-9c), ou rien.
  */
 type Resultat = { type: 'plateforme' } | { type: 'ecole'; lien: string; nom: string } | { type: 'introuvable' } | { type: 'erreur'; texte: string };
 
@@ -40,7 +41,7 @@ export default function Adresse() {
     );
   }
   if (valeur.type === 'plateforme') return <ConnexionCentrale adresse={lien} />;
-  if (valeur.type === 'ecole') return <Navigate to={`/connexion?ecole=${encodeURIComponent(valeur.lien)}`} replace />;
+  if (valeur.type === 'ecole') return <ConnexionEcoleServeur key={valeur.lien} lien={valeur.lien} nom={valeur.nom} />;
 
   return (
     <CadreAuth titre="Votre école, partout avec vous." texte="Chaque établissement a son propre lien de connexion.">

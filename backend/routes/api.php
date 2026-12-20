@@ -2,8 +2,11 @@
 
 use App\Domaines\Etablissement\NomCourt;
 use App\Http\Controllers\Compte\ActivationController;
+use App\Http\Controllers\Compte\CompteController;
 use App\Http\Controllers\Compte\ConnexionController;
+use App\Http\Controllers\Compte\ConnexionParentController;
 use App\Http\Controllers\Compte\ConnexionPlateformeController;
+use App\Http\Controllers\Compte\MotDePasseOublieController;
 use App\Http\Controllers\Ecole\WebhookNelsiusController;
 use App\Http\Controllers\Plateforme\ContactController;
 use App\Http\Controllers\Plateforme\FormulesController;
@@ -32,6 +35,29 @@ Route::prefix('v1')->group(function () {
     Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1,connexion');
     Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1,deconnexion');
     Route::get('moi', [ConnexionController::class, 'moi'])->middleware('auth:sanctum');
+    // Lot 9b : après 5 essais ratés sur un compte du personnel, le code reçu par e-mail.
+    Route::post('connexion/code', [ConnexionController::class, 'entrerAvecCode'])->middleware('throttle:10,1,connexion-code');
+
+    // Lot 9c : parents, téléphone + code de 6 chiffres, sur la page de leur école.
+    Route::post('connexion-parent', [ConnexionParentController::class, 'connecter'])->middleware('throttle:20,1,connexion-parent');
+    Route::post('connexion-parent/choisir-code', [ConnexionParentController::class, 'choisirCode'])->middleware('throttle:10,1,connexion-parent-code');
+
+    // Lot 9d : mot de passe oublié du personnel (lien de 60 minutes par e-mail).
+    // « mot-de-passe-oublie » et « reinitialiser » sont des mots réservés (NomCourt).
+    Route::post('mot-de-passe-oublie', [MotDePasseOublieController::class, 'demander'])->middleware('throttle:5,1,mot-de-passe-oublie');
+    Route::get('reinitialiser/{jeton}', [MotDePasseOublieController::class, 'voir'])
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:20,1,reinitialiser-voir');
+    Route::post('reinitialiser/{jeton}', [MotDePasseOublieController::class, 'reinitialiser'])
+        ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:10,1,reinitialiser');
+
+    // Lot 9d : « Mon compte », pour tout le monde (Super Admin, personnel, parents).
+    // « compte » est un mot réservé (NomCourt) : aucune école ne peut le prendre.
+    Route::prefix('compte')->middleware('auth:sanctum')->group(function () {
+        Route::get('/', [CompteController::class, 'voir'])->middleware('throttle:60,1');
+        Route::put('mot-de-passe', [CompteController::class, 'changerMotDePasse'])->middleware('throttle:10,1,compte-mdp');
+        Route::post('confirmer', [CompteController::class, 'confirmer'])->middleware('throttle:10,1,compte-confirmer');
+        Route::post('codes-secours', [CompteController::class, 'codesDeSecours'])->middleware(['throttle:5,1,compte-codes', 'mdp.confirme']);
+    });
 
     // Lot 9a (décision 101) : que montre franckschool.cm/<lien> ? (administration centrale ou école).
     Route::get('adresse/{lien}', [ConnexionPlateformeController::class, 'adresse'])

@@ -1,13 +1,13 @@
-import { Link2, Pencil, Power, UserPlus, Users2 } from 'lucide-react';
+import { Copy, KeyRound, Link2, MessageCircle, Pencil, Power, UserPlus, Users2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Titre } from '@/components/espace';
 import { Avatar, Button, EmptyState, IconButton, Modal, Pill, SearchInput, Segmented, Table, Td, useToast } from '@/components/kit';
-import { ErreurApi } from '@/lib/api';
+import { api, ecole, ErreurApi } from '@/lib/api';
 import {
   changerStatutEnseignant, chargerClasses, chargerEnseignants, chargerMatieres, confierMatiere, enregistrerEnseignant, retirerMatiere,
   type ClasseServeur, type EnseignantServeur, type MatiereServeur,
 } from '@/lib/structureServeur';
-import { Champ, Grille, Liste, Note, Saisie } from './commun';
+import { Champ, Grille, lienWhatsApp, Liste, Note, Saisie } from './commun';
 
 /* Enseignants en mode serveur (branchement du lot 1c). */
 
@@ -23,6 +23,21 @@ export function EnseignantsServeur() {
   const [edition, setEdition] = useState<EnseignantServeur | 'nouveau' | null>(null);
   const [affecter, setAffecter] = useState<EnseignantServeur | null>(null);
   const [etatCompte, setEtatCompte] = useState<EnseignantServeur | null>(null);
+  const [acces, setAcces] = useState<{ e: EnseignantServeur; r: AccesEnseignant } | null>(null);
+  const [envoiAcces, setEnvoiAcces] = useState<number | null>(null);
+
+  // Lot 9b : un lien d'activation (valable 72 h) part par e-mail ; l'enseignant y choisit son mot de passe.
+  const donnerAcces = async (e: EnseignantServeur) => {
+    setEnvoiAcces(e.id);
+    try {
+      const r = await api<{ data: AccesEnseignant }>(ecole(`/enseignants/${e.id}/acces`), 'POST');
+      setAcces({ e, r: r.data });
+    } catch (x) {
+      toast(erreur(x, 'L’accès n’a pas pu être envoyé.'));
+    } finally {
+      setEnvoiAcces(null);
+    }
+  };
 
   useEffect(() => {
     let actif = true;
@@ -57,6 +72,7 @@ export function EnseignantsServeur() {
                 <Td>{e.statut === 'actif' ? <Pill tone="valide">Actif</Pill> : <Pill tone="neutre">Désactivé</Pill>}</Td>
                 <Td className="text-right">
                   <div className="flex justify-end">
+                    {e.statut === 'actif' && <IconButton icon={KeyRound} label={`Envoyer l’accès à ${e.nom_affiche}`} onClick={() => envoiAcces === null && donnerAcces(e)} />}
                     <IconButton icon={Link2} label={`Matières de ${e.nom_affiche}`} onClick={() => setAffecter(e)} />
                     <IconButton icon={Pencil} label={`Modifier ${e.nom_affiche}`} onClick={() => setEdition(e)} />
                     <IconButton icon={Power} label={e.statut === 'actif' ? 'Désactiver le compte' : 'Réactiver le compte'} tone={e.statut === 'actif' ? 'stylo' : 'encre'} onClick={() => setEtatCompte(e)} />
@@ -69,6 +85,7 @@ export function EnseignantsServeur() {
       </section>
       {edition && <EditionEnseignant e={edition === 'nouveau' ? null : edition} onClose={() => setEdition(null)} onFait={(m) => { setEdition(null); toast(m); recharger(); }} />}
       {affecter && <Affectations e={affecter} enseignants={tous} onClose={() => { setAffecter(null); recharger(); }} />}
+      {acces && <AccesEnvoye e={acces.e} r={acces.r} onClose={() => setAcces(null)} />}
       {etatCompte && <CompteEnseignant e={etatCompte} onClose={() => setEtatCompte(null)} onFait={(m) => { setEtatCompte(null); toast(m); recharger(); }} />}
     </>
   );
@@ -244,6 +261,39 @@ function CompteEnseignant({ e, onClose, onFait }: { e: EnseignantServeur; onClos
     >
       <p className="text-sm">{actif ? `${e.nom_affiche} ne pourra plus se connecter. Ses notes et son historique sont conservés.` : `${e.nom_affiche} pourra de nouveau se connecter.`}</p>
       {actif && <div className="mt-4"><Note>Retirez d’abord ses matières et sa classe principale de l’année : sinon le serveur refuse.</Note></div>}
+    </Modal>
+  );
+}
+
+interface AccesEnseignant { lien_activation: string; email_parti: boolean; expire_le: string }
+
+function AccesEnvoye({ e, r, onClose }: { e: EnseignantServeur; r: AccesEnseignant; onClose: () => void }) {
+  const toast = useToast();
+  const expire = new Date(r.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+  const message = `Bonjour ${e.nom_affiche}, voici le lien pour activer votre compte enseignant et choisir votre mot de passe : ${r.lien_activation}\n\nCe lien marche une seule fois, jusqu’au ${expire}. Ne le partagez avec personne.`;
+  return (
+    <Modal
+      title="Accès de l’enseignant"
+      lead={e.nom_affiche}
+      onClose={onClose}
+      footer={<>
+        <Button variant="secondary" onClick={onClose}>Fermer</Button>
+        {e.telephone && (
+          <a href={lienWhatsApp(message, e.telephone)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#128C4A] px-4 text-sm font-semibold text-white hover:bg-[#0E7A40]">
+            <MessageCircle className="size-4" aria-hidden /> Envoyer aussi par WhatsApp
+          </a>
+        )}
+      </>}
+    >
+      <div className="space-y-3">
+        <Note ton={r.email_parti ? 'encre' : 'feutre'}>
+          {r.email_parti ? `Le lien est parti par e-mail à ${e.email}. Il est valable jusqu’au ${expire}.` : 'L’e-mail n’est pas parti. Transmettez le lien ci-dessous à cet enseignant seulement.'}
+        </Note>
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
+          <span className="min-w-0 break-all text-sm font-semibold">{r.lien_activation}</span>
+          <IconButton icon={Copy} label="Copier le lien" onClick={() => navigator.clipboard?.writeText(r.lien_activation).then(() => toast('Copié.'), () => undefined)} />
+        </div>
+      </div>
     </Modal>
   );
 }

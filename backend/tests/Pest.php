@@ -5,6 +5,7 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Actions\CreerEtablissement;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Socle\Ecole\EcoleCourante;
+use App\Socle\Http\MotDePasseConfirme;
 use Database\Seeders\NiveauxEtSeriesSeeder;
 use Database\Seeders\PermissionsSeeder;
 use Database\Seeders\RolesModelesSeeder;
@@ -50,4 +51,12 @@ function membreDe(Etablissement $ecole, string $type, array $attributs = []): Ut
 function nouvelleDemande(): void
 {
     app()->forgetScopedInstances();
+}
+
+/** Mot de passe retapé il y a un instant (lot 9d) : ouvre les actions graves (clés Nelsius…). */
+function confirmerMotDePasse(): void
+{
+    // Le Referer « localhost » donne une session à la demande, comme le vrai site.
+    test()->withHeader('Referer', 'http://localhost')
+        ->withSession([MotDePasseConfirme::CLE => now()->getTimestamp()]);
 }

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domaines\Acces\DroitsEffectifs;
+use App\Domaines\Acces\Modeles\CodeConnexion;
 use App\Domaines\Acces\Modeles\LienActivation;
 use App\Domaines\Acces\Modeles\Permission;
 use App\Domaines\Acces\Modeles\Role;
@@ -130,6 +131,7 @@ class AppServiceProvider extends ServiceProvider
         'abonnement' => Abonnement::class,
         'historique_abonnement' => HistoriqueAbonnement::class,
         'lien_activation' => LienActivation::class,
+        'code_connexion' => CodeConnexion::class,
         'demande_inscription' => DemandeInscription::class,
     ];
 

@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use LogicException;
 
 /**
  * Une école cliente de la plateforme.
@@ -40,7 +39,8 @@ class Etablissement extends Model
 
     /**
      * Lien de l'école (franckschool.cm/<slug>) : proposé automatiquement s'il est
-     * vide, vérifié s'il a été saisi, puis fixe pour toujours (décision 065).
+     * vide, vérifié s'il a été saisi. Le Super Admin peut le changer ensuite (lot 9b,
+     * décision 102) : le nouveau lien est vérifié de la même façon.
      */
     protected static function booted(): void
     {
@@ -56,7 +56,7 @@ class Etablissement extends Model
 
         static::updating(function (Etablissement $ecole) {
             if ($ecole->isDirty('slug')) {
-                throw new LogicException('Le lien d\'une école ne change plus après sa création : il a déjà pu être partagé.');
+                NomCourt::verifier($ecole->slug);
             }
         });
     }

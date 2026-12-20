@@ -3,18 +3,18 @@
 namespace App\Http\Controllers\Compte;
 
 use App\Domaines\Acces\Modeles\LienActivation;
+use App\Domaines\Acces\ReglesMotDePasse;
 use App\Domaines\Journal\Journaliser;
 use App\Http\Controllers\Controller;
 use App\Socle\Ecole\EcoleCourante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rules\Password;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Page « Choisir mon mot de passe » (lot 7b-2) : l'administrateur d'une
- * nouvelle école ouvre le lien reçu par WhatsApp, choisit son mot de passe,
+ * nouvelle école (ou un enseignant, lot 9b) ouvre le lien reçu par e-mail, choisit son mot de passe,
  * et son compte devient actif. Le lien marche une seule fois, 72 h au plus.
  * Personne d'autre (pas même le Super Admin) ne voit ce mot de passe.
  */
@@ -41,13 +41,8 @@ class ActivationController extends Controller
     public function activer(Request $request, string $jeton): JsonResponse
     {
         $donnees = $request->validate([
-            'mot_de_passe' => ['required', 'string', 'max:200', 'confirmed', Password::min(8)->letters()->numbers()],
-        ], [
-            'mot_de_passe.confirmed' => 'Les deux mots de passe ne sont pas identiques.',
-            'mot_de_passe.min' => 'Le mot de passe doit avoir au moins 8 caractères.',
-            'mot_de_passe.letters' => 'Le mot de passe doit contenir au moins une lettre.',
-            'mot_de_passe.numbers' => 'Le mot de passe doit contenir au moins un chiffre.',
-        ]);
+            'mot_de_passe' => ['required', 'string', 'max:200', 'confirmed', ...ReglesMotDePasse::personnel()],
+        ], ReglesMotDePasse::MESSAGES);
 
         $slug = DB::transaction(function () use ($jeton, $donnees) {
             // Verrou : deux clics au même moment n'utilisent pas deux fois le même lien.
@@ -57,7 +52,8 @@ class ActivationController extends Controller
             }
 
             $compte = $lien->utilisateur()->lockForUpdate()->firstOrFail();
-            if ($compte->statut !== 'en_attente') {
+            // « actif » : un enseignant créé par l'école, qui n'a encore aucun mot de passe connu (lot 9b).
+            if (! ($compte->statut === 'en_attente' || ($compte->statut === 'actif' && $compte->mot_de_passe_change_le === null))) {
                 throw new HttpException(410, self::LIEN_INVALIDE);
             }
 

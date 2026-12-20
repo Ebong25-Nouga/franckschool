@@ -6,6 +6,7 @@ use App\Socle\Http\FixerEcoleDuLien;
 use App\Socle\Http\ForcerReponseJson;
 use App\Socle\Http\LimiterDureeSession;
 use App\Socle\Http\LimiterParRoute;
+use App\Socle\Http\MotDePasseConfirme;
 use App\Socle\Http\ReserveALaPlateforme;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [LimiterDureeSession::class]);
 
         $middleware->alias([
+            'mdp.confirme' => MotDePasseConfirme::class,
             'ecole' => FixerEcoleDuLien::class,
             'plateforme' => ReserveALaPlateforme::class,
             'droit' => ExigerLeDroit::class,

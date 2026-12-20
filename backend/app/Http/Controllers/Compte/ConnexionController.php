@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Compte;
 
 use App\Domaines\Acces\DroitsEffectifs;
+use App\Domaines\Acces\Modeles\CodeConnexion;
 use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Acces\Notifications\AlerteEssaisRates;
+use App\Domaines\Acces\Notifications\MessageCompte;
 use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Etablissement\NomCourt;
 use App\Domaines\Plateforme\Echeances;
@@ -19,6 +22,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * Connexion par e-mail et mot de passe (étape 5a, décision 084).
@@ -29,20 +33,30 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * l'école (« etoiles »), ou rien pour le Super Admin.
  *
  * Sécurité : message unique quand l'e-mail ou le mot de passe est faux (on ne
- * révèle pas qu'un compte existe), 5 essais par minute pour un e-mail et une
- * adresse IP, nouvel identifiant de session après la connexion.
+ * révèle pas qu'un compte existe), nouvel identifiant de session après la connexion.
+ * Lot 9b (décision 102) : 5 mots de passe faux depuis une adresse IP → elle est
+ * bloquée 15 minutes ; 5 faux sur un compte → alerte par e-mail, et à la connexion
+ * suivante un code de 6 chiffres est envoyé par e-mail en plus du mot de passe.
  *
  * Lot 9a (décision 101) : chaque essai va dans journal_connexions. Le Super Admin
  * n'entre plus ici : il passe par son adresse secrète (ConnexionPlateformeController).
  */
 class ConnexionController extends Controller
 {
-    private const ESSAIS_PAR_MINUTE = 5;
+    /** Depuis une adresse IP : 5 mots de passe faux, puis 15 minutes de blocage (décision 102). */
+    private const ESSAIS_PAR_IP = 5;
 
-    /** Sur l'e-mail seul, toutes adresses IP confondues : 20 essais faux par quart d'heure. */
+    private const DUREE_BLOCAGE_IP = 900;
+
+    /** Sur un compte, toutes adresses IP confondues : 20 essais faux par quart d'heure. */
     private const ESSAIS_PAR_COMPTE = 20;
 
     private const DUREE_BLOCAGE_COMPTE = 900;
+
+    /** Après 5 essais faux sur un compte (en 24 h), un code par e-mail est demandé en plus. */
+    private const ESSAIS_AVANT_CODE = 5;
+
+    private const DUREE_SUIVI = 86400;
 
     protected const MESSAGE_REFUS = 'E-mail ou mot de passe incorrect.';
 
@@ -67,32 +81,39 @@ class ConnexionController extends Controller
             throw new HttpException(400, 'Connexion possible seulement depuis le site FRANCK SCHOOL.');
         }
 
-        $cle = 'connexion:'.Str::lower($donnees['email']).'|'.$request->ip();
-        // Deuxième limite, sur l'e-mail seul : changer d'adresse IP ne permet pas d'essayer sans fin.
-        $cleCompte = 'connexion-compte:'.Str::lower($donnees['email']);
+        $email = Str::lower($donnees['email']);
+        $ecole = (string) ($donnees['ecole'] ?? '');
+        $cleIp = 'connexion-ip:'.$request->ip();
+        // Changer d'adresse IP (VPN) ne permet pas d'essayer sans fin sur un même compte.
+        $cleCompte = 'connexion-compte:'.$ecole.'|'.$email;
+        $cleSuivi = 'connexion-suivi:'.$ecole.'|'.$email;
 
-        foreach ([[$cle, self::ESSAIS_PAR_MINUTE], [$cleCompte, self::ESSAIS_PAR_COMPTE]] as [$cleLimite, $maximum]) {
+        foreach ([[$cleIp, self::ESSAIS_PAR_IP], [$cleCompte, self::ESSAIS_PAR_COMPTE]] as [$cleLimite, $maximum]) {
             if (RateLimiter::tooManyAttempts($cleLimite, $maximum)) {
                 throw ValidationException::withMessages([
-                    'email' => 'Trop d\'essais. Réessayez dans '.RateLimiter::availableIn($cleLimite).' secondes.',
+                    'email' => 'Trop d\'essais. Réessayez dans '.(int) ceil(RateLimiter::availableIn($cleLimite) / 60).' minute(s).',
                 ])->status(429);
             }
         }
 
-        $utilisateur = $this->chercher($donnees['ecole'] ?? null, $donnees['email']);
+        $utilisateur = $this->chercher($donnees['ecole'] ?? null, $email);
 
         // Hash::check même sans compte : même durée de réponse, on ne devine pas les e-mails.
         $motDePasseJuste = Hash::check($donnees['mot_de_passe'], $utilisateur?->password ?? self::empreinteFactice());
 
         if ($utilisateur === null || ! $motDePasseJuste) {
-            RateLimiter::hit($cle, 60);
+            RateLimiter::hit($cleIp, self::DUREE_BLOCAGE_IP);
             RateLimiter::hit($cleCompte, self::DUREE_BLOCAGE_COMPTE);
-            self::noter($request, 'echouee', $utilisateur, $donnees['email']);
+            $essais = RateLimiter::hit($cleSuivi, self::DUREE_SUIVI);
+            self::noter($request, 'echouee', $utilisateur, $email);
+            if ($utilisateur !== null && $essais % self::ESSAIS_AVANT_CODE === 0) {
+                $this->alerter($utilisateur, $essais, (string) $request->ip());
+            }
 
             throw ValidationException::withMessages(['email' => self::MESSAGE_REFUS]);
         }
 
-        RateLimiter::clear($cle);
+        RateLimiter::clear($cleIp);
         RateLimiter::clear($cleCompte);
 
         $this->refuserSiEcoleSuspendue($utilisateur);
@@ -101,7 +122,106 @@ class ConnexionController extends Controller
             throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.');
         }
 
+        if (RateLimiter::attempts($cleSuivi) >= self::ESSAIS_AVANT_CODE) {
+            return $this->envoyerCode($request, $utilisateur, $cleSuivi);
+        }
+
+        RateLimiter::clear($cleSuivi);
+
         return response()->json(['data' => $this->ouvrirSession($request, $utilisateur)]);
+    }
+
+    /**
+     * Après 5 essais faux sur le compte : le bon mot de passe ne suffit plus, un code
+     * de 6 chiffres part par e-mail (10 minutes). Rien n'est ouvert avant ce code.
+     */
+    private function envoyerCode(Request $request, Utilisateur $utilisateur, string $cleSuivi): JsonResponse
+    {
+        if ($utilisateur->email === null) {
+            throw new AccessDeniedHttpException('Ce compte a besoin d\'un code envoyé par e-mail, mais il n\'a pas d\'e-mail. Demandez à l\'administration de l\'école.');
+        }
+
+        $code = CodeConnexion::donner($utilisateur, (string) $request->ip());
+        try {
+            $utilisateur->notify(MessageCompte::code($code, $this->nomEcole($utilisateur)));
+        } catch (Throwable $e) {
+            report($e);
+
+            throw new HttpException(503, 'Le code n\'a pas pu être envoyé par e-mail. Réessayez dans quelques minutes.');
+        }
+
+        $request->session()->put('code_connexion', ['id' => $utilisateur->id, 'suivi' => $cleSuivi, 'le' => now()->getTimestamp()]);
+        self::noter($request, 'code_envoye', $utilisateur, $utilisateur->email);
+
+        return response()->json([
+            'data' => ['code_requis' => true, 'email' => self::masquer($utilisateur->email)],
+            'message' => 'Un code de 6 chiffres vient de partir dans votre boîte e-mail.',
+        ], 202);
+    }
+
+    /** Deuxième étape : le code reçu par e-mail ouvre la session. */
+    public function entrerAvecCode(Request $request): JsonResponse
+    {
+        $donnees = $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']], [
+            'code.regex' => 'Le code a 6 chiffres.',
+        ]);
+
+        $attente = $request->hasSession() ? $request->session()->get('code_connexion') : null;
+        $utilisateur = is_array($attente) && now()->getTimestamp() - (int) $attente['le'] <= CodeConnexion::DUREE_MINUTES * 60
+            ? Utilisateur::find($attente['id'])
+            : null;
+        if ($utilisateur === null) {
+            throw new HttpException(410, 'Ce code n\'est plus valable. Recommencez la connexion.');
+        }
+
+        $resultat = CodeConnexion::verifier($utilisateur, $donnees['code']);
+        if ($resultat !== 'bon') {
+            self::noter($request, 'code_refuse', $utilisateur, $utilisateur->email);
+            if ($resultat !== 'faux') {
+                $request->session()->forget('code_connexion');
+            }
+
+            throw match ($resultat) {
+                'faux' => ValidationException::withMessages(['code' => 'Code incorrect.']),
+                default => new HttpException(410, 'Ce code n\'est plus valable. Recommencez la connexion.'),
+            };
+        }
+
+        $this->refuserSiEcoleSuspendue($utilisateur);
+        if ($this->espace($utilisateur) === null) {
+            throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.');
+        }
+
+        RateLimiter::clear((string) $attente['suivi']);
+        $request->session()->forget('code_connexion');
+
+        return response()->json(['data' => $this->ouvrirSession($request, $utilisateur)]);
+    }
+
+    /** E-mail d'alerte tous les 5 essais faux ; une panne d'e-mail ne bloque pas la réponse. */
+    private function alerter(Utilisateur $utilisateur, int $essais, string $ip): void
+    {
+        if ($utilisateur->email === null) {
+            return;
+        }
+        try {
+            $utilisateur->notify(new AlerteEssaisRates($essais, $ip, 'mot de passe', $this->nomEcole($utilisateur)));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    protected function nomEcole(Utilisateur $utilisateur): string
+    {
+        return (string) (Etablissement::whereKey($utilisateur->etablissement_id)->value('nom') ?? 'FRANCK SCHOOL');
+    }
+
+    /** « jean.dupont@gmail.com » → « je•••@gmail.com » */
+    protected static function masquer(string $email): string
+    {
+        [$nom, $domaine] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($nom, 0, 2).'•••@'.$domaine;
     }
 
     /**
@@ -191,6 +311,13 @@ class ConnexionController extends Controller
 
     public function deconnecter(Request $request): JsonResponse
     {
+        // Lot 9d : ce téléphone ne reçoit plus les notifications du compte après la déconnexion.
+        $endpoint = $request->input('endpoint');
+        $compte = Auth::guard('web')->user();
+        if ($compte instanceof Utilisateur && is_string($endpoint) && $endpoint !== '' && strlen($endpoint) <= 500) {
+            $compte->deletePushSubscription($endpoint);
+        }
+
         Auth::guard('web')->logout();
 
         if ($request->hasSession()) {
@@ -219,7 +346,7 @@ class ConnexionController extends Controller
      * École suspendue par le Super Admin (lot 7b, décision 091) : tout le monde
      * est bloqué, parents compris, avec un message clair. Rien n'est supprimé.
      */
-    private function refuserSiEcoleSuspendue(Utilisateur $utilisateur): void
+    protected function refuserSiEcoleSuspendue(Utilisateur $utilisateur): void
     {
         $statut = $utilisateur->etablissement_id === null ? null : Etablissement::whereKey($utilisateur->etablissement_id)->value('statut');
         match ($statut) {

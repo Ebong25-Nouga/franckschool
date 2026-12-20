@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\HasApiTokens;
 use LogicException;
 use NotificationChannels\WebPush\HasPushSubscriptions;
@@ -57,6 +59,7 @@ class Utilisateur extends Authenticatable
             'email_verified_at' => 'datetime',
             'derniere_connexion_at' => 'datetime',
             'mot_de_passe_change_le' => 'datetime',
+            'code_provisoire_expire_le' => 'datetime',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
@@ -108,6 +111,49 @@ class Utilisateur extends Authenticatable
     public function nomComplet(): string
     {
         return trim($this->prenom.' '.$this->nom);
+    }
+
+    public const NOMBRE_CODES_SECOURS = 10;
+
+    /**
+     * 10 codes de secours « 4827-1935 » tirés au hasard (Super Admin, décision 101).
+     * Seules les empreintes sont gardées (à enregistrer avec save()) ; les anciens
+     * codes ne marchent plus. Renvoie les codes en clair, à montrer une seule fois.
+     *
+     * @return list<string>
+     */
+    public function nouveauxCodesDeSecours(): array
+    {
+        $codes = [];
+        while (count($codes) < self::NOMBRE_CODES_SECOURS) {
+            $codes[sprintf('%04d-%04d', random_int(0, 9999), random_int(0, 9999))] = true;
+        }
+        $codes = array_keys($codes);
+
+        $this->forceFill(['two_factor_recovery_codes' => json_encode(array_map(
+            fn (string $code) => Hash::make(str_replace('-', '', $code)),
+            $codes,
+        ))]);
+
+        return $codes;
+    }
+
+    public function codesDeSecoursRestants(): int
+    {
+        return count(json_decode((string) $this->two_factor_recovery_codes, true) ?: []);
+    }
+
+    /**
+     * Ferme les sessions ouvertes du compte sur tous ses appareils (lot 9d) :
+     * mot de passe changé, compte suspendu, nouveau code de parent.
+     * $sauf : la session de cet écran, gardée ouverte.
+     */
+    public function fermerSessions(?string $sauf = null): void
+    {
+        DB::table('sessions')->where('user_id', $this->id)
+            ->when($sauf !== null, fn ($requete) => $requete->where('id', '!=', $sauf))
+            ->delete();
+        $this->forceFill(['remember_token' => null])->saveQuietly();
     }
 
     /** @return BelongsToMany<Etablissement, $this> */

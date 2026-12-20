@@ -1,0 +1,160 @@
+import { Copy, KeyRound, Loader2, MessageCircle, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Titre } from '@/components/espace';
+import { Button, EmptyState, IconButton, Modal, Pill, SearchInput, Table, Td, useToast } from '@/components/kit';
+import { api, ecole, ErreurApi } from '@/lib/api';
+import { useAuth } from '@/auth';
+import { lienWhatsApp, Note, Pagination } from './commun';
+
+/**
+ * Parents et tuteurs en mode serveur (lot 9c, décision 103).
+ * La secrétaire donne l'accès : le serveur crée un code provisoire de 6 chiffres,
+ * valable 7 jours, montré une seule fois. Exemple : Mme Mbarga reçoit par WhatsApp
+ * le lien de l'école, son numéro et le code 482913 ; à sa première connexion elle
+ * choisit son propre code.
+ */
+type Etat = 'aucun' | 'code_provisoire' | 'code_expire' | 'actif' | 'personnel';
+interface TuteurServeur {
+  id: number;
+  nom: string;
+  prenom: string | null;
+  telephone: string;
+  email: string | null;
+  acces: { etat: Etat; expire_le: string | null };
+  enfants: { id: number; nom: string; prenom: string }[];
+}
+interface AccesDonne { code: string; expire_le: string; telephone: string; tuteur: TuteurServeur }
+
+const ETATS: Record<Etat, { label: string; tone: 'valide' | 'stylo' | 'neutre' | 'feutre' }> = {
+  aucun: { label: 'Pas encore d’accès', tone: 'neutre' },
+  code_provisoire: { label: 'Code remis, pas encore utilisé', tone: 'feutre' },
+  code_expire: { label: 'Code expiré', tone: 'stylo' },
+  actif: { label: 'Connecté', tone: 'valide' },
+  personnel: { label: 'Compte du personnel', tone: 'neutre' },
+};
+const PAR_PAGE = 25;
+const nomTuteur = (t: Pick<TuteurServeur, 'nom' | 'prenom'>) => [t.nom, t.prenom].filter(Boolean).join(' ');
+
+export function ParentsServeur() {
+  const toast = useToast();
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const [donnees, setDonnees] = useState<{ liste: TuteurServeur[]; total: number } | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [enCours, setEnCours] = useState<number | null>(null);
+  const [acces, setAcces] = useState<AccesDonne | null>(null);
+
+  useEffect(() => {
+    let actif = true;
+    const minuteur = setTimeout(() => {
+      const params = new URLSearchParams({ page: String(page), par_page: String(PAR_PAGE) });
+      if (q.trim()) params.set('recherche', q.trim());
+      api<{ data: TuteurServeur[]; meta: { total: number } }>(ecole(`/tuteurs?${params}`))
+        .then((r) => {
+          if (!actif) return;
+          setDonnees({ liste: r.data, total: r.meta.total });
+          setErreur('');
+        })
+        .catch((x) => actif && setErreur(x instanceof ErreurApi ? x.premier : 'Chargement impossible. Vérifiez la connexion internet.'));
+    }, 250);
+    return () => {
+      actif = false;
+      clearTimeout(minuteur);
+    };
+  }, [q, page]);
+
+  const donner = async (t: TuteurServeur) => {
+    setEnCours(t.id);
+    try {
+      const r = await api<{ data: AccesDonne }>(ecole(`/tuteurs/${t.id}/acces`), 'POST');
+      setAcces(r.data);
+      setDonnees((d) => d && { ...d, liste: d.liste.map((x) => (x.id === t.id ? r.data.tuteur : x)) });
+    } catch (x) {
+      toast(x instanceof ErreurApi ? x.premier : 'Action impossible. Réessayez.');
+    } finally {
+      setEnCours(null);
+    }
+  };
+
+  return (
+    <>
+      <Titre titre="Parents et tuteurs" texte="Donnez à chaque parent son accès à l’espace parent : un code provisoire de 6 chiffres, valable 7 jours, à remettre à lui seul." />
+      <div className="mb-4 max-w-md">
+        <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Nom ou numéro de téléphone" label="Rechercher un parent" />
+      </div>
+      {erreur && <Note ton="feutre">{erreur}</Note>}
+      {!donnees ? (
+        <p className="flex items-center gap-2 p-6 text-sm text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> Chargement…</p>
+      ) : donnees.liste.length === 0 ? (
+        <EmptyState icon={Users} title="Aucun parent trouvé" text={q ? 'Essayez un autre nom ou numéro.' : 'Les parents apparaissent ici quand un élève est inscrit avec ses tuteurs.'} />
+      ) : (
+        <>
+          <Table caption="Parents et tuteurs" head={['Parent ou tuteur', 'Téléphone', 'Enfants', 'Accès à l’espace parent', { label: 'Actions', sr: true }]} minWidth={900}>
+            {donnees.liste.map((t) => {
+              const e = ETATS[t.acces.etat];
+              const deja = t.acces.etat !== 'aucun';
+              return (
+                <tr key={t.id}>
+                  <Td className="font-semibold">{nomTuteur(t)}</Td>
+                  <Td>{t.telephone}</Td>
+                  <Td>{t.enfants.map((x) => `${x.prenom} ${x.nom}`).join(', ') || '—'}</Td>
+                  <Td><Pill tone={e.tone}>{e.label}</Pill></Td>
+                  <Td className="text-right">
+                    {t.acces.etat !== 'personnel' && (
+                      <Button size="sm" variant={deja ? 'secondary' : 'primary'} icon={enCours === t.id ? Loader2 : KeyRound} disabled={enCours !== null} onClick={() => donner(t)}>
+                        {deja ? 'Nouveau code' : 'Donner l’accès'}
+                      </Button>
+                    )}
+                  </Td>
+                </tr>
+              );
+            })}
+          </Table>
+          <Pagination page={page} total={donnees.total} parPage={PAR_PAGE} onPage={setPage} quoi="parents" />
+        </>
+      )}
+      {acces && <AccesParent acces={acces} onClose={() => setAcces(null)} />}
+    </>
+  );
+}
+
+function AccesParent({ acces, onClose }: { acces: AccesDonne; onClose: () => void }) {
+  const toast = useToast();
+  const { session } = useAuth();
+  const lien = `${window.location.host}${import.meta.env.BASE_URL}${session?.ecole ?? ''}`;
+  const expire = new Date(acces.expire_le).toLocaleDateString('fr-FR', { dateStyle: 'long' });
+  const enfants = acces.tuteur.enfants.map((e) => e.prenom).join(', ');
+  const message = `Bonjour ${nomTuteur(acces.tuteur)}, voici votre accès à l’espace parent${enfants ? ` (${enfants})` : ''}.\n\nLien : ${lien}\nNuméro : ${acces.telephone}\nCode provisoire : ${acces.code}\n\nCe code marche jusqu’au ${expire}. À la première connexion, vous choisirez votre propre code de 6 chiffres. Ne le partagez avec personne.`;
+  const lignes: [string, string][] = [['Lien de l’école', lien], ['Numéro (identifiant)', acces.telephone], ['Code provisoire', acces.code]];
+
+  return (
+    <Modal
+      title="Accès du parent"
+      lead={`${nomTuteur(acces.tuteur)} · code valable jusqu’au ${expire}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>Fermer</Button>
+          <a href={lienWhatsApp(message, acces.telephone)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#128C4A] px-4 text-sm font-semibold text-white hover:bg-[#0E7A40]">
+            <MessageCircle className="size-4" aria-hidden /> Envoyer par WhatsApp
+          </a>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {lignes.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
+            <span className="min-w-0">
+              <span className="block text-[13px] text-encre-doux">{k}</span>
+              <span className={k === 'Code provisoire' ? 'font-mono text-[22px] font-bold tracking-[0.2em]' : 'break-all font-semibold'}>{v}</span>
+            </span>
+            <IconButton icon={Copy} label={`Copier : ${k}`} onClick={() => navigator.clipboard?.writeText(v).then(() => toast('Copié.'), () => undefined)} />
+          </div>
+        ))}
+        <p className="text-[13px] leading-relaxed text-encre-doux">
+          Remettez ces informations <b>à ce parent uniquement</b> : en message WhatsApp privé, ou en personne. L’ancien code ne marche plus. Ce code ne sera plus affiché après fermeture.
+        </p>
+      </div>
+    </Modal>
+  );
+}

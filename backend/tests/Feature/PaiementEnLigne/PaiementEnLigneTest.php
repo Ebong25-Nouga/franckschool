@@ -52,6 +52,7 @@ beforeEach(function () {
 function activerNelsius(): void
 {
     test()->connecter(test()->admin);
+    confirmerMotDePasse();
     test()->putJson('/api/v1/etoiles/parametres/paiement-en-ligne', ['cle_secrete' => CLE_TEST, 'secret_webhook' => SECRET_WEBHOOK])->assertOk();
     test()->connecter(test()->parentMarie);
 }
@@ -290,6 +291,7 @@ it('un parent ne paie et ne voit que pour SES enfants', function () {
 });
 
 it('garde la clé chiffrée, ne la renvoie jamais et la réserve à l\'administration', function () {
+    confirmerMotDePasse();
     $this->connecter($this->caissiere);
     $this->putJson('/api/v1/etoiles/parametres/paiement-en-ligne', ['cle_secrete' => CLE_TEST, 'secret_webhook' => SECRET_WEBHOOK])->assertForbidden();
 

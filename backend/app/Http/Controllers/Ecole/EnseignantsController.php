@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Ecole;
 
+use App\Domaines\Acces\Modeles\LienActivation;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Enseignants\Actions\AffecterMatieres;
 use App\Domaines\Enseignants\Actions\EnregistrerEnseignant;
 use App\Domaines\Enseignants\Modeles\Professeur;
 use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
+use App\Domaines\Journal\Journaliser;
 use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Domaines\Structure\Modeles\Classe;
 use App\Domaines\Structure\Modeles\Matiere;
@@ -18,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection as Liste;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -95,6 +98,42 @@ class EnseignantsController extends Controller
     }
 
     /** Confier une matière d'une classe ; « remplacer » confirme le remplacement de l'enseignant actuel. */
+    /**
+     * Lot 9b (décision 102) : l'école donne l'accès à un enseignant. Un lien (72 h) part
+     * sur son e-mail ; il y choisit lui-même son mot de passe. Le lien est aussi rendu
+     * une fois, pour prévenir l'enseignant par WhatsApp.
+     */
+    public function donnerAcces(Request $request, Professeur $professeur, Journaliser $journal): JsonResponse
+    {
+        /** @var Utilisateur $auteur */
+        $auteur = $request->user();
+
+        $jeton = DB::transaction(function () use ($professeur, $auteur, $journal) {
+            $compte = Utilisateur::lockForUpdate()->findOrFail($professeur->utilisateur_id);
+            if ($compte->email === null) {
+                throw ValidationException::withMessages(['email' => 'Ajoutez d\'abord l\'e-mail de l\'enseignant : le lien pour choisir son mot de passe part par e-mail.']);
+            }
+            if (! in_array($compte->statut, ['actif', 'en_attente'], true) || ! $professeur->estActif()) {
+                throw ValidationException::withMessages(['compte' => 'Ce compte est désactivé : réactivez d\'abord l\'enseignant.']);
+            }
+            if ($compte->mot_de_passe_change_le !== null) {
+                throw ValidationException::withMessages(['compte' => 'Cet enseignant a déjà choisi son mot de passe. S\'il l\'a oublié, il clique « Mot de passe oublié » sur la page de l\'école.']);
+            }
+
+            $jeton = LienActivation::donner($compte, $auteur);
+            $journal->ecrire($auteur, 'modification', 'Comptes', 'utilisateur', $compte->id,
+                "Accès donné à {$compte->nomComplet()} : lien pour choisir son mot de passe (72 h)");
+
+            return $jeton;
+        });
+
+        return response()->json(['data' => [
+            'lien_activation' => LienActivation::adresse($jeton),
+            'email_parti' => LienActivation::envoyerParEmail($jeton),
+            'expire_le' => now()->addHours(LienActivation::DUREE_HEURES)->toIso8601String(),
+        ]]);
+    }
+
     public function affecter(Request $request, Professeur $professeur, AffecterMatieres $action): JsonResponse
     {
         $donnees = $request->validate([

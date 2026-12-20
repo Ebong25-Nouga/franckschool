@@ -13,7 +13,7 @@ export interface AdminServeur {
   nom: string;
   email: string;
   telephone: string;
-  statut: 'en_attente' | 'actif' | 'desactive' | 'bloque';
+  statut: 'en_attente' | 'actif' | 'desactive' | 'bloque' | 'suspendu';
   cree_le: string | null;
   derniere_connexion: string | null;
   lien_expire_le: string | null;
@@ -154,6 +154,16 @@ export async function inviterAdmin(ecoleId: number, a: { prenom: string; nom: st
 
 export async function renvoyerLien(id: number): Promise<AvecLien> {
   return (await api<{ data: AvecLien }>(`/plateforme/administrateurs/${id}/lien`, 'POST')).data;
+}
+
+/** Lot 9d : suspendre ou réactiver un seul administrateur (mot de passe redemandé par le serveur). */
+export async function changerStatutAdmin(id: number, action: 'suspendre' | 'reactiver', motif: string): Promise<AdminServeur> {
+  return (await api<{ data: AdminServeur }>(`/plateforme/administrateurs/${id}/${action}`, 'POST', { motif })).data;
+}
+
+/** Lot 9b : nouveau lien d'une école. Sans lien choisi, le serveur en fabrique un avec un petit code. */
+export async function changerLienEcole(id: number, lien: string | null): Promise<string> {
+  return (await api<{ data: { lien: string } }>(`/plateforme/etablissements/${id}/lien`, 'PUT', lien ? { lien } : {})).data.lien;
 }
 
 export async function annulerInvitation(id: number, motif: string): Promise<AdminServeur> {

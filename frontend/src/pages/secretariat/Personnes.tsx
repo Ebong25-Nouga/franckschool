@@ -10,6 +10,7 @@ import type { Enseignant, Parent } from './donnees';
 import { useSecretariat, visibles } from './store';
 import { MODE_API } from '@/lib/api';
 import { EnseignantsServeur } from './EnseignantsServeur';
+import { ParentsServeur } from './ParentsServeur';
 
 export function Enseignants() {
   return MODE_API ? <EnseignantsServeur /> : <EnseignantsDemo />;
@@ -21,6 +22,10 @@ const telOk = (t: string) => /^(\+237)?6\d{8}$/.test(t.replace(/\s/g, ''));
  * Parents et tuteurs
  * ======================================================= */
 export function Parents() {
+  return MODE_API ? <ParentsServeur /> : <ParentsDemo />;
+}
+
+function ParentsDemo() {
   const { etat, modifier, retirer } = useSecretariat();
   const toast = useToast();
   const [q, setQ] = useState('');

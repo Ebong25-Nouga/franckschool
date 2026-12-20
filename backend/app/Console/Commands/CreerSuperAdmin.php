@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Http\Controllers\Compte\ConnexionPlateformeController;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -23,8 +22,6 @@ class CreerSuperAdmin extends Command
     protected $description = 'Crée le compte de l\'administration centrale (une seule fois)';
 
     private const ESSAIS = 3;
-
-    private const NOMBRE_CODES = 10;
 
     public function handle(): int
     {
@@ -48,7 +45,6 @@ class CreerSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        $codes = $this->codesDeSecours();
         $compte = Utilisateur::make([
             'nom' => 'Propriétaire',
             'prenom' => '',
@@ -56,19 +52,16 @@ class CreerSuperAdmin extends Command
             'password' => $motDePasse,
             'statut' => 'actif',
         ]);
+        $codes = $compte->nouveauxCodesDeSecours();
         $compte->forceFill([
             'est_super_admin' => true,
             'email_verified_at' => now(),
-            'two_factor_recovery_codes' => json_encode(array_map(
-                fn (string $code) => Hash::make(str_replace('-', '', $code)),
-                $codes,
-            )),
         ])->save();
 
         $this->newLine();
         $this->info(' Compte créé.');
         $this->newLine();
-        $this->line(' Vos '.self::NOMBRE_CODES.' codes de secours (chacun sert une seule fois) :');
+        $this->line(' Vos '.Utilisateur::NOMBRE_CODES_SECOURS.' codes de secours (chacun sert une seule fois) :');
         foreach (array_chunk($codes, 5) as $ligne) {
             $this->line('   '.implode('   ', $ligne));
         }
@@ -153,16 +146,5 @@ class CreerSuperAdmin extends Command
         $this->error(' Trop d\'essais. Rien n\'a été fait : relancez la commande.');
 
         return null;
-    }
-
-    /** @return list<string> 10 codes « 4827-1935 » différents, tirés au hasard */
-    private function codesDeSecours(): array
-    {
-        $codes = [];
-        while (count($codes) < self::NOMBRE_CODES) {
-            $codes[sprintf('%04d-%04d', random_int(0, 9999), random_int(0, 9999))] = true;
-        }
-
-        return array_keys($codes);
     }
 }

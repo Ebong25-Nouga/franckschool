@@ -76,6 +76,8 @@ Route::middleware('droit:enseignants')->group(function () {
     Route::post('enseignants', [EnseignantsController::class, 'creer']);
     Route::get('enseignants/{professeur}', [EnseignantsController::class, 'afficher']);
     Route::put('enseignants/{professeur}', [EnseignantsController::class, 'modifier']);
+    // Lot 9b : lien par e-mail pour que l'enseignant choisisse son mot de passe.
+    Route::post('enseignants/{professeur}/acces', [EnseignantsController::class, 'donnerAcces'])->middleware('throttle:30,1');
     Route::post('enseignants/{professeur}/matieres', [EnseignantsController::class, 'affecter']);
     Route::delete('enseignants/{professeur}/matieres/{matiere}', [EnseignantsController::class, 'retirer']);
 });
@@ -197,6 +199,8 @@ Route::middleware('droit:parents')->group(function () {
     Route::get('tuteurs', [TuteursController::class, 'lister']);
     Route::get('tuteurs/{tuteur}', [TuteursController::class, 'afficher']);
     Route::put('tuteurs/{tuteur}', [TuteursController::class, 'modifier']);
+    // Lot 9c : accès à l'espace parent (code provisoire de 6 chiffres, 7 jours).
+    Route::post('tuteurs/{tuteur}/acces', [TuteursController::class, 'donnerAcces'])->middleware('throttle:30,1');
 });
 
 // Étape 2b : inscriptions et réinscriptions (décision 071) ; une inscription
@@ -281,8 +285,9 @@ Route::get('parent/paiements-en-ligne/{reference}', [PaiementEnLigneParentContro
 // Clés Nelsius de l'école : administration seulement (changer la clé change le compte qui reçoit l'argent).
 Route::middleware('droit:parametres.gerer')->prefix('parametres/paiement-en-ligne')->group(function () {
     Route::get('/', [PaiementEnLigneEcoleController::class, 'voir'])->middleware('throttle:60,1');
-    Route::put('/', [PaiementEnLigneEcoleController::class, 'enregistrer'])->middleware('throttle:10,1');
-    Route::delete('/', [PaiementEnLigneEcoleController::class, 'retirer'])->middleware('throttle:10,1');
+    // Lot 9d : action grave, le mot de passe est redemandé (mdp.confirme).
+    Route::put('/', [PaiementEnLigneEcoleController::class, 'enregistrer'])->middleware(['throttle:10,1', 'mdp.confirme']);
+    Route::delete('/', [PaiementEnLigneEcoleController::class, 'retirer'])->middleware(['throttle:10,1', 'mdp.confirme']);
 });
 
 // Lot 8b : l'école renouvelle son abonnement en ligne (compte Nelsius du propriétaire). Direction seulement.

@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Button, Drawer, EmptyState, Figure, Modal, PageHeader, Panel, Pill, SearchInput, Segmented, Select, Table, Td, useToast, type PillTone } from '../../components/kit';
 import { ecrireAdministrateurs, emailPris, finLien, inviterAdministrateur, libCanaux, lienValable, lireAdministrateurs, DUREE_LIEN_HEURES, type Administrateur } from '../../lib/administrateurs';
 import { ErreurApi, MODE_API } from '../../lib/api';
-import { annulerInvitation, chargerAdministrateurs, chargerEtablissements, inviterAdmin, renvoyerLien, type AdminServeur } from '../../lib/etablissementsServeur';
+import { annulerInvitation, changerStatutAdmin, chargerAdministrateurs, chargerEtablissements, inviterAdmin, renvoyerLien, type AdminServeur } from '../../lib/etablissementsServeur';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { EnvoiLien, lienDemo } from './EnvoiLien';
@@ -51,13 +51,15 @@ function quand(iso?: string) {
   if (d.toDateString() === hier.toDateString()) return `Hier ${heure(d)}`;
   return `${deuxChiffres(d.getDate())}/${deuxChiffres(d.getMonth() + 1)}${d.getFullYear() !== auj.getFullYear() ? '/' + d.getFullYear() : ''} ${heure(d)}`;
 }
+/** Motif affiché pour un compte suspendu sur le serveur : seul ce cas peut être réactivé (lot 9d). */
+const SUSPENDU_SERVEUR = 'Compte suspendu par l’administration centrale';
 /** Mode serveur : un compte du serveur, vu comme un compte de l'écran. */
 function versAdmin(s: AdminServeur): Administrateur {
   const envoyee = s.lien_expire_le ? new Date(new Date(s.lien_expire_le).getTime() - DUREE_LIEN_HEURES * 3600 * 1000).toISOString() : '1970-01-01T00:00:00Z';
   return {
     id: s.id, ecoleId: s.etablissement_id, nom: `${s.prenom} ${s.nom}`, prenom: s.prenom, fonction: 'Administrateur', email: s.email, telephone: s.telephone,
     statut: s.statut === 'en_attente' ? 'invitation' : s.statut === 'actif' ? 'actif' : 'suspendu',
-    motifSuspension: s.statut === 'desactive' ? 'Compte fermé (invitation annulée ou départ)' : s.statut === 'bloque' ? 'Compte bloqué' : undefined,
+    motifSuspension: s.statut === 'desactive' ? 'Compte fermé (invitation annulée ou départ)' : s.statut === 'bloque' ? 'Compte bloqué' : s.statut === 'suspendu' ? SUSPENDU_SERVEUR : undefined,
     creeLe: s.cree_le ?? new Date().toISOString(), invitation: s.statut === 'en_attente' ? { envoyee, canaux: ['whatsapp'] } : undefined, deuxFA: '',
     sessions: [], connexions: s.derniere_connexion ? [{ quand: s.derniere_connexion, ok: true, texte: 'Réussie' }] : [], activites: [], historique: [],
   };
@@ -202,6 +204,16 @@ export default function Administrateurs() {
       maj(a.id, () => ({ sessions: [] }), `Sessions fermées · ${motif}`);
       noterJournal({ ecole, categorie: 'securite', action: 'Sessions fermées', detail: `${a.nom} · ${a.sessions.length} session(s) · ${motif}`, sensible: true });
       toast(`${a.nom} est déconnecté de tous ses appareils.`);
+    } else if (MODE_API && (type === 'suspendre' || type === 'reactiver')) {
+      try {
+        await changerStatutAdmin(a.id, type, motif);
+        void recharger();
+      } catch (e) {
+        // 423 : la fenêtre « Confirmez votre mot de passe » a été fermée sans confirmer.
+        if (!(e instanceof ErreurApi && e.statut === 423)) toast(e instanceof ErreurApi ? e.premier : 'Le compte n’a pas changé.');
+        return;
+      }
+      toast(type === 'suspendre' ? `Compte de ${a.nom} suspendu. Ses sessions sont fermées.` : `Compte de ${a.nom} réactivé.`);
     } else if (type === 'suspendre') {
       maj(a.id, () => ({ statut: 'suspendu', motifSuspension: motif, sessions: [] }), `Compte suspendu · ${motif}`);
       noterJournal({ ecole, categorie: 'utilisateur', action: 'Compte administrateur suspendu', detail: `${a.nom} · ${motif}`, sensible: true });
@@ -444,13 +456,13 @@ function Fiche({ a, e, etat, onClose, onRenvoyer, onAction }: { a: Administrateu
             {a.statut === 'invitation' && <Button icon={Send} onClick={onRenvoyer}>Nouveau lien d’activation (WhatsApp)</Button>}
             {a.statut === 'invitation' && <Button variant="secondary" icon={X} className="text-stylo-700" onClick={() => onAction('annuler')}>Annuler l’invitation</Button>}
             {!MODE_API && a.statut === 'actif' && <Button variant="secondary" icon={KeyRound} onClick={() => onAction('reinitialiser')}>Envoyer un lien de réinitialisation</Button>}
-            {!MODE_API && a.statut !== 'invitation' && (a.statut === 'suspendu' ? (
+            {a.statut !== 'invitation' && (!MODE_API || a.statut === 'actif' || a.motifSuspension === SUSPENDU_SERVEUR) && (a.statut === 'suspendu' ? (
               <Button variant="success" icon={Play} onClick={() => onAction('reactiver')}>Réactiver le compte</Button>
             ) : (
               <Button variant="secondary" icon={Ban} className="text-stylo-700" onClick={() => onAction('suspendre')}>Suspendre le compte</Button>
             ))}
           </div>
-          {MODE_API && a.statut !== 'invitation' && <p className="mt-3 text-[12.5px] text-encre-doux">Réinitialisation, sessions et suspension d’un compte seul : bientôt sur le serveur. Pour bloquer toute l’école, suspendez-la dans « Établissements ».</p>}
+          {MODE_API && a.statut !== 'invitation' && <p className="mt-3 text-[12.5px] text-encre-doux">Votre mot de passe est redemandé avant de suspendre. Si l’administrateur a oublié le sien, il clique « Mot de passe oublié » sur la page de son école. Pour bloquer toute l’école, suspendez-la dans « Établissements ».</p>}
           <p className="mt-3 flex gap-2 text-[12.5px] text-encre-doux"><ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />Chaque intervention demande un motif et est notée au journal d’activités. Le mot de passe n’est jamais affiché ni connu de vous.</p>
         </Section>
 

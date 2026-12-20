@@ -59,6 +59,11 @@ Route::post('etablissements/{etablissement}/administrateurs', [EtablissementsCon
 Route::get('administrateurs', [EtablissementsController::class, 'administrateurs']);
 Route::post('administrateurs/{utilisateur}/lien', [EtablissementsController::class, 'renvoyerLien'])->whereNumber('utilisateur')->middleware('throttle:30,1');
 Route::post('administrateurs/{utilisateur}/annuler', [EtablissementsController::class, 'annulerInvitation'])->whereNumber('utilisateur')->middleware('throttle:30,1');
+// Lot 9d : suspendre ou réactiver un administrateur d'école (mot de passe redemandé).
+Route::post('administrateurs/{utilisateur}/suspendre', [EtablissementsController::class, 'suspendreAdmin'])->whereNumber('utilisateur')->middleware(['throttle:30,1', 'mdp.confirme']);
+Route::post('administrateurs/{utilisateur}/reactiver', [EtablissementsController::class, 'reactiverAdmin'])->whereNumber('utilisateur')->middleware(['throttle:30,1', 'mdp.confirme']);
+// Lot 9b : nouveau lien d'une école (l'ancien ne marche plus).
+Route::put('etablissements/{etablissement}/lien', [EtablissementsController::class, 'changerLien'])->whereNumber('etablissement')->middleware('throttle:10,1');
 
 // Numéro WhatsApp qui reçoit les demandes de démonstration (écran Paramètres).
 Route::put('contact', [ContactController::class, 'modifier'])->middleware('throttle:30,1');
@@ -83,8 +88,9 @@ Route::post('paiements-en-ligne/{etablissement}/debloquer', [PaiementsEnLigneCon
 
 // Lot 8b (décision 100) : clés Nelsius du propriétaire (chiffrées, jamais renvoyées).
 Route::get('nelsius', [NelsiusPlateformeController::class, 'voir']);
-Route::put('nelsius', [NelsiusPlateformeController::class, 'enregistrer'])->middleware('throttle:10,1');
-Route::delete('nelsius', [NelsiusPlateformeController::class, 'retirer'])->middleware('throttle:10,1');
+// Lot 9d : action grave, le mot de passe est redemandé (mdp.confirme).
+Route::put('nelsius', [NelsiusPlateformeController::class, 'enregistrer'])->middleware(['throttle:10,1', 'mdp.confirme']);
+Route::delete('nelsius', [NelsiusPlateformeController::class, 'retirer'])->middleware(['throttle:10,1', 'mdp.confirme']);
 
 // Lot 8b : écoles inscrites et payées depuis le site public. Valider = ouvrir l'école ; refuser = à rembourser.
 Route::get('demandes-inscription', [DemandesInscriptionController::class, 'lister']);

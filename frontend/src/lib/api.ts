@@ -72,12 +72,25 @@ async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promi
   }
 }
 
+/**
+ * Action grave (lot 9d, décision 104) : le serveur répond 423 tant que le mot de passe
+ * n'a pas été retapé depuis 10 minutes. La fenêtre « Confirmez votre mot de passe »
+ * (branchée par l'application) le demande ; si c'est bon, l'action repart une seule fois.
+ */
+let demanderConfirmation: (() => Promise<boolean>) | null = null;
+export const brancherConfirmation = (f: (() => Promise<boolean>) | null) => {
+  demanderConfirmation = f;
+};
+
 export async function api<T>(chemin: string, methode: Methode = 'GET', corps?: unknown): Promise<T> {
   if (methode !== 'GET') await preparerCsrf();
   let reponse = await envoyer(chemin, methode, corps);
   // 419 : le jeton CSRF a expiré. On en reprend un neuf et on renvoie une seule fois.
   if (reponse.status === 419) {
     await fetch(`${BASE}/sanctum/csrf-cookie`, { credentials: 'include' });
+    reponse = await envoyer(chemin, methode, corps);
+  }
+  if (reponse.status === 423 && demanderConfirmation && (await demanderConfirmation())) {
     reponse = await envoyer(chemin, methode, corps);
   }
   const json: unknown = reponse.status === 204 ? null : await reponse.json().catch(() => null);

@@ -8,17 +8,20 @@ use Illuminate\Support\Facades\DB;
 
 /*
  * Lien de chaque école (décisions 022 et 065) : franckschool.cm/etoiles.
- * Proposé automatiquement, modifiable avant la création, unique, puis fixe.
+ * Proposé automatiquement avec un petit code (lot 9b : etoiles-k7m), unique,
+ * modifiable par le Super Admin.
  */
 
 beforeEach(fn () => preparerCatalogue());
 
-it('propose le lien à partir du sigle : « Les Étoiles » → etoiles', function () {
-    expect(creerEcole(['sigle' => 'Les Étoiles'])->slug)->toBe('etoiles');
+const CODE = '-[abcdefghjkmnpqrstuvwxyz23456789]{3}$/';
+
+it('propose le lien à partir du sigle, avec un petit code : « Les Étoiles » → etoiles-k7m', function () {
+    expect(creerEcole(['sigle' => 'Les Étoiles'])->slug)->toMatch('/^etoiles'.CODE);
 });
 
 it('propose le lien à partir du nom quand il n\'y a pas de sigle', function () {
-    expect(creerEcole(['nom' => 'Collège Bilingue Les Étoiles', 'sigle' => null])->slug)->toBe('college-bilingue-etoiles');
+    expect(creerEcole(['nom' => 'Collège Bilingue Les Étoiles', 'sigle' => null])->slug)->toMatch('/^college-bilingue-etoiles'.CODE);
 });
 
 it('retire accents, apostrophes et petits mots', function () {
@@ -26,23 +29,25 @@ it('retire accents, apostrophes et petits mots', function () {
         ->and(NomCourt::nettoyer('École Saint-Jean d\'Ébolowa'))->toBe('ecole-saint-jean-ebolowa');
 });
 
-it('ajoute la ville, puis un numéro, quand le lien est déjà pris', function () {
+it('donne un lien différent à deux écoles du même nom, sans qu\'on puisse deviner l\'autre', function () {
     $premiere = creerEcole(['sigle' => 'Les Étoiles', 'ville' => 'Yaoundé']);
     $deuxieme = creerEcole(['sigle' => 'Les Étoiles', 'ville' => 'Douala']);
-    $troisieme = creerEcole(['sigle' => 'Les Étoiles', 'ville' => 'Douala']);
 
-    expect([$premiere->slug, $deuxieme->slug, $troisieme->slug])->toBe(['etoiles', 'etoiles-douala', 'etoiles-2']);
+    expect($premiere->slug)->toMatch('/^etoiles'.CODE)
+        ->and($deuxieme->slug)->toMatch('/^etoiles'.CODE)
+        ->and($premiere->slug)->not->toBe($deuxieme->slug);
 });
 
 it('ne redonne jamais le lien d\'une école supprimée', function () {
-    $ancienne = creerEcole(['sigle' => 'Les Étoiles', 'ville' => 'Douala']);
+    $ancienne = creerEcole(['sigle' => 'Les Étoiles']);
     $ancienne->delete();
 
-    expect(creerEcole(['sigle' => 'Les Étoiles', 'ville' => 'Douala'])->slug)->toBe('etoiles-douala');
+    expect(NomCourt::estPris($ancienne->slug))->toBeTrue()
+        ->and(creerEcole(['sigle' => 'Les Étoiles'])->slug)->not->toBe($ancienne->slug);
 });
 
-it('ne propose jamais un mot réservé par le site', function () {
-    expect(creerEcole(['sigle' => 'Plateforme', 'ville' => 'Yaoundé'])->slug)->toBe('plateforme-yaounde');
+it('ne propose jamais un mot réservé seul : il reçoit un code', function () {
+    expect(creerEcole(['sigle' => 'Plateforme'])->slug)->toMatch('/^plateforme'.CODE);
 });
 
 it('coupe un nom trop long à 40 caractères, sans tiret au bout', function () {
@@ -79,11 +84,14 @@ it('refuse un lien saisi déjà pris par une autre école', function () {
     creerEcole(['slug' => 'etoiles']);
 })->throws(QueryException::class, 'uq_etablissements_slug');
 
-it('ne laisse jamais changer le lien d\'une école après sa création', function () {
-    $ecole = creerEcole(['slug' => 'etoiles']);
+it('laisse changer le lien (Super Admin), mais jamais pour un lien mal formé ou réservé', function () {
+    $ecole = creerEcole(['slug' => 'etoiles-abc']);
 
-    expect(fn () => $ecole->update(['slug' => 'nouveau']))->toThrow(LogicException::class, 'ne change plus');
-    expect(DB::table('etablissements')->where('id', $ecole->id)->value('slug'))->toBe('etoiles');
+    $ecole->update(['slug' => 'etoiles-xyz']);
+    expect(DB::table('etablissements')->where('id', $ecole->id)->value('slug'))->toBe('etoiles-xyz');
+
+    expect(fn () => $ecole->fresh()->update(['slug' => 'connexion']))->toThrow(InvalidArgumentException::class);
+    expect(DB::table('etablissements')->where('id', $ecole->id)->value('slug'))->toBe('etoiles-xyz');
 });
 
 it('laisse MySQL refuser un lien mal formé écrit directement en base', function () {

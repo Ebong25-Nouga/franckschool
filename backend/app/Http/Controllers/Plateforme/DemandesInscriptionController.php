@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Plateforme;
 
+use App\Domaines\Acces\Modeles\LienActivation;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Journal\Journaliser;
 use App\Domaines\Plateforme\Actions\ValiderDemandeInscription;
@@ -50,6 +51,7 @@ class DemandesInscriptionController extends Controller
 
         return response()->json(['data' => $this->presenter($demande->refresh()->load('plan:id,nom')) + [
             'lien_activation' => EtablissementsController::lien($resultat['jeton']),
+            'email_parti' => LienActivation::envoyerParEmail($resultat['jeton']),
         ]]);
     }
 

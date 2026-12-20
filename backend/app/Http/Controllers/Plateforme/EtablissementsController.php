@@ -6,6 +6,7 @@ use App\Domaines\Acces\Actions\AjouterMembre;
 use App\Domaines\Acces\Modeles\LienActivation;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Etablissement\Modeles\Etablissement;
+use App\Domaines\Etablissement\NomCourt;
 use App\Domaines\Journal\Journaliser;
 use App\Domaines\Plateforme\Actions\OuvrirEcole;
 use App\Domaines\Plateforme\ArchiveEcole;
@@ -94,6 +95,7 @@ class EtablissementsController extends Controller
 
         return response()->json(['data' => $fiche + [
             'lien_activation' => $this->lien($resultat['jeton']),
+            'email_parti' => LienActivation::envoyerParEmail($resultat['jeton']),
             'administrateur' => $this->presenterAdmin($resultat['administrateur']->refresh()),
         ]], 201);
     }
@@ -216,7 +218,10 @@ class EtablissementsController extends Controller
             return [$compte, $jeton];
         }));
 
-        return response()->json(['data' => $this->presenterAdmin($compte->refresh()) + ['lien_activation' => $this->lien($jeton)]], 201);
+        return response()->json(['data' => $this->presenterAdmin($compte->refresh()) + [
+            'lien_activation' => $this->lien($jeton),
+            'email_parti' => LienActivation::envoyerParEmail($jeton),
+        ]], 201);
     }
 
     /** Nouveau lien (72 h) : l'ancien ne marche plus. Seulement pour un compte pas encore activé. */
@@ -234,7 +239,10 @@ class EtablissementsController extends Controller
             return $jeton;
         });
 
-        return response()->json(['data' => $this->presenterAdmin($compte->refresh()) + ['lien_activation' => $this->lien($jeton)]]);
+        return response()->json(['data' => $this->presenterAdmin($compte->refresh()) + [
+            'lien_activation' => $this->lien($jeton),
+            'email_parti' => LienActivation::envoyerParEmail($jeton),
+        ]]);
     }
 
     /** L'invitation est retirée : le lien ne marche plus et le compte est désactivé (rien n'est supprimé). */
@@ -255,6 +263,83 @@ class EtablissementsController extends Controller
         });
 
         return response()->json(['data' => $this->presenterAdmin($compte->refresh())]);
+    }
+
+    /**
+     * Le Super Admin suspend un administrateur d'école (lot 9d, décision 104) : il ne peut
+     * plus entrer et ses sessions sont fermées tout de suite. Rien n'est supprimé.
+     * Le mot de passe du Super Admin est redemandé avant (middleware mdp.confirme).
+     */
+    public function suspendreAdmin(Request $request, Utilisateur $utilisateur): JsonResponse
+    {
+        $donnees = $request->validate(['motif' => self::MOTIF], $this->messages());
+
+        return $this->changerStatutAdmin($request, $utilisateur, 'actif', 'suspendu', "suspendu (motif : {$donnees['motif']})");
+    }
+
+    public function reactiverAdmin(Request $request, Utilisateur $utilisateur): JsonResponse
+    {
+        return $this->changerStatutAdmin($request, $utilisateur, 'suspendu', 'actif', 'réactivé');
+    }
+
+    private function changerStatutAdmin(Request $request, Utilisateur $utilisateur, string $avant, string $apres, string $quoi): JsonResponse
+    {
+        $auteur = $this->utilisateur($request);
+
+        DB::transaction(function () use ($utilisateur, $avant, $apres, $quoi, $auteur) {
+            $compte = Utilisateur::lockForUpdate()->findOrFail($utilisateur->id);
+            $estAdmin = $compte->etablissement_id !== null && DB::table('etablissement_utilisateurs')
+                ->where('utilisateur_id', $compte->id)->where('type_compte', 'administrateur')->exists();
+            if (! $estAdmin) {
+                abort(404);
+            }
+            if ($compte->statut !== $avant) {
+                throw ValidationException::withMessages(['compte' => $apres === 'suspendu'
+                    ? 'Seul un compte actif peut être suspendu.'
+                    : 'Ce compte n\'est pas suspendu.']);
+            }
+
+            $compte->forceFill(['statut' => $apres])->save();
+            if ($apres === 'suspendu') {
+                $compte->fermerSessions();
+            }
+            $this->journal->ecrire($auteur, 'modification', 'Établissements', 'utilisateur', $compte->id,
+                "Administrateur {$compte->nomComplet()} {$quoi}", ['avant' => ['statut' => $avant], 'apres' => ['statut' => $apres]]);
+        });
+
+        return response()->json(['data' => $this->presenterAdmin($utilisateur->refresh())]);
+    }
+
+    /**
+     * Nouveau lien de l'école (lot 9b, décision 102) : « etoiles-k7m » → « etoiles-p4x ».
+     * L'ancien lien ne marche plus : il faut donner le nouveau aux familles et au personnel.
+     */
+    public function changerLien(Request $request, Etablissement $etablissement): JsonResponse
+    {
+        $donnees = $request->validate(['lien' => ['sometimes', 'nullable', 'string', 'max:'.NomCourt::LONGUEUR_MAX]]);
+        $auteur = $this->utilisateur($request);
+        $ancien = $etablissement->slug;
+        // Sans lien saisi : même nom, nouveau petit code tiré au hasard.
+        $nouveau = Str::lower(trim((string) ($donnees['lien'] ?? ''))) ?: NomCourt::avecCodeLibre(preg_replace('/-[a-z0-9]{'.NomCourt::LONGUEUR_CODE.'}$/', '', $ancien) ?: $ancien);
+
+        if ($nouveau === $ancien) {
+            throw ValidationException::withMessages(['lien' => 'C\'est déjà le lien de cette école.']);
+        }
+        if (! NomCourt::estValide($nouveau)) {
+            throw ValidationException::withMessages(['lien' => 'Lien invalide : de 2 à 40 lettres minuscules sans accent, chiffres ou tirets (ex. etoiles-k7m), et pas un mot réservé.']);
+        }
+        if (NomCourt::estPris($nouveau)) {
+            throw ValidationException::withMessages(['lien' => 'Ce lien est déjà pris par une autre école.']);
+        }
+
+        DB::transaction(function () use ($etablissement, $nouveau, $ancien, $auteur) {
+            $etablissement->update(['slug' => $nouveau]);
+            $this->journal->ecrire($auteur, 'modification', 'Établissements', 'etablissement', $etablissement->id,
+                "Lien de {$etablissement->nom} changé : {$ancien} → {$nouveau} (l'ancien lien ne marche plus)",
+                ['avant' => ['lien' => $ancien], 'apres' => ['lien' => $nouveau]]);
+        });
+
+        return response()->json(['data' => ['lien' => $nouveau], 'message' => 'Nouveau lien enregistré. L\'ancien ne marche plus : donnez le nouveau aux familles.']);
     }
 
     /* ---------------- Outils ---------------- */
@@ -412,7 +497,7 @@ class EtablissementsController extends Controller
 
     public static function lien(string $jeton): string
     {
-        return rtrim((string) config('app.frontend_url'), '/').'/activer/'.$jeton;
+        return LienActivation::adresse($jeton);
     }
 
     /** @return array<string, string> */

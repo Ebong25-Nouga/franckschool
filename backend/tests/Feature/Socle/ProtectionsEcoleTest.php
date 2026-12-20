@@ -160,7 +160,7 @@ it('fait retrouver à chaque tâche de fond l\'école où elle a été lancée',
 
     // Le travailleur part d'une mémoire vide, comme un vrai processus séparé.
     app()->forgetScopedInstances();
-    $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true])->assertSuccessful();
+    $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024])->assertSuccessful();
 
     expect(TacheTemoinEcole::$vus)->toBe([
         [$this->a->id, nombreDeRolesDe($this->a->id)],
@@ -182,7 +182,7 @@ it('ne montre aucune donnée d\'école à une tâche lancée hors de toute écol
     TacheTemoinEcole::dispatch()->onConnection('database');
 
     app()->forgetScopedInstances();
-    $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true])->assertSuccessful();
+    $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--memory' => 1024])->assertSuccessful();
 
     expect(TacheTemoinEcole::$vus)->toBe([[null, 0]]);
 });

@@ -67,7 +67,10 @@ import ConnexionEcole from './pages/public/ConnexionEcole';
 import Adresse from './pages/public/Adresse';
 import VerificationConnexion from './pages/public/VerificationConnexion';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
+import { DemandeServeur, ReinitialiserServeur } from './pages/public/MotDePasseOublieServeur';
 import Activation from './pages/public/Activation';
+import ConfirmationMotDePasse from './components/ConfirmationMotDePasse';
+import MonCompteServeur from './components/MonCompteServeur';
 
 function Protege({ espaces, children }: { espaces: Espace[]; children: ReactNode }) {
   const { session, pret } = useAuth();
@@ -89,7 +92,8 @@ export default function App() {
             {/* Interface 1 — Accueil public et authentification */}
             <Route path="/" element={<Accueil />} />
             <Route path="/connexion" element={<Connexion />} />
-            <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+            <Route path="/mot-de-passe-oublie" element={MODE_API ? <DemandeServeur /> : <MotDePasseOublie />} />
+            {MODE_API && <Route path="/reinitialiser/:jeton" element={<ReinitialiserServeur />} />}
             <Route path="/reinitialiser" element={<MotDePasseOublie key="lien" depuisLien />} />
             <Route path="/activer/:jeton" element={<Activation />} />
             {MODE_API && <Route path="/inscription" element={<Inscription />} />}
@@ -115,7 +119,7 @@ export default function App() {
               <Route path="/plateforme/parametres" element={<Parametres />} />
               <Route path="/plateforme/securite" element={<Securite />} />
               <Route path="/plateforme/supervision" element={<Supervision />} />
-              <Route path="/plateforme/compte" element={<CompteSuper />} />
+              <Route path="/plateforme/compte" element={MODE_API ? <MonCompteServeur /> : <CompteSuper />} />
               <Route path="/plateforme/sauvegardes" element={<Sauvegardes />} />
               <Route path="/plateforme/sauvegardes/restaurer" element={<Restaurer />} />
               <Route path="/plateforme/sauvegardes/restauration" element={<SuiviRestauration />} />
@@ -147,7 +151,7 @@ export default function App() {
               <Route path="/secretariat/statistiques" element={<Garde droit="statistiques"><StatistiquesSecretariat /></Garde>} />
               <Route path="/secretariat/assistant" element={<AssistantSecretariat />} />
               <Route path="/secretariat/activite" element={<MonActivite />} />
-              <Route path="/secretariat/compte" element={<MonCompte />} />
+              <Route path="/secretariat/compte" element={MODE_API ? <MonCompteServeur /> : <MonCompte />} />
             </Route>
 
             {/* Interface 3b — Espace direction (administrateur de l'établissement, cahier du 28/11/2026) */}
@@ -168,7 +172,7 @@ export default function App() {
               <Route path="/direction/notifications" element={MODE_API ? <PageNotificationsServeur /> : <NotificationsDirection />} />
               <Route path="/direction/historique" element={<Historique />} />
               <Route path="/direction/parametres" element={<ParametresDirection />} />
-              <Route path="/direction/profil" element={<MonProfil />} />
+              <Route path="/direction/profil" element={MODE_API ? <MonCompteServeur /> : <MonProfil />} />
               {MODE_API && <Route path="/direction/abonnement" element={<AbonnementEnLigne />} />}
               {MODE_API && <Route path="/direction/abonnement/retour" element={<AbonnementRetour />} />}
               <Route path="/direction/inscriptions" element={<Inscriptions />} />
@@ -188,7 +192,7 @@ export default function App() {
             {/* Interface 4 — Espace enseignant (structure validée le 25/11/2026) */}
             <Route element={<Protege espaces={['prof']}><EspaceEnseignant /></Protege>}>
               <Route path="/enseignant" element={<Ens.Accueil />} />
-              <Route path="/enseignant/profil" element={<Ens.MonProfil />} />
+              <Route path="/enseignant/profil" element={MODE_API ? <MonCompteServeur /> : <Ens.MonProfil />} />
               <Route path="/enseignant/classes" element={<MesClassesEns />} />
               <Route path="/enseignant/eleves" element={<ListeElevesEns />} />
               <Route path="/enseignant/notes" element={<MesNotesEns />} />
@@ -220,7 +224,7 @@ export default function App() {
               <Route path="/parent/paiements/retour" element={<PaiementRetour />} />
               <Route path="/parent/recus" element={<Recus />} />
               <Route path="/parent/notifications" element={MODE_API ? <PageNotificationsServeur /> : <NotificationsParent />} />
-              <Route path="/parent/compte" element={<ParametresCompte />} />
+              <Route path="/parent/compte" element={MODE_API ? <MonCompteServeur /> : <ParametresCompte />} />
             </Route>
 
             {/* Lien propre à chaque école, partagé dans le groupe WhatsApp des parents (décision 022) */}
@@ -231,6 +235,7 @@ export default function App() {
           </Routes>
         </Router>
         <Toaster position="bottom-right" theme="light" />
+        {MODE_API && <ConfirmationMotDePasse />}
       </ToastProvider>
     </AuthProvider>
   );
