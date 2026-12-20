@@ -13,6 +13,7 @@ use App\Domaines\Caisse\SituationEleve;
 use App\Domaines\Eleves\Modeles\Inscription;
 use App\Domaines\Journal\Journaliser;
 use App\Domaines\Notifications\Actions\PrevenirEcole;
+use App\Domaines\PaiementEnLigne\Modeles\PaiementEnLigne;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,6 +90,18 @@ final class EncaisserPaiement
 
             if ($d['montant'] > $reste) {
                 throw ValidationException::withMessages(['montant' => 'Le montant dépasse le reste à payer ('.self::fcfa($reste).').']);
+            }
+
+            // Un paiement en ligne en cours (moins de 15 minutes) garde sa part : le guichet ne peut pas
+            // la payer une deuxième fois (exemple : reste 10 000, 6 000 en ligne → 4 000 au plus au guichet).
+            // Pas pour le paiement en ligne lui-même, qui est confirmé ici.
+            if ($d['mode'] !== 'en_ligne') {
+                $enLigne = (int) PaiementEnLigne::where('inscription_id', $inscription->id)->reservant()->sum('montant');
+                if ($enLigne > 0 && $d['montant'] > $reste - $enLigne) {
+                    throw ValidationException::withMessages(['montant' => $reste - $enLigne <= 0
+                        ? 'Un paiement en ligne de '.self::fcfa($enLigne).' est en cours et couvre tout le reste. Réessayez dans 15 minutes.'
+                        : 'Un paiement en ligne de '.self::fcfa($enLigne).' est en cours : vous pouvez encaisser au plus '.self::fcfa($reste - $enLigne).'.']);
+                }
             }
 
             $annee = (int) substr($inscription->annee->libelle, 0, 4);

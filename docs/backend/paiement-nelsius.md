@@ -110,3 +110,9 @@ quand Nelsius donne un autre montant ; le guichet ne tient pas compte d'une rés
 - Les clés ne sont jamais effacées par une pause ; l'école ne peut pas lever la pause.
 - Limite connue : « Tout mettre en pause » ne s'applique pas à une école créée après (sans clés au départ).
 
+## 9. Améliorations après le 8a (B70)
+
+- **Vérification toutes les heures** : `php artisan paiements-en-ligne:verifier` (planifiée à la 7e minute de chaque heure). Elle redemande à Nelsius l'état des paiements pas encore réussis, créés il y a plus de 10 minutes et moins de 3 jours. Un paiement dont l'avis s'est perdu est encaissé, une seule fois, avec son reçu. Sur le serveur, il faut la tâche cron `php artisan schedule:run` chaque minute.
+- **Guichet** : la part d'un paiement en ligne en cours (moins de 15 minutes) ne peut pas être encaissée une deuxième fois au guichet.
+- **Reste à faire** : un essai avec une vraie clé de test Nelsius pour confirmer que le montant renvoyé ne compte pas les frais.
+

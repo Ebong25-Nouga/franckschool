@@ -261,7 +261,8 @@ it('argent arrivé en trop : crédité jusqu\'au solde, le reste noté et la cai
     activerNelsius();
     $reference = payerEnLigne(10000)->assertCreated()->json('data.reference');
 
-    // Pendant ce temps, 4 000 sont payés au guichet.
+    // Le parent valide son code très tard : après 15 minutes, la part est libérée et 4 000 sont payés au guichet.
+    $this->travel(16)->minutes();
     $this->connecter($this->caissiere);
     $this->postJson("/api/v1/etoiles/caisse/inscriptions/{$this->inscriptions['Marie']}/paiements", [
         'montant' => 4000, 'mode' => 'especes', 'payeur_nom' => 'NGONO Pauline', 'cle_idempotence' => (string) Str::uuid(),
@@ -391,4 +392,77 @@ it('réserve la pause à Franck School : l\'école et les parents ne peuvent pas
     $this->connecter($this->admin);
     $this->getJson('/api/v1/plateforme/paiements-en-ligne')->assertForbidden();
     $this->postJson('/api/v1/plateforme/paiements-en-ligne/debloquer-tout')->assertForbidden();
+});
+
+/*
+ * B70 : le guichet respecte un paiement en ligne en cours ; vérification automatique toutes les heures.
+ */
+function encaisserAuGuichet(int $montant)
+{
+    test()->connecter(test()->caissiere);
+
+    return test()->postJson('/api/v1/etoiles/caisse/inscriptions/'.test()->inscriptions['Marie'].'/paiements', [
+        'montant' => $montant, 'mode' => 'especes', 'payeur_nom' => 'NGONO Pauline', 'payeur_telephone' => '699111222',
+        'cle_idempotence' => (string) Str::uuid(),
+    ]);
+}
+
+it('refuse au guichet la part déjà en cours de paiement en ligne', function () {
+    activerNelsius();
+    payerEnLigne(6000)->assertCreated();
+
+    expect(encaisserAuGuichet(5000)->assertStatus(422)->json('errors.montant.0'))->toContain('vous pouvez encaisser au plus 4');
+    encaisserAuGuichet(4000)->assertCreated();
+});
+
+it('refuse tout paiement au guichet quand le paiement en ligne en cours couvre tout le reste', function () {
+    activerNelsius();
+    payerEnLigne(10000)->assertCreated();
+
+    expect(encaisserAuGuichet(1000)->assertStatus(422)->json('errors.montant.0'))->toContain('couvre tout le reste');
+
+    // Après 15 minutes sans paiement, la part est libérée.
+    $this->travel(16)->minutes();
+    encaisserAuGuichet(1000)->assertCreated();
+});
+
+it('encaisse toutes les heures un paiement dont l\'avis Nelsius s\'est perdu, une seule fois', function () {
+    activerNelsius();
+    $reference = payerEnLigne(4000)->assertCreated()->json('data.reference');
+    $this->nelsius['status'] = 'completed';
+
+    $this->artisan('paiements-en-ligne:verifier')->assertSuccessful();
+    expect(DB::table('paiements_en_ligne')->where('reference', $reference)->value('statut'))->toBe('en_attente');
+
+    $this->travel(20)->minutes();
+    $this->artisan('paiements-en-ligne:verifier')->assertSuccessful();
+    $this->artisan('paiements-en-ligne:verifier')->assertSuccessful();
+
+    expect(DB::table('paiements_en_ligne')->where('reference', $reference)->value('statut'))->toBe('reussi')
+        ->and(DB::table('transactions')->where('reference_externe', $reference)->count())->toBe(1);
+});
+
+it('laisse de côté les paiements de plus de 3 jours', function () {
+    activerNelsius();
+    $reference = payerEnLigne(4000)->assertCreated()->json('data.reference');
+    $this->nelsius['status'] = 'completed';
+
+    $this->travel(4)->days();
+    $this->artisan('paiements-en-ligne:verifier')->assertSuccessful();
+
+    expect(DB::table('paiements_en_ligne')->where('reference', $reference)->value('statut'))->toBe('en_attente');
+});
+
+it('ne revérifie un paiement échoué que pendant une heure', function () {
+    activerNelsius();
+    $this->nelsius['echec_ouverture'] = true;
+    $reference = payerEnLigne(4000)->json('data.reference')
+        ?? DB::table('paiements_en_ligne')->orderByDesc('id')->value('reference');
+    expect(DB::table('paiements_en_ligne')->where('reference', $reference)->value('statut'))->toBe('echoue');
+    $this->nelsius = ['status' => 'completed', 'amount' => null, 'echec_ouverture' => false];
+
+    $this->travel(2)->hours();
+    $this->artisan('paiements-en-ligne:verifier')->assertSuccessful();
+
+    expect(DB::table('paiements_en_ligne')->where('reference', $reference)->value('statut'))->toBe('echoue');
 });

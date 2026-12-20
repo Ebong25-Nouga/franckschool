@@ -17,3 +17,6 @@ Schedule::command('model:prune', ['--model' => [Notification::class]])->dailyAt(
 
 // Abonnements (décision 094) : rappels avant la fin, jours en plus, puis blocage. Rien n'est supprimé.
 Schedule::command('abonnements:echeances')->dailyAt('00:20')->timezone('Africa/Douala')->withoutOverlapping(10);
+
+// Paiement en ligne (B70) : toutes les heures, on redemande à Nelsius les paiements restés sans réponse.
+Schedule::command('paiements-en-ligne:verifier')->hourlyAt(7)->withoutOverlapping(30);
