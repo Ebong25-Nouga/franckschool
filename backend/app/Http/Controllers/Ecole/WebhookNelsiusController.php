@@ -31,7 +31,8 @@ class WebhookNelsiusController extends Controller
         $courante->fixer($etablissementId);
         $parametres = ParametresEtablissement::firstOrFail();
 
-        if (! $parametres->paiementEnLigneActif()) {
+        // Même pendant une pause (décision 099) : un paiement déjà lancé doit être enregistré.
+        if (! $parametres->nelsiusConfigure()) {
             throw new NotFoundHttpException;
         }
 

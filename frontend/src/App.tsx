@@ -24,6 +24,7 @@ import Niveaux from './pages/plateforme/Niveaux';
 import BulletinsEcoles from './pages/plateforme/BulletinsEcoles';
 import Abonnements from './pages/plateforme/Abonnements';
 import Paiements from './pages/plateforme/Paiements';
+import PaiementsEnLigne from './pages/plateforme/PaiementsEnLigne';
 import NotificationsPlateforme from './pages/plateforme/Notifications';
 import Parametres from './pages/plateforme/Parametres';
 import Sauvegardes from './pages/plateforme/Sauvegardes';
@@ -102,6 +103,7 @@ export default function App() {
               <Route path="/plateforme/formules" element={<Formules />} />
               <Route path="/plateforme/abonnements" element={<Abonnements />} />
               <Route path="/plateforme/paiements" element={<Paiements />} />
+              {MODE_API && <Route path="/plateforme/paiements-en-ligne" element={<PaiementsEnLigne />} />}
               <Route path="/plateforme/notifications" element={<NotificationsPlateforme />} />
               <Route path="/plateforme/parametres" element={<Parametres />} />
               <Route path="/plateforme/securite" element={<Securite />} />

@@ -13,6 +13,7 @@ use App\Http\Controllers\Plateforme\FormulesController;
 use App\Http\Controllers\Plateforme\JournalPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
 use App\Http\Controllers\Plateforme\PaiementsAbonnementsController;
+use App\Http\Controllers\Plateforme\PaiementsEnLigneController;
 use Illuminate\Support\Facades\Route;
 
 // Lot 1b : liste des niveaux et des séries, commune à toutes les écoles (décision 067).
@@ -70,3 +71,10 @@ Route::post('paiements-abonnements/{paiement}/refuser', [PaiementsAbonnementsCon
 Route::post('paiements-abonnements/{paiement}/rembourse', [PaiementsAbonnementsController::class, 'rembourse'])->whereNumber('paiement')->middleware('throttle:30,1');
 Route::get('paiements-abonnements/{paiement}/justificatif', [PaiementsAbonnementsController::class, 'justificatif'])->whereNumber('paiement');
 Route::get('revenus', [PaiementsAbonnementsController::class, 'revenus']);
+
+// Paiement en ligne des écoles : pause / reprise par Franck School (décision 099). Les clés ne sont jamais effacées.
+Route::get('paiements-en-ligne', [PaiementsEnLigneController::class, 'lister']);
+Route::post('paiements-en-ligne/bloquer-tout', [PaiementsEnLigneController::class, 'bloquerTout'])->middleware('throttle:10,1');
+Route::post('paiements-en-ligne/debloquer-tout', [PaiementsEnLigneController::class, 'debloquerTout'])->middleware('throttle:10,1');
+Route::post('paiements-en-ligne/{etablissement}/bloquer', [PaiementsEnLigneController::class, 'bloquer'])->whereNumber('etablissement')->middleware('throttle:30,1');
+Route::post('paiements-en-ligne/{etablissement}/debloquer', [PaiementsEnLigneController::class, 'debloquer'])->whereNumber('etablissement')->middleware('throttle:30,1');

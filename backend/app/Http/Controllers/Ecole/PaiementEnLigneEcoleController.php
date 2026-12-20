@@ -59,13 +59,15 @@ class PaiementEnLigneEcoleController extends Controller
 
     private function reponse(ParametresEtablissement $parametres): JsonResponse
     {
-        $cle = (string) $parametres->nelsius_cle_secrete;
         $slug = Etablissement::whereKey($this->ecole->id())->value('slug');
+        $resume = $parametres->resumeNelsius();
 
         return response()->json(['data' => [
-            'actif' => $parametres->paiementEnLigneActif(),
-            'mode' => $cle === '' ? null : (str_starts_with($cle, 'sk_live_') ? 'reel' : 'test'),
-            'fin_cle' => $cle === '' ? null : substr($cle, -4),
+            // « actif » = clés enregistrées ; « bloque » = pause mise par Franck School (décision 099).
+            'actif' => $resume['configure'],
+            'bloque' => $resume['bloque'],
+            'mode' => $resume['mode'],
+            'fin_cle' => $resume['fin_cle'],
             'adresse_webhook' => rtrim((string) config('app.url'), '/').'/api/v1/webhooks/nelsius/'.$slug,
         ]]);
     }

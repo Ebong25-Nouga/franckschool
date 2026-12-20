@@ -35,6 +35,7 @@ import {
   Wallet,
   X,
   Layers,
+  Smartphone,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -50,6 +51,7 @@ import { sauvegardeEnEchec } from '../lib/sauvegardes';
 import { nombreIncidents } from '../lib/supervision';
 import { nombreAVerifierSecurite } from '../lib/securite';
 import { lireCompte } from '../lib/compte';
+import { MODE_API } from '../lib/api';
 import logoFranck from '@/assets/logo-franck.svg';
 
 interface Item {
@@ -83,6 +85,8 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
             { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: nombreAVerifier() },
+            // Pause du paiement en ligne des écoles (décision 099) : seulement avec le vrai serveur.
+            ...(MODE_API ? [{ to: '/plateforme/paiements-en-ligne', label: 'Paiement en ligne des écoles', icon: Smartphone }] : []),
             { to: '/plateforme/ia', label: 'Intelligence artificielle', icon: Bot },
           ],
         },

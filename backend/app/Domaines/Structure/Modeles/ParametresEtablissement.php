@@ -3,6 +3,7 @@
 namespace App\Domaines\Structure\Modeles;
 
 use App\Socle\Ecole\AppartientAUneEcole;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property array<string, mixed>|null $options
  * @property string|null $nelsius_cle_secrete Clé secrète Nelsius de l'école (chiffrée en base, lot 8a)
  * @property string|null $nelsius_secret_webhook Secret du webhook Nelsius (chiffré en base)
+ * @property CarbonImmutable|null $nelsius_bloque_a Pause mise par Franck School (décision 099)
  */
 class ParametresEtablissement extends Model
 {
@@ -45,12 +47,47 @@ class ParametresEtablissement extends Model
             'options' => 'array',
             'nelsius_cle_secrete' => 'encrypted',
             'nelsius_secret_webhook' => 'encrypted',
+            'nelsius_bloque_a' => 'immutable_datetime',
         ];
     }
 
-    /** Paiement en ligne ouvert pour les parents : les deux secrets Nelsius sont enregistrés. */
-    public function paiementEnLigneActif(): bool
+    /** Les deux secrets Nelsius sont enregistrés : on peut recevoir et vérifier les avis de Nelsius. */
+    public function nelsiusConfigure(): bool
     {
         return filled($this->nelsius_cle_secrete) && filled($this->nelsius_secret_webhook);
+    }
+
+    /** Mis en pause par Franck School (décision 099). */
+    public function paiementEnLigneBloque(): bool
+    {
+        return $this->nelsius_bloque_a !== null;
+    }
+
+    /**
+     * Un parent peut LANCER un paiement : clés présentes et pas de pause.
+     * Pendant une pause, les paiements déjà lancés sont quand même confirmés (nelsiusConfigure).
+     */
+    public function paiementEnLigneActif(): bool
+    {
+        return $this->nelsiusConfigure() && ! $this->paiementEnLigneBloque();
+    }
+
+    /**
+     * Ce qu'on peut montrer de la configuration, jamais la clé :
+     * test ou réel, et ses 4 derniers caractères.
+     *
+     * @return array{configure: bool, bloque: bool, bloque_a: string|null, mode: 'test'|'reel'|null, fin_cle: string|null}
+     */
+    public function resumeNelsius(): array
+    {
+        $cle = (string) $this->nelsius_cle_secrete;
+
+        return [
+            'configure' => $this->nelsiusConfigure(),
+            'bloque' => $this->paiementEnLigneBloque(),
+            'bloque_a' => $this->nelsius_bloque_a?->toIso8601String(),
+            'mode' => $cle === '' ? null : (str_starts_with($cle, 'sk_live_') ? 'reel' : 'test'),
+            'fin_cle' => $cle === '' ? null : substr($cle, -4),
+        ];
     }
 }

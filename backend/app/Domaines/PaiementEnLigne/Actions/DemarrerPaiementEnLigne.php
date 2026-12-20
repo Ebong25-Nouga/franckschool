@@ -33,6 +33,10 @@ final class DemarrerPaiementEnLigne
     {
         $parametres = ParametresEtablissement::firstOrFail();
 
+        if ($parametres->nelsiusConfigure() && $parametres->paiementEnLigneBloque()) {
+            throw new HttpException(409, 'Le paiement en ligne est en pause pour le moment. Réessayez plus tard ou payez à la caisse.');
+        }
+
         if (! $parametres->paiementEnLigneActif()) {
             throw new HttpException(409, 'Le paiement en ligne n\'est pas encore disponible pour cette école. Vous pouvez payer à la caisse.');
         }

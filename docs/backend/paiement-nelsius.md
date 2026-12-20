@@ -100,3 +100,13 @@ Numéro finissant par 000 → payé, par 111 → échoué. **À vérifier pendan
 
 **Reste (noté dans `a-faire-backend.md`, B70)** : vérification de nuit des paiements restés sans avis ; prévenir l'école
 quand Nelsius donne un autre montant ; le guichet ne tient pas compte d'une réservation en ligne (le cas finit en « argent en trop »).
+
+## 8. Pause par Franck School (décision 099)
+
+- Colonne `parametres_etablissements.nelsius_bloque_a` (date, vide = pas de pause).
+- Page Super Admin « Paiement en ligne des écoles » (`/plateforme/paiements-en-ligne`, mode serveur seulement).
+- API : `GET /plateforme/paiements-en-ligne`, `POST …/{école}/bloquer`, `POST …/{école}/debloquer`, `POST …/bloquer-tout`, `POST …/debloquer-tout`.
+- Pendant la pause : un parent ne peut pas lancer de paiement (409) ; l'avis Nelsius et la page de retour confirment quand même les paiements déjà lancés.
+- Les clés ne sont jamais effacées par une pause ; l'école ne peut pas lever la pause.
+- Limite connue : « Tout mettre en pause » ne s'applique pas à une école créée après (sans clés au départ).
+

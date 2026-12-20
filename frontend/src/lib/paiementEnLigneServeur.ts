@@ -24,6 +24,8 @@ export interface PaiementEnCours {
 
 export interface EtatEnLigne {
   actif: boolean;
+  /** Clés présentes mais mis en pause par Franck School (décision 099). */
+  en_pause: boolean;
   scolarite: ScolariteEnLigne | null;
   en_cours: PaiementEnCours[];
 }
@@ -41,7 +43,10 @@ export interface PaiementEnLigneServeur {
 }
 
 export interface ClesNelsius {
+  /** Clés enregistrées. */
   actif: boolean;
+  /** Mis en pause par Franck School : l'école ne peut pas lever la pause (décision 099). */
+  bloque: boolean;
   mode: 'test' | 'reel' | null;
   fin_cle: string | null;
   adresse_webhook: string;
@@ -70,3 +75,23 @@ export const adresseSure = (adresse: string) => {
     return false;
   }
 };
+
+/* Super Admin : pause / reprise du paiement en ligne des écoles (décision 099). */
+export interface EcoleEnLigne {
+  id: number;
+  nom: string;
+  statut: string;
+  configure: boolean;
+  bloque: boolean;
+  bloque_a: string | null;
+  mode: 'test' | 'reel' | null;
+  fin_cle: string | null;
+}
+
+export const ecolesEnLigne = () => api<{ data: EcoleEnLigne[] }>('/plateforme/paiements-en-ligne').then((r) => r.data);
+
+export const changerPauseEcole = (id: number, bloquer: boolean) =>
+  api<{ data: EcoleEnLigne }>(`/plateforme/paiements-en-ligne/${id}/${bloquer ? 'bloquer' : 'debloquer'}`, 'POST').then((r) => r.data);
+
+export const changerPauseToutes = (bloquer: boolean) =>
+  api<{ data: { changees: number } }>(`/plateforme/paiements-en-ligne/${bloquer ? 'bloquer-tout' : 'debloquer-tout'}`, 'POST').then((r) => r.data);

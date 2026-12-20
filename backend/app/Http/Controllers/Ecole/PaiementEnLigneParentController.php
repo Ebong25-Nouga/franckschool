@@ -30,16 +30,19 @@ class PaiementEnLigneParentController extends Controller
     {
         $parent = $this->parent($request);
         $inscription = $this->inscription($parent, $eleve);
-        $actif = ParametresEtablissement::firstOrFail()->paiementEnLigneActif();
+        $parametres = ParametresEtablissement::firstOrFail();
+        $actif = $parametres->paiementEnLigneActif();
+        $enPause = $parametres->nelsiusConfigure() && $parametres->paiementEnLigneBloque();
 
         if ($inscription === null) {
-            return response()->json(['data' => ['actif' => $actif, 'scolarite' => null, 'en_cours' => []]]);
+            return response()->json(['data' => ['actif' => $actif, 'en_pause' => $enPause, 'scolarite' => null, 'en_cours' => []]]);
         }
 
         $enCours = PaiementEnLigne::where('inscription_id', $inscription->id)->reservant()->oldest('id')->get();
 
         return response()->json(['data' => [
             'actif' => $actif,
+            'en_pause' => $enPause,
             'scolarite' => EtatScolarite::pour($inscription),
             'en_cours' => $enCours->map(fn (PaiementEnLigne $p) => [
                 'montant' => $p->montant, 'expire_a' => $p->expire_a->toIso8601String(),

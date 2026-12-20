@@ -54,6 +54,21 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
   if (!etat) return <p role="status" className="mt-4 text-[13px] text-encre-doux">Chargement du paiement en ligne…</p>;
 
   const s = etat.scolarite;
+  if (etat.en_pause) {
+    // Un paiement lancé avant la pause est quand même enregistré : le parent garde le lien pour le suivre.
+    const lance = etat.en_cours.find((p) => p.mien && p.reference);
+    return (
+      <div className={`${encadre} text-encre-doux`}>
+        <p>Le paiement en ligne est en pause pour le moment. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).</p>
+        {lance?.reference && (
+          <p className="mt-2">
+            Votre paiement de {fcfa(lance.montant)} commencé avant la pause sera quand même enregistré.{' '}
+            <Link className="font-semibold text-brand-700 underline" to={`/parent/paiements/retour?reference=${encodeURIComponent(lance.reference)}`}>Voir où il en est</Link>
+          </p>
+        )}
+      </div>
+    );
+  }
   if (!etat.actif) {
     return <p className={`${encadre} text-encre-doux`}>Le paiement en ligne n’est pas encore disponible pour cette école. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).</p>;
   }

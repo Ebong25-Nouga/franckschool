@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Structure\Modeles\Niveau;
 use Illuminate\Http\Client\Request as RequeteHttp;
 use Illuminate\Support\Facades\DB;
@@ -314,4 +315,80 @@ it('ne propose jamais le mode « en ligne » au guichet', function () {
     $this->postJson("/api/v1/etoiles/caisse/inscriptions/{$this->inscriptions['Marie']}/paiements", [
         'montant' => 1000, 'mode' => 'en_ligne', 'reference_externe' => 'X1', 'payeur_nom' => 'X', 'cle_idempotence' => (string) Str::uuid(),
     ])->assertStatus(422)->assertJsonValidationErrors('mode');
+});
+
+/*
+ * Décision 099 : Franck School met en pause le paiement en ligne (une école ou toutes).
+ */
+function superAdminPaiements(): Utilisateur
+{
+    $super = Utilisateur::factory()->superAdmin()->create()->fresh();
+    test()->connecter($super);
+
+    return $super;
+}
+
+it('met en pause une école : le parent ne peut plus lancer de paiement, les clés restent', function () {
+    activerNelsius();
+    superAdminPaiements();
+
+    $this->postJson("/api/v1/plateforme/paiements-en-ligne/{$this->etoiles->id}/bloquer")->assertOk()
+        ->assertJsonPath('data.bloque', true)->assertJsonPath('data.configure', true)->assertJsonPath('data.fin_cle', '5678');
+    expect(DB::table('journal_activites')->where('module', 'Paiement en ligne')->whereNull('etablissement_id')->count())->toBe(1);
+
+    $this->connecter($this->parentMarie);
+    etatEnLigne()->assertJsonPath('data.actif', false)->assertJsonPath('data.en_pause', true);
+    payerEnLigne(5000)->assertStatus(409)->assertJsonPath('message', 'Le paiement en ligne est en pause pour le moment. Réessayez plus tard ou payez à la caisse.');
+
+    $this->connecter($this->admin);
+    $this->getJson('/api/v1/etoiles/parametres/paiement-en-ligne')->assertOk()
+        ->assertJsonPath('data.actif', true)->assertJsonPath('data.bloque', true);
+    expect(DB::table('parametres_etablissements')->where('etablissement_id', $this->etoiles->id)->value('nelsius_cle_secrete'))->not->toBeNull();
+
+    superAdminPaiements();
+    $this->postJson("/api/v1/plateforme/paiements-en-ligne/{$this->etoiles->id}/debloquer")->assertOk()->assertJsonPath('data.bloque', false);
+    $this->connecter($this->parentMarie);
+    payerEnLigne(5000)->assertCreated();
+});
+
+it('confirme quand même un paiement déjà lancé pendant la pause (avis Nelsius et page retour)', function () {
+    activerNelsius();
+    $avis = payerEnLigne(4000)->assertCreated()->json('data.reference');
+    $retour = payerEnLigne(3000)->assertCreated()->json('data.reference');
+
+    superAdminPaiements();
+    $this->postJson("/api/v1/plateforme/paiements-en-ligne/{$this->etoiles->id}/bloquer")->assertOk();
+
+    $this->nelsius['status'] = 'completed';
+    avisNelsius($avis)->assertOk();
+    expect(DB::table('paiements_en_ligne')->where('reference', $avis)->value('statut'))->toBe('reussi');
+
+    $this->connecter($this->parentMarie);
+    $this->getJson("/api/v1/etoiles/parent/paiements-en-ligne/{$retour}")->assertOk();
+    expect(DB::table('paiements_en_ligne')->where('reference', $retour)->value('statut'))->toBe('reussi');
+});
+
+it('met en pause puis reprend toutes les écoles d\'un coup, et liste leur état', function () {
+    activerNelsius();
+    superAdminPaiements();
+
+    $this->postJson('/api/v1/plateforme/paiements-en-ligne/bloquer-tout')->assertOk();
+    $liste = collect($this->getJson('/api/v1/plateforme/paiements-en-ligne')->assertOk()->json('data'));
+    expect($liste->every(fn ($e) => $e['bloque'] === true))->toBeTrue()
+        ->and($liste->firstWhere('id', $this->etoiles->id))->toMatchArray(['configure' => true, 'mode' => 'test', 'fin_cle' => '5678'])
+        ->and(json_encode($liste))->not->toContain(CLE_TEST)->not->toContain(SECRET_WEBHOOK);
+
+    $this->postJson('/api/v1/plateforme/paiements-en-ligne/bloquer-tout')->assertOk()->assertJsonPath('data.changees', 0);
+    $this->postJson('/api/v1/plateforme/paiements-en-ligne/debloquer-tout')->assertOk();
+    expect(DB::table('parametres_etablissements')->whereNotNull('nelsius_bloque_a')->count())->toBe(0)
+        ->and(DB::table('journal_activites')->where('module', 'Paiement en ligne')->count())->toBe(2);
+});
+
+it('réserve la pause à Franck School : l\'école et les parents ne peuvent pas la lever', function () {
+    activerNelsius();
+    $this->postJson("/api/v1/plateforme/paiements-en-ligne/{$this->etoiles->id}/bloquer")->assertForbidden();
+
+    $this->connecter($this->admin);
+    $this->getJson('/api/v1/plateforme/paiements-en-ligne')->assertForbidden();
+    $this->postJson('/api/v1/plateforme/paiements-en-ligne/debloquer-tout')->assertForbidden();
 });

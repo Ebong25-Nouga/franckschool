@@ -68,10 +68,15 @@ export function PaiementEnLigneEcole() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
       <Bloc titre="Clés Nelsius de l’école">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          {etat.actif ? <Pill tone="valide">Activé</Pill> : <Pill tone="neutre">Désactivé</Pill>}
+          {etat.bloque ? <Pill tone="stylo">En pause par Franck School</Pill> : etat.actif ? <Pill tone="valide">Activé</Pill> : <Pill tone="neutre">Désactivé</Pill>}
           {etat.actif && <Pill tone={etat.mode === 'test' ? 'feutre' : 'encre'}>{etat.mode === 'test' ? 'Mode test (pas de vrai argent)' : 'Mode réel'}</Pill>}
           {etat.fin_cle && <span className="text-sm text-encre-doux">Clé enregistrée : …{etat.fin_cle}</span>}
         </div>
+        {etat.bloque && (
+          <p role="status" className="mb-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo-700">
+            Franck School a mis le paiement en ligne en pause. Les parents paient au secrétariat en attendant. Vous pouvez quand même changer vos clés ; la pause sera levée par Franck School.
+          </p>
+        )}
         <form onSubmit={enregistrer} className="space-y-4">
           <Grille>
             <Champ label="Clé secrète (sk_test_… ou sk_live_…)" className="sm:col-span-2" erreur={champs.cle_secrete?.[0]}>
