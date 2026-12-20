@@ -1,9 +1,11 @@
 import { Check, History, KeyRound, Lock, RotateCcw, ShieldCheck, X } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useAuth } from '@/auth';
 import { Bloc, Titre } from '@/components/espace';
 import { Avatar, Button, EmptyState, Modal, SearchInput, Table, Td, useToast } from '@/components/kit';
 import { ecole } from '@/data/demo';
+import { ecole as adresseEcole, MODE_API } from '@/lib/api';
+import { useJournalServeur, versEntreeJournal } from '@/lib/journalServeur';
 import { DROITS_ADMIN_SEULEMENT, DROITS_SECRETAIRE } from '@/lib/permissions';
 import { Champ, dateHeureFr, Liste, Note, Pagination, Saisie } from './commun';
 import { useSecretariat } from './store';
@@ -16,7 +18,9 @@ export function MonActivite() {
   const [module, setModule] = useState('Tous');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const miennes = etat.journal.filter((j) => j.utilisateur === utilisateur);
+  // Mode serveur : GET {ecole}/mon-journal, seulement les lignes de la personne connectée.
+  const serveur = useJournalServeur(adresseEcole('/mon-journal'), MODE_API);
+  const miennes = useMemo(() => (MODE_API ? serveur.lignes.map(versEntreeJournal) : etat.journal.filter((j) => j.utilisateur === utilisateur)), [serveur.lignes, etat.journal, utilisateur]);
   const modules = ['Tous', ...new Set(miennes.map((j) => j.module))];
   const t = q.trim().toLowerCase();
   const liste = miennes.filter((j) => (module === 'Tous' || j.module === module) && (!t || `${j.operation} ${j.element} ${j.motif ?? ''}`.toLowerCase().includes(t)));
@@ -30,7 +34,7 @@ export function MonActivite() {
           <SearchInput value={q} onChange={(v) => (setQ(v), setPage(1))} label="Rechercher" placeholder="Opération, élève, numéro…" />
           <Liste aria-label="Module" value={module} onChange={(e) => (setModule(e.target.value), setPage(1))} options={modules} />
         </div>
-        {liste.length === 0 ? <EmptyState icon={History} title="Aucune opération" text="Rien ne correspond à ces critères." /> : (
+        {MODE_API && serveur.erreur ? <p role="alert" className="p-6 text-sm font-semibold text-stylo">{serveur.erreur}</p> : MODE_API && serveur.chargement ? <p className="p-6 text-sm text-encre-doux">Chargement…</p> : liste.length === 0 ? <EmptyState icon={History} title="Aucune opération" text="Rien ne correspond à ces critères." /> : (
           <>
             <Table caption="Mon activité" head={['Date et heure', 'Opération', 'Élément', 'Avant → après', 'Motif']} minWidth={980}>
               {liste.slice((page - 1) * 15, page * 15).map((j) => (

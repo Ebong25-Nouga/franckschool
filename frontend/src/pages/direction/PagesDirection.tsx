@@ -14,11 +14,17 @@ import { aujourdhui, useSecretariat } from '../secretariat/store';
 import { useNotificationsDirection } from './EspaceDirection';
 import { MODE_API } from '@/lib/api';
 import { PaiementEnLigneEcole } from './PaiementEnLigneEcole';
+import { AnneesScolairesServeur } from './AnneesScolairesServeur';
+import { ParametresServeur } from './ParametresServeur';
 
 /* =========================================================
  * Années scolaires (cahier admin § 12)
  * ======================================================= */
 export function AnneesScolaires() {
+  return MODE_API ? <AnneesScolairesServeur /> : <AnneesScolairesDemo />;
+}
+
+function AnneesScolairesDemo() {
   const { etat, modifier, ajouter } = useSecretariat();
   const toast = useToast();
   const active = etat.anneesScolaires.find((a) => a.statut === 'active')!;
@@ -156,6 +162,10 @@ export function NotificationsDirection() {
  * Paramètres de l'établissement (cahier admin § 14)
  * ======================================================= */
 export function Parametres() {
+  return MODE_API ? <ParametresServeur /> : <ParametresDemo />;
+}
+
+function ParametresDemo() {
   const { etat, majParametres } = useSecretariat();
   const toast = useToast();
   const [p, setP] = useState<ParametresT>(etat.parametres);

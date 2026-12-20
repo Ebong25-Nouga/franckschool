@@ -121,6 +121,24 @@ it('montre le journal à l\'administration de l\'école et au Super Admin, jamai
     $this->getJson('/api/v1/plateforme/journal?ecole_id='.$this->lundi->id)->assertOk()->assertJsonPath('meta.total', 0);
 });
 
+it('montre à chaque membre « Mon activité » : seulement ses propres lignes, sans adresse IP', function () {
+    fixer($this->quatrieme, 150000, tranches150(), 'Rentrée')->assertOk(); // ligne de l'administrateur
+    JournalActivite::create([
+        'etablissement_id' => $this->etoiles->id, 'utilisateur_id' => $this->secretaire->id, 'action' => 'creation',
+        'module' => 'Caisse', 'sujet_type' => 'paiement', 'sujet_id' => null, 'description' => 'Paiement de 25 000 FCFA',
+    ]);
+
+    $this->connecter($this->secretaire);
+    $this->getJson('/api/v1/etoiles/mon-journal')->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.description', 'Paiement de 25 000 FCFA')
+        ->assertJsonMissingPath('data.0.adresse_ip');
+    $this->getJson('/api/v1/etoiles/mon-journal?module=Frais%20de%20scolarit%C3%A9')->assertOk()->assertJsonPath('meta.total', 0);
+
+    $this->connecter(membreDe($this->etoiles, 'administrateur'));
+    $this->getJson('/api/v1/etoiles/mon-journal')->assertOk()->assertJsonPath('meta.total', 0);
+});
+
 it('garde le journal en ajout seul', function () {
     fixer($this->quatrieme, 150000, tranches150())->assertOk();
     $ligne = JournalActivite::firstOrFail();

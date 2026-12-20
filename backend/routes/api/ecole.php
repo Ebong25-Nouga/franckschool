@@ -228,6 +228,8 @@ Route::middleware(['droit:bulletins', 'throttle:120,1'])->group(function () {
 Route::get('frais', [FraisController::class, 'lister'])->middleware('droit:frais.gerer,caisse');
 Route::put('frais/{niveau}', [FraisController::class, 'fixer'])->whereNumber('niveau')->middleware('droit:frais.gerer');
 Route::get('journal', [JournalController::class, 'lister'])->middleware('droit:journal.voir');
+// Lot 9e : « Mon activité », les lignes de la personne connectée seulement.
+Route::get('mon-journal', [JournalController::class, 'miennes'])->middleware('throttle:60,1');
 
 // Étape 5b : encaisser un paiement et imprimer le reçu (décision 085), droit « caisse ».
 // Chercher un élève et voir ses paiements sert aussi aux remboursements (décision 087).

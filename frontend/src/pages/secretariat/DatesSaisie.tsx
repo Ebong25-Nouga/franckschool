@@ -5,6 +5,8 @@ import { Button, Pill, Segmented, useToast } from '@/components/kit';
 import { dateFr, Saisie } from './commun';
 import type { AnneeScolaire, SaisieTrimestre } from './donnees';
 import { aujourdhui, useSecretariat } from './store';
+import { MODE_API } from '@/lib/api';
+import { DatesSaisieNotesServeur } from '../direction/AnneesScolairesServeur';
 
 const TRIMESTRES = [1, 2, 3];
 const nomTrimestre = (t: number) => `${t}${t === 1 ? 'er' : 'e'} trimestre`;
@@ -29,6 +31,10 @@ function etatPeriode(debut?: string, fin?: string): { label: string; tone: 'vali
  * ferme d'elle-même ; un élève sans note a 0.
  */
 export function DatesSaisieNotes({ className }: { className?: string }) {
+  return MODE_API ? <DatesSaisieNotesServeur className={className} /> : <DatesSaisieNotesDemo className={className} />;
+}
+
+function DatesSaisieNotesDemo({ className }: { className?: string }) {
   const { etat, modifier } = useSecretariat();
   const toast = useToast();
   const active = etat.anneesScolaires.find((a) => a.statut === 'active');

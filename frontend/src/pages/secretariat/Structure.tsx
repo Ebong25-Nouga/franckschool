@@ -8,6 +8,7 @@ import type { Classe, Matiere } from './donnees';
 import { useSecretariat, visibles } from './store';
 import { MODE_API } from '@/lib/api';
 import { ClassesServeur, MatieresServeur } from './StructureServeur';
+import { AnneesServeur } from './AnneesServeur';
 
 /** En mode serveur, les écrans lisent et écrivent sur le serveur ; sinon, la démo dans le navigateur. */
 export function Classes() {
@@ -207,6 +208,9 @@ function EditionMatiere({ m, classe, onClose }: { m: Matiere | null; classe: str
  * Anciennes années (lecture seule)
  * ======================================================= */
 export function Annees() {
+  return MODE_API ? <AnneesServeur /> : <AnneesDemo />;
+}
+function AnneesDemo() {
   const { etat } = useSecretariat();
   const [annee, setAnnee] = useState(etat.annees[0]?.annee ?? '');
   const [q, setQ] = useState('');

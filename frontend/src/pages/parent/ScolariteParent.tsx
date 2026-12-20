@@ -8,6 +8,8 @@ import { entete, html, imprimer } from '@/lib/imprimer';
 import { bornesPlage, casesDuJour, dureePlage, isoJour, isoMinute as isoMinuteLocal, jours, lignesHoraires, MOTIFS_JUSTIFICATION, texteDuree, type Absence, type Creneau, type Etat, type Justification } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
 import { useEnfant } from './EspaceParent';
+import { EmploiDuTempsServeur, PresencesServeur } from './ParentServeur';
+import { MODE_API } from '@/lib/api';
 
 /**
  * Emploi du temps et présences de l'enfant (maquette validée le 04/12, décision 058).
@@ -245,6 +247,10 @@ export function AlertesDuJour() {
  * Emploi du temps de l'enfant
  * ============================================================= */
 export function EmploiDuTempsParent() {
+  return MODE_API ? <EmploiDuTempsServeur /> : <EmploiDuTempsParentDemo />;
+}
+
+function EmploiDuTempsParentDemo() {
   const { etat, eleve, classe, creneaux } = useEleve();
   const { date, aujourdhui } = jourScolaire();
   const jourActuel = jourDe(date)!;
@@ -469,6 +475,10 @@ function phraseJour(cours: CoursDuJour[], fille: boolean) {
 }
 
 export function PresencesParent() {
+  return MODE_API ? <PresencesServeur /> : <PresencesParentDemo />;
+}
+
+function PresencesParentDemo() {
   const { etat, eleve, creneaux } = useEleve();
   const [params, setParams] = useSearchParams();
   const [trimestre, setTrimestre] = useState(trimestreActuel);

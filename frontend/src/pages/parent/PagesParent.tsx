@@ -46,6 +46,7 @@ function scolarite(frais: FraisNiveau[], enfant: { classe: string; du: number; p
   return { du, paye, reste: Math.max(0, du - paye), tranches, prochaine: tranches.find((t) => t.paye < t.montant) };
 }
 import logoFranck from '@/assets/logo-franck.svg';
+import { InformationsServeur, MesEnfantsServeur, NotesBulletinsServeur, RecusServeur } from './ParentServeur';
 
 /* ---------------------------------------------------------------
  * Éléments communs
@@ -212,6 +213,10 @@ function A_Savoir({ icon: Icon, teinte, children, to, action }: { icon: LucideIc
  * 2. Mes enfants
  * ============================================================= */
 export function MesEnfants() {
+  return MODE_API ? <MesEnfantsServeur /> : <MesEnfantsDemo />;
+}
+
+function MesEnfantsDemo() {
   const { enfant, choisir } = useEnfant();
   const { etat } = useSecretariat();
   return (
@@ -259,6 +264,10 @@ export function MesEnfants() {
  * 3. Informations scolaires
  * ============================================================= */
 export function InformationsScolaires() {
+  return MODE_API ? <InformationsServeur /> : <InformationsScolairesDemo />;
+}
+
+function InformationsScolairesDemo() {
   const { enfant } = useEnfant();
   const [vue, setVue] = useState<'classe' | 'calendrier' | 'ecole'>('classe');
   const lignes = notesParEnfant[enfant.id];
@@ -342,6 +351,10 @@ export function InformationsScolaires() {
  * 4. Notes et bulletins
  * ============================================================= */
 export function NotesBulletins() {
+  return MODE_API ? <NotesBulletinsServeur /> : <NotesBulletinsDemo />;
+}
+
+function NotesBulletinsDemo() {
   const { enfant } = useEnfant();
   const toast = useToast();
   const auj = new Date().toISOString().slice(0, 10);
@@ -658,6 +671,10 @@ function PaiementsDemo() {
  * 6. Reçus
  * ============================================================= */
 export function Recus() {
+  return MODE_API ? <RecusServeur /> : <RecusDemo />;
+}
+
+function RecusDemo() {
   const { enfant } = useEnfant();
   const toast = useToast();
   const [tous, setTous] = useState(false);
