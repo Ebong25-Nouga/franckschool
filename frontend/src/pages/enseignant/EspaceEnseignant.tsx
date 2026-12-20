@@ -29,6 +29,10 @@ import { ecole } from '@/data/demo';
 import { elevesDe, notificationsEnseignant, profils, type ProfilEnseignant } from '@/data/enseignant';
 import logoFranck from '@/assets/logo-franck.svg';
 import { SecretariatProvider, useSecretariat } from '../secretariat/store';
+import { ecole as adresseEcole, MODE_API } from '@/lib/api';
+import { useServeur } from '@/lib/serveur';
+import type { MesClassesServeur } from './EnseignantServeur';
+// (type seulement : pas de boucle d'import à l'exécution)
 
 /* =========================================================
  * Enseignant connecté et permissions
@@ -101,13 +105,15 @@ function Espace() {
   const perms = session?.permissions ?? [];
   const cle = (perms.find((p) => p.startsWith('profil:'))?.slice(7) as 'essomba' | 'fotso') ?? 'essomba';
   const profil = profils[cle];
-  const titulaire = perms.find((p) => p.startsWith('classe_principale:'))?.slice(18) ?? (perms.length ? null : profil.classePrincipale);
+  // Mode serveur : la classe principale et les classes viennent du serveur (lot 9e-2).
+  const serveur = useServeur<MesClassesServeur>(MODE_API ? adresseEcole('/enseignant/classes') : null, { sansEnveloppe: true }).donnees;
+  const titulaire = MODE_API ? (serveur?.titulaire?.nom ?? null) : perms.find((p) => p.startsWith('classe_principale:'))?.slice(18) ?? (perms.length ? null : profil.classePrincipale);
 
-  // Badge « Mes notes » : relevés renvoyés par l'administration (données partagées)
+  // Badge « Mes notes » : relevés renvoyés par l'administration (données partagées ; démonstration seulement)
   const { etat } = useSecretariat();
   const cleProf = `${profil.civilite} ${profil.nom}`;
-  const corrections = etat.releves.filter((r) => r.statut === 'correction' && (r.prof === cleProf || r.prof.startsWith(`${cleProf} `))).length;
-  const nonLues = notificationsEnseignant.filter((n) => (n.prof === cle || n.prof === 'tous') && !n.lu).length;
+  const corrections = MODE_API ? 0 : etat.releves.filter((r) => r.statut === 'correction' && (r.prof === cleProf || r.prof.startsWith(`${cleProf} `))).length;
+  const nonLues = MODE_API ? 0 : notificationsEnseignant.filter((n) => (n.prof === cle || n.prof === 'tous') && !n.lu).length;
 
   const communs: Lien[] = [
     { to: '/enseignant', label: 'Accueil', icon: Home },
@@ -147,7 +153,8 @@ function Espace() {
   const sortir = () => {
     void deconnexion().then((ferme) => ferme && nav('/connexion'));
   };
-  const nomComplet = `${profil.civilite} ${profil.nom} ${profil.prenom}`;
+  const nomComplet = MODE_API ? (session?.nom ?? '') : `${profil.civilite} ${profil.nom} ${profil.prenom}`;
+  const nomEcole = MODE_API ? (session?.fonction.split(' · ')[1] ?? '') : ecole.nom;
 
   const blocTitulaire = (sombre: boolean) =>
     titulaire && (
@@ -172,8 +179,8 @@ function Espace() {
             </div>
           </div>
           <div className="mx-4 mb-4 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
-            <p className="truncate text-[13px] font-semibold text-white">{ecole.nom}</p>
-            <p className="mt-0.5 text-xs text-brand-300">Année {ecole.annee} · séquence 2</p>
+            <p className="truncate text-[13px] font-semibold text-white">{nomEcole}</p>
+            {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">Année {ecole.annee} · séquence 2</p>}
           </div>
           <nav aria-label="Navigation de l’espace enseignant" className="flex-1 overflow-y-auto px-3 pb-4">
             <ListeLiens liens={communs} sombre />
@@ -237,7 +244,7 @@ function Espace() {
                 <Avatar name={nomComplet} />
                 <div className="min-w-0 flex-1 leading-tight">
                   <p className="truncate text-sm font-semibold">{nomComplet}</p>
-                  <p className="text-xs text-encre-doux">{profil.specialite}</p>
+                  <p className="text-xs text-encre-doux">{MODE_API ? 'Enseignant' : profil.specialite}</p>
                 </div>
                 <button onClick={sortir} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-stylo hover:bg-stylo-50">
                   <LogOut className="size-4" aria-hidden /> Sortir
@@ -256,6 +263,10 @@ function Espace() {
           placeholder="Rechercher un élève, une classe, une page…"
           rechercher={(q): ResultatRecherche[] => {
             const r: ResultatRecherche[] = [...communs, ...horsMenu, ...classePrincipale].filter((l) => l.label.toLowerCase().includes(q)).map((l) => ({ id: 'p' + l.to, groupe: 'Pages', label: l.label, to: l.to, icone: l.icon }));
+            if (MODE_API) {
+              (serveur?.data ?? []).filter((c) => c.nom.toLowerCase().includes(q)).forEach((c) => r.push({ id: 'c' + c.id, groupe: 'Mes classes', label: c.nom, detail: c.matieres.map((m) => m.nom).join(', '), to: `/enseignant/eleves?classe=${c.id}`, icone: BookMarked }));
+              return r;
+            }
             const classes = [...new Set(profil.affectations.map((a) => a.classe))];
             classes.filter((c) => c.toLowerCase().includes(q)).forEach((c) => r.push({ id: 'c' + c, groupe: 'Mes classes', label: c, detail: profil.affectations.filter((a) => a.classe === c).map((a) => a.matiere).join(', '), to: `/enseignant/eleves?classe=${encodeURIComponent(c)}`, icone: BookMarked }));
             classes.forEach((c) =>

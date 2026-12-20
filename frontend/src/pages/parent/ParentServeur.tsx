@@ -119,7 +119,7 @@ function GrilleSemaine({ s, avecAppel }: { s: Semaine; avecAppel: boolean }) {
           <p className="font-semibold capitalize">{j.jour} <span className="font-normal text-encre-doux">{dateFr(j.date)}</span></p>
           <ul className="mt-2 divide-y divide-papier-ligne/70">
             {j.cours.map((c) => (
-              <li key={c.heure_debut} className="flex items-center gap-3 py-2 text-sm">
+              <li key={`${c.heure_debut}-${c.matiere ?? ""}`} className="flex items-center gap-3 py-2 text-sm">
                 <span className="w-24 shrink-0 chiffres text-encre-doux">{c.heure_debut.slice(0, 5)}–{c.heure_fin.slice(0, 5)}</span>
                 <span className="min-w-0 flex-1 font-medium">{c.matiere ?? '—'}</span>
                 {avecAppel && <Pill tone={STATUTS[c.statut].ton}>{STATUTS[c.statut].label}{c.statut === 'retard' && c.minutes_retard ? ` (${c.minutes_retard} min)` : ''}</Pill>}
@@ -221,7 +221,7 @@ function Justifier({ absence, prenom, onClose, onEnvoye }: { absence: Absence; p
           </div>
         </fieldset>
         <Champ label={motif === 'autre' ? 'Explication' : 'Message (facultatif)'}><textarea value={texte} maxLength={1000} rows={3} onChange={(e) => setTexte(e.target.value)} className="w-full rounded-[10px] bg-white px-3 py-2 text-sm ring-1 ring-inset ring-papier-ligne focus:outline-none focus:ring-2 focus:ring-brand-500" /></Champ>
-        <label className="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-[10px] bg-white px-3.5 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300">
+        <label className="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-[10px] bg-white px-3.5 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300 focus-within:ring-2 focus-within:ring-brand-500">
           <Paperclip className="size-4 shrink-0" aria-hidden /><span className="truncate">{fichier ? fichier.name : 'Joindre un justificatif (facultatif)'}</span>
           <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => setFichier(e.target.files?.[0] ?? null)} />
         </label>

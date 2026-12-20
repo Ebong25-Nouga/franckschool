@@ -273,7 +273,7 @@ export function NotesBulletinsServeur({ direction = false }: { direction?: boole
   return (
     <>
       <Titre titre={direction ? 'Résultats et bulletins' : 'Notes et bulletins'} texte={peut('bulletins.publier') ? 'Préparez les bulletins de chaque classe, vérifiez-les, puis publiez-les aux parents.' : 'Préparez les bulletins de chaque classe et vérifiez les appréciations. La direction les publie ensuite aux parents.'} />
-      {!direction && <DatesSaisieNotes className="mb-6" />}
+      {!direction && peut('notes') && <DatesSaisieNotes className="mb-6" />}
       {releves && <div className="mb-5"><Segmented label="Onglet" value={onglet} onChange={setOnglet} options={[{ value: 'bulletins', label: 'Bulletins' }, { value: 'releves', label: 'Saisie des notes' }]} /></div>}
       {onglet === 'releves' && releves ? <RelevesServeur sansTitre /> : <BulletinsServeur />}
     </>

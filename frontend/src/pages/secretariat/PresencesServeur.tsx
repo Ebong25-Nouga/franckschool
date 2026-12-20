@@ -231,22 +231,24 @@ function Justifications({ onChange }: { onChange: () => void }) {
 }
 
 /* ---------------- Suivi des appels ---------------- */
-export function SuiviAppelsServeur() {
+export function SuiviAppelsServeur({ classe }: { classe?: string }) {
   const toast = useToast();
   const [date, setDate] = useState(aujourdhui());
   const [liste, setListe] = useState<SuiviAppel[] | null>(null);
+  // Titulaire : seulement sa classe principale, en consultation.
+  const chemin = classe ? '/enseignant/classe-principale/appels' : '/suivi-appels';
 
   useEffect(() => {
     if (!date) return;
     let actif = true;
-    suiviAppels(date).then((r) => actif && setListe(r.data)).catch((e: unknown) => { if (actif) { setListe([]); toast(erreur(e, 'Suivi indisponible.')); } });
+    suiviAppels(date, chemin).then((r) => actif && setListe(r.data)).catch((e: unknown) => { if (actif) { setListe([]); toast(erreur(e, 'Suivi indisponible.')); } });
     return () => { actif = false; };
-  }, [date, toast]);
+  }, [date, chemin, toast]);
 
   const faits = liste?.filter((c) => c.appel).length ?? 0;
   return (
     <>
-      <Titre titre="Appels des enseignants" texte="Pour chaque cours du jour : l’appel est-il fait, et combien d’absents et de retards." />
+      <Titre titre={classe ? `Appels de la ${classe}` : 'Appels des enseignants'} texte="Pour chaque cours du jour : l’appel est-il fait, et combien d’absents et de retards." />
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <Champ label="Jour" className="w-48"><Saisie type="date" value={date} max={aujourdhui()} onChange={(e) => setDate(e.target.value)} /></Champ>
         {liste && <p className="pb-3 text-sm text-encre-doux"><b className="text-encre chiffres">{faits}</b> appel(s) fait(s) sur {liste.length} cours</p>}

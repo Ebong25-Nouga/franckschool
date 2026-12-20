@@ -1,0 +1,382 @@
+import { cn } from '@/lib/utils';
+import { AlertCircle, ArrowLeft, ArrowRight, BookMarked, CalendarDays, Download, Eye, Lock, Star, Users2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Avatar, Button, EmptyState, Gauge, Grade, Pill, SearchInput, Segmented } from '@/components/kit';
+import { Bloc, Titre } from '@/components/espace';
+import { appreciation, note } from '@/data/demo';
+import { ecole } from '@/lib/api';
+import { entete, html, imprimer } from '@/lib/imprimer';
+import { AttenteServeur, useServeur } from '@/lib/serveur';
+import { useEnseignant } from './EspaceEnseignant';
+
+/* Lot 9e-2 : l'espace enseignant lu sur le serveur (adresses « enseignant/… »). */
+
+export interface MesClassesServeur {
+  titulaire: { id: number; nom: string } | null;
+  data: { id: number; nom: string; salle: string | null; effectif: number; principale: boolean; matieres: { id: number; nom: string; coefficient: number; heures: number }[] }[];
+}
+interface EleveServeur { id: number; inscription_id: number; nom: string; prenom: string; matricule: string; sexe: 'M' | 'F' }
+interface CoursServeur { id: number; jour_semaine: number; jour: string; heure_debut: string; heure_fin: string; classe: { id: number; nom: string; salle: string | null }; matiere: { id: number; nom: string } }
+type Etat = 'vide' | 'brouillon' | 'soumise' | 'validee' | 'rejetee' | 'verrouillee';
+interface MatiereClasse {
+  matiere: { id: number; nom: string; coefficient: number }; enseignant: { id: number; nom: string } | null; etat: Etat;
+  notes_saisies: number; notes_envoyees: number; notes_attendues: number; soumis_le: string | null; moyenne: number | null; reussite: number | null;
+}
+interface ClassePrincipaleServeur {
+  classe: { id: number; nom: string };
+  sequence: { id: number; numero: number; libelle: string };
+  sequences: { id: number; numero: number; libelle: string }[];
+  matieres: MatiereClasse[];
+  eleves: { inscription_id: number; nom: string; prenom: string; matricule: string; moyenne: number | null; moyenne_precedente: number | null; absence_minutes: number }[];
+}
+
+const ETATS: Record<Etat, { tone: 'neutre' | 'encre' | 'feutre' | 'valide' | 'stylo'; label: string }> = {
+  vide: { tone: 'stylo', label: 'Pas commencée' },
+  brouillon: { tone: 'encre', label: 'En saisie' },
+  rejetee: { tone: 'stylo', label: 'Renvoyée pour correction' },
+  soumise: { tone: 'feutre', label: 'Soumise, en attente' },
+  validee: { tone: 'valide', label: 'Validée' },
+  verrouillee: { tone: 'valide', label: 'Validée' },
+};
+const heuresFr = (h: number) => `${h.toLocaleString('fr-FR')} h`;
+const dateCourte = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '—');
+
+/* ---------------- Mes classes ---------------- */
+export function MesClassesPageServeur() {
+  const lecture = useServeur<MesClassesServeur>(ecole('/enseignant/classes'), { sansEnveloppe: true });
+  return (
+    <AttenteServeur {...lecture}>
+      {({ data }) => {
+        const total = data.reduce((s, c) => s + c.matieres.reduce((t, m) => t + m.heures, 0), 0);
+        return (
+          <>
+            <Titre titre="Mes classes" texte={`${data.length} classe${data.length > 1 ? 's' : ''} · ${heuresFr(total)} de cours par semaine`} />
+            {data.length === 0 ? <EmptyState icon={BookMarked} title="Aucune classe pour l’instant" text="L’administration vous attribue vos matières dans « Enseignants »." /> : (
+              <div className="grid gap-5 lg:grid-cols-2">
+                {data.map((c) => (
+                  <article key={c.id} className={cn('flex flex-col rounded-[22px] bg-white p-5 shadow-feuille sm:p-6', c.principale && 'ring-2 ring-feutre')}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">{c.nom}</h2>
+                      <p className="flex items-center gap-1.5 text-[13px] text-encre-doux">
+                        {c.effectif} élève{c.effectif > 1 ? 's' : ''}
+                        {c.principale && <><span aria-hidden>·</span><Star className="size-3.5 text-feutre-700" aria-hidden />classe principale</>}
+                      </p>
+                    </div>
+                    {c.matieres.length > 0 && (
+                      <table className="mt-3 w-full text-left text-[14.5px]">
+                        <caption className="sr-only">Vos matières en {c.nom}</caption>
+                        <thead className="sr-only"><tr><th>Matière</th><th>Coefficient</th><th>Heures par semaine</th></tr></thead>
+                        <tbody className="divide-y divide-papier-ligne/70 border-y border-papier-ligne/70">
+                          {c.matieres.map((m) => (
+                            <tr key={m.id}>
+                              <th scope="row" className="py-2.5 pr-3 font-semibold">{m.nom}</th>
+                              <td className="whitespace-nowrap py-2.5 pr-3 text-encre-doux">coef. {m.coefficient.toLocaleString('fr-FR')}</td>
+                              <td className="whitespace-nowrap py-2.5 text-right text-encre-doux chiffres">{heuresFr(m.heures)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Link to={`/enseignant/eleves?classe=${c.id}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier"><Users2 className="size-4" aria-hidden />Liste des élèves</Link>
+                      {c.matieres.length > 0 && <Link to="/enseignant/notes" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier">Mes notes <ArrowRight className="size-4" aria-hidden /></Link>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        );
+      }}
+    </AttenteServeur>
+  );
+}
+
+/* ---------------- Liste des élèves ---------------- */
+export function ListeElevesPageServeur() {
+  const classes = useServeur<MesClassesServeur>(ecole('/enseignant/classes'), { sansEnveloppe: true });
+  return <AttenteServeur {...classes}>{({ data }) => <ListeEleves classes={data} />}</AttenteServeur>;
+}
+
+function ListeEleves({ classes }: { classes: MesClassesServeur['data'] }) {
+  const [params, setParams] = useSearchParams();
+  const demandee = Number(params.get('classe'));
+  const classe = classes.find((c) => c.id === demandee) ?? classes[0];
+  const [q, setQ] = useState('');
+  const lecture = useServeur<EleveServeur[]>(classe ? ecole(`/enseignant/classes/${classe.id}/eleves`) : null);
+  return (
+    <>
+      <Link to="/enseignant/classes" className="mb-4 inline-flex min-h-10 items-center gap-1.5 pr-2 text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Mes classes</Link>
+      <Titre titre="Liste des élèves" texte="Les élèves de vos classes, par ordre alphabétique." />
+      {!classe ? <EmptyState icon={Users2} title="Aucune classe" text="Vous n’avez pas encore de classe cette année." /> : (
+        <>
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Segmented label="Classe" value={String(classe.id)} onChange={(c) => setParams({ classe: c })} options={classes.map((c) => ({ value: String(c.id), label: c.nom }))} />
+            <SearchInput value={q} onChange={setQ} placeholder="Nom ou matricule" label="Rechercher un élève" className="sm:ml-auto sm:w-72" />
+          </div>
+          <Bloc>
+            <AttenteServeur {...lecture}>
+              {(eleves) => {
+                const liste = eleves.filter((e) => `${e.nom} ${e.prenom} ${e.matricule}`.toLowerCase().includes(q.toLowerCase()));
+                return (
+                  <>
+                    <p className="mb-3 text-sm text-encre-doux">{liste.length} élève{liste.length > 1 ? 's' : ''} · {classe.nom}</p>
+                    <ol className="divide-y divide-papier-ligne/70">
+                      {liste.map((e, i) => (
+                        <li key={e.id} className="flex items-center gap-3.5 py-3">
+                          <span className="w-6 text-right text-xs font-semibold text-encre-pale chiffres">{i + 1}</span>
+                          <div className="min-w-0 flex-1"><p className="truncate font-semibold">{e.nom} {e.prenom}</p><p className="font-mono text-xs text-encre-pale">{e.matricule}</p></div>
+                          <span className="hidden text-sm text-encre-doux sm:inline">{e.sexe === 'F' ? 'Fille' : 'Garçon'}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                );
+              }}
+            </AttenteServeur>
+          </Bloc>
+        </>
+      )}
+    </>
+  );
+}
+
+/* ---------------- Emploi du temps ---------------- */
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const minutes = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+
+export function EmploiDuTempsPageServeur() {
+  const { titulaire } = useEnseignant();
+  const lecture = useServeur<CoursServeur[]>(ecole('/enseignant/emploi-du-temps'));
+  return (
+    <AttenteServeur {...lecture}>
+      {(cours) => {
+        const heures = cours.reduce((s, c) => s + (minutes(c.heure_fin) - minutes(c.heure_debut)) / 60, 0);
+        const jours = JOURS.map((j, i) => ({ jour: j, cours: cours.filter((c) => c.jour_semaine === i + 1) })).filter((j, i) => i < 5 || j.cours.length > 0);
+        const imprimerSemaine = () =>
+          imprimer('Mon emploi du temps', `${entete('Mon emploi du temps')}<p>${heuresFr(heures)} par semaine · ${cours.length} cours</p>
+            <table><tr><th>Jour</th><th>Horaire</th><th>Classe</th><th>Matière</th><th>Salle</th></tr>
+            ${cours.map((c) => `<tr><td>${c.jour}</td><td>${c.heure_debut.slice(0, 5)} – ${c.heure_fin.slice(0, 5)}</td><td>${html(c.classe.nom)}</td><td>${html(c.matiere.nom)}</td><td>${html(c.classe.salle ?? '')}</td></tr>`).join('')}</table>`);
+        return (
+          <>
+            <Titre titre="Emploi du temps" texte={`${heuresFr(heures)} de cours par semaine · ${cours.length} cours. Fait par le secrétariat ; toute modification apparaît ici aussitôt.`} action={<Button icon={Download} onClick={imprimerSemaine} disabled={!cours.length}>Imprimer</Button>} />
+            {cours.length === 0 && <p className="mb-5 flex items-start gap-2 rounded-xl bg-feutre-50 px-4 py-3 text-sm"><AlertCircle className="mt-0.5 size-4 shrink-0 text-feutre-700" aria-hidden />Le secrétariat n’a pas encore placé vos cours dans les emplois du temps des classes.</p>}
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {jours.map((j) => (
+                <Bloc key={j.jour} titre={j.jour.charAt(0).toUpperCase() + j.jour.slice(1)} icone={CalendarDays}>
+                  {j.cours.length === 0 ? <p className="text-sm text-encre-pale">Pas de cours.</p> : (
+                    <ul className="flex flex-col gap-2">
+                      {j.cours.map((c) => (
+                        <li key={c.id} className={cn('flex items-center gap-3 rounded-xl px-3.5 py-2.5', c.classe.nom === titulaire ? 'bg-brand-700 text-white' : 'bg-papier')}>
+                          <span className="font-display font-bold chiffres">{c.heure_debut.slice(0, 5)}</span>
+                          <span className="min-w-0 flex-1"><span className="block font-semibold">{c.classe.nom}</span><span className="block text-[13px] opacity-80">{c.matiere.nom} · jusqu’à {c.heure_fin.slice(0, 5)}</span></span>
+                          {c.classe.salle && <span className="text-[13px] opacity-80">{c.classe.salle}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Bloc>
+              ))}
+            </div>
+          </>
+        );
+      }}
+    </AttenteServeur>
+  );
+}
+
+/* ---------------- Classe principale (consultation seulement) ---------------- */
+function BandeauLecture() {
+  return (
+    <p className="mb-6 flex items-start gap-2.5 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
+      <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+      En tant que titulaire, vous consultez les résultats de toute la classe. Chaque enseignant reste seul responsable de ses notes : vous ne pouvez ni les modifier ni les valider.
+    </p>
+  );
+}
+
+/** Lit la classe principale pour la séquence choisie (par défaut : la dernière commencée). */
+function AvecClassePrincipale({ titre, texte, children }: { titre: string; texte: string; children: (d: ClassePrincipaleServeur) => React.ReactNode }) {
+  const [sequence, setSequence] = useState('');
+  // Le serveur refuse (403) un enseignant qui n'est pas titulaire : son message s'affiche avec « Réessayer ».
+  const lecture = useServeur<ClassePrincipaleServeur>(ecole(`/enseignant/classe-principale${sequence ? `?sequence_id=${sequence}` : ''}`), { sansEnveloppe: true });
+  const nom = lecture.donnees?.classe.nom;
+  return (
+    <>
+      <Titre kicker={nom ? `Ma classe principale · ${nom}` : 'Ma classe principale'} titre={titre} texte={texte} />
+      {lecture.donnees && (
+        <div className="mb-5">
+          <Segmented label="Séquence" value={String(lecture.donnees.sequence.id)} onChange={setSequence} options={lecture.donnees.sequences.map((s) => ({ value: String(s.id), label: `Séq. ${s.numero}` }))} />
+        </div>
+      )}
+      <AttenteServeur {...lecture}>{children}</AttenteServeur>
+    </>
+  );
+}
+
+export function ResultatsClasseServeur() {
+  const [filtre, setFiltre] = useState<'tous' | 'difficulte'>('tous');
+  const [q, setQ] = useState('');
+  return (
+    <AvecClassePrincipale titre="Résultats de la classe" texte="Moyennes générales provisoires de la séquence, calculées avec les notes déjà envoyées par les enseignants.">
+      {(d) => {
+        const notes = d.eleves.filter((e) => e.moyenne !== null);
+        const tous = [...notes].sort((a, b) => (b.moyenne ?? 0) - (a.moyenne ?? 0));
+        const moy = notes.length ? notes.reduce((s, e) => s + (e.moyenne ?? 0), 0) / notes.length : null;
+        const sous10 = notes.filter((e) => (e.moyenne ?? 0) < 10).length;
+        const liste = tous.filter((e) => (filtre === 'tous' || (e.moyenne ?? 0) < 10) && `${e.nom} ${e.prenom}`.toLowerCase().includes(q.toLowerCase()));
+        return (
+          <>
+            <BandeauLecture />
+            <div className="mb-6 grid gap-4 sm:grid-cols-3">
+              <Bloc><p className="text-[13px] text-encre-doux">Moyenne de la classe</p><p className="mt-1 font-display text-[32px] font-extrabold leading-none chiffres">{moy === null ? '—' : note(moy)}</p></Bloc>
+              <Bloc><p className="text-[13px] text-encre-doux">Élèves à 10 et plus</p><p className="mt-1 font-display text-[32px] font-extrabold leading-none text-valide chiffres">{notes.length - sous10}<span className="text-lg text-encre-pale">/{d.eleves.length}</span></p></Bloc>
+              <Bloc><p className="text-[13px] text-encre-doux">Élèves en difficulté</p><p className="mt-1 font-display text-[32px] font-extrabold leading-none text-stylo chiffres">{sous10}</p></Bloc>
+            </div>
+            {notes.length === 0 ? <EmptyState icon={Eye} title="Pas encore de notes" text="Les moyennes apparaissent dès qu’un enseignant envoie ses notes de cette séquence." /> : (
+              <>
+                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Segmented label="Filtrer" value={filtre} onChange={setFiltre} options={[{ value: 'tous', label: 'Tous', count: tous.length }, { value: 'difficulte', label: 'Moyenne < 10', count: sous10 }]} />
+                  <SearchInput value={q} onChange={setQ} placeholder="Nom de l’élève" label="Rechercher un élève" className="sm:ml-auto sm:w-72" />
+                </div>
+                <Bloc>
+                  <ol className="divide-y divide-papier-ligne/70">
+                    {liste.map((e) => {
+                      const rang = 1 + tous.filter((x) => (x.moyenne ?? 0) > (e.moyenne ?? 0)).length;
+                      const evol = e.moyenne_precedente === null ? null : (e.moyenne ?? 0) - e.moyenne_precedente;
+                      return (
+                        <li key={e.inscription_id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                          <span className="w-8 text-center font-display font-bold chiffres">{rang}<sup className="text-[9px]">{rang === 1 ? 'er' : 'e'}</sup></span>
+                          <Avatar name={`${e.nom} ${e.prenom}`} size="sm" />
+                          <div className="min-w-0 flex-1"><p className="truncate font-semibold">{e.nom} {e.prenom}</p><p className="text-[13px] text-encre-doux">{appreciation(e.moyenne ?? 0)} · {heuresFr(Math.round(e.absence_minutes / 6) / 10)} d’absence</p></div>
+                          {evol !== null && <span className={cn('text-xs font-semibold chiffres', evol >= 0 ? 'text-valide' : 'text-stylo')} title="Évolution depuis la séquence précédente">{evol >= 0 ? '▲' : '▼'} {note(Math.abs(evol))}</span>}
+                          <Grade value={e.moyenne ?? 0} />
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </Bloc>
+              </>
+            )}
+          </>
+        );
+      }}
+    </AvecClassePrincipale>
+  );
+}
+
+export function MoyennesMatiereServeur() {
+  return (
+    <AvecClassePrincipale titre="Moyennes par matière" texte="Toutes les matières de votre classe, avec les notes déjà envoyées.">
+      {(d) => (
+        <>
+          <BandeauLecture />
+          <Bloc>
+            <ul className="flex flex-col divide-y divide-papier-ligne/70">
+              {d.matieres.map((m) => (
+                <li key={m.matiere.id} className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1.2fr_1fr_5rem] sm:items-center">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{m.matiere.nom} <span className="text-xs font-medium text-encre-pale">coef. {Number(m.matiere.coefficient).toLocaleString('fr-FR')}</span></p>
+                    <p className="truncate text-[13px] text-encre-doux">{m.enseignant?.nom ?? 'Enseignant non désigné'}</p>
+                  </div>
+                  {m.moyenne !== null ? (
+                    <div>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-papier-2" aria-hidden><div className={cn('h-full rounded-full', m.moyenne < 10 ? 'bg-stylo' : 'bg-brand-600')} style={{ width: `${(m.moyenne / 20) * 100}%` }} /></div>
+                      <p className="mt-1 text-xs text-encre-doux">{m.reussite} % des élèves à 10 et plus</p>
+                    </div>
+                  ) : <p className="text-[13px] text-encre-pale">Pas encore de notes</p>}
+                  <div className="sm:text-right">{m.moyenne !== null ? <Grade value={m.moyenne} /> : <span className="text-encre-pale">—</span>}</div>
+                </li>
+              ))}
+            </ul>
+          </Bloc>
+        </>
+      )}
+    </AvecClassePrincipale>
+  );
+}
+
+const enRetard = (m: MatiereClasse) => m.etat === 'vide' || m.etat === 'brouillon' || m.etat === 'rejetee';
+const progression = (m: MatiereClasse) => (m.notes_attendues ? (m.notes_saisies / m.notes_attendues) * 100 : 0);
+
+export function SuiviSaisiesServeur() {
+  return (
+    <AvecClassePrincipale titre="Suivi des saisies" texte="Où en est chaque matière pour la séquence choisie.">
+      {(d) => {
+        const retard = d.matieres.filter(enRetard);
+        const groupes: { label: string; tone: 'valide' | 'feutre' | 'encre' | 'stylo'; n: number }[] = [
+          { label: 'Validée', tone: 'valide', n: d.matieres.filter((m) => m.etat === 'validee' || m.etat === 'verrouillee').length },
+          { label: 'Soumise, en attente', tone: 'feutre', n: d.matieres.filter((m) => m.etat === 'soumise').length },
+          { label: 'En saisie', tone: 'encre', n: d.matieres.filter((m) => m.etat === 'brouillon' || m.etat === 'rejetee').length },
+          { label: 'Pas commencée', tone: 'stylo', n: d.matieres.filter((m) => m.etat === 'vide').length },
+        ];
+        return (
+          <>
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {groupes.map((g) => <div key={g.label} className="rounded-[20px] bg-white p-4 shadow-feuille"><Pill tone={g.tone}>{g.label}</Pill><p className="mt-2 font-display text-[28px] font-extrabold leading-none">{g.n}</p></div>)}
+            </div>
+            {retard.length > 0 && (
+              <Bloc titre="Matières pas encore soumises" icone={AlertCircle} className="mb-6 ring-2 ring-stylo/20">
+                <ul className="flex flex-col gap-2">
+                  {retard.map((m) => (
+                    <li key={m.matiere.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-papier px-4 py-3">
+                      <Avatar name={m.enseignant?.nom ?? m.matiere.nom} size="sm" />
+                      <span className="min-w-[12rem] flex-1"><span className="block font-semibold">{m.enseignant?.nom ?? 'Enseignant non désigné'}</span><span className="block text-[13px] text-encre-doux">{m.matiere.nom}</span></span>
+                      <span className="ml-auto flex items-center gap-3"><span className="whitespace-nowrap text-sm text-encre-doux chiffres">{m.notes_saisies}/{m.notes_attendues} notes</span><Pill tone={ETATS[m.etat].tone}>{ETATS[m.etat].label}</Pill></span>
+                    </li>
+                  ))}
+                </ul>
+              </Bloc>
+            )}
+            <Bloc titre="Toutes les matières">
+              <ul className="divide-y divide-papier-ligne/70">
+                {d.matieres.map((m) => (
+                  <li key={m.matiere.id} className="grid gap-x-5 gap-y-2 py-3.5 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center">
+                    <div className="min-w-0"><p className="font-semibold">{m.matiere.nom}</p><p className="truncate text-[13px] text-encre-doux">{m.enseignant?.nom ?? 'Enseignant non désigné'}</p></div>
+                    <Gauge value={progression(m)} label={`Saisie ${m.matiere.nom}`} />
+                    <Pill tone={ETATS[m.etat].tone}>{ETATS[m.etat].label}</Pill>
+                  </li>
+                ))}
+              </ul>
+            </Bloc>
+          </>
+        );
+      }}
+    </AvecClassePrincipale>
+  );
+}
+
+export function EnAttenteValidationServeur() {
+  return (
+    <AvecClassePrincipale titre="En attente de validation" texte="Les notes soumises par vos collègues, que l’administration doit encore valider.">
+      {(d) => {
+        const attente = d.matieres.filter((m) => m.etat === 'soumise');
+        return (
+          <>
+            <BandeauLecture />
+            {attente.length === 0 ? <Bloc><p className="py-4 text-encre-doux">Aucune note en attente de validation.</p></Bloc> : (
+              <ul className="grid gap-4 md:grid-cols-2">
+                {attente.map((m) => (
+                  <li key={m.matiere.id} className="rounded-[22px] bg-white p-5 shadow-feuille">
+                    <div className="flex items-start justify-between gap-3">
+                      <div><p className="font-display text-lg font-bold">{m.matiere.nom}</p><p className="text-[13px] text-encre-doux">{m.enseignant?.nom ?? '—'} · soumise le {dateCourte(m.soumis_le)}</p></div>
+                      <Pill tone="feutre">En attente</Pill>
+                    </div>
+                    <dl className="mt-4 grid grid-cols-3 divide-x divide-papier-ligne rounded-xl bg-papier py-3 text-center text-sm">
+                      <div><dt className="text-xs text-encre-doux">Moyenne</dt><dd className="mt-0.5">{m.moyenne !== null ? <Grade value={m.moyenne} size="sm" /> : '—'}</dd></div>
+                      <div><dt className="text-xs text-encre-doux">Réussite</dt><dd className="mt-0.5 font-bold">{m.reussite ?? '—'} %</dd></div>
+                      <div><dt className="text-xs text-encre-doux">Notes</dt><dd className="mt-0.5 font-bold chiffres">{m.notes_envoyees}/{m.notes_attendues}</dd></div>
+                    </dl>
+                    <p className="mt-3 flex items-center gap-1.5 text-[13px] text-encre-doux"><Eye className="size-3.5" aria-hidden />Consultation seulement. La validation est faite par l’administration.</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-6 flex items-center gap-1.5 text-sm text-encre-doux"><Star className="size-4 text-feutre-700" aria-hidden />Vous voyez ces informations parce que vous êtes titulaire de la {d.classe.nom}.</p>
+          </>
+        );
+      }}
+    </AvecClassePrincipale>
+  );
+}

@@ -3,12 +3,10 @@
 namespace App\Http\Controllers\Ecole;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
-use App\Domaines\Enseignants\Modeles\ProfesseurMatiere;
 use App\Domaines\VieScolaire\Actions\GererAbsences;
 use App\Domaines\VieScolaire\Actions\GererJustifications;
+use App\Domaines\VieScolaire\Actions\SuiviAppels;
 use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
-use App\Domaines\VieScolaire\Modeles\Appel;
-use App\Domaines\VieScolaire\Modeles\Cours;
 use App\Domaines\VieScolaire\Modeles\JustificationAbsence;
 use App\Http\Controllers\Controller;
 use App\Socle\Fichiers\TelechargementControle;
@@ -94,36 +92,12 @@ class AbsencesController extends Controller
     }
 
     /** Suivi des appels d'un jour : quels cours ont eu leur appel. */
-    public function appels(Request $request): JsonResponse
+    public function appels(Request $request, SuiviAppels $suivi): JsonResponse
     {
         $request->validate(['date' => ['nullable', 'date_format:Y-m-d']]);
         $date = $request->string('date')->toString() ?: HeureLocale::aujourdhui();
-        $jour = Carbon::parse($date)->dayOfWeekIso;
 
-        $cours = Cours::where('jour_semaine', $jour)->with(['classe.annee', 'matiere'])->orderBy('heure_debut')->get()
-            ->filter(fn (Cours $c) => $c->classe !== null && $c->matiere !== null && $c->classe->annee->estModifiable());
-        $appels = Appel::whereIn('emploi_temps_id', $cours->pluck('id'))->where('date_cours', $date)
-            ->with('professeur.compte')->withCount([
-                'signalements as absents' => fn ($q) => $q->where('statut', 'absent'),
-                'signalements as retards' => fn ($q) => $q->where('statut', 'retard'),
-            ])->get()->keyBy('emploi_temps_id');
-        $enseignants = ProfesseurMatiere::query()->enCours()->whereIn('matiere_id', $cours->pluck('matiere_id'))
-            ->with('professeur.compte')->get()->keyBy('matiere_id');
-
-        return response()->json(['date' => $date, 'data' => $cours->map(function (Cours $c) use ($appels, $enseignants) {
-            $appel = $appels->get($c->id);
-
-            return [
-                'cours_id' => $c->id, 'heure_debut' => $c->heure_debut, 'heure_fin' => $c->heure_fin,
-                'classe' => $c->classe->nom, 'matiere' => $c->matiere->nom,
-                'enseignant' => $enseignants->get($c->matiere_id)?->professeur?->nomAffiche(),
-                'appel' => $appel === null ? null : [
-                    'valide_le' => $appel->valide_le->toIso8601String(), 'corrige_le' => $appel->corrige_le?->toIso8601String(),
-                    'par' => $appel->professeur->nomAffiche(), 'effectif' => $appel->effectif,
-                    'absents' => $appel->absents, 'retards' => $appel->retards,
-                ],
-            ];
-        })->values()->all()]);
+        return response()->json(['date' => $date, 'data' => $suivi->pour($date)]);
     }
 
     public function justifications(Request $request): JsonResponse

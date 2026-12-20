@@ -23,6 +23,7 @@ use App\Http\Controllers\Ecole\DepenseController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
+use App\Http\Controllers\Ecole\EspaceEnseignantController;
 use App\Http\Controllers\Ecole\FraisController;
 use App\Http\Controllers\Ecole\InscriptionsController;
 use App\Http\Controllers\Ecole\JournalController;
@@ -104,6 +105,16 @@ Route::middleware('throttle:120,1')->group(function () {
     Route::get('appels/aujourdhui', [AppelsController::class, 'aujourdhui']);
     Route::get('cours/{cours}/appel', [AppelsController::class, 'afficher']);
     Route::put('cours/{cours}/appel', [AppelsController::class, 'enregistrer']);
+});
+
+// Lot 9e-2 : l'espace enseignant (ses classes, ses élèves, son emploi du temps,
+// sa classe principale). Pas de droit à cocher : le contrôleur vérifie le lien.
+Route::middleware('throttle:120,1')->prefix('enseignant')->group(function () {
+    Route::get('classes', [EspaceEnseignantController::class, 'classes']);
+    Route::get('classes/{classe}/eleves', [EspaceEnseignantController::class, 'eleves']);
+    Route::get('emploi-du-temps', [EspaceEnseignantController::class, 'emploiDuTemps']);
+    Route::get('classe-principale', [EspaceEnseignantController::class, 'classePrincipale']);
+    Route::get('classe-principale/appels', [EspaceEnseignantController::class, 'appelsClasse']);
 });
 
 // Lot 3b : absences et retards, côté secrétaire (droit « absences »).

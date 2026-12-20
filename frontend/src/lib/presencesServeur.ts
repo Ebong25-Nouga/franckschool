@@ -74,7 +74,8 @@ export const coursDuJour = () => api<{ date: string; heure: string; data: CoursD
 export const chargerAppel = async (coursId: number) => (await api<{ data: FicheAppel }>(ecole(`/cours/${coursId}/appel`))).data;
 export const enregistrerAppel = async (coursId: number, signalements: { inscription_id: number; statut: 'absent' | 'retard'; minutes_retard: number | null }[]) =>
   (await api<{ data: FicheAppel }>(ecole(`/cours/${coursId}/appel`), 'PUT', { signalements })).data;
-export const suiviAppels = (date: string) => api<{ date: string; data: SuiviAppel[] }>(ecole(`/suivi-appels?date=${date}`));
+/** Secrétariat : toute l'école ; titulaire (lot 9e-2) : sa classe principale seulement. */
+export const suiviAppels = (date: string, chemin = '/suivi-appels') => api<{ date: string; data: SuiviAppel[] }>(ecole(`${chemin}?date=${date}`));
 
 export const chargerAbsences = (f: { du: string; au: string; classe_id?: number; statut?: string; type?: string }) =>
   api<{ du: string; au: string; data: AbsenceServeur[] }>(ecole(`/absences?${requete(f)}`));

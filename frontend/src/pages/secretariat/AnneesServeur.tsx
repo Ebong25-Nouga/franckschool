@@ -50,6 +50,8 @@ export function AnneesServeur() {
                 </button>
               ))}
             </div>
+            {/* Hors du chargement : la case garde le curseur pendant que la liste se recharge. */}
+            <SearchInput value={q} onChange={setQ} placeholder="Nom ou matricule" label="Rechercher un élève" className="mb-4 w-64 max-w-full" />
             <AttenteServeur {...detail}>
               {({ annee, eleves }) => (
                 <>
@@ -58,7 +60,7 @@ export function AnneesServeur() {
                     <Chiffre label="Taux de réussite" valeur={annee.taux_reussite === null ? '—' : `${annee.taux_reussite.toLocaleString('fr-FR')} %`} icone={Star} ton="valide" detail={annee.taux_reussite === null ? 'Aucune décision de fin d’année' : undefined} />
                     <Chiffre label="Recettes de l’année" valeur={annee.recettes === null ? '—' : annee.recettes.toLocaleString('fr-FR')} unite={annee.recettes === null ? undefined : 'FCFA'} icone={Archive} />
                   </div>
-                  <Bloc titre={`Élèves de ${annee.libelle}`} action={<SearchInput value={q} onChange={setQ} placeholder="Nom ou matricule" label="Rechercher un élève" className="w-64 max-w-full" />}>
+                  <Bloc titre={`Élèves de ${annee.libelle}`}>
                     {eleves.length === 0 ? (
                       <p className="text-sm text-encre-doux">{recherche ? 'Aucun élève ne correspond à cette recherche.' : 'Aucun élève inscrit cette année-là.'}</p>
                     ) : (

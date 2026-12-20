@@ -12,7 +12,12 @@ import { aujourdhui } from '../secretariat/store';
 type Dates = { debut: string; fin: string };
 const message = (x: unknown) => (x instanceof ErreurApi ? x.premier : 'Action impossible. Vérifiez la connexion internet.');
 const nomTrimestre = (t: number) => `${t}${t === 1 ? 'er' : 'e'} trimestre`;
-const plus1 = (d: string) => `${Number(d.slice(0, 4)) + 1}${d.slice(4)}`;
+// Le 29 février devient le 28 si l'année suivante n'est pas bissextile.
+const plus1 = (d: string) => {
+  const an = Number(d.slice(0, 4)) + 1;
+  const jour = Math.min(Number(d.slice(8, 10)), new Date(an, Number(d.slice(5, 7)), 0).getDate());
+  return `${an}${d.slice(4, 8)}${String(jour).padStart(2, '0')}`;
+};
 
 /** Lot 9e : « Années scolaires » de la direction, lues et écrites sur le serveur. */
 export function AnneesScolairesServeur() {

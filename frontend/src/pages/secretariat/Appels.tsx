@@ -48,8 +48,7 @@ export function OngletsPresence() {
 }
 
 export function AppelsEnseignants(props: { lectureSeule?: boolean; classe?: string }) {
-  // La vue « classe principale » reste en démonstration : le serveur n'a pas encore de route pour elle.
-  return MODE_API && !props.classe ? <SuiviAppelsServeur /> : <AppelsEnseignantsDemo {...props} />;
+  return MODE_API ? <SuiviAppelsServeur classe={props.classe} /> : <AppelsEnseignantsDemo {...props} />;
 }
 
 function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { lectureSeule?: boolean; classe?: string }) {
