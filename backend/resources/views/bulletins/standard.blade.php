@@ -1,9 +1,9 @@
 {{-- Bulletin standard FRANCK SCHOOL : une page A4 par élève, au moins 15 lignes de matières (lot 4c). --}}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
-<title>Bulletin</title>
+<title>{{ __('Bulletin') }}</title>
 <style>
     @page { size: A4 portrait; margin: 10mm 11mm; }
     * { box-sizing: border-box; }
@@ -41,40 +41,40 @@
 <body>
 @foreach ($pages as $p)
 <div class="page @if (! $loop->last) saut @endif">
-    @if ($brouillon)<div class="filigrane">BROUILLON</div>@endif
+    @if ($brouillon)<div class="filigrane">{{ __('BROUILLON') }}</div>@endif
 
     <table class="entete">
         <tr>
-            <td><div class="ecole">{{ $p['ecole'] }}</div><div class="etiquette">Année scolaire {{ $p['annee'] }}</div></td>
-            <td><div class="titre">BULLETIN DE NOTES</div><div class="sous-titre">{{ $p['trimestre'] }}</div></td>
+            <td><div class="ecole">{{ $p['ecole'] }}</div><div class="etiquette">{{ __('Année scolaire :annee', ['annee' => $p['annee']]) }}</div></td>
+            <td><div class="titre">{{ __('BULLETIN DE NOTES') }}</div><div class="sous-titre">{{ $p['trimestre'] }}</div></td>
         </tr>
     </table>
 
     <table class="bande">
         <tr>
-            <td><span class="etiquette">Élève :</span> <span class="fort">{{ $p['eleve'] }}</span></td>
-            <td><span class="etiquette">Matricule :</span> {{ $p['matricule'] }}</td>
-            <td><span class="etiquette">Né(e) le :</span> {{ $p['naissance'] }}</td>
+            <td><span class="etiquette">{{ __('Élève :') }}</span> <span class="fort">{{ $p['eleve'] }}</span></td>
+            <td><span class="etiquette">{{ __('Matricule :') }}</span> {{ $p['matricule'] }}</td>
+            <td><span class="etiquette">{{ __('Né(e) le :') }}</span> {{ $p['naissance'] }}</td>
         </tr>
         <tr>
-            <td><span class="etiquette">Classe :</span> <span class="fort">{{ $p['classe'] }}</span></td>
-            <td><span class="etiquette">Effectif :</span> {{ $p['effectif'] }}</td>
-            <td><span class="etiquette">Version :</span> {{ $p['version'] }}</td>
+            <td><span class="etiquette">{{ __('Classe :') }}</span> <span class="fort">{{ $p['classe'] }}</span></td>
+            <td><span class="etiquette">{{ __('Effectif :') }}</span> {{ $p['effectif'] }}</td>
+            <td><span class="etiquette">{{ __('Version :') }}</span> {{ $p['version'] }}</td>
         </tr>
     </table>
 
     <table class="notes">
         <thead>
             <tr>
-                <th style="width: 30%">Matière</th>
-                <th>Coef.</th>
+                <th style="width: 30%">{{ __('Matière') }}</th>
+                <th>{{ __('Coef.') }}</th>
                 @foreach ($p['sequences'] as $sequence)<th>{{ $sequence }}</th>@endforeach
-                <th>Moy.</th>
-                <th>Total</th>
-                <th>Rang</th>
-                <th>Moy. cl.</th>
-                <th>Min</th>
-                <th>Max</th>
+                <th>{{ __('Moy.') }}</th>
+                <th>{{ __('Total') }}</th>
+                <th>{{ __('Rang') }}</th>
+                <th>{{ __('Moy. cl.') }}</th>
+                <th>{{ __('Min') }}</th>
+                <th>{{ __('Max') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -101,39 +101,39 @@
 
     <table class="resultats">
         <tr>
-            <td><span class="etiquette">Total des coefficients :</span> {{ $p['total_coefficients'] }}</td>
-            <td><span class="etiquette">Total des points :</span> {{ $p['total_points'] }}</td>
-            <td><span class="etiquette">Moyenne :</span> <span class="grand">{{ $p['moyenne'] }}</span> / 20</td>
-            <td><span class="etiquette">Rang :</span> <span class="grand">{{ $p['rang'] }}</span> sur {{ $p['effectif'] }}</td>
+            <td><span class="etiquette">{{ __('Total des coefficients :') }}</span> {{ $p['total_coefficients'] }}</td>
+            <td><span class="etiquette">{{ __('Total des points :') }}</span> {{ $p['total_points'] }}</td>
+            <td><span class="etiquette">{{ __('Moyenne :') }}</span> <span class="grand">{{ $p['moyenne'] }}</span> / 20</td>
+            <td><span class="etiquette">{{ __('Rang :') }}</span> <span class="grand">{{ $p['rang'] }}</span> {{ __('sur') }} {{ $p['effectif'] }}</td>
         </tr>
         <tr>
-            <td><span class="etiquette">Moyenne de la classe :</span> {{ $p['moyenne_classe'] }}</td>
-            <td><span class="etiquette">Plus forte :</span> {{ $p['premier'] }}</td>
-            <td><span class="etiquette">Plus faible :</span> {{ $p['dernier'] }}</td>
-            <td><span class="etiquette">Taux de réussite :</span> {{ $p['taux_reussite'] }}</td>
+            <td><span class="etiquette">{{ __('Moyenne de la classe :') }}</span> {{ $p['moyenne_classe'] }}</td>
+            <td><span class="etiquette">{{ __('Plus forte :') }}</span> {{ $p['premier'] }}</td>
+            <td><span class="etiquette">{{ __('Plus faible :') }}</span> {{ $p['dernier'] }}</td>
+            <td><span class="etiquette">{{ __('Taux de réussite :') }}</span> {{ $p['taux_reussite'] }}</td>
         </tr>
     </table>
 
     @if ($p['annuel'])
     <table class="annuel">
-        <tr><td class="titre-bloc" colspan="4">Résultats de l'année</td></tr>
+        <tr><td class="titre-bloc" colspan="4">{{ __('Résultats de l\'année') }}</td></tr>
         <tr>
-            <td><span class="etiquette">1er trim. :</span> {{ $p['annuel']['trimestres'][0] ?? '—' }}</td>
-            <td><span class="etiquette">2e trim. :</span> {{ $p['annuel']['trimestres'][1] ?? '—' }}</td>
-            <td><span class="etiquette">3e trim. :</span> {{ $p['annuel']['trimestres'][2] ?? '—' }}</td>
-            <td><span class="etiquette">Moyenne annuelle :</span> <span class="grand">{{ $p['annuel']['moyenne'] }}</span></td>
+            <td><span class="etiquette">{{ __('1er trim. :') }}</span> {{ $p['annuel']['trimestres'][0] ?? '—' }}</td>
+            <td><span class="etiquette">{{ __('2e trim. :') }}</span> {{ $p['annuel']['trimestres'][1] ?? '—' }}</td>
+            <td><span class="etiquette">{{ __('3e trim. :') }}</span> {{ $p['annuel']['trimestres'][2] ?? '—' }}</td>
+            <td><span class="etiquette">{{ __('Moyenne annuelle :') }}</span> <span class="grand">{{ $p['annuel']['moyenne'] }}</span></td>
         </tr>
         <tr>
-            <td colspan="2"><span class="etiquette">Rang annuel :</span> <span class="fort">{{ $p['annuel']['rang'] }}</span></td>
-            <td colspan="2"><span class="etiquette">Décision du conseil :</span> <span class="fort">{{ $p['annuel']['decision'] !== '' ? $p['annuel']['decision'] : '—' }}</span></td>
+            <td colspan="2"><span class="etiquette">{{ __('Rang annuel :') }}</span> <span class="fort">{{ $p['annuel']['rang'] }}</span></td>
+            <td colspan="2"><span class="etiquette">{{ __('Décision du conseil :') }}</span> <span class="fort">{{ $p['annuel']['decision'] !== '' ? $p['annuel']['decision'] : '—' }}</span></td>
         </tr>
     </table>
     @endif
 
-    <div class="appreciation"><span class="etiquette">Appréciation :</span> {{ $p['appreciation'] }}</div>
+    <div class="appreciation"><span class="etiquette">{{ __('Appréciation :') }}</span> {{ $p['appreciation'] }}</div>
 
     <table class="signatures">
-        <tr><td>Le professeur principal</td><td>Le chef d'établissement</td><td>Le parent</td></tr>
+        <tr><td>{{ __('Le professeur principal') }}</td><td>{{ __('Le chef d\'établissement') }}</td><td>{{ __('Le parent') }}</td></tr>
     </table>
     <div class="pied">FRANCK SCHOOL</div>
 </div>

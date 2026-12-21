@@ -131,7 +131,7 @@ final class FabriquerPdfBulletin
             'eleve' => $eleve->nomComplet(), 'matricule' => $eleve->matricule,
             'naissance' => $eleve->date_naissance?->format('d/m/Y') ?? '',
             'lignes' => $lignes,
-            'sequences' => array_map(fn (int $n) => "Séq. {$n}", range($derniere - PeriodeScolaire::SEQUENCES_PAR_TRIMESTRE + 1, $derniere)),
+            'sequences' => array_map(fn (int $n) => __('Séq. :n', ['n' => $n]), range($derniere - PeriodeScolaire::SEQUENCES_PAR_TRIMESTRE + 1, $derniere)),
             'total_coefficients' => self::nombre($bulletin->total_coefficients, 0),
             'total_points' => self::nombre($bulletin->lignes->sum(fn (BulletinLigne $l) => (float) $l->total_pondere)),
             'moyenne' => self::nombre($bulletin->moyenne_generale),

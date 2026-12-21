@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaines\Bulletins\Actions\GarderPdfBulletin;
 use App\Domaines\Bulletins\Modeles\Bulletin;
 use App\Domaines\Bulletins\Modeles\ModeleBulletin;
 use App\Domaines\Bulletins\Pdf\FabriquerPdfBulletin;
@@ -200,4 +201,28 @@ it('ne donne pas les PDF à une autre école', function () {
     $this->get("/api/v1/lundi/bulletins/{$id}/pdf")->assertNotFound();
     $this->get("/api/v1/lundi/parent/eleves/{$this->eleves['Luc']}/bulletins/{$id}/pdf")->assertNotFound();
     expect(DB::table('bulletins')->where('id', $id)->value('fichier_chemin'))->toBeNull();
+});
+
+it('traduit le bulletin standard en anglais mais garde l\'officiel publié en français', function () {
+    bnTrimestreComplet();
+    bnPreparer()->assertOk();
+    $fabrique = app(FabriquerPdfBulletin::class);
+
+    // Brouillon / impression par classe : suit la langue de l'écran.
+    $fr = ecole()->dans($this->etoiles->id, fn () => $fabrique->html(collect([pdfBulletins()[0]]), null, false));
+    expect($fr)->toContain('BULLETIN DE NOTES')->toContain('Matière')->toContain('Appréciation');
+
+    app()->setLocale('en');
+    $en = ecole()->dans($this->etoiles->id, fn () => $fabrique->html(collect([pdfBulletins()[0]]), null, false));
+    expect($en)->toContain('REPORT CARD')->toContain('Subject')->toContain('Remark')
+        ->not->toContain('BULLETIN DE NOTES')->not->toContain('Matière');
+
+    // Le bulletin officiel gardé reste fabriqué en français, et la langue de l'écran revient après.
+    bnPublier()->assertOk();
+    $bulletin = ecole()->dans($this->etoiles->id, fn () => Bulletin::findOrFail(bnIdDe('Marie', 'publie')));
+    app()->setLocale('en');   // un parent anglophone télécharge
+    ecole()->dans($this->etoiles->id, fn () => app(GarderPdfBulletin::class)->pour($bulletin));
+    expect(app()->getLocale())->toBe('en');
+
+    app()->setLocale('fr');
 });

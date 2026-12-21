@@ -6,6 +6,7 @@ use App\Domaines\Bulletins\Modeles\Bulletin;
 use App\Domaines\Bulletins\Pdf\FabriquerPdfBulletin;
 use App\Socle\Fichiers\RangementFichiers;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use LogicException;
@@ -40,13 +41,28 @@ final class GarderPdfBulletin
                 return $verrouille;
             }
 
-            $contenu = $this->pdf->fabriquer(new Collection([$verrouille]));
+            // Le bulletin officiel est toujours en français : un seul fichier figé, la même
+            // empreinte pour tout le monde, quelle que soit la langue de celui qui le télécharge.
+            $contenu = $this->fabriquerEnFrancais($verrouille);
             $chemin = RangementFichiers::nouveauChemin($verrouille->etablissement_id, self::CATEGORIE, 'pdf');
             Storage::disk(RangementFichiers::DISQUE_PRIVE)->put($chemin, $contenu);
             $verrouille->forceFill(['fichier_chemin' => $chemin, 'empreinte_sha256' => hash('sha256', $contenu)])->save();
 
             return $verrouille;
         });
+    }
+
+    /** Fabrique le PDF en français, puis remet la langue d'avant (celle de l'écran). */
+    private function fabriquerEnFrancais(Bulletin $bulletin): string
+    {
+        $langue = App::getLocale();
+        App::setLocale('fr');
+
+        try {
+            return $this->pdf->fabriquer(new Collection([$bulletin]));
+        } finally {
+            App::setLocale($langue);
+        }
     }
 
     private function existe(Bulletin $bulletin): bool

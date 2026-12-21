@@ -45,7 +45,7 @@ final class FabriquerPdfRecu
             'duplicata' => $duplicata,
             'ecole' => (string) Etablissement::whereKey($recu->etablissement_id)->value('nom'),
             'annee' => $paiement->inscription->annee->libelle,
-            'date' => HeureLocale::versLocal($recu->created_at)->format('d/m/Y à H:i'),
+            'date' => HeureLocale::versLocal($recu->created_at)->format('d/m/Y').' '.__('à').' '.HeureLocale::versLocal($recu->created_at)->format('H:i'),
             'eleve' => mb_strtoupper($eleve->nom).' '.$eleve->prenom,
             'matricule' => $eleve->matricule,
             'classe' => $paiement->inscription->classe->nom,

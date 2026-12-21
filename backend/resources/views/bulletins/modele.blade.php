@@ -3,10 +3,10 @@
     données écrites aux places trouvées (zones en pixels × échelle = points PDF).
 --}}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="UTF-8">
-<title>Bulletin</title>
+<title>{{ __('Bulletin') }}</title>
 <style>
     @page { margin: 0; }
     body { font-family: "DejaVu Sans", sans-serif; margin: 0; color: #111827; }
@@ -40,7 +40,7 @@
 @endphp
 <div class="page @if (! $loop->last) saut @endif">
     <img class="fond" src="{{ $fond }}" alt="">
-    @if ($brouillon)<div class="filigrane">BROUILLON</div>@endif
+    @if ($brouillon)<div class="filigrane">{{ __('BROUILLON') }}</div>@endif
 
     @foreach ($valeurs as $cle => $texte)
         @isset($champs[$cle])<div class="zone" style="{{ $place($champs[$cle]) }}">{{ $texte }}</div>@endisset

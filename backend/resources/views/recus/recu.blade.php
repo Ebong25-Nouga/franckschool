@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
 <meta charset="utf-8">
 <style>
@@ -22,33 +22,33 @@
 </head>
 <body>
   <div class="entete">
-    <div class="numero">Reçu <b>{{ $recu->numero }}</b><br>{{ $date }}@if($duplicata)<br><span class="duplicata">DUPLICATA</span>@endif</div>
+    <div class="numero">{{ __('Reçu') }} <b>{{ $recu->numero }}</b><br>{{ $date }}@if($duplicata)<br><span class="duplicata">{{ __('DUPLICATA') }}</span>@endif</div>
     <div class="ecole">{{ $ecole }}</div>
-    <div>Année scolaire {{ $annee }}</div>
+    <div>{{ __('Année scolaire :annee', ['annee' => $annee]) }}</div>
   </div>
 
   <table>
-    <tr><th>Élève</th><th>Matricule</th><th>Classe</th></tr>
+    <tr><th>{{ __('Élève') }}</th><th>{{ __('Matricule') }}</th><th>{{ __('Classe') }}</th></tr>
     <tr><td>{{ $eleve }}</td><td>{{ $matricule }}</td><td>{{ $classe }}</td></tr>
   </table>
 
-  <div class="bloc">Montant reçu : <span class="montant">{{ $montant }}</span></div>
-  <div>Payé par : {{ $payeur }} · Mode : {{ $mode }}@if($reference) · Réf. {{ $reference }}@endif</div>
+  <div class="bloc">{{ __('Montant reçu :') }} <span class="montant">{{ $montant }}</span></div>
+  <div>{{ __('Payé par :') }} {{ $payeur }} · {{ __('Mode :') }} {{ $mode }}@if($reference) · {{ __('Réf.') }} {{ $reference }}@endif</div>
 
   <table>
-    <tr><th>Tranche</th><th class="droite">Part de ce paiement</th></tr>
+    <tr><th>{{ __('Tranche') }}</th><th class="droite">{{ __('Part de ce paiement') }}</th></tr>
     @foreach($repartition as $ligne)
       <tr><td>{{ $ligne['libelle'] }}</td><td class="droite">{{ $ligne['montant'] }}</td></tr>
     @endforeach
   </table>
 
   <table>
-    <tr><th>Total de l'année</th><th>Déjà payé (avec ce reçu)</th><th>Reste à payer</th></tr>
+    <tr><th>{{ __('Total de l\'année') }}</th><th>{{ __('Déjà payé (avec ce reçu)') }}</th><th>{{ __('Reste à payer') }}</th></tr>
     <tr><td>{{ $total }}</td><td>{{ $payeTotal }}</td><td><b>{{ $reste }}</b></td></tr>
   </table>
 
-  <div class="signature">Encaissé par {{ $caissier }}</div>
+  <div class="signature">{{ __('Encaissé par :caissier', ['caissier' => $caissier]) }}</div>
   <div style="clear: both"></div>
-  <div class="pied">Transaction {{ $transaction }}. Ce reçu est enregistré par FRANCK SCHOOL ; il ne peut pas être modifié.</div>
+  <div class="pied">{{ __('Transaction :transaction. Ce reçu est enregistré par FRANCK SCHOOL ; il ne peut pas être modifié.', ['transaction' => $transaction]) }}</div>
 </body>
 </html>

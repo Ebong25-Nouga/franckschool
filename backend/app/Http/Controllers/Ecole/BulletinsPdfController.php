@@ -40,7 +40,7 @@ class BulletinsPdfController extends Controller
     public function telecharger(Request $request, Bulletin $bulletin): Response|StreamedResponse
     {
         if ($bulletin->statut === Bulletin::BROUILLON) {
-            return $this->envoyer($this->pdf->fabriquer(collect([$bulletin]), brouillon: true), 'Brouillon - '.PdfBulletin::nom($bulletin));
+            return $this->envoyer($this->pdf->fabriquer(collect([$bulletin]), brouillon: true), __('Brouillon').' - '.PdfBulletin::nom($bulletin));
         }
 
         return $this->controle->telecharger(new PdfBulletin($this->garder->pour($bulletin)), $this->utilisateur($request));
@@ -51,7 +51,7 @@ class BulletinsPdfController extends Controller
         [$classe, $trimestre] = BulletinsController::classeEtTrimestre($request);
         $statut = $request->validate(
             ['statut' => ['nullable', 'in:'.Bulletin::BROUILLON.','.Bulletin::PUBLIE]],
-            ['statut.in' => 'Choisissez les bulletins préparés ou publiés.'],
+            ['statut.in' => __('Choisissez les bulletins préparés ou publiés.')],
         )['statut'] ?? Bulletin::PUBLIE;
 
         $bulletins = Bulletin::where('classe_id', $classe->id)->where('periode_id', $trimestre->id)->where('statut', $statut)
@@ -63,11 +63,11 @@ class BulletinsPdfController extends Controller
         }
 
         if ($bulletins->isEmpty()) {
-            $mot = $statut === Bulletin::BROUILLON ? 'préparé' : 'publié';
+            $mot = $statut === Bulletin::BROUILLON ? __('préparé') : __('publié');
             throw new ConflictHttpException(__('Aucun bulletin :mot pour la :nom au :libelle.', ['mot' => $mot, 'nom' => $classe->nom, 'libelle' => $trimestre->libelle]));
         }
 
-        $nom = ($statut === Bulletin::BROUILLON ? 'Brouillons' : 'Bulletins')." {$classe->nom} - {$trimestre->libelle}.pdf";
+        $nom = ($statut === Bulletin::BROUILLON ? __('Brouillons') : __('Bulletins'))." {$classe->nom} - {$trimestre->libelle}.pdf";
 
         return $this->envoyer($this->pdf->fabriquer($bulletins, $statut === Bulletin::BROUILLON), $nom);
     }
