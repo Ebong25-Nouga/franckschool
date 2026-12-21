@@ -863,8 +863,7 @@ export function ParametresCompte() {
           </Bloc>
           <Bloc titre="Sécurité">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="flex items-center gap-3 text-[15px]"><KeyRound className="size-5 text-encre-doux" aria-hidden />Mot de passe modifié il y a 2 mois</p>
-              <Link to="/mot-de-passe-oublie" className="inline-flex min-h-10 items-center rounded-xl bg-papier px-4 text-sm font-semibold text-brand-800 hover:bg-brand-50">Changer le mot de passe</Link>
+              <p className="flex items-start gap-3 text-[15px]"><KeyRound className="mt-0.5 size-5 shrink-0 text-encre-doux" aria-hidden />Votre code de 6 chiffres vient du secrétariat. Oublié, ou vu par quelqu’un d’autre ? Demandez au secrétariat de vous le redonner ou d’en donner un nouveau.</p>
             </div>
           </Bloc>
         </div>

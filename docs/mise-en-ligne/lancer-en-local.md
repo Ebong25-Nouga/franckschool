@@ -409,24 +409,31 @@ Les règles :
 
 ## 10. Quand quelqu'un perd son mot de passe
 
-**But :** savoir quoi répondre. Les mots de passe sont **hachés** : personne ne
-peut relire l'ancien, ni vous, ni la secrétaire. On en donne **un nouveau**,
-comme une banque.
-
 **Un parent** (connexion par téléphone + code de 6 chiffres) :
 
-1. Il vient au secrétariat.
-2. La secrétaire ouvre sa fiche et clique sur **« Donner l'accès »**.
-3. Le logiciel crée un **nouveau code provisoire de 6 chiffres**, valable
-   **7 jours**. La secrétaire le lui donne.
-4. L'ancien code ne marche plus et ses connexions ouvertes sont fermées.
-5. Le parent se connecte avec ce code, puis choisit **son propre code**, qu'il
-   garde ensuite sans limite de temps.
+Son code est donné par le secrétariat et **ne change pas**. Il est gardé de deux
+façons : **haché** pour la connexion, et **chiffré** pour que la secrétaire
+puisse le revoir (décision 106).
 
-Si le parent n'utilise pas le code dans les 7 jours (ou fait 15 essais faux), le
-code s'annule : il revient au secrétariat et on recommence.
+1. Il vient au secrétariat (ou écrit sur WhatsApp).
+2. La secrétaire ouvre **Parents et tuteurs** et clique sur **« Voir le code »**
+   à côté de son nom.
+3. Le logiciel redemande **le mot de passe de la secrétaire**, puis montre le
+   code. Cet affichage est écrit dans le journal (sans le code).
+4. Elle remet le code **à ce parent seulement**.
 
-**Le personnel** (enseignant, secrétaire, administrateur) :
+Si quelqu'un d'autre a pu voir le code, ou si la fiche dit « Code pas encore
+visible » (ancien compte), elle clique sur **« Nouveau code »** : l'ancien ne
+marche plus et les téléphones du parent sont déconnectés.
+
+Après 5 codes faux, le compte du parent est bloqué 30 minutes.
+
+> **Attention :** si quelqu'un vole **à la fois** la base de données **et** le
+> fichier `.env`, il peut lire les codes des parents. Dans ce cas, changez
+> `APP_KEY` et donnez un **nouveau code à tous les parents**.
+
+**Le personnel** (enseignant, secrétaire, administrateur) : son mot de passe est
+seulement **haché**. Personne ne peut le relire, ni vous, ni la secrétaire.
 
 1. Sur la page de connexion, il clique sur **« Mot de passe oublié »**.
 2. Il reçoit un lien par e-mail et choisit un nouveau mot de passe.

@@ -144,15 +144,20 @@ export default function MonCompteServeur() {
             {compte.email && (<><dt className="text-encre-doux">E-mail</dt><dd>{compte.email}</dd></>)}
             {compte.telephone && (<><dt className="text-encre-doux">Téléphone</dt><dd>{compte.telephone}</dd></>)}
             {compte.ecole && (<><dt className="text-encre-doux">Établissement</dt><dd>{compte.ecole.nom}</dd></>)}
-            <dt className="text-encre-doux">{parent ? 'Code changé le' : 'Mot de passe changé le'}</dt>
-            <dd>{date(compte.mot_de_passe_change_le)}</dd>
+            {!parent && (<><dt className="text-encre-doux">Mot de passe changé le</dt><dd>{date(compte.mot_de_passe_change_le)}</dd></>)}
             <dt className="text-encre-doux">Autres appareils</dt>
             <dd>{compte.autres_appareils === 0 ? 'Aucun autre appareil connecté' : `${compte.autres_appareils} autre(s) appareil(s) connecté(s)`}</dd>
           </dl>
         </Panel>
 
         <Panel>
-          <PanelHead title={parent ? 'Changer mon code' : 'Changer mon mot de passe'} icon={KeyRound} hint={REGLE[espace]} />
+          <PanelHead title={parent ? 'Mon code' : 'Changer mon mot de passe'} icon={KeyRound} hint={parent ? undefined : REGLE[espace]} />
+          {parent ? (
+            // Décision 106 : le code du parent est donné par le secrétariat, qui peut le revoir ou en donner un nouveau.
+            <p className="p-5 text-sm leading-relaxed text-encre-doux">
+              Votre code de 6 chiffres vous a été remis par le secrétariat de l’école. Il ne change pas. Si vous l’oubliez, ou si quelqu’un d’autre l’a vu, demandez au secrétariat : il peut vous le redonner ou vous en donner un nouveau.
+            </p>
+          ) : (
           <form onSubmit={changer} className="space-y-4 p-5" noValidate>
             {erreur && (
               <p role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700">
@@ -166,6 +171,7 @@ export default function MonCompteServeur() {
             <p className="text-xs text-encre-doux">Après le changement, vos autres appareils seront déconnectés.</p>
             <Button type="submit" icon={envoi ? Loader2 : KeyRound} disabled={envoi}>{envoi ? 'Enregistrement…' : 'Changer'}</Button>
           </form>
+          )}
         </Panel>
       </div>
 
@@ -181,7 +187,7 @@ export default function MonCompteServeur() {
       )}
 
       <Panel>
-        <PanelHead title="Dernières connexions" hint={`Si une ligne ne vient pas de vous, changez votre ${parent ? 'code' : 'mot de passe'} tout de suite.`} />
+        <PanelHead title="Dernières connexions" hint={parent ? 'Si une ligne ne vient pas de vous, demandez tout de suite un nouveau code au secrétariat.' : 'Si une ligne ne vient pas de vous, changez votre mot de passe tout de suite.'} />
         {compte.connexions.length === 0 ? (
           <p className="p-5 text-sm text-encre-doux">Aucune connexion enregistrée pour le moment.</p>
         ) : (

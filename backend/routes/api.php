@@ -40,7 +40,6 @@ Route::prefix('v1')->group(function () {
 
     // Lot 9c : parents, téléphone + code de 6 chiffres, sur la page de leur école.
     Route::post('connexion-parent', [ConnexionParentController::class, 'connecter'])->middleware('throttle:20,1,connexion-parent');
-    Route::post('connexion-parent/choisir-code', [ConnexionParentController::class, 'choisirCode'])->middleware('throttle:10,1,connexion-parent-code');
 
     // Lot 9d : mot de passe oublié du personnel (lien de 60 minutes par e-mail).
     // « mot-de-passe-oublie » et « reinitialiser » sont des mots réservés (NomCourt).

@@ -75,7 +75,7 @@ final class ReglesMotDePasse
         return count(array_unique($ecarts)) === 1 && in_array($ecarts[0], [-1, 0, 1], true);
     }
 
-    /** Code provisoire tiré au hasard (générateur sûr), jamais trop simple. */
+    /** Code de parent tiré au hasard (générateur sûr), jamais trop simple. */
     public static function codeAuHasard(): string
     {
         do {

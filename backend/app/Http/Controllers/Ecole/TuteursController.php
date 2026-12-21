@@ -9,14 +9,12 @@ use App\Domaines\Eleves\Actions\GererTuteurs;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Tuteur;
 use App\Domaines\Journal\Journaliser;
-use App\Http\Controllers\Compte\ConnexionParentController;
 use App\Http\Controllers\Controller;
 use App\Socle\Contacts\RegleTelephone;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -24,15 +22,14 @@ use Illuminate\Validation\ValidationException;
  * Page « Parents et tuteurs » (étape 2a, décisions 022 à 024 et 070) :
  * la fiche de chaque parent et ses enfants inscrits dans l'école.
  * Tout passe par le droit « parents ». Lot 9c : « Donner l'accès » crée le compte
- * de l'espace parent et un code provisoire de 6 chiffres.
+ * de l'espace parent et son code de 6 chiffres. Décision 106 : ce code ne change pas
+ * de lui-même, et le secrétariat peut le revoir (« Voir le code »).
  */
 class TuteursController extends Controller
 {
     private const PAR_PAGE = 50;
 
     private const PAR_PAGE_MAX = 200;
-
-    private const JOURS_CODE_PROVISOIRE = 7;
 
     public function lister(Request $request): JsonResponse
     {
@@ -85,32 +82,36 @@ class TuteursController extends Controller
     }
 
     /**
-     * Lot 9c (décision 103) : la secrétaire donne l'accès à l'espace parent, ou un nouveau
-     * code si le parent a oublié le sien. Un code provisoire de 6 chiffres (7 jours) est
-     * rendu UNE fois, pour être remis au parent (WhatsApp ou en personne). À la première
-     * connexion, le parent choisit son propre code. Ses autres sessions sont fermées.
+     * Lot 9c, décisions 103 et 106 : la secrétaire donne l'accès à l'espace parent, ou un
+     * nouveau code (l'ancien ne marche plus, les sessions du parent sont fermées). Le code
+     * de 6 chiffres est permanent : haché pour la connexion, et gardé chiffré pour « Voir le code ».
      */
     public function donnerAcces(Request $request, Tuteur $tuteur, AjouterMembre $ajouter, Journaliser $journal): JsonResponse
     {
         /** @var Utilisateur $auteur */
         $auteur = $request->user();
         $code = ReglesMotDePasse::codeAuHasard();
-        $expire = now()->addDays(self::JOURS_CODE_PROVISOIRE);
 
         try {
-            $tuteur = DB::transaction(function () use ($tuteur, $auteur, $ajouter, $journal, $code, $expire) {
+            $tuteur = DB::transaction(function () use ($tuteur, $auteur, $ajouter, $journal, $code) {
                 $tuteur = Tuteur::lockForUpdate()->findOrFail($tuteur->id);
                 $compte = $tuteur->utilisateur_id === null
                     ? $this->nouveauCompteParent($tuteur, $ajouter, $auteur)
                     : $this->compteParentExistant($tuteur, $ajouter, $auteur);
 
-                $premier = $compte->mot_de_passe_change_le === null && $compte->code_provisoire_expire_le === null;
-                $compte->forceFill(['password' => $code, 'code_provisoire_expire_le' => $expire, 'bloque_jusqu_au' => null])->save();
-                RateLimiter::clear(ConnexionParentController::cleEchecsProvisoire($compte->id));
+                $premier = $compte->mot_de_passe_change_le === null && $compte->code_provisoire_expire_le === null
+                    && $compte->code_parent_chiffre === null;
+                $compte->forceFill([
+                    'password' => $code,
+                    'code_parent_chiffre' => $code,
+                    'code_provisoire_expire_le' => null,
+                    'bloque_jusqu_au' => null,
+                ])->save();
                 $compte->fermerSessions();
+                // Le journal ne contient jamais le code.
                 $journal->ecrire($auteur, 'modification', 'Comptes', 'utilisateur', $compte->id, $premier
-                    ? "Accès à l'espace parent donné à {$compte->nomComplet()} (code provisoire de 7 jours)"
-                    : "Nouveau code provisoire pour {$compte->nomComplet()} (l'ancien ne marche plus, sessions fermées)");
+                    ? "Accès à l'espace parent donné à {$compte->nomComplet()}"
+                    : "Nouveau code pour {$compte->nomComplet()} (l'ancien ne marche plus, sessions fermées)");
 
                 return $tuteur;
             });
@@ -123,7 +124,30 @@ class TuteursController extends Controller
 
         return response()->json(['data' => [
             'code' => $code,
-            'expire_le' => $expire->toIso8601String(),
+            'telephone' => $tuteur->telephone,
+            'tuteur' => self::presenter($tuteur->load(['eleves', 'compte'])),
+        ]]);
+    }
+
+    /**
+     * Décision 106 : revoir le code d'UN parent (mot de passe redemandé, 10 fois par heure
+     * au plus, chaque affichage écrit au journal sans le code). Jamais dans une liste.
+     */
+    public function voirCode(Request $request, Tuteur $tuteur, Journaliser $journal): JsonResponse
+    {
+        $compte = $tuteur->utilisateur_id === null ? null : Utilisateur::find($tuteur->utilisateur_id);
+        $code = $compte?->code_parent_chiffre;
+        if ($compte === null || $code === null || $compte->statut !== 'actif' || $compte->etablissement_id !== $tuteur->etablissement_id) {
+            throw ValidationException::withMessages(['code' => 'Code pas encore visible : cliquez sur « Nouveau code » pour en donner un.']);
+        }
+
+        /** @var Utilisateur $auteur */
+        $auteur = $request->user();
+        $journal->ecrire($auteur, 'consultation', 'Comptes', 'utilisateur', $compte->id,
+            "Code de l'espace parent affiché pour {$compte->nomComplet()}");
+
+        return response()->json(['data' => [
+            'code' => $code,
             'telephone' => $tuteur->telephone,
             'tuteur' => self::presenter($tuteur->load(['eleves', 'compte'])),
         ]]);
@@ -194,26 +218,27 @@ class TuteursController extends Controller
     }
 
     /**
-     * État de l'accès à l'espace parent : aucun, code_provisoire (pas encore utilisé),
-     * code_expire, actif (le parent a choisi son code), personnel (entre avec son e-mail).
+     * État de l'accès à l'espace parent : aucun, actif (a un code), code_expire (ancien code
+     * provisoire de 7 jours passé), personnel (entre avec son e-mail). « code_visible » dit si
+     * « Voir le code » peut le montrer (sinon : « Nouveau code »).
      *
-     * @return array{etat: string, expire_le: ?string}
+     * @return array{etat: string, code_visible: bool}
      */
     private static function acces(Tuteur $tuteur): array
     {
         $compte = $tuteur->utilisateur_id === null ? null : $tuteur->loadMissing('compte')->compte;
         if ($compte === null) {
-            return ['etat' => 'aucun', 'expire_le' => null];
+            return ['etat' => 'aucun', 'code_visible' => false];
         }
 
         $expire = $compte->code_provisoire_expire_le;
         $etat = match (true) {
-            $expire !== null => $expire->isPast() ? 'code_expire' : 'code_provisoire',
-            $compte->mot_de_passe_change_le !== null => 'actif',
+            $expire !== null && $expire->isPast() => 'code_expire',
+            $compte->code_parent_chiffre !== null, $expire !== null, $compte->mot_de_passe_change_le !== null => 'actif',
             $compte->email !== null => 'personnel',
             default => 'aucun',
         };
 
-        return ['etat' => $etat, 'expire_le' => $expire?->toIso8601String()];
+        return ['etat' => $etat, 'code_visible' => $etat === 'actif' && $compte->code_parent_chiffre !== null];
     }
 }

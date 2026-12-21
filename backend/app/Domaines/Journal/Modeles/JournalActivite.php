@@ -38,7 +38,7 @@ class JournalActivite extends Model
 {
     public const UPDATED_AT = null;
 
-    public const ACTIONS = ['creation', 'modification', 'encaissement', 'annulation', 'connexion', 'suppression', 'restauration'];
+    public const ACTIONS = ['creation', 'modification', 'encaissement', 'annulation', 'connexion', 'suppression', 'restauration', 'consultation'];
 
     protected $table = 'journal_activites';
 

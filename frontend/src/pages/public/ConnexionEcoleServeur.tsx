@@ -7,14 +7,14 @@ import { api, ErreurApi } from '../../lib/api';
 import { CadreAuth } from './CadreAuth';
 
 /**
- * Page de connexion d'une école, mode serveur (lots 9b et 9c, décisions 102 et 103).
+ * Page de connexion d'une école, mode serveur (lots 9b et 9c, décisions 102, 103 et 106).
  * franckschool.cm/etoiles-k7m :
- *  - Parent : son téléphone + son code de 6 chiffres (le 1er code vient du secrétariat
- *    et oblige à choisir le sien) ; 5 codes faux bloquent le compte 30 minutes.
+ *  - Parent : son téléphone + le code de 6 chiffres donné par le secrétariat (il ne
+ *    change pas de lui-même) ; 5 codes faux bloquent le compte 30 minutes.
  *  - Personnel : e-mail + mot de passe ; après des essais faux, un code part par e-mail.
  */
 type Qui = 'parent' | 'personnel';
-type Etape = 'connexion' | 'choisir' | 'code';
+type Etape = 'connexion' | 'code';
 
 const bouton = 'flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-brand-700 font-semibold text-white shadow-encre hover:bg-brand-800 disabled:opacity-60';
 const six = (v: string) => v.replace(/\D/g, '').slice(0, 6);
@@ -28,7 +28,6 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
   const [email, setEmail] = useState('');
   const [secret, setSecret] = useState('');
   const [voir, setVoir] = useState(false);
-  const [nouveau, setNouveau] = useState({ code: '', confirmation: '' });
   const [codeEmail, setCodeEmail] = useState('');
   const [emailMasque, setEmailMasque] = useState('');
   const [erreur, setErreur] = useState('');
@@ -40,7 +39,6 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
     setEtape('connexion');
     setSecret('');
     setCodeEmail('');
-    setNouveau({ code: '', confirmation: '' });
   };
 
   /** Envoie, montre l'erreur du serveur ; 410 (code périmé) ramène au début. */
@@ -62,22 +60,7 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
     if (!/^(\+?237)?6\d{8}$/.test(tel.replace(/[\s.-]/g, ''))) return setErreur('Saisissez le numéro enregistré par l’école (6XX XX XX XX).');
     if (!/^\d{6}$/.test(secret)) return setErreur('Le code a 6 chiffres.');
     void envoyer(async () => {
-      const r = await api<{ data: ProfilServeur | { doit_choisir_code: true } }>('/connexion-parent', 'POST', { ecole: lien, telephone: tel, code: secret });
-      if ('doit_choisir_code' in r.data) {
-        setSecret('');
-        setEtape('choisir');
-        return;
-      }
-      entrer(r.data);
-    });
-  };
-
-  const choisirCode = (ev: FormEvent) => {
-    ev.preventDefault();
-    if (!/^\d{6}$/.test(nouveau.code)) return setErreur('Votre code a exactement 6 chiffres.');
-    if (nouveau.code !== nouveau.confirmation) return setErreur('Les deux codes ne sont pas identiques.');
-    void envoyer(async () => {
-      const r = await api<{ data: ProfilServeur }>('/connexion-parent/choisir-code', 'POST', { mot_de_passe: nouveau.code, mot_de_passe_confirmation: nouveau.confirmation });
+      const r = await api<{ data: ProfilServeur }>('/connexion-parent', 'POST', { ecole: lien, telephone: tel, code: secret });
       entrer(r.data);
     });
   };
@@ -138,7 +121,7 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
               <Champ id="tel" label="Numéro de téléphone">
                 <input id="tel" type="tel" inputMode="tel" autoComplete="username" value={tel} onChange={(x) => setTel(x.target.value)} className="field-input" placeholder="6XX XX XX XX" />
               </Champ>
-              <Champ id="code" label="Code à 6 chiffres" aide="Code oublié ? Demandez un nouveau code au secrétariat de l’école.">
+              <Champ id="code" label="Code à 6 chiffres" aide="Code oublié ? Le secrétariat de l’école peut vous le redonner.">
                 <input id="code" type="password" inputMode="numeric" autoComplete="current-password" value={secret} onChange={(x) => setSecret(six(x.target.value))} className="field-input tracking-[0.3em]" maxLength={6} />
               </Champ>
               <button type="submit" disabled={envoi} className={bouton}>{envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}{envoi ? 'Connexion…' : 'Accéder à mon espace'}</button>
@@ -164,23 +147,6 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
               <button type="submit" disabled={envoi} className={bouton}>{envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}{envoi ? 'Connexion…' : 'Accéder à mon espace'}</button>
             </form>
           )}
-        </>
-      )}
-
-      {etape === 'choisir' && (
-        <>
-          <h1 className="mt-8 font-display text-[32px] font-bold leading-tight tracking-[-0.03em]">Choisissez votre code</h1>
-          <p className="mt-2 text-encre-doux">Le code du secrétariat ne sert qu’une fois. Choisissez 6 chiffres que vous seul connaissez. Évitez 123456, 111111 ou votre date de naissance.</p>
-          <form onSubmit={choisirCode} className="mt-8 space-y-5" noValidate>
-            <Erreur texte={erreur} />
-            <Champ id="n1" label="Nouveau code (6 chiffres)">
-              <input id="n1" type="password" inputMode="numeric" autoComplete="new-password" value={nouveau.code} onChange={(x) => setNouveau({ ...nouveau, code: six(x.target.value) })} className="field-input tracking-[0.3em]" maxLength={6} />
-            </Champ>
-            <Champ id="n2" label="Retapez le code">
-              <input id="n2" type="password" inputMode="numeric" autoComplete="new-password" value={nouveau.confirmation} onChange={(x) => setNouveau({ ...nouveau, confirmation: six(x.target.value) })} className="field-input tracking-[0.3em]" maxLength={6} />
-            </Champ>
-            <button type="submit" disabled={envoi} className={bouton}>{envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}Enregistrer et entrer</button>
-          </form>
         </>
       )}
 

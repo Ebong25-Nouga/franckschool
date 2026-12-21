@@ -242,8 +242,10 @@ Route::middleware('droit:parents')->group(function () {
     Route::get('tuteurs', [TuteursController::class, 'lister']);
     Route::get('tuteurs/{tuteur}', [TuteursController::class, 'afficher']);
     Route::put('tuteurs/{tuteur}', [TuteursController::class, 'modifier']);
-    // Lot 9c : accès à l'espace parent (code provisoire de 6 chiffres, 7 jours).
+    // Lot 9c et décision 106 : code de 6 chiffres de l'espace parent, et « Voir le code »
+    // (mot de passe redemandé, 10 affichages par heure et par personne).
     Route::post('tuteurs/{tuteur}/acces', [TuteursController::class, 'donnerAcces'])->middleware('throttle:30,1');
+    Route::post('tuteurs/{tuteur}/code', [TuteursController::class, 'voirCode'])->middleware(['throttle:10,60,voir-code-parent', 'mdp.confirme']);
 });
 
 // Étape 2b : inscriptions et réinscriptions (décision 071) ; une inscription

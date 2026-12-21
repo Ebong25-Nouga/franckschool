@@ -47,7 +47,7 @@ class Utilisateur extends Authenticatable
     ];
 
     protected $hidden = [
-        'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes',
+        'password', 'code_parent_chiffre', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes',
     ];
 
     protected function casts(): array
@@ -60,6 +60,7 @@ class Utilisateur extends Authenticatable
             'derniere_connexion_at' => 'datetime',
             'mot_de_passe_change_le' => 'datetime',
             'code_provisoire_expire_le' => 'datetime',
+            'code_parent_chiffre' => 'encrypted',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
@@ -83,6 +84,16 @@ class Utilisateur extends Authenticatable
      */
     protected static function booted(): void
     {
+        // La copie lisible du code parent ne vaut que pour le code donné par le secrétariat :
+        // tout autre changement de mot de passe l'efface (elle ne montre jamais un mot de passe choisi).
+        static::saving(function (Utilisateur $utilisateur) {
+            // On compare au mot de passe lui-même : « isDirty » ne voit pas un même code redonné (copie chiffrée).
+            $copie = $utilisateur->code_parent_chiffre;
+            if ($copie !== null && $utilisateur->isDirty('password') && ! Hash::check($copie, $utilisateur->password)) {
+                $utilisateur->code_parent_chiffre = null;
+            }
+        });
+
         static::creating(function (Utilisateur $utilisateur) {
             if ($utilisateur->est_super_admin) {
                 if ($utilisateur->etablissement_id !== null) {

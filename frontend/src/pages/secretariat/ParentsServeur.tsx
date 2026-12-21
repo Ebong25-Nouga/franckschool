@@ -1,4 +1,4 @@
-import { Copy, KeyRound, Loader2, MessageCircle, Users } from 'lucide-react';
+import { Copy, Eye, KeyRound, Loader2, MessageCircle, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Titre } from '@/components/espace';
 import { Button, EmptyState, IconButton, Modal, Pill, SearchInput, Table, Td, useToast } from '@/components/kit';
@@ -7,29 +7,28 @@ import { useAuth } from '@/auth';
 import { lienWhatsApp, Note, Pagination } from './commun';
 
 /**
- * Parents et tuteurs en mode serveur (lot 9c, décision 103).
- * La secrétaire donne l'accès : le serveur crée un code provisoire de 6 chiffres,
- * valable 7 jours, montré une seule fois. Exemple : Mme Mbarga reçoit par WhatsApp
- * le lien de l'école, son numéro et le code 482913 ; à sa première connexion elle
- * choisit son propre code.
+ * Parents et tuteurs en mode serveur (lot 9c, décisions 103 et 106).
+ * La secrétaire donne l'accès : le serveur crée un code de 6 chiffres qui ne change
+ * pas de lui-même. Exemple : Mme Mbarga reçoit par WhatsApp le lien de l'école, son
+ * numéro et le code 482913. Si elle l'oublie, « Voir le code » le remontre (mot de
+ * passe de la secrétaire redemandé, chaque affichage écrit au journal).
  */
-type Etat = 'aucun' | 'code_provisoire' | 'code_expire' | 'actif' | 'personnel';
+type Etat = 'aucun' | 'code_expire' | 'actif' | 'personnel';
 interface TuteurServeur {
   id: number;
   nom: string;
   prenom: string | null;
   telephone: string;
   email: string | null;
-  acces: { etat: Etat; expire_le: string | null };
+  acces: { etat: Etat; code_visible: boolean };
   enfants: { id: number; nom: string; prenom: string }[];
 }
-interface AccesDonne { code: string; expire_le: string; telephone: string; tuteur: TuteurServeur }
+interface AccesDonne { code: string; telephone: string; tuteur: TuteurServeur; nouveau: boolean }
 
 const ETATS: Record<Etat, { label: string; tone: 'valide' | 'stylo' | 'neutre' | 'feutre' }> = {
   aucun: { label: 'Pas encore d’accès', tone: 'neutre' },
-  code_provisoire: { label: 'Code remis, pas encore utilisé', tone: 'feutre' },
-  code_expire: { label: 'Code expiré', tone: 'stylo' },
-  actif: { label: 'Connecté', tone: 'valide' },
+  code_expire: { label: 'Ancien code expiré', tone: 'stylo' },
+  actif: { label: 'Code remis', tone: 'valide' },
   personnel: { label: 'Compte du personnel', tone: 'neutre' },
 };
 const PAR_PAGE = 25;
@@ -67,9 +66,21 @@ export function ParentsServeur() {
   const donner = async (t: TuteurServeur) => {
     setEnCours(t.id);
     try {
-      const r = await api<{ data: AccesDonne }>(ecole(`/tuteurs/${t.id}/acces`), 'POST');
-      setAcces(r.data);
+      const r = await api<{ data: Omit<AccesDonne, 'nouveau'> }>(ecole(`/tuteurs/${t.id}/acces`), 'POST');
+      setAcces({ ...r.data, nouveau: true });
       setDonnees((d) => d && { ...d, liste: d.liste.map((x) => (x.id === t.id ? r.data.tuteur : x)) });
+    } catch (x) {
+      toast(x instanceof ErreurApi ? x.premier : 'Action impossible. Réessayez.');
+    } finally {
+      setEnCours(null);
+    }
+  };
+
+  const voir = async (t: TuteurServeur) => {
+    setEnCours(t.id);
+    try {
+      const r = await api<{ data: Omit<AccesDonne, 'nouveau'> }>(ecole(`/tuteurs/${t.id}/code`), 'POST');
+      setAcces({ ...r.data, nouveau: false });
     } catch (x) {
       toast(x instanceof ErreurApi ? x.premier : 'Action impossible. Réessayez.');
     } finally {
@@ -79,7 +90,7 @@ export function ParentsServeur() {
 
   return (
     <>
-      <Titre titre="Parents et tuteurs" texte="Donnez à chaque parent son accès à l’espace parent : un code provisoire de 6 chiffres, valable 7 jours, à remettre à lui seul." />
+      <Titre titre="Parents et tuteurs" texte="Donnez à chaque parent son accès à l’espace parent : un code de 6 chiffres, à remettre à lui seul. S’il l’oublie, « Voir le code » vous le remontre." />
       <div className="mb-4 max-w-md">
         <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Nom ou numéro de téléphone" label="Rechercher un parent" />
       </div>
@@ -102,9 +113,18 @@ export function ParentsServeur() {
                   <Td><Pill tone={e.tone}>{e.label}</Pill></Td>
                   <Td className="text-right">
                     {t.acces.etat !== 'personnel' && (
-                      <Button size="sm" variant={deja ? 'secondary' : 'primary'} icon={enCours === t.id ? Loader2 : KeyRound} disabled={enCours !== null} onClick={() => (t.acces.etat === 'actif' || t.acces.etat === 'code_provisoire' ? setAConfirmer(t) : donner(t))}>
-                        {deja ? 'Nouveau code' : 'Donner l’accès'}
-                      </Button>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {t.acces.etat === 'actif' && (t.acces.code_visible ? (
+                          <Button size="sm" variant="secondary" icon={enCours === t.id ? Loader2 : Eye} disabled={enCours !== null} onClick={() => voir(t)}>
+                            Voir le code
+                          </Button>
+                        ) : (
+                          <span className="text-[13px] text-encre-doux">Code pas encore visible : cliquez sur Nouveau code</span>
+                        ))}
+                        <Button size="sm" variant={deja ? 'ghost' : 'primary'} icon={KeyRound} disabled={enCours !== null} onClick={() => (t.acces.etat === 'actif' ? setAConfirmer(t) : donner(t))}>
+                          {deja ? 'Nouveau code' : 'Donner l’accès'}
+                        </Button>
+                      </div>
                     )}
                   </Td>
                 </tr>
@@ -118,9 +138,7 @@ export function ParentsServeur() {
       {aConfirmer && (
         <Modal
           title="Donner un nouveau code ?"
-          lead={aConfirmer.acces.etat === 'actif'
-            ? `${nomTuteur(aConfirmer)} utilise déjà son espace. Son code actuel ne marchera plus et ses appareils seront déconnectés.`
-            : `Le code déjà remis à ${nomTuteur(aConfirmer)} ne marchera plus.`}
+          lead={`Le code actuel de ${nomTuteur(aConfirmer)} ne marchera plus et ses appareils seront déconnectés.`}
           onClose={() => setAConfirmer(null)}
           width="max-w-md"
           footer={
@@ -130,7 +148,7 @@ export function ParentsServeur() {
             </>
           }
         >
-          <p className="text-sm text-encre-doux">Faites-le seulement si le parent a oublié son code ou l’a perdu.</p>
+          <p className="text-sm text-encre-doux">Si le parent a seulement oublié son code, utilisez plutôt « Voir le code ». Donnez un nouveau code si quelqu’un d’autre a pu le voir.</p>
         </Modal>
       )}
     </>
@@ -141,15 +159,14 @@ function AccesParent({ acces, onClose }: { acces: AccesDonne; onClose: () => voi
   const toast = useToast();
   const { session } = useAuth();
   const lien = `${window.location.origin}${import.meta.env.BASE_URL}${session?.ecole ?? ''}`;
-  const expire = new Date(acces.expire_le).toLocaleDateString('fr-FR', { dateStyle: 'long' });
   const enfants = acces.tuteur.enfants.map((e) => e.prenom).join(', ');
-  const message = `Bonjour ${nomTuteur(acces.tuteur)}, voici votre accès à l’espace parent${enfants ? ` (${enfants})` : ''}.\n\nLien : ${lien}\nNuméro : ${acces.telephone}\nCode provisoire : ${acces.code}\n\nCe code marche jusqu’au ${expire}. À la première connexion, vous choisirez votre propre code de 6 chiffres. Ne le partagez avec personne.`;
-  const lignes: [string, string][] = [['Lien de l’école', lien], ['Numéro (identifiant)', acces.telephone], ['Code provisoire', acces.code]];
+  const message = `Bonjour ${nomTuteur(acces.tuteur)}, voici votre accès à l’espace parent${enfants ? ` (${enfants})` : ''}.\n\nLien : ${lien}\nNuméro : ${acces.telephone}\nCode : ${acces.code}\n\nGardez ce code pour vos prochaines connexions. Ne le partagez avec personne.`;
+  const lignes: [string, string][] = [['Lien de l’école', lien], ['Numéro (identifiant)', acces.telephone], ['Code', acces.code]];
 
   return (
     <Modal
       title="Accès du parent"
-      lead={`${nomTuteur(acces.tuteur)} · code valable jusqu’au ${expire}`}
+      lead={nomTuteur(acces.tuteur)}
       onClose={onClose}
       footer={
         <>
@@ -165,13 +182,14 @@ function AccesParent({ acces, onClose }: { acces: AccesDonne; onClose: () => voi
           <div key={k} className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
             <span className="min-w-0">
               <span className="block text-[13px] text-encre-doux">{k}</span>
-              <span className={k === 'Code provisoire' ? 'font-mono text-[22px] font-bold tracking-[0.2em]' : 'break-all font-semibold'}>{v}</span>
+              <span className={k === 'Code' ? 'font-mono text-[22px] font-bold tracking-[0.2em]' : 'break-all font-semibold'}>{v}</span>
             </span>
             <IconButton icon={Copy} label={`Copier : ${k}`} onClick={() => navigator.clipboard?.writeText(v).then(() => toast('Copié.'), () => toast('Copie impossible : notez-le à la main.'))} />
           </div>
         ))}
         <p className="text-[13px] leading-relaxed text-encre-doux">
-          Remettez ces informations <b>à ce parent uniquement</b> : en message WhatsApp privé, ou en personne. L’ancien code ne marche plus. Ce code ne sera plus affiché après fermeture.
+          Remettez ces informations <b>à ce parent uniquement</b> : en message WhatsApp privé, ou en personne.
+          {acces.nouveau ? ' L’ancien code ne marche plus.' : ' Cet affichage est écrit au journal.'} Ce code reste le même : vous pourrez le revoir avec « Voir le code ».
         </p>
       </div>
     </Modal>

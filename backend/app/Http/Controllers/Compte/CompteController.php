@@ -58,6 +58,10 @@ class CompteController extends ConnexionController
     {
         $compte = $this->compte($request);
         $espace = $this->espace($compte);
+        // Décision 106 : le code d'un parent est donné par le secrétariat, le parent ne le change pas.
+        if ($espace === 'parent') {
+            throw new AccessDeniedHttpException('Votre code est donné par le secrétariat de l\'école. Pour en changer, demandez un nouveau code au secrétariat.');
+        }
         $donnees = $request->validate([
             'actuel' => ['required', 'string', 'max:200'],
             'mot_de_passe' => ['required', 'string', 'max:200', 'confirmed', 'different:actuel', ...ReglesMotDePasse::pourEspace($espace)],

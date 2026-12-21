@@ -36,6 +36,7 @@ export const OPERATIONS: Record<string, string> = {
   connexion: 'Connexion',
   suppression: 'Suppression',
   restauration: 'Restauration',
+  consultation: 'Consultation',
 };
 
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR')} FCFA`;

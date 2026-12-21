@@ -7,10 +7,10 @@ use Illuminate\Support\Facades\Notification;
 use Tests\Outils\EcoleAvecCours;
 
 /*
- * Lot 9c (décision 103) : le parent entre avec son téléphone et un code de 6 chiffres.
- * Exemple : la secrétaire clique « Donner l'accès » pour la maman de Luc (677000001),
- * lit le code provisoire au téléphone ; la maman l'utilise une fois, puis choisit
- * son propre code. Numéros inventés.
+ * Lot 9c (décisions 103 et 106) : le parent entre avec son téléphone et un code de 6 chiffres.
+ * Exemple : la secrétaire clique « Donner l'accès » pour la maman de Luc (677000001) et
+ * lui remet le code. Ce code ne change pas de lui-même ; si la maman l'oublie, la
+ * secrétaire le revoit (« Voir le code ») ou en donne un nouveau. Numéros inventés.
  */
 
 uses(EcoleAvecCours::class);
@@ -38,43 +38,123 @@ function parentEntre(string $telephone, string $code, string $ecole = 'etoiles')
         ->postJson('/api/v1/connexion-parent', ['ecole' => $ecole, 'telephone' => $telephone, 'code' => $code]);
 }
 
-function choisirCode(string $code, ?string $confirmation = null)
+function compteDuTuteur(int $tuteurId): Utilisateur
 {
-    return test()->postJson('/api/v1/connexion-parent/choisir-code', ['mot_de_passe' => $code, 'mot_de_passe_confirmation' => $confirmation ?? $code]);
+    return Utilisateur::findOrFail(DB::table('tuteurs')->where('id', $tuteurId)->value('utilisateur_id'));
 }
 
-it('donne un code provisoire de 6 chiffres, puis le parent choisit son propre code et entre', function () {
+it('donne un code de 6 chiffres qui ouvre tout de suite l\'espace parent, sans date de fin', function () {
     $reponse = donnerAcces($this->tuteurLuc)->assertOk()
         ->assertJsonPath('data.telephone', '+237677000001')
-        ->assertJsonPath('data.tuteur.acces.etat', 'code_provisoire');
+        ->assertJsonPath('data.tuteur.acces.etat', 'actif')
+        ->assertJsonPath('data.tuteur.acces.code_visible', true);
     $code = $reponse->json('data.code');
     expect($code)->toMatch('/^\d{6}$/')->and(ReglesMotDePasse::codeTropSimple($code))->toBeFalse();
 
-    parentEntre('677 00 00 01', $code)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
+    $compte = compteDuTuteur($this->tuteurLuc);
+    expect($compte->code_provisoire_expire_le)->toBeNull()
+        ->and($compte->code_parent_chiffre)->toBe($code)
+        ->and(DB::table('utilisateurs')->where('id', $compte->id)->value('code_parent_chiffre'))->not->toContain($code)
+        ->and($compte->toArray())->not->toHaveKey('code_parent_chiffre');
 
-    choisirCode('123456')->assertUnprocessable()->assertJsonValidationErrors('mot_de_passe');
-    choisirCode('482915', '482916')->assertUnprocessable()->assertJsonPath('errors.mot_de_passe.0', 'Les deux codes ne sont pas identiques.');
-    choisirCode($code)->assertUnprocessable()->assertJsonPath('errors.mot_de_passe.0', 'Choisissez un code différent de celui du secrétariat.');
-    choisirCode('482915')->assertOk()->assertJsonPath('data.espace', 'parent');
-
-    $compte = Utilisateur::find(DB::table('tuteurs')->where('id', $this->tuteurLuc)->value('utilisateur_id'));
-    expect($compte->code_provisoire_expire_le)->toBeNull()->and($compte->mot_de_passe_change_le)->not->toBeNull();
-
-    parentEntre('+237677000001', $code)->assertUnprocessable();
-    parentEntre('+237677000001', '482915')->assertOk()->assertJsonPath('data.espace', 'parent');
+    $this->travel(60)->days();
+    parentEntre('677 00 00 01', $code)->assertOk()->assertJsonPath('data.espace', 'parent');
+    expect(DB::table('journal_activites')->where('description', 'like', "%{$code}%")->exists())->toBeFalse();
 });
 
-it('refuse le code provisoire après 7 jours', function () {
+it('refuse un ancien code provisoire de 7 jours déjà passé', function () {
     $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    compteDuTuteur($this->tuteurLuc)->forceFill(['code_provisoire_expire_le' => now()->subDay()])->saveQuietly();
 
-    $this->travel(8)->days();
     parentEntre('677000001', $code)->assertStatus(410);
 });
 
-it('ne laisse pas choisir son code sans être passé par le code provisoire', function () {
-    app('auth')->forgetGuards();
-    test()->withHeader('Referer', 'http://localhost');
-    choisirCode('482915')->assertStatus(410);
+it('laisse entrer un ancien compte dont le code provisoire est encore valable, sans étape « choisir son code »', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    compteDuTuteur($this->tuteurLuc)->forceFill(['code_provisoire_expire_le' => now()->addDay()])->saveQuietly();
+
+    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.espace', 'parent');
+    $this->postJson('/api/v1/connexion-parent/choisir-code', [])->assertNotFound();
+});
+
+it('garde la copie quand le même code est redonné, et l\'efface si le mot de passe change autrement', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    $compte = compteDuTuteur($this->tuteurLuc);
+
+    $compte->forceFill(['password' => $code, 'code_parent_chiffre' => $code])->save();
+    expect($compte->refresh()->code_parent_chiffre)->toBe($code);
+
+    $compte->forceFill(['password' => 'AutreMotDePasse#2026'])->save();
+    expect($compte->refresh()->code_parent_chiffre)->toBeNull();
+});
+
+it('ne laisse pas le parent changer son code lui-même', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    parentEntre('677000001', $code)->assertOk();
+
+    $this->putJson('/api/v1/compte/mot-de-passe', ['actuel' => $code, 'mot_de_passe' => '482915', 'mot_de_passe_confirmation' => '482915'])
+        ->assertForbidden();
+    expect(compteDuTuteur($this->tuteurLuc)->code_parent_chiffre)->toBe($code);
+});
+
+it('« Voir le code » redonne le même code, après le mot de passe redemandé, et l\'écrit au journal sans le code', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+
+    $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertStatus(423);
+
+    confirmerMotDePasse();
+    $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertOk()
+        ->assertJsonPath('data.code', $code)->assertJsonPath('data.telephone', '+237677000001');
+
+    $ligne = DB::table('journal_activites')->where('action', 'consultation')->latest('id')->first();
+    expect($ligne->description)->toContain('Code de l\'espace parent affiché')->not->toContain($code)
+        ->and($ligne->utilisateur_id)->toBe($this->admin->id);
+});
+
+it('ne montre jamais le code dans la liste ni dans la fiche', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+
+    expect($this->getJson('/api/v1/etoiles/tuteurs')->assertOk()->getContent())->not->toContain($code)
+        ->and($this->getJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}")->assertOk()->getContent())->not->toContain($code);
+});
+
+it('limite « Voir le code » à 10 fois par heure et par personne', function () {
+    donnerAcces($this->tuteurLuc)->assertOk();
+    confirmerMotDePasse();
+
+    foreach (range(1, 10) as $i) {
+        $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertOk();
+    }
+    $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertStatus(429);
+});
+
+it('« Voir le code » reste dans l\'école : une autre école ne voit pas ce parent', function () {
+    donnerAcces($this->tuteurLuc)->assertOk();
+    nouvelleDemande();
+    $autre = membreDe($this->lundi, 'administrateur');
+    $this->connecter($autre);
+    confirmerMotDePasse();
+
+    $this->postJson("/api/v1/lundi/tuteurs/{$this->tuteurLuc}/code")->assertNotFound();
+    $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertNotFound();
+});
+
+it('« Voir le code » est réservé au personnel qui a le droit « parents »', function () {
+    donnerAcces($this->tuteurLuc)->assertOk();
+    $this->connecter($this->parentMarie);
+    confirmerMotDePasse();
+
+    $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertForbidden();
+});
+
+it('un ancien compte sans copie du code demande « Nouveau code »', function () {
+    donnerAcces($this->tuteurLuc)->assertOk();
+    compteDuTuteur($this->tuteurLuc)->forceFill(['code_parent_chiffre' => null])->saveQuietly();
+
+    $this->getJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}")->assertJsonPath('data.acces.code_visible', false);
+    confirmerMotDePasse();
+    $this->postJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}/code")->assertUnprocessable()
+        ->assertJsonPath('errors.code.0', 'Code pas encore visible : cliquez sur « Nouveau code » pour en donner un.');
 });
 
 it('bloque le compte 30 minutes après 5 codes faux, même avec le bon code ensuite', function () {
@@ -88,7 +168,7 @@ it('bloque le compte 30 minutes après 5 codes faux, même avec le bon code ensu
     parentEntre('677000001', $code)->assertStatus(429);
 
     $this->travel(31)->minutes();
-    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
+    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.espace', 'parent');
 });
 
 it('cherche le numéro seulement parmi les parents de cette école', function () {
@@ -106,7 +186,7 @@ it('un nouveau code remplace l\'ancien et rattache la fiche au compte parent exi
     if ($premier !== $second) {
         parentEntre('699111222', $premier)->assertUnprocessable();
     }
-    parentEntre('699111222', $second)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
+    parentEntre('699111222', $second)->assertOk()->assertJsonPath('data.espace', 'parent');
 });
 
 it('réserve « Donner l\'accès » au personnel de l\'école', function () {
@@ -139,33 +219,4 @@ it('envoie à l\'enseignant un lien par e-mail, une seule fois', function () {
 
     $this->connecter($this->admin);
     $this->postJson("/api/v1/etoiles/enseignants/{$profId}/acces")->assertUnprocessable()->assertJsonValidationErrors('compte');
-});
-
-it('annule le code provisoire après 15 codes faux en tout : le secrétariat doit en redonner un', function () {
-    $code = donnerAcces($this->tuteurLuc)->json('data.code');
-    $faux = $code === '000000' ? '111111' : '000000';
-
-    foreach (range(1, 3) as $tour) {
-        foreach (range(1, 5) as $i) {
-            parentEntre('677000001', $faux);
-        }
-        $this->travel(31)->minutes();
-    }
-    parentEntre('677000001', $code)->assertStatus(410);
-
-    $nouveau = donnerAcces($this->tuteurLuc)->json('data.code');
-    parentEntre('677000001', $nouveau)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
-});
-
-it('refuse de choisir son code si le secrétariat a donné un autre code entre-temps', function () {
-    $code = donnerAcces($this->tuteurLuc)->json('data.code');
-    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.doit_choisir_code', true);
-    $session = session()->all();
-
-    $this->travel(2)->seconds();
-    donnerAcces($this->tuteurLuc)->assertOk();
-
-    app('auth')->forgetGuards();
-    $this->withSession($session);
-    choisirCode('482915')->assertStatus(410);
 });

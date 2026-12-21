@@ -344,7 +344,8 @@ function CompteEnseignant({ e, onClose }: { e: Enseignant; onClose: () => void }
 /* =========================================================
  * Accès à l'espace parent
  * Les identifiants sont remis à chaque parent, en privé : par WhatsApp ou en personne.
- * Le code n'est jamais enregistré en clair : il n'est affiché qu'une fois, ici.
+ * Démonstration : le code est inventé ici. Avec le serveur (décision 106), il est gardé
+ * haché pour la connexion et chiffré pour « Voir le code ».
  * ======================================================= */
 const nouveauCode = () => String(Math.floor(100000 + Math.random() * 900000));
 
@@ -358,7 +359,7 @@ export function RemiseAcces({ parentId, onClose }: { parentId: number; onClose: 
   const renouvellement = !!p.acces;
   const enfants = visibles(etat.eleves).filter((e) => e.parentIds.includes(p.id));
   const telOkP = telOk(p.telephone);
-  const message = `Bonjour ${p.nom}, voici vos identifiants pour l’espace parents du ${ecole.nom}${enfants.length ? ` (${enfants.map((e) => e.prenom).join(', ')})` : ''}.\n\nLien : ${lienEcole}\nIdentifiant : ${p.telephone}\nCode provisoire : ${code}\n\nÀ la première connexion, vous choisirez votre propre mot de passe. Ne partagez ce code avec personne.`;
+  const message = `Bonjour ${p.nom}, voici vos identifiants pour l’espace parents du ${ecole.nom}${enfants.length ? ` (${enfants.map((e) => e.prenom).join(', ')})` : ''}.\n\nLien : ${lienEcole}\nIdentifiant : ${p.telephone}\nCode : ${code}\n\nGardez ce code pour vos prochaines connexions. Ne le partagez avec personne.`;
 
   const enregistrer = (canal: 'WhatsApp' | 'En personne') => {
     modifier('parents', p.id, { acces: { remisLe: isoMinute(new Date()), par: utilisateur, canal } }, {
@@ -399,14 +400,14 @@ export function RemiseAcces({ parentId, onClose }: { parentId: number; onClose: 
       ) : (
         <div className="space-y-3">
           {renouvellement && <Note ton="feutre">Dès que ce nouveau code est remis, l’ancien ne fonctionne plus.</Note>}
-          {[['Lien de l’école', lienEcole], ['Identifiant (téléphone)', p.telephone], ['Code provisoire', code]].map(([k, v]) => (
+          {[['Lien de l’école', lienEcole], ['Identifiant (téléphone)', p.telephone], ['Code', code]].map(([k, v]) => (
             <div key={k} className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
-              <span className="min-w-0"><span className="block text-[13px] text-encre-doux">{k}</span><span className={k === 'Code provisoire' ? 'font-mono text-[22px] font-bold tracking-[0.2em]' : 'font-semibold'}>{v}</span></span>
+              <span className="min-w-0"><span className="block text-[13px] text-encre-doux">{k}</span><span className={k === 'Code' ? 'font-mono text-[22px] font-bold tracking-[0.2em]' : 'font-semibold'}>{v}</span></span>
               <IconButton icon={Copy} label={`Copier : ${k}`} onClick={() => navigator.clipboard?.writeText(v).then(() => toast('Copié.'), () => undefined)} />
             </div>
           ))}
           <p className="text-[13px] leading-relaxed text-encre-doux">
-            Remettez ces informations <b>à ce parent uniquement</b> : en message WhatsApp privé, ou en personne au secrétariat. Ne les mettez jamais dans le groupe. Le code ne sera plus affiché après fermeture.
+            Remettez ces informations <b>à ce parent uniquement</b> : en message WhatsApp privé, ou en personne au secrétariat. Ne les mettez jamais dans le groupe. Avec le serveur, ce code reste le même et « Voir le code » permet de le revoir.
           </p>
           {envoye && <Note>WhatsApp s’est ouvert avec le message prêt. Envoyez-le, puis confirmez ci-dessous.</Note>}
         </div>

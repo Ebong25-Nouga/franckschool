@@ -35,7 +35,7 @@ final class ArchiveEcole
     ];
 
     /** Colonnes jamais copiées (mots de passe, jetons, clés du téléphone…). */
-    private const COLONNES_EXCLUES = '/password|mot_de_passe|token|secret|jeton|hash|remember|two_factor|endpoint|p256dh|auth|adresse_ip|navigateur|api_?key|cle_api|code_acces|(^|_)(otp|pin)($|_)/i';
+    private const COLONNES_EXCLUES = '/password|mot_de_passe|token|secret|jeton|hash|remember|two_factor|endpoint|p256dh|auth|adresse_ip|navigateur|api_?key|cle_api|code_acces|code_parent|(^|_)(otp|pin)($|_)/i';
 
     /** @return string chemin du .zip (à effacer après l'envoi) */
     public function creer(Etablissement $ecole): string
