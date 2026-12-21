@@ -107,8 +107,19 @@ final class Notifier
      */
     public function administrateurs(): Collection
     {
+        return $this->membres(['administrateur']);
+    }
+
+    /**
+     * Les comptes actifs de l'école de ces types (« professeur », « secretaire »…).
+     *
+     * @param  list<string>  $types
+     * @return Collection<int, Utilisateur>
+     */
+    public function membres(array $types): Collection
+    {
         $ids = DB::table('etablissement_utilisateurs')->where('etablissement_id', $this->ecole->id())
-            ->where('statut', 'actif')->where('type_compte', 'administrateur')
+            ->where('statut', 'actif')->whereIn('type_compte', $types)
             ->distinct()->pluck('utilisateur_id');
 
         return $this->valides($ids->all());

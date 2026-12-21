@@ -11,6 +11,7 @@ use App\Http\Controllers\Ecole\AbonnementEnLigneController;
 use App\Http\Controllers\Ecole\AbsencesController;
 use App\Http\Controllers\Ecole\AnciennesAnneesController;
 use App\Http\Controllers\Ecole\AnneesScolairesController;
+use App\Http\Controllers\Ecole\AnnoncesController;
 use App\Http\Controllers\Ecole\AppelsController;
 use App\Http\Controllers\Ecole\BulletinsController;
 use App\Http\Controllers\Ecole\BulletinsParentController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Ecole\ClassesController;
 use App\Http\Controllers\Ecole\ClotureController;
 use App\Http\Controllers\Ecole\DatesSaisieController;
 use App\Http\Controllers\Ecole\DepenseController;
+use App\Http\Controllers\Ecole\DocumentsController;
 use App\Http\Controllers\Ecole\ElevesController;
 use App\Http\Controllers\Ecole\EmploisDuTempsController;
 use App\Http\Controllers\Ecole\EnseignantsController;
@@ -94,6 +96,18 @@ Route::middleware(['droit:secretaires.gerer', 'throttle:60,1'])->group(function 
     Route::post('secretaires/{secretaire}/desactiver', [SecretairesController::class, 'desactiver'])->whereNumber('secretaire');
     Route::post('secretaires/{secretaire}/reactiver', [SecretairesController::class, 'reactiver'])->whereNumber('secretaire');
     Route::post('secretaires/{secretaire}/acces', [SecretairesController::class, 'donnerAcces'])->whereNumber('secretaire')->middleware('throttle:30,1');
+});
+
+// Lot 9e-4 : documents administratifs numérotés et annonces de l'école.
+Route::middleware(['droit:documents', 'throttle:60,1'])->group(function () {
+    Route::get('documents', [DocumentsController::class, 'lister']);
+    Route::get('documents/eleves', [DocumentsController::class, 'eleves']);
+    Route::post('documents', [DocumentsController::class, 'creer']);
+});
+Route::middleware(['droit:annonces', 'throttle:60,1'])->group(function () {
+    Route::get('annonces', [AnnoncesController::class, 'lister']);
+    Route::post('annonces', [AnnoncesController::class, 'publier'])->middleware('throttle:20,1');
+    Route::post('annonces/{annonce}/retirer', [AnnoncesController::class, 'retirer'])->whereNumber('annonce');
 });
 
 // Étape 1d : emplois du temps (une grille par classe ; celle de l'enseignant

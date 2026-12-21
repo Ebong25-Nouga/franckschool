@@ -9,16 +9,18 @@ import { ecole } from '@/data/demo';
 const echapper = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 export const html = (s: string | number) => echapper(String(s));
 
-export function entete(titre: string, numero?: string) {
+/** En mode serveur, `infos` donne la vraie école (nom, ville, année) au lieu de celle de la démonstration. */
+export function entete(titre: string, numero?: string, infos?: { nom: string; ville: string | null; annee: string }) {
+  const ligne = infos ? html(infos.ville ?? '') : `${html(ecole.quartier)}, ${html(ecole.ville)} · ${html(ecole.telephone)}<br/><i>${html(ecole.devise)}</i>`;
   return `
   <header class="entete">
     <div class="bilingue">
       <p><b>RÉPUBLIQUE DU CAMEROUN</b><br/>Paix – Travail – Patrie<br/>MINESEC</p>
-      <p class="centre"><b>${html(ecole.nom.toUpperCase())}</b><br/>${html(ecole.quartier)}, ${html(ecole.ville)} · ${html(ecole.telephone)}<br/><i>${html(ecole.devise)}</i></p>
+      <p class="centre"><b>${html((infos?.nom ?? ecole.nom).toUpperCase())}</b><br/>${ligne}</p>
       <p class="droite"><b>REPUBLIC OF CAMEROON</b><br/>Peace – Work – Fatherland<br/>MINESEC</p>
     </div>
     <h1>${html(titre)}</h1>
-    ${numero ? `<p class="numero">N° ${html(numero)} · Année scolaire ${html(ecole.annee)}</p>` : ''}
+    ${numero ? `<p class="numero">N° ${html(numero)} · Année scolaire ${html(infos?.annee ?? ecole.annee)}</p>` : ''}
   </header>`;
 }
 
@@ -42,9 +44,9 @@ const STYLE = `
   p { margin: 6px 0; }
 `;
 
-export function imprimer(titre: string, corps: string) {
+export function imprimer(titre: string, corps: string, nomEcole: string = ecole.nom) {
   imprimerDocument(`<!doctype html><html lang="fr"><head><meta charset="utf-8"/><title>${html(titre)}</title><style>${STYLE}</style></head><body>${corps}
-    <p class="pied">Document édité le ${new Date().toLocaleString('fr-FR')} par Franck School · ${html(ecole.nom)}</p></body></html>`);
+    <p class="pied">Document édité le ${new Date().toLocaleString('fr-FR')} par Franck School · ${html(nomEcole)}</p></body></html>`);
 }
 
 /** Imprime un document HTML complet (par exemple les bulletins, qui ont leur propre mise en page). */

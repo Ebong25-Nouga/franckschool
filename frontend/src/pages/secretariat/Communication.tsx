@@ -8,6 +8,7 @@ import { ecole } from '@/data/demo';
 import { ecole as adresseEcole, MODE_API } from '@/lib/api';
 import { AttenteServeur, useServeur } from '@/lib/serveur';
 import { entete, html, imprimer, telechargerCsv } from '@/lib/imprimer';
+import { AnnoncesServeur, DocumentsServeur } from './CommunicationServeur';
 import { BoutonsRetrait, Champ, ChoisirEleve, dateFr, dateHeureFr, Liste, montant, nomEleve, Note, Saisie, useDroit, Zone } from './commun';
 import { isoJour, isoMinute, type EleveS } from './donnees';
 import { useSecretariat, visibles } from './store';
@@ -24,6 +25,10 @@ const typesDocument = [
 type TypeDoc = (typeof typesDocument)[number]['type'];
 
 export function Documents() {
+  return MODE_API ? <DocumentsServeur /> : <DocumentsDemo />;
+}
+
+function DocumentsDemo() {
   const { etat, ajouter, numeroDocument, utilisateur } = useSecretariat();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -98,6 +103,10 @@ export function Documents() {
  * Annonces
  * ======================================================= */
 export function Annonces({ sansTitre = false }: { sansTitre?: boolean }) {
+  return MODE_API ? <AnnoncesServeur sansTitre={sansTitre} /> : <AnnoncesDemo sansTitre={sansTitre} />;
+}
+
+function AnnoncesDemo({ sansTitre }: { sansTitre: boolean }) {
   const { etat, ajouter, retirer, utilisateur } = useSecretariat();
   const toast = useToast();
   const classes = visibles(etat.classes).map((c) => c.nom);

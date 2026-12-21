@@ -6,8 +6,10 @@ use App\Domaines\Caisse\Modeles\DemandeRemboursement;
 use App\Domaines\Caisse\Modeles\FraisScolaire;
 use App\Domaines\Caisse\Modeles\Paiement;
 use App\Domaines\Eleves\Modeles\Inscription;
+use App\Domaines\Structure\Modeles\AnneeScolaire;
 use App\Socle\Temps\HeureLocale;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Ce qu'un élève doit, a payé et doit encore pour l'année, avec ses
@@ -92,5 +94,24 @@ final class SituationEleve
             'recu' => $p->recu === null ? null : ['id' => $p->recu->id, 'numero' => $p->recu->numero],
             'repartition' => $p->repartition->map(fn ($r) => ['libelle' => $r->libelle, 'montant' => $r->montant_affecte])->values()->all(),
         ];
+    }
+
+    /**
+     * Scolarité attendue et versée (moins l'argent déjà rendu) pour chaque inscription.
+     *
+     * @param  Collection<int, Inscription>  $inscrits
+     * @return array<int, array{0: int, 1: int}> [attendu, versé] rangés par id d'inscription
+     */
+    public static function attenduEtVerse(?AnneeScolaire $annee, Collection $inscrits): array
+    {
+        $frais = $annee === null ? collect() : FraisScolaire::where('annee_scolaire_id', $annee->id)->where('type', 'scolarite')->get()->keyBy('niveau_id');
+        $paiements = $frais->isEmpty() ? collect() : Paiement::valides()->whereIn('inscription_id', $inscrits->modelKeys())
+            ->whereIn('frais_scolaire_id', $frais->modelKeys())->get(['id', 'inscription_id', 'montant']);
+        $rendus = self::rendusParPaiement($paiements->pluck('id')->all());
+        $payes = $paiements->groupBy('inscription_id')->map(fn ($l) => (int) $l->sum('montant') - (int) $l->sum(fn (Paiement $p) => $rendus[$p->id] ?? 0));
+
+        return $inscrits->mapWithKeys(fn (Inscription $i) => [$i->id => [
+            (int) ($frais->get($i->classe?->niveau_id)?->montant_total ?? 0), (int) ($payes[$i->id] ?? 0),
+        ]])->all();
     }
 }

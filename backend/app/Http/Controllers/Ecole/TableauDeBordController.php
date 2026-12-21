@@ -7,8 +7,6 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Bulletins\Modeles\Bulletin;
 use App\Domaines\Caisse\Modeles\ClotureCaisse;
 use App\Domaines\Caisse\Modeles\DemandeRemboursement;
-use App\Domaines\Caisse\Modeles\FraisScolaire;
-use App\Domaines\Caisse\Modeles\Paiement;
 use App\Domaines\Caisse\Modeles\Transaction;
 use App\Domaines\Caisse\SituationEleve;
 use App\Domaines\Eleves\Modeles\Inscription;
@@ -120,7 +118,7 @@ class TableauDeBordController extends Controller
         $attendu = 0;
         $paye = 0;
         $impayes = 0;
-        foreach ($this->scolarite($annee, $inscrits) as [$total, $verse]) {
+        foreach (SituationEleve::attenduEtVerse($annee, $inscrits) as [$total, $verse]) {
             $attendu += $total;
             $paye += $verse;
             $impayes += $verse < $total ? 1 : 0;
@@ -146,25 +144,6 @@ class TableauDeBordController extends Controller
     }
 
     /**
-     * Scolarité attendue et versée (moins l'argent déjà rendu) pour chaque inscription.
-     *
-     * @param  Collection<int, Inscription>  $inscrits
-     * @return array<int, array{0: int, 1: int}> [attendu, versé] rangés par id d'inscription
-     */
-    private function scolarite(?AnneeScolaire $annee, Collection $inscrits): array
-    {
-        $frais = $annee === null ? collect() : FraisScolaire::where('annee_scolaire_id', $annee->id)->where('type', 'scolarite')->get()->keyBy('niveau_id');
-        $paiements = $frais->isEmpty() ? collect() : Paiement::valides()->whereIn('inscription_id', $inscrits->modelKeys())
-            ->whereIn('frais_scolaire_id', $frais->modelKeys())->get(['id', 'inscription_id', 'montant']);
-        $rendus = SituationEleve::rendusParPaiement($paiements->modelKeys());
-        $payes = $paiements->groupBy('inscription_id')->map(fn ($l) => (int) $l->sum('montant') - (int) $l->sum(fn (Paiement $p) => $rendus[$p->id] ?? 0));
-
-        return $inscrits->mapWithKeys(fn (Inscription $i) => [$i->id => [
-            (int) ($frais->get($i->classe?->niveau_id)?->montant_total ?? 0), (int) ($payes[$i->id] ?? 0),
-        ]])->all();
-    }
-
-    /**
      * Page « Statistiques » (direction et secrétariat) : effectifs filles/garçons, statuts,
      * absences par classe, et — avec un droit d'argent — recouvrement par classe et
      * recettes/dépenses des 14 derniers jours.
@@ -179,7 +158,7 @@ class TableauDeBordController extends Controller
             ->whereIn('statut', Inscription::STATUTS_EN_COURS)->whereHas('eleve')->with(['classe:id,niveau_id', 'eleve:id,sexe'])->get();
         $classes = $annee === null ? collect() : Classe::where('annee_scolaire_id', $annee->id)->orderBy('nom')->get(['id', 'nom']);
         $absences = AbsenceRetard::whereIn('inscription_id', $inscrits->modelKeys())->get(['inscription_id'])->countBy('inscription_id');
-        $scolarite = $argent ? $this->scolarite($annee, $inscrits) : [];
+        $scolarite = $argent ? SituationEleve::attenduEtVerse($annee, $inscrits) : [];
 
         $parClasse = $classes->map(function (Classe $c) use ($inscrits, $absences, $scolarite, $argent) {
             $liste = $inscrits->where('classe_id', $c->id);

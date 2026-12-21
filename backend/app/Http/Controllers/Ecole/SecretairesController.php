@@ -25,11 +25,11 @@ use Illuminate\Validation\ValidationException;
  */
 class SecretairesController extends Controller
 {
-    public function __construct(private EcoleCourante $ecole, private Journaliser $journal) {}
+    // Résolus à chaque appel : le contrôleur est gardé d'une requête à l'autre, l'école courante non.
 
     public function lister(): JsonResponse
     {
-        $ids = DB::table('etablissement_utilisateurs')->where('etablissement_id', $this->ecole->id())
+        $ids = DB::table('etablissement_utilisateurs')->where('etablissement_id', app(EcoleCourante::class)->id())
             ->where('type_compte', 'secretaire')->pluck('utilisateur_id');
         $droits = $this->droitsDe($ids->all());
 
@@ -54,7 +54,7 @@ class SecretairesController extends Controller
             ]);
             $membre->executer($compte, 'secretaire', $request->user());
             $this->ecrireDroits($compte, $donnees['droits'], $request->user());
-            $this->journal->ecrire($request->user(), 'creation', 'Secrétaires', 'utilisateur', $compte->id,
+            app(Journaliser::class)->ecrire($request->user(), 'creation', 'Secrétaires', 'utilisateur', $compte->id,
                 "Secrétaire {$compte->nomComplet()} créée avec ".count($donnees['droits']).' droit(s)');
 
             return $compte;
@@ -68,7 +68,7 @@ class SecretairesController extends Controller
         $this->verifier($secretaire);
         $donnees = $request->validate($this->reglesFiche($secretaire), $this->messages());
         $secretaire->update($this->fiche($donnees));
-        $this->journal->ecrire($request->user(), 'modification', 'Secrétaires', 'utilisateur', $secretaire->id,
+        app(Journaliser::class)->ecrire($request->user(), 'modification', 'Secrétaires', 'utilisateur', $secretaire->id,
             "Informations de {$secretaire->nomComplet()} modifiées");
 
         return $this->une($secretaire);
@@ -89,7 +89,7 @@ class SecretairesController extends Controller
             $ajoutes = array_values(array_diff($apres, $avant));
             $retires = array_values(array_diff($avant, $apres));
             if ($ajoutes !== [] || $retires !== []) {
-                $this->journal->ecrire($request->user(), 'modification', 'Secrétaires', 'utilisateur', $secretaire->id,
+                app(Journaliser::class)->ecrire($request->user(), 'modification', 'Secrétaires', 'utilisateur', $secretaire->id,
                     "Droits de {$secretaire->nomComplet()} changés", ['avant' => ['retires' => $retires], 'apres' => ['ajoutes' => $ajoutes]]);
             }
         });
@@ -129,7 +129,7 @@ class SecretairesController extends Controller
                 throw ValidationException::withMessages(['compte' => 'Elle a déjà choisi son mot de passe. Si elle l\'a oublié, elle clique « Mot de passe oublié » sur la page de l\'école.']);
             }
             $jeton = LienActivation::donner($compte, $request->user());
-            $this->journal->ecrire($request->user(), 'modification', 'Comptes', 'utilisateur', $compte->id,
+            app(Journaliser::class)->ecrire($request->user(), 'modification', 'Comptes', 'utilisateur', $compte->id,
                 "Accès donné à {$compte->nomComplet()} : lien pour choisir son mot de passe (72 h)");
 
             return $jeton;
@@ -159,7 +159,7 @@ class SecretairesController extends Controller
             if ($apres === 'desactive') {
                 $compte->fermerSessions();
             }
-            $this->journal->ecrire($request->user(), 'modification', 'Secrétaires', 'utilisateur', $compte->id,
+            app(Journaliser::class)->ecrire($request->user(), 'modification', 'Secrétaires', 'utilisateur', $compte->id,
                 "Secrétaire {$compte->nomComplet()} {$quoi}", ['avant' => ['statut' => $avant], 'apres' => ['statut' => $apres]]);
         });
 
@@ -169,7 +169,7 @@ class SecretairesController extends Controller
     /** Seules les secrétaires de l'école courante sont visibles : sinon 404. */
     private function verifier(Utilisateur $secretaire): void
     {
-        $estSecretaire = DB::table('etablissement_utilisateurs')->where('etablissement_id', $this->ecole->id())
+        $estSecretaire = DB::table('etablissement_utilisateurs')->where('etablissement_id', app(EcoleCourante::class)->id())
             ->where('utilisateur_id', $secretaire->id)->where('type_compte', 'secretaire')->exists();
         abort_unless($estSecretaire, 404);
     }
@@ -178,12 +178,12 @@ class SecretairesController extends Controller
     private function ecrireDroits(Utilisateur $compte, array $codes, ?Utilisateur $auteur): void
     {
         $ids = DB::table('permissions')->whereIn('code', $codes)->where('portee', 'etablissement')->pluck('id');
-        $base = DB::table('utilisateur_permissions')->where('etablissement_id', $this->ecole->id())->where('utilisateur_id', $compte->id);
+        $base = DB::table('utilisateur_permissions')->where('etablissement_id', app(EcoleCourante::class)->id())->where('utilisateur_id', $compte->id);
         (clone $base)->whereNotIn('permission_id', $ids)->delete();
         $deja = (clone $base)->pluck('permission_id');
         $maintenant = now();
         DB::table('utilisateur_permissions')->insert($ids->diff($deja)->map(fn (int $id) => [
-            'etablissement_id' => $this->ecole->id(), 'utilisateur_id' => $compte->id, 'permission_id' => $id,
+            'etablissement_id' => app(EcoleCourante::class)->id(), 'utilisateur_id' => $compte->id, 'permission_id' => $id,
             'attribue_par' => $auteur?->id, 'created_at' => $maintenant, 'updated_at' => $maintenant,
         ])->values()->all());
     }
@@ -195,7 +195,7 @@ class SecretairesController extends Controller
     private function droitsDe(array $ids): array
     {
         return DB::table('utilisateur_permissions as up')->join('permissions as p', 'p.id', '=', 'up.permission_id')
-            ->where('up.etablissement_id', $this->ecole->id())->whereIn('up.utilisateur_id', $ids)
+            ->where('up.etablissement_id', app(EcoleCourante::class)->id())->whereIn('up.utilisateur_id', $ids)
             ->whereIn('p.code', self::codes())->orderBy('p.code')->get(['up.utilisateur_id', 'p.code'])
             ->groupBy('utilisateur_id')->map(fn ($l) => $l->pluck('code')->all())->all();
     }
@@ -226,7 +226,7 @@ class SecretairesController extends Controller
             'prenom' => [$requis, 'string', 'max:100'],
             // L'e-mail sert au lien d'accès : obligatoire, unique dans l'école.
             'email' => [$requis, 'email:rfc', 'max:150', Rule::unique('utilisateurs', 'email')
-                ->where('etablissement_id', $this->ecole->id())->whereNull('deleted_at')->ignore($actuel?->id)],
+                ->where('etablissement_id', app(EcoleCourante::class)->id())->whereNull('deleted_at')->ignore($actuel?->id)],
             'telephone' => ['sometimes', 'nullable', 'string', 'max:30', $this->telephoneValide($actuel)],
         ];
     }
@@ -257,7 +257,7 @@ class SecretairesController extends Controller
 
                 return;
             }
-            $pris = Utilisateur::where('etablissement_id', $this->ecole->id())->where('telephone', Telephone::normaliser((string) $valeur))
+            $pris = Utilisateur::where('etablissement_id', app(EcoleCourante::class)->id())->where('telephone', Telephone::normaliser((string) $valeur))
                 ->when($actuel !== null, fn ($q) => $q->whereKeyNot($actuel->id))->exists();
             if ($pris) {
                 $echec('Ce numéro est déjà utilisé par un autre compte de l\'école.');
