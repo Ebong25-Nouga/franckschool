@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DUREE, HAUTEUR, LARGEUR, Presentation } from '@/video/Presentation';
+import { t } from '@/lib/langue';
 
 const etapes = [
   { label: 'Inscrire', debut: 0 },
@@ -89,12 +90,12 @@ export function VideoPresentation() {
           variant="outline"
           size="icon-lg"
           onClick={() => (lecture ? ref.current?.pause() : ref.current?.play())}
-          aria-label={lecture ? 'Mettre la vidéo en pause' : 'Lire la vidéo'}
+          aria-label={lecture ? t('Mettre la vidéo en pause') : t('Lire la vidéo')}
           className="rounded-full border-white/25 bg-white/[0.06] text-white hover:bg-white/15 hover:text-white"
         >
           {lecture ? <Pause /> : <Play />}
         </Button>
-        <ol className="flex flex-wrap justify-center gap-1.5" aria-label="Étapes de la vidéo">
+        <ol className="flex flex-wrap justify-center gap-1.5" aria-label={t('Étapes de la vidéo')}>
           {etapes.map((e, i) => (
             <li key={e.label}>
               <button
@@ -105,7 +106,7 @@ export function VideoPresentation() {
                 aria-current={i === actuelle ? 'step' : undefined}
                 className={`h-9 cursor-pointer rounded-full px-4 text-[13px] font-semibold transition-colors ${i === actuelle ? 'bg-white text-brand-900' : 'bg-white/[0.06] text-brand-100 ring-1 ring-inset ring-white/15 hover:bg-white/15'}`}
               >
-                {i + 1}. {e.label}
+                {i + 1}. {t(e.label)}
               </button>
             </li>
           ))}

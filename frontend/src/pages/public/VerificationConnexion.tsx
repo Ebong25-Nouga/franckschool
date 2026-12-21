@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CadreAuth } from './CadreAuth';
 import { api, ErreurApi } from '../../lib/api';
+import { t } from '@/lib/langue';
 
 /**
  * Page du lien « Est-ce bien vous ? » (lot 9a, décision 101).
@@ -46,31 +47,31 @@ export default function VerificationConnexion() {
   const heure = (iso: string) => new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Douala', dateStyle: 'short', timeStyle: 'short' });
 
   return (
-    <CadreAuth titre="Administration centrale" texte="Chaque connexion est confirmée depuis votre boîte e-mail.">
+    <CadreAuth titre={t('Administration centrale')} texte={t('Chaque connexion est confirmée depuis votre boîte e-mail.')}>
       {fin ? (
         <>
           <span className={`grid size-14 place-items-center rounded-2xl ${fin.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-stylo-50 text-stylo'}`}>
             {fin.ok ? <CheckCircle2 className="size-7" aria-hidden /> : <ShieldAlert className="size-7" aria-hidden />}
           </span>
-          <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{fin.ok ? 'Connexion confirmée' : 'Connexion non confirmée'}</h1>
-          <p className="mt-2 text-encre-doux" role="status">{fin.texte}</p>
+          <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{fin.ok ? t('Connexion confirmée') : t('Connexion non confirmée')}</h1>
+          <p className="mt-2 text-encre-doux" role="status">{t(fin.texte)}</p>
         </>
       ) : !demande ? (
-        <p className="flex items-center gap-2 text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> Chargement…</p>
+        <p className="flex items-center gap-2 text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> {t('Chargement…')}</p>
       ) : (
         <>
           <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-700"><ShieldCheck className="size-7" aria-hidden /></span>
-          <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">Est-ce bien vous ?</h1>
+          <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{t('Est-ce bien vous ?')}</h1>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            <dt className="text-encre-doux">Heure</dt><dd>{heure(demande.date)}</dd>
-            <dt className="text-encre-doux">Adresse IP</dt><dd>{demande.ip}</dd>
-            <dt className="text-encre-doux">Appareil</dt><dd>{demande.appareil ?? 'inconnu'}</dd>
+            <dt className="text-encre-doux">{t('Heure')}</dt><dd>{heure(demande.date)}</dd>
+            <dt className="text-encre-doux">{t('Adresse IP')}</dt><dd>{t(demande.ip)}</dd>
+            <dt className="text-encre-doux">{t('Appareil')}</dt><dd>{demande.appareil ?? t('inconnu')}</dd>
           </dl>
-          <p className="mt-6 font-semibold">Choisissez le nombre affiché sur votre écran de connexion :</p>
+          <p className="mt-6 font-semibold">{t('Choisissez le nombre affiché sur votre écran de connexion :')}</p>
           {erreur && (
             <div role="alert" className="mt-3 flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-              {erreur}
+              {t(erreur)}
             </div>
           )}
           <div className="mt-4 grid grid-cols-3 gap-3">
@@ -80,9 +81,9 @@ export default function VerificationConnexion() {
               </button>
             ))}
           </div>
-          <p className="mt-3 text-sm text-encre-doux">Attention : un mauvais nombre annule la connexion.</p>
+          <p className="mt-3 text-sm text-encre-doux">{t('Attention : un mauvais nombre annule la connexion.')}</p>
           <button type="button" disabled={envoi} onClick={() => void repondre({ refus: true })} className="mt-8 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] font-semibold text-stylo-700 ring-1 ring-inset ring-stylo-200 hover:bg-stylo-50 disabled:opacity-60">
-            <ShieldAlert className="size-4" aria-hidden /> Ce n’est pas moi
+            <ShieldAlert className="size-4" aria-hidden /> {t('Ce n’est pas moi')}
           </button>
         </>
       )}

@@ -59,5 +59,7 @@ export function useLangue(): Langue {
 /** Le texte dans la langue choisie. Les {nom} sont remplacés : t('Bonjour {nom}', { nom: 'Awa' }). */
 export function t(fr: string, valeurs?: Record<string, string | number>): string {
   const texte = courante === 'en' ? (en[fr] ?? fr) : fr;
+  // Développement seulement : note les textes encore sans traduction (outil du lot 10c).
+  if (import.meta.env.DEV && courante === 'en' && !(fr in en)) ((globalThis as { __manquants?: Set<string> }).__manquants ??= new Set()).add(fr);
   return valeurs ? texte.replace(/\{(\w+)\}/g, (m, cle: string) => (cle in valeurs ? String(valeurs[cle]) : m)) : texte;
 }

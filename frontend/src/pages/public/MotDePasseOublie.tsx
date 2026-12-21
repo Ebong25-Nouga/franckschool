@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from '@/components/ui/input-otp';
 import { cn } from '@/lib/utils';
 import { CadreAuth } from './CadreAuth';
+import { t } from '@/lib/langue';
 
 /*
  * Récupération du mot de passe (interface 1, cahier des charges § 4.1).
@@ -52,24 +53,24 @@ export default function MotDePasseOublie({ depuisLien = false }: { depuisLien?: 
 
   return (
     <CadreAuth
-      titre={titres[etape][0]}
-      texte={titres[etape][1]}
+      titre={t(titres[etape][0])}
+      texte={t(titres[etape][1])}
       retour={{ to: '/connexion', label: 'Retour à la connexion' }}
     >
       {etape === 'demande' && (
         <>
-          <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Mot de passe oublié</h1>
-          <p className="mt-2 text-encre-doux">Indiquez l’e-mail ou le numéro de téléphone de votre compte. Nous vous envoyons de quoi choisir un nouveau mot de passe.</p>
+          <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Mot de passe oublié')}</h1>
+          <p className="mt-2 text-encre-doux">{t('Indiquez l’e-mail ou le numéro de téléphone de votre compte. Nous vous envoyons de quoi choisir un nouveau mot de passe.')}</p>
           <form onSubmit={demander} className="mt-9 flex flex-col gap-5" noValidate>
-            {erreur && <Alerte texte={erreur} />}
+            {erreur && <Alerte texte={t(erreur)} />}
             <div>
-              <label htmlFor="id" className="field-label">E-mail ou téléphone</label>
-              <input id="id" value={id} onChange={(e) => setId(e.target.value)} className="field-input" autoComplete="username" placeholder="nom@ecole.cm ou 6XX XX XX XX" aria-invalid={!!erreur} />
-              <p className="field-hint">Par e-mail, vous recevez un lien. Par téléphone, vous recevez un code par SMS.</p>
+              <label htmlFor="id" className="field-label">{t('E-mail ou téléphone')}</label>
+              <input id="id" value={id} onChange={(e) => setId(e.target.value)} className="field-input" autoComplete="username" placeholder={t('nom@ecole.cm ou 6XX XX XX XX')} aria-invalid={!!erreur} />
+              <p className="field-hint">{t('Par e-mail, vous recevez un lien. Par téléphone, vous recevez un code par SMS.')}</p>
             </div>
             <button type="submit" disabled={envoi} className={boutonPrincipal}>
               {envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {envoi ? 'Envoi en cours…' : 'Recevoir le lien ou le code'}
+              {envoi ? t('Envoi en cours…') : t('Recevoir le lien ou le code')}
             </button>
           </form>
         </>
@@ -78,12 +79,12 @@ export default function MotDePasseOublie({ depuisLien = false }: { depuisLien?: 
       {etape === 'lien' && (
         <div role="status">
           <span className="grid size-14 place-items-center rounded-2xl bg-valide-50 text-valide"><MailCheck className="size-7" aria-hidden /></span>
-          <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Vérifiez votre messagerie</h1>
+          <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Vérifiez votre messagerie')}</h1>
           {/* Même message, que le compte existe ou non */}
-          <p className="mt-3 text-encre-doux">Si un compte correspond à <b className="text-encre">{id.trim()}</b>, un e-mail avec un lien de réinitialisation vient de partir. Le lien reste valable 60 minutes.</p>
+          <p className="mt-3 text-encre-doux">{t('Si un compte correspond à')} <b className="text-encre">{id.trim()}</b>{t(', un e-mail avec un lien de réinitialisation vient de partir. Le lien reste valable 60 minutes.')}</p>
           <div className="mt-8 flex flex-col gap-3">
-            <button onClick={() => setEtape('demande')} className="min-h-11 cursor-pointer rounded-[10px] text-sm font-semibold text-brand-700 ring-1 ring-inset ring-papier-ligne hover:bg-brand-50/50">Utiliser une autre adresse</button>
-            <Link to="/reinitialiser" className="text-center text-[13px] text-encre-pale underline-offset-2 hover:underline">Démonstration : ouvrir le lien reçu</Link>
+            <button onClick={() => setEtape('demande')} className="min-h-11 cursor-pointer rounded-[10px] text-sm font-semibold text-brand-700 ring-1 ring-inset ring-papier-ligne hover:bg-brand-50/50">{t('Utiliser une autre adresse')}</button>
+            <Link to="/reinitialiser" className="text-center text-[13px] text-encre-pale underline-offset-2 hover:underline">{t('Démonstration : ouvrir le lien reçu')}</Link>
           </div>
         </div>
       )}
@@ -134,11 +135,11 @@ function SaisieCode({ tel, onValide, onChanger }: { tel: string; onValide: () =>
   return (
     <div>
       <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-700"><MessageSquareText className="size-7" aria-hidden /></span>
-      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Saisissez le code reçu</h1>
-      <p className="mt-3 text-encre-doux">Un code à 6 chiffres a été envoyé par SMS au <b className="whitespace-nowrap text-encre chiffres">{masquer(tel)}</b>.</p>
+      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Saisissez le code reçu')}</h1>
+      <p className="mt-3 text-encre-doux">{t('Un code à 6 chiffres a été envoyé par SMS au')} <b className="whitespace-nowrap text-encre chiffres">{masquer(tel)}</b>.</p>
 
       <div className="mt-8 flex flex-col gap-4">
-        <label htmlFor="code" className="field-label">Code de vérification</label>
+        <label htmlFor="code" className="field-label">{t('Code de vérification')}</label>
         <InputOTP
           ref={champ}
           id="code"
@@ -170,12 +171,12 @@ function SaisieCode({ tel, onValide, onChanger }: { tel: string; onValide: () =>
           </InputOTPGroup>
         </InputOTP>
         <p id="code-aide" className={cn('min-h-5 text-[13px]', erreur ? 'font-semibold text-stylo' : 'text-encre-doux')}>
-          {verif ? 'Vérification…' : erreur || 'Démonstration : le code est 482 137.'}
+          {verif ? t('Vérification…') : t(erreur) || t('Démonstration : le code est 482 137.')}
         </p>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-papier-ligne pt-5 text-sm">
-        <button onClick={onChanger} className="cursor-pointer font-semibold text-encre-doux hover:text-encre">Changer de numéro</button>
+        <button onClick={onChanger} className="cursor-pointer font-semibold text-encre-doux hover:text-encre">{t('Changer de numéro')}</button>
         <button
           disabled={attente > 0}
           onClick={() => {
@@ -186,7 +187,7 @@ function SaisieCode({ tel, onValide, onChanger }: { tel: string; onValide: () =>
           }}
           className="cursor-pointer font-semibold text-brand-700 hover:underline disabled:cursor-default disabled:text-encre-pale disabled:no-underline"
         >
-          {attente > 0 ? `Renvoyer le code dans ${attente} s` : 'Renvoyer le code'}
+          {attente > 0 ? `Renvoyer le code dans ${attente} s` : t('Renvoyer le code')}
         </button>
       </div>
     </div>
@@ -221,14 +222,14 @@ function NouveauMotDePasse({ onFini }: { onFini: () => void }) {
 
   return (
     <>
-      <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Nouveau mot de passe</h1>
-      <p className="mt-2 text-encre-doux">Il remplacera l’ancien sur tous vos appareils.</p>
+      <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Nouveau mot de passe')}</h1>
+      <p className="mt-2 text-encre-doux">{t('Il remplacera l’ancien sur tous vos appareils.')}</p>
       <form onSubmit={enregistrer} className="mt-9 flex flex-col gap-5" noValidate>
         <div>
-          <label htmlFor="n-mdp" className="field-label">Nouveau mot de passe</label>
+          <label htmlFor="n-mdp" className="field-label">{t('Nouveau mot de passe')}</label>
           <div className="relative">
             <input id="n-mdp" type={voir ? 'text' : 'password'} autoComplete="new-password" value={mdp} onChange={(e) => setMdp(e.target.value)} className="field-input pr-12" aria-describedby="regles" aria-invalid={essai && !ok} />
-            <button type="button" onClick={() => setVoir(!voir)} className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-encre-pale hover:text-encre" aria-label={voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+            <button type="button" onClick={() => setVoir(!voir)} className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-encre-pale hover:text-encre" aria-label={voir ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}>
               {voir ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
             </button>
           </div>
@@ -238,7 +239,7 @@ function NouveauMotDePasse({ onFini }: { onFini: () => void }) {
                 <span key={n} className={cn('h-1.5 rounded-full', force >= n ? (force <= 1 ? 'bg-stylo' : force === 2 ? 'bg-orange' : 'bg-valide') : 'bg-papier-2')} />
               ))}
             </div>
-            <span className="w-20 text-right text-xs font-semibold text-encre-doux">{mdp ? niveaux[force] : ''}</span>
+            <span className="w-20 text-right text-xs font-semibold text-encre-doux">{mdp ? t(niveaux[force]) : ''}</span>
           </div>
           <ul id="regles" className="mt-3 flex flex-col gap-1.5 text-[13px]">
             {regles.map((r) => {
@@ -246,23 +247,23 @@ function NouveauMotDePasse({ onFini }: { onFini: () => void }) {
               return (
                 <li key={r.id} className={cn('flex items-center gap-2', v ? 'text-valide' : essai ? 'text-stylo' : 'text-encre-doux')}>
                   {v ? <Check className="size-3.5" aria-hidden /> : <X className="size-3.5" aria-hidden />}
-                  {r.label}
-                  <span className="sr-only">{v ? ' : respecté' : ' : pas encore respecté'}</span>
+                  {t(r.label)}
+                  <span className="sr-only">{v ? t(' : respecté') : t(' : pas encore respecté')}</span>
                 </li>
               );
             })}
           </ul>
         </div>
         <div>
-          <label htmlFor="c-mdp" className="field-label">Confirmer le mot de passe</label>
+          <label htmlFor="c-mdp" className="field-label">{t('Confirmer le mot de passe')}</label>
           <input id="c-mdp" type={voir ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="field-input" aria-invalid={essai && !identiques} aria-describedby="c-aide" />
           <p id="c-aide" className={cn('field-hint', essai && !identiques && 'font-semibold text-stylo')}>
-            {confirm && identiques ? '✓ Les deux mots de passe sont identiques.' : essai && !identiques ? 'Les deux mots de passe ne sont pas identiques.' : 'Retapez le même mot de passe.'}
+            {confirm && identiques ? t('✓ Les deux mots de passe sont identiques.') : essai && !identiques ? t('Les deux mots de passe ne sont pas identiques.') : t('Retapez le même mot de passe.')}
           </p>
         </div>
         <button type="submit" disabled={envoi} className={boutonPrincipal}>
           {envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {envoi ? 'Enregistrement…' : 'Enregistrer le nouveau mot de passe'}
+          {envoi ? t('Enregistrement…') : t('Enregistrer le nouveau mot de passe')}
         </button>
       </form>
     </>
@@ -275,9 +276,9 @@ function Termine() {
   return (
     <div role="status">
       <span className="grid size-14 place-items-center rounded-2xl bg-valide-50 text-valide"><CheckCircle2 className="size-7" aria-hidden /></span>
-      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Mot de passe modifié</h1>
-      <p className="mt-3 text-encre-doux">Votre nouveau mot de passe est enregistré. Par sécurité, vous avez été déconnecté de vos autres appareils.</p>
-      <button onClick={() => nav('/connexion')} className={cn(boutonPrincipal, 'mt-8')}>Se connecter</button>
+      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Mot de passe modifié')}</h1>
+      <p className="mt-3 text-encre-doux">{t('Votre nouveau mot de passe est enregistré. Par sécurité, vous avez été déconnecté de vos autres appareils.')}</p>
+      <button onClick={() => nav('/connexion')} className={cn(boutonPrincipal, 'mt-8')}>{t('Se connecter')}</button>
     </div>
   );
 }
@@ -286,7 +287,7 @@ function Alerte({ texte }: { texte: string }) {
   return (
     <div role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700">
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {texte}
+      {t(texte)}
     </div>
   );
 }

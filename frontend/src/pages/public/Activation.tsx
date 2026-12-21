@@ -5,6 +5,7 @@ import { ErreurApi, MODE_API } from '@/lib/api';
 import { activerCompte, lireActivation, type InfosActivation } from '@/lib/etablissementsServeur';
 import { cn } from '@/lib/utils';
 import { CadreAuth } from './CadreAuth';
+import { t } from '@/lib/langue';
 
 /*
  * « Choisir mon mot de passe » (lot 7b, décision 091).
@@ -37,9 +38,9 @@ export default function Activation() {
   }, [jeton]);
 
   return (
-    <CadreAuth titre="Bienvenue sur FRANCK SCHOOL." texte="Votre école est ouverte. Choisissez votre mot de passe : vous seul le connaîtrez, même l’équipe FRANCK SCHOOL ne le voit pas.">
-      {etat.etape === 'chargement' && <p className="flex items-center gap-2 text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden />Vérification du lien…</p>}
-      {etat.etape === 'invalide' && <LienInvalide message={etat.message} />}
+    <CadreAuth titre={t('Bienvenue sur FRANCK SCHOOL.')} texte={t('Votre école est ouverte. Choisissez votre mot de passe : vous seul le connaîtrez, même l’équipe FRANCK SCHOOL ne le voit pas.')}>
+      {etat.etape === 'chargement' && <p className="flex items-center gap-2 text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden />{t('Vérification du lien…')}</p>}
+      {etat.etape === 'invalide' && <LienInvalide message={t(etat.message)} />}
       {etat.etape === 'formulaire' && <Formulaire jeton={jeton} infos={etat.infos} onFini={(lienEcole) => setEtat({ etape: 'termine', lienEcole })} />}
       {etat.etape === 'termine' && <Termine lienEcole={etat.lienEcole} />}
     </CadreAuth>
@@ -74,21 +75,20 @@ function Formulaire({ jeton, infos, onFini }: { jeton: string; infos: InfosActiv
 
   return (
     <>
-      <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Choisir mon mot de passe</h1>
+      <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Choisir mon mot de passe')}</h1>
       <p className="mt-2 text-encre-doux">
-        Bonjour {infos.prenom}, vous êtes administrateur de <b className="text-encre">{infos.ecole}</b>.
-        Votre identifiant de connexion : <b className="break-all text-encre">{infos.email}</b>.
+        {t('Bonjour')} {t(infos.prenom)}{t(', vous êtes administrateur de')} <b className="text-encre">{t(infos.ecole)}</b>{t('. Votre identifiant de connexion :')} <b className="break-all text-encre">{t(infos.email)}</b>.
       </p>
-      {infos.expire_le && <p className="mt-1 text-[13px] text-encre-doux">Ce lien marche jusqu’au {new Date(infos.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}, une seule fois.</p>}
+      {infos.expire_le && <p className="mt-1 text-[13px] text-encre-doux">{t('Ce lien marche jusqu’au')} {new Date(infos.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}{t(', une seule fois.')}</p>}
       <form onSubmit={(e) => void enregistrer(e)} className="mt-8 flex flex-col gap-5" noValidate>
         {erreur && (
-          <div role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />{erreur}</div>
+          <div role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />{t(erreur)}</div>
         )}
         <div>
-          <label htmlFor="a-mdp" className="field-label">Mot de passe</label>
+          <label htmlFor="a-mdp" className="field-label">{t('Mot de passe')}</label>
           <div className="relative">
             <input id="a-mdp" type={voir ? 'text' : 'password'} autoComplete="new-password" value={mdp} onChange={(e) => setMdp(e.target.value)} className="field-input pr-12" aria-describedby="a-regles" aria-invalid={essai && !ok} autoFocus />
-            <button type="button" onClick={() => setVoir(!voir)} className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-encre-pale hover:text-encre" aria-label={voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+            <button type="button" onClick={() => setVoir(!voir)} className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-encre-pale hover:text-encre" aria-label={voir ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}>
               {voir ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
             </button>
           </div>
@@ -98,25 +98,25 @@ function Formulaire({ jeton, infos, onFini }: { jeton: string; infos: InfosActiv
               return (
                 <li key={r.id} className={cn('flex items-center gap-2', v ? 'text-valide' : essai ? 'text-stylo' : 'text-encre-doux')}>
                   {v ? <Check className="size-3.5" aria-hidden /> : <X className="size-3.5" aria-hidden />}
-                  {r.label}
-                  <span className="sr-only">{v ? ' : respecté' : ' : pas encore respecté'}</span>
+                  {t(r.label)}
+                  <span className="sr-only">{v ? t(' : respecté') : t(' : pas encore respecté')}</span>
                 </li>
               );
             })}
           </ul>
         </div>
         <div>
-          <label htmlFor="a-confirm" className="field-label">Retaper le mot de passe</label>
+          <label htmlFor="a-confirm" className="field-label">{t('Retaper le mot de passe')}</label>
           <input id="a-confirm" type={voir ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="field-input" aria-invalid={essai && !identiques} aria-describedby="a-confirm-aide" />
           <p id="a-confirm-aide" className={cn('field-hint', essai && !identiques && 'font-semibold text-stylo')}>
-            {confirm && identiques ? '✓ Les deux mots de passe sont identiques.' : essai && !identiques ? 'Les deux mots de passe ne sont pas identiques.' : 'Retapez le même mot de passe.'}
+            {confirm && identiques ? t('✓ Les deux mots de passe sont identiques.') : essai && !identiques ? t('Les deux mots de passe ne sont pas identiques.') : t('Retapez le même mot de passe.')}
           </p>
         </div>
         <button type="submit" disabled={envoi} className={bouton}>
           {envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {envoi ? 'Enregistrement…' : 'Enregistrer et activer mon compte'}
+          {envoi ? t('Enregistrement…') : t('Enregistrer et activer mon compte')}
         </button>
-        {!MODE_API && <p className="text-[13px] text-encre-doux">Démonstration : rien n’est envoyé.</p>}
+        {!MODE_API && <p className="text-[13px] text-encre-doux">{t('Démonstration : rien n’est envoyé.')}</p>}
       </form>
     </>
   );
@@ -126,9 +126,9 @@ function LienInvalide({ message }: { message: string }) {
   return (
     <div role="alert">
       <span className="grid size-14 place-items-center rounded-2xl bg-stylo-50 text-stylo"><Link2Off className="size-7" aria-hidden /></span>
-      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Ce lien ne marche plus</h1>
-      <p className="mt-3 text-encre-doux">{message}</p>
-      <p className="mt-3 text-encre-doux">Le nouveau lien arrivera par WhatsApp.</p>
+      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Ce lien ne marche plus')}</h1>
+      <p className="mt-3 text-encre-doux">{t(message)}</p>
+      <p className="mt-3 text-encre-doux">{t('Le nouveau lien arrivera par WhatsApp.')}</p>
     </div>
   );
 }
@@ -137,10 +137,10 @@ function Termine({ lienEcole }: { lienEcole: string }) {
   return (
     <div role="status">
       <span className="grid size-14 place-items-center rounded-2xl bg-valide-50 text-valide"><CheckCircle2 className="size-7" aria-hidden /></span>
-      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Votre compte est prêt</h1>
-      <p className="mt-3 text-encre-doux">Votre mot de passe est enregistré. Gardez-le pour vous.</p>
-      <p className="mt-3 rounded-xl bg-papier px-4 py-3 text-sm">Adresse de votre école : <b className="break-all font-mono">franckschool.cm/{lienEcole}</b></p>
-      <Link to="/connexion" className={cn(bouton, 'mt-8')}>Se connecter</Link>
+      <h1 className="mt-6 font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Votre compte est prêt')}</h1>
+      <p className="mt-3 text-encre-doux">{t('Votre mot de passe est enregistré. Gardez-le pour vous.')}</p>
+      <p className="mt-3 rounded-xl bg-papier px-4 py-3 text-sm">{t('Adresse de votre école :')} <b className="break-all font-mono">{t('franckschool.cm/')}{t(lienEcole)}</b></p>
+      <Link to="/connexion" className={cn(bouton, 'mt-8')}>{t('Se connecter')}</Link>
     </div>
   );
 }

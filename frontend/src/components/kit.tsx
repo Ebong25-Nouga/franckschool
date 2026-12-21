@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createPortal } from 'react-dom';
 import { note as fmtNote, sequences } from '../data/demo';
 import { placementFenetre } from '../lib/fenetre';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Boutons
@@ -52,8 +53,8 @@ export function IconButton({ icon: Icon, label, onClick, tone = 'neutre', classN
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
-      title={label}
+      aria-label={t(label)}
+      title={t(label)}
       className={clsx(
         'grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg transition-colors duration-150',
         tone === 'neutre' && 'text-encre-doux hover:bg-papier-2 hover:text-encre',
@@ -84,7 +85,7 @@ export function PanelHead({ title, hint, action, icon: Icon }: { title: string; 
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="text-[17px] font-semibold leading-tight tracking-[-0.01em] text-encre">{title}</h2>
+          <h2 className="text-[17px] font-semibold leading-tight tracking-[-0.01em] text-encre">{t(title)}</h2>
           {hint && <p className="mt-0.5 text-[13px] text-encre-doux">{hint}</p>}
         </div>
       </div>
@@ -117,11 +118,11 @@ export function Figure({ label, value, unit, detail, tone = 'encre', icon: Icon 
     <div className="min-w-0">
       <p className="flex items-center gap-1.5 text-[13px] font-medium text-encre-doux">
         {Icon && <Icon className="size-3.5" aria-hidden />}
-        {label}
+        {t(label)}
       </p>
       <p className={clsx('mt-1.5 flex flex-wrap items-baseline gap-x-1.5 font-display font-bold tracking-[-0.03em] chiffres', tone === 'stylo' ? 'text-stylo' : tone === 'valide' ? 'text-valide' : 'text-encre')}>
-        <span className="whitespace-nowrap text-[26px] leading-none sm:text-[30px]">{value}</span>
-        {unit && <span className="text-sm font-semibold tracking-normal text-encre-doux">{unit}</span>}
+        <span className="whitespace-nowrap text-[26px] leading-none sm:text-[30px]">{t(value)}</span>
+        {unit && <span className="text-sm font-semibold tracking-normal text-encre-doux">{t(unit)}</span>}
       </p>
       {detail && <div className="mt-2 text-[13px] leading-snug text-encre-doux">{detail}</div>}
     </div>
@@ -185,7 +186,7 @@ export function Avatar({ name, size = 'md', className, photo }: { name: string; 
         className,
       )}
     >
-      {initials}
+      {t(initials)}
     </span>
   );
 }
@@ -196,9 +197,9 @@ export function Avatar({ name, size = 'md', className, photo }: { name: string; 
 export function SearchInput({ value, onChange, placeholder, label, className }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; className?: string }) {
   return (
     <label className={clsx('relative block w-full', className)}>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{t(label)}</span>
       <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="field-input pl-10" />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={t(placeholder)} className="field-input pl-10" />
     </label>
   );
 }
@@ -206,10 +207,10 @@ export function SearchInput({ value, onChange, placeholder, label, className }: 
 export function Select({ label, value, onChange, options, hideLabel, className }: { label: string; value: string; onChange: (v: string) => void; options: string[]; hideLabel?: boolean; className?: string }) {
   return (
     <label className={clsx('block min-w-0', className)}>
-      <span className={hideLabel ? 'sr-only' : 'field-label'}>{label}</span>
+      <span className={hideLabel ? 'sr-only' : 'field-label'}>{t(label)}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="field-input">
         {options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o}>{t(o)}</option>
         ))}
       </select>
     </label>
@@ -219,7 +220,7 @@ export function Select({ label, value, onChange, options, hideLabel, className }
 /* Contrôle segmenté (onglets compacts) */
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[]; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex min-w-0 max-w-full self-start overflow-x-auto rounded-[11px] bg-papier-2 p-1">
+    <div role="tablist" aria-label={t(label)} className="inline-flex min-w-0 max-w-full self-start overflow-x-auto rounded-[11px] bg-papier-2 p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -231,7 +232,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
             value === o.value ? 'bg-white text-encre shadow-feuille' : 'text-encre-doux hover:text-encre',
           )}
         >
-          {o.label}
+          {t(o.label)}
           {o.count !== undefined && <span className={clsx('rounded-full px-1.5 text-[11px] chiffres', value === o.value ? 'bg-brand-50 text-brand-700' : 'bg-white/70')}>{o.count}</span>}
         </button>
       ))}
@@ -246,7 +247,7 @@ export function Gauge({ value, label, showValue = true, className }: { value: nu
   const v = Math.max(0, Math.min(100, Math.round(value)));
   const tone = v >= 100 ? 'bg-valide' : v >= 50 ? 'bg-brand-600' : v > 0 ? 'bg-orange' : 'bg-stylo';
   return (
-    <div className={clsx('flex items-center gap-2.5', className)} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+    <div className={clsx('flex items-center gap-2.5', className)} role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={t(label)}>
       <div className="h-[6px] min-w-16 flex-1 overflow-hidden rounded-full bg-papier-2">
         <div className={clsx('h-full rounded-full transition-[width] duration-500', tone)} style={{ width: `${Math.max(v, 3)}%` }} />
       </div>
@@ -263,14 +264,14 @@ export function Table({ head, children, caption, minWidth = 720 }: { head: (stri
     // « relative » : les textes réservés aux lecteurs d'écran (sr-only) restent dans la zone défilante
     <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm" style={{ minWidth }}>
-        <caption className="sr-only">{caption}</caption>
+        <caption className="sr-only">{t(caption)}</caption>
         {head.length > 0 && <thead>
           <tr className="border-y border-papier-ligne/80 bg-papier/60">
             {head.map((h, i) => {
               const c = typeof h === 'string' ? { label: h } : h;
               return (
                 <th key={c.label + i} scope="col" className={clsx('whitespace-nowrap px-5 py-2.5 text-xs font-semibold text-encre-doux first:pl-6 last:pr-6', c.align === 'right' && 'text-right', c.align === 'center' && 'text-center')}>
-                  {c.sr ? <span className="sr-only">{c.label}</span> : c.label}
+                  {c.sr ? <span className="sr-only">{t(c.label)}</span> : t(c.label)}
                 </th>
               );
             })}
@@ -299,8 +300,8 @@ export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIc
       <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-papier-2 text-encre-doux">
         <Icon className="size-6" aria-hidden />
       </span>
-      <p className="mt-4 font-display text-lg font-semibold text-encre">{title}</p>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-encre-doux">{text}</p>
+      <p className="mt-4 font-display text-lg font-semibold text-encre">{t(title)}</p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-encre-doux">{t(text)}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -330,17 +331,17 @@ export function Modal({ title, lead, onClose, children, footer, width = 'max-w-x
   // Rendue directement dans <body> : un parent animé (transform) décalerait la fenêtre
   return createPortal(
     <div className={clsx('fixed inset-0 z-50', !ancree && 'flex items-center justify-center p-4 sm:p-6')} role="dialog" aria-modal="true" aria-labelledby="modal-titre">
-      <button className="absolute inset-0 cursor-default bg-encre/45 backdrop-blur-[2px]" aria-label="Fermer" tabIndex={-1} onClick={onClose} />
+      <button className="absolute inset-0 cursor-default bg-encre/45 backdrop-blur-[2px]" aria-label={t('Fermer')} tabIndex={-1} onClick={onClose} />
       <div
         className={clsx('relative flex w-full animate-pop flex-col overflow-hidden rounded-2xl bg-white shadow-leve', width, ancree && 'absolute left-1/2 w-[calc(100%-2rem)] -translate-x-1/2')}
         style={{ maxHeight: place.hauteurMax, ...(ancree ? { top: place.haut! } : {}) }}
       >
         <header className="flex items-start justify-between gap-4 border-b border-papier-ligne/70 px-5 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
-            <h2 id="modal-titre" className="text-xl font-bold tracking-[-0.02em]">{title}</h2>
-            {lead && <p className="mt-1 text-sm text-encre-doux">{lead}</p>}
+            <h2 id="modal-titre" className="text-xl font-bold tracking-[-0.02em]">{t(title)}</h2>
+            {lead && <p className="mt-1 text-sm text-encre-doux">{t(lead)}</p>}
           </div>
-          <IconButton icon={X} label="Fermer" onClick={onClose} />
+          <IconButton icon={X} label={t('Fermer')} onClick={onClose} />
         </header>
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-5 py-4 sm:px-6">{footer}</footer>}
@@ -355,8 +356,8 @@ export function Drawer({ onClose, children, label }: { onClose: () => void; chil
   const [place] = useState(placementFenetre);
   const ancree = place.haut !== null;
   return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={label}>
-      <button className="absolute inset-0 cursor-default bg-encre/40 backdrop-blur-[2px]" aria-label="Fermer" tabIndex={-1} onClick={onClose} />
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t(label)}>
+      <button className="absolute inset-0 cursor-default bg-encre/40 backdrop-blur-[2px]" aria-label={t('Fermer')} tabIndex={-1} onClick={onClose} />
       <div
         className={clsx('absolute right-0 flex w-full max-w-[480px] animate-glisse flex-col bg-white shadow-leve', ancree ? 'rounded-l-2xl' : 'inset-y-0')}
         style={ancree ? { top: place.haut!, height: place.hauteurMax } : undefined}
@@ -376,16 +377,16 @@ export function Feuille({ titre, onClose, children, pied }: { titre: string; onC
   const [place] = useState(placementFenetre);
   const ancree = place.haut !== null;
   return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={titre}>
-      <button className="absolute inset-0 cursor-default bg-encre/45 backdrop-blur-[2px]" aria-label="Fermer" tabIndex={-1} onClick={onClose} />
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={t(titre)}>
+      <button className="absolute inset-0 cursor-default bg-encre/45 backdrop-blur-[2px]" aria-label={t('Fermer')} tabIndex={-1} onClick={onClose} />
       <div
         className={clsx('absolute inset-x-0 mx-auto flex max-w-[560px] animate-monte flex-col bg-white shadow-leve', ancree ? 'rounded-3xl' : 'bottom-0 max-h-[85dvh] min-h-[50dvh] rounded-t-3xl')}
         style={ancree ? { top: place.haut!, maxHeight: Math.round(place.hauteurMax * 0.9) } : undefined}
       >
         <span className="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-full bg-papier-ligne" aria-hidden />
         <div className="flex items-center justify-between px-4 pb-1 pt-2">
-          <p className="font-display text-[19px] font-semibold text-encre">{titre}</p>
-          <button type="button" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-[12px] text-encre-doux ring-1 ring-papier-ligne hover:bg-papier" aria-label="Fermer"><X className="size-[18px]" aria-hidden /></button>
+          <p className="font-display text-[19px] font-semibold text-encre">{t(titre)}</p>
+          <button type="button" onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-[12px] text-encre-doux ring-1 ring-papier-ligne hover:bg-papier" aria-label={t('Fermer')}><X className="size-[18px]" aria-hidden /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         {pied && <div className="border-t border-papier-ligne/70 px-4 py-3">{pied}</div>}
@@ -411,10 +412,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end sm:px-6">
-        {items.map((t) => (
-          <div key={t.id} className="pointer-events-auto flex max-w-md animate-pop items-start gap-3 rounded-xl bg-encre px-4 py-3 text-sm text-white shadow-leve">
+        {items.map((x) => (
+          <div key={x.id} className="pointer-events-auto flex max-w-md animate-pop items-start gap-3 rounded-xl bg-encre px-4 py-3 text-sm text-white shadow-leve">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#6EE7B7]" aria-hidden />
-            <span>{t.msg}</span>
+            <span>{t(x.msg)}</span>
           </div>
         ))}
       </div>
@@ -430,13 +431,13 @@ export const useToast = () => useContext(ToastCtx);
  * ======================================================= */
 export function SequenceRail({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
   return (
-    <div className={clsx('grid grid-cols-3 gap-2', compact ? 'gap-1.5' : 'sm:gap-3')} aria-label="Avancement de l'année scolaire">
-      {[1, 2, 3].map((t) => (
-        <div key={t} className="min-w-0">
-          {!compact && <p className={clsx('mb-1.5 text-xs font-semibold', dark ? 'text-brand-200' : 'text-encre-doux')}>{t === 1 ? '1er' : `${t}e`} trimestre</p>}
+    <div className={clsx('grid grid-cols-3 gap-2', compact ? 'gap-1.5' : 'sm:gap-3')} aria-label={t('Avancement de l\'année scolaire')}>
+      {[1, 2, 3].map((x) => (
+        <div key={x} className="min-w-0">
+          {!compact && <p className={clsx('mb-1.5 text-xs font-semibold', dark ? 'text-brand-200' : 'text-encre-doux')}>{x === 1 ? t('1er') : `${x}e`} {t('trimestre')}</p>}
           <div className="grid grid-cols-2 gap-1">
             {sequences
-              .filter((s) => s.trimestre === t)
+              .filter((s) => s.trimestre === x)
               .map((s) => (
                 <div
                   key={s.n}
@@ -452,8 +453,8 @@ export function SequenceRail({ dark = false, compact = false }: { dark?: boolean
                   {s.etat === 'en_cours' && <span className="absolute bottom-0 left-0 h-[3px] rounded-full bg-feutre" style={{ width: `${s.saisie}%` }} aria-hidden />}
                   {!compact && (
                     <span className="relative block">
-                      <span className="block text-[13px] font-bold leading-none"><span className="sm:hidden">S{s.n}</span><span className="hidden sm:inline">Séq. {s.n}</span></span>
-                      <span className="mt-1 hidden truncate text-[11px] font-medium opacity-80 sm:block">{s.etat === 'en_cours' ? `${s.saisie} % saisi` : s.etat === 'cloturee' ? 'Clôturée' : s.debut}</span>
+                      <span className="block text-[13px] font-bold leading-none"><span className="sm:hidden">{t('S')}{s.n}</span><span className="hidden sm:inline">{t('Séq.')} {s.n}</span></span>
+                      <span className="mt-1 hidden truncate text-[11px] font-medium opacity-80 sm:block">{s.etat === 'en_cours' ? t('{n} % saisi', { n: s.saisie ?? 0 }) : s.etat === 'cloturee' ? t('Clôturée') : t(s.debut)}</span>
                     </span>
                   )}
                 </div>

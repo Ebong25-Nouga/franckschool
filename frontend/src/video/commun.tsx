@@ -5,6 +5,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from 'remotion';
+import { t } from '@/lib/langue';
 
 export const FPS = 30;
 export const ENCRE = '#0A1038';
@@ -53,9 +54,9 @@ export function Etape({ n, titre, sousTitre }: { n: number; titre: string; sousT
     <div style={{ position: 'absolute', left: 110, top: 96, opacity: anim(f, 0, 14), translate: `${anim(f, 0, 18, -30, 0)}px 0px` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
         <span style={{ width: 58, height: 58, borderRadius: 18, background: FEUTRE, color: TEXTE, display: 'grid', placeItems: 'center', fontFamily: DISPLAY, fontWeight: 800, fontSize: 30 }}>{n}</span>
-        <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 54, letterSpacing: '-0.03em' }}>{titre}</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 800, fontSize: 54, letterSpacing: '-0.03em' }}>{t(titre)}</span>
       </div>
-      <p style={{ margin: '18px 0 0 76px', fontSize: 28, color: '#C2CFFC', maxWidth: 620, lineHeight: 1.35 }}>{sousTitre}</p>
+      <p style={{ margin: '18px 0 0 76px', fontSize: 28, color: '#C2CFFC', maxWidth: 620, lineHeight: 1.35 }}>{t(sousTitre)}</p>
     </div>
   );
 }

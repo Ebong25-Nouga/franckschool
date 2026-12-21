@@ -5,6 +5,7 @@ import { CadreAuth } from './CadreAuth';
 import ConnexionCentrale from './ConnexionCentrale';
 import ConnexionEcoleServeur from './ConnexionEcoleServeur';
 import { api, ErreurApi } from '../../lib/api';
+import { t } from '@/lib/langue';
 
 /**
  * Mode serveur : franckschool.cm/<lien> (lot 9a, décision 101).
@@ -35,8 +36,8 @@ export default function Adresse() {
   const valeur = resultat?.lien === lien ? resultat.valeur : null;
   if (!valeur) {
     return (
-      <CadreAuth titre="Votre école, partout avec vous." texte="Chaque établissement a son propre lien de connexion.">
-        <p className="flex items-center gap-2 text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> Chargement…</p>
+      <CadreAuth titre={t('Votre école, partout avec vous.')} texte={t('Chaque établissement a son propre lien de connexion.')}>
+        <p className="flex items-center gap-2 text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> {t('Chargement…')}</p>
       </CadreAuth>
     );
   }
@@ -44,15 +45,15 @@ export default function Adresse() {
   if (valeur.type === 'ecole') return <ConnexionEcoleServeur key={valeur.lien} lien={valeur.lien} nom={valeur.nom} />;
 
   return (
-    <CadreAuth titre="Votre école, partout avec vous." texte="Chaque établissement a son propre lien de connexion.">
+    <CadreAuth titre={t('Votre école, partout avec vous.')} texte={t('Chaque établissement a son propre lien de connexion.')}>
       <span className="grid size-14 place-items-center rounded-2xl bg-stylo-50 text-stylo"><School className="size-7" aria-hidden /></span>
-      <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{valeur.type === 'introuvable' ? 'École introuvable' : 'Page indisponible'}</h1>
+      <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{valeur.type === 'introuvable' ? t('École introuvable') : t('Page indisponible')}</h1>
       <p className="mt-2 text-encre-doux">
         {valeur.type === 'introuvable'
           ? `Le lien « franckschool.cm/${lien} » ne correspond à aucun établissement. Vérifiez le lien reçu, ou demandez-le au secrétariat.`
-          : valeur.texte}
+          : t(valeur.texte)}
       </p>
-      <Link to="/connexion" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-[10px] bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800">Connexion générale <ArrowRight className="size-4" aria-hidden /></Link>
+      <Link to="/connexion" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-[10px] bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800">{t('Connexion générale')} <ArrowRight className="size-4" aria-hidden /></Link>
     </CadreAuth>
   );
 }

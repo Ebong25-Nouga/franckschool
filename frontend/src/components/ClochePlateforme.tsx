@@ -8,6 +8,7 @@ import { IconeCategorie, PastillePriorite, quandCourt } from '../pages/plateform
 import { MODE_API } from '../lib/api';
 import { useServeur } from '../lib/serveur';
 import type { TableauApi } from '../pages/plateforme/PlateformeServeur';
+import { t } from '@/lib/langue';
 
 /** Mode serveur : la cloche compte ce qui attend une action (demandes, paiements, remboursements, échéances). */
 function ClocheATraiter() {
@@ -77,16 +78,16 @@ function ClocheDemo() {
         <div className="fixed inset-x-3 top-[68px] z-40 animate-pop overflow-hidden rounded-2xl bg-white shadow-leve sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[400px]">
           <div className="flex items-center justify-between gap-3 border-b border-papier-ligne/70 px-4 py-3.5">
             <p className="flex items-center gap-2 font-display text-[17px] font-semibold">
-              Notifications {nonLues.length > 0 && <span className="rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white">{nonLues.length}</span>}
+              {t('Notifications')} {nonLues.length > 0 && <span className="rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white">{nonLues.length}</span>}
             </p>
             {nonLues.length > 0 && (
-              <button onClick={toutLire} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Tout marquer comme lu</button>
+              <button onClick={toutLire} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">{t('Tout marquer comme lu')}</button>
             )}
           </div>
           {nonLues.length === 0 ? (
             <div className="px-5 py-10 text-center text-sm text-encre-doux">
               <CheckCheck className="mx-auto mb-2 size-6 text-valide" aria-hidden />
-              Tout est lu.
+              {t('Tout est lu.')}
             </div>
           ) : (
             <ul className="max-h-[min(60vh,460px)] divide-y divide-papier-ligne/70 overflow-y-auto">
@@ -102,7 +103,7 @@ function ClocheDemo() {
                     <IconeCategorie c={n.categorie} petite />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-start justify-between gap-2">
-                        <span className="text-[13.5px] font-semibold leading-snug text-encre">{n.titre}</span>
+                        <span className="text-[13.5px] font-semibold leading-snug text-encre">{t(n.titre)}</span>
                         <PastillePriorite p={n.priorite} />
                       </span>
                       <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-encre-doux">{n.message}</span>
@@ -114,7 +115,7 @@ function ClocheDemo() {
             </ul>
           )}
           <Link to="/plateforme/notifications" onClick={() => setOuvert(false)} className="block border-t border-papier-ligne/70 px-4 py-3 text-center text-[13.5px] font-semibold text-brand-700 hover:bg-papier">
-            Voir toutes les notifications{nonLues.length > 5 ? ` (${nonLues.length})` : ''} →
+            {t('Voir toutes les notifications')}{nonLues.length > 5 ? ` (${nonLues.length})` : ''} →
           </Link>
         </div>
       )}

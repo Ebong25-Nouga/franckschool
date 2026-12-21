@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarClock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MODE_API } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/langue';
 
 /** État de l'abonnement envoyé par le serveur avec le profil de la direction (décision 094). */
 export interface EtatAbonnement {
@@ -31,14 +32,14 @@ export function BandeauAbonnement({ etat }: { etat?: EtatAbonnement | null }) {
       <p>
         {aPayer ? (
           <>
-            <b>Abonnement à payer.</b> Il est terminé depuis le {date(etat.date_fin)}. Tout fonctionne encore jusqu’au <b>{date(etat.fin_acces)}</b> ; ensuite l’accès sera bloqué. Aucune donnée n’est supprimée.
+            <b>{t('Abonnement à payer.')}</b> {t('Il est terminé depuis le')} {date(etat.date_fin)}{t('. Tout fonctionne encore jusqu’au')} <b>{date(etat.fin_acces)}</b> {t('; ensuite l’accès sera bloqué. Aucune donnée n’est supprimée.')}
           </>
         ) : (
           <>
-            <b>{etat.est_essai ? 'Fin de l’essai gratuit' : 'Fin de l’abonnement'} {quand}</b> (le {date(etat.date_fin)}). Pensez à le renouveler pour continuer sans coupure.
+            <b>{etat.est_essai ? 'Fin de l’essai gratuit' : 'Fin de l’abonnement'} {quand}</b> {t('(le')} {date(etat.date_fin)}{t('). Pensez à le renouveler pour continuer sans coupure.')}
           </>
         )}
-        {MODE_API && <> <Link to="/direction/abonnement" className="font-semibold underline underline-offset-2">Renouveler en ligne</Link></>}
+        {MODE_API && <> <Link to="/direction/abonnement" className="font-semibold underline underline-offset-2">{t('Renouveler en ligne')}</Link></>}
       </p>
     </div>
   );

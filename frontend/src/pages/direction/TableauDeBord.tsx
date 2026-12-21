@@ -58,7 +58,7 @@ export default function TableauDeBord() {
           {aDecider.length === 0 ? (
             <p className="text-sm text-brand-200">Toutes les notes, bulletins, remboursements et écarts ont été traités.</p>
           ) : (
-            <div className="grid flex-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
               {aDecider.map((a) => (
                 <Link key={a.to + a.titre} to={a.to} className="group flex items-center gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/[0.12]">
                   <span className="min-w-0 flex-1">

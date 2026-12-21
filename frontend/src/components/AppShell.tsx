@@ -175,7 +175,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
       <div className="relative flex items-center gap-3 px-5 pb-5 pt-6">
         <img src={logoFranck} alt="" className="size-10 rounded-xl shadow-[0_0_0_1px_rgb(255_255_255/0.12)]" />
         <div className="min-w-0 leading-tight">
-          <p className="font-display text-[17px] font-extrabold tracking-[-0.01em] text-white">Franck School</p>
+          <p className="font-display text-[17px] font-extrabold tracking-[-0.01em] text-white">{t('Franck School')}</p>
           <p className="truncate text-xs font-medium text-brand-300">{libelleEspace[s.espace]}</p>
         </div>
       </div>
@@ -184,15 +184,15 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
         <div className="relative mx-4 mb-5 rounded-xl bg-white/[0.06] px-3.5 py-3 ring-1 ring-inset ring-white/10">
           <p className="truncate text-[13px] font-semibold text-white">{ecole.nom}</p>
           <p className="mt-0.5 text-xs text-brand-300">
-            Année {ecole.annee}, séquence 2
+            {t('Année')} {ecole.annee}{t(', séquence 2')}
           </p>
         </div>
       )}
 
-      <nav aria-label="Navigation principale" className="relative flex-1 space-y-6 overflow-y-auto px-3 pb-6">
+      <nav aria-label={t('Navigation principale')} className="relative flex-1 space-y-6 overflow-y-auto px-3 pb-6">
         {navigation(s).map((g, i) => (
           <div key={g.titre ?? i}>
-            {g.titre && <p className="mb-1.5 px-3 text-xs font-semibold text-brand-400">{g.titre}</p>}
+            {g.titre && <p className="mb-1.5 px-3 text-xs font-semibold text-brand-400">{t(g.titre)}</p>}
             <ul className="space-y-0.5">
               {g.items.map((it) => (
                 <li key={it.to}>
@@ -210,7 +210,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
                     {({ isActive }) => (
                       <>
                         <it.icon className={clsx('size-[18px] shrink-0', isActive ? 'text-brand-700' : 'text-brand-300 group-hover:text-white')} strokeWidth={2} aria-hidden />
-                        <span className="flex-1 truncate">{it.label}</span>
+                        <span className="flex-1 truncate">{t(it.label)}</span>
                         {it.badge ? (
                           <span className={clsx('grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5', it.urgent ? 'bg-stylo text-white' : 'bg-feutre text-encre')} aria-label={it.badge === '!' ? 'Dernière sauvegarde échouée' : `${it.badge} ${it.urgent ? 'non lues' : 'en attente'}`}>
                             {it.badge}
@@ -229,7 +229,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
       {s.espace === 'secretaire' && (
         <div className="relative mx-4 mb-4 flex gap-2.5 rounded-xl bg-white/[0.06] p-3 text-xs leading-relaxed text-brand-200 ring-1 ring-inset ring-white/10">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-feutre" aria-hidden />
-          Votre menu affiche uniquement les modules que l’administrateur vous a ouverts.
+          {t('Votre menu affiche uniquement les modules que l’administrateur vous a ouverts.')}
         </div>
       )}
     </div>
@@ -268,9 +268,9 @@ function Notifications() {
       {ouvert && (
         <div className="absolute right-0 top-12 z-40 w-[min(380px,calc(100vw-2rem))] animate-pop overflow-hidden rounded-2xl bg-white shadow-leve">
           <div className="flex items-center justify-between border-b border-papier-ligne/70 px-5 py-4">
-            <p className="font-display text-[17px] font-semibold">Notifications</p>
+            <p className="font-display text-[17px] font-semibold">{t('Notifications')}</p>
             <button onClick={() => setLues(notifications.map((n) => n.id))} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">
-              Tout marquer comme lu
+              {t('Tout marquer comme lu')}
             </button>
           </div>
           <ul className="max-h-[60vh] divide-y divide-papier-ligne/70 overflow-y-auto">
@@ -281,8 +281,8 @@ function Notifications() {
                   <button onClick={() => setLues([...lues, n.id])} className={clsx('flex w-full cursor-pointer gap-3 px-5 py-3.5 text-left transition-colors hover:bg-papier', !lu && 'bg-brand-50/40')}>
                     <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', lu ? 'bg-transparent' : 'bg-brand-600')} aria-hidden />
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-encre">{n.titre}</span>
-                      <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{n.texte}</span>
+                      <span className="block text-sm font-semibold text-encre">{t(n.titre)}</span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{t(n.texte)}</span>
                       <span className="mt-1 block text-xs text-encre-pale">{n.quand}</span>
                     </span>
                   </button>
@@ -368,7 +368,7 @@ export default function AppShell() {
               placeholder={t(session.espace === 'super' ? 'Rechercher un établissement…' : 'Rechercher un élève, un matricule, un reçu…')}
               className="h-10 w-full rounded-[10px] border border-transparent bg-white pl-10 pr-14 text-sm shadow-feuille placeholder:text-encre-pale focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/[0.12]"
             />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-papier-ligne bg-papier px-1.5 text-[11px] font-semibold text-encre-pale">Ctrl K</kbd>
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-papier-ligne bg-papier px-1.5 text-[11px] font-semibold text-encre-pale">{t('Ctrl K')}</kbd>
           </label>
 
           <div className="ml-auto flex items-center gap-1.5">

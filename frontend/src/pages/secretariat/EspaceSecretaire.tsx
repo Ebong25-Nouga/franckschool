@@ -47,6 +47,7 @@ import { chemin, nomEleve, useDroit } from './commun';
 import { aujourdhui, SecretariatProvider, useSecretariat, visibles } from './store';
 import logoFranck from '@/assets/logo-franck.svg';
 import ChoixLangue from '../../components/ChoixLangue';
+import { t } from '@/lib/langue';
 
 export interface Lien {
   to: string;
@@ -147,7 +148,7 @@ function Navigation({ groupes, sombre, onNavigate }: { groupes: Groupe[]; sombre
     <div className="space-y-5">
       {groupes.map((g, i) => (
         <div key={g.titre ?? i}>
-          {g.titre && <p className={cn('mb-1.5 px-3.5 text-xs font-semibold', sombre ? 'text-brand-400' : 'text-encre-pale')}>{g.titre}</p>}
+          {g.titre && <p className={cn('mb-1.5 px-3.5 text-xs font-semibold', sombre ? 'text-brand-400' : 'text-encre-pale')}>{t(g.titre)}</p>}
           <ul className="flex flex-col gap-0.5">
             {g.liens.map((it) => (
               <li key={it.to}>
@@ -165,7 +166,7 @@ function Navigation({ groupes, sombre, onNavigate }: { groupes: Groupe[]; sombre
                   {({ isActive }) => (
                     <>
                       <it.icon className={cn('size-5 shrink-0 lg:size-[18px]', isActive ? 'text-brand-700' : sombre ? 'text-brand-300' : 'text-encre-doux')} strokeWidth={1.9} aria-hidden />
-                      <span className="flex-1 truncate">{it.label}</span>
+                      <span className="flex-1 truncate">{t(it.label)}</span>
                       {it.badge ? <span className="grid min-w-5 place-items-center rounded-full bg-feutre px-1.5 text-[11px] font-bold leading-5 text-encre" aria-label={`${it.badge} à traiter`}>{it.badge}</span> : null}
                       {!sombre && <ChevronRight className="size-4 text-encre-pale" aria-hidden />}
                     </>
@@ -213,7 +214,7 @@ function Entete({ config, onDeconnexion }: { config: ConfigEspace; onDeconnexion
   if (!session) return null;
   return (
     <EnteteBureau
-      espace={config.court}
+      espace={t(config.court)}
       accueil={config.accueil}
       page={page}
       placeholder={peut('eleves') ? 'Rechercher un élève, un matricule, un reçu…' : 'Rechercher une page…'}
@@ -271,13 +272,13 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
         <div className="flex items-center gap-3 px-6 pb-5 pt-7">
           <img src={logoFranck} alt="" className="size-12 rounded-2xl shadow-[0_0_0_1px_rgb(255_255_255/0.12)]" />
           <div className="leading-tight">
-            <p className="font-display text-[19px] font-extrabold text-white">Franck School</p>
-            <p className="text-[13px] text-brand-300">{config.libelle}</p>
+            <p className="font-display text-[19px] font-extrabold text-white">{t('Franck School')}</p>
+            <p className="text-[13px] text-brand-300">{t(config.libelle)}</p>
           </div>
         </div>
         <div className="mx-4 mb-4 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
           <p className="truncate text-[13px] font-semibold text-white">{etat.parametres.nom}</p>
-          <p className="mt-0.5 text-xs text-brand-300">Année {ecole.annee} · séquence 2</p>
+          <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {ecole.annee} {t('· séquence 2')}</p>
         </div>
         <nav aria-label={`Navigation : ${config.libelle}`} className="flex-1 overflow-y-auto px-3 pb-4">
           <Navigation groupes={config.groupes} sombre />
@@ -289,7 +290,7 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
               <p className="truncate text-sm font-semibold text-white">{session.nom}</p>
               <p className="truncate text-xs text-brand-300">{session.fonction}</p>
             </div>
-            <button onClick={sortir} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white" aria-label="Se déconnecter" title="Se déconnecter">
+            <button onClick={sortir} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white" aria-label={t('Se déconnecter')} title={t('Se déconnecter')}>
               <LogOut className="size-[18px]" />
             </button>
           </div>
@@ -299,14 +300,14 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
       {/* En-tête (téléphone et tablette) */}
       <header className="sticky top-0 z-20 border-b border-papier-ligne/80 bg-white/90 backdrop-blur-md lg:hidden">
         <div className="flex h-16 items-center gap-3 px-4">
-          <button onClick={() => setMenu(true)} className="grid size-11 cursor-pointer place-items-center rounded-xl text-encre hover:bg-papier" aria-label="Ouvrir le menu">
+          <button onClick={() => setMenu(true)} className="grid size-11 cursor-pointer place-items-center rounded-xl text-encre hover:bg-papier" aria-label={t('Ouvrir le menu')}>
             <Menu className="size-6" />
           </button>
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <img src={logoFranck} alt="" className="size-9 rounded-xl" />
+            <img src={logoFranck} alt="" className="size-9 rounded-xl max-[359px]:hidden" />
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-[17px] font-extrabold tracking-[-0.01em]">Franck School</span>
-              <span className="block text-xs text-encre-doux">{config.court}</span>
+              <span className="block truncate font-display text-[17px] font-extrabold tracking-[-0.01em] max-[419px]:hidden">{t('Franck School')}</span>
+              <span className="block truncate text-xs text-encre-doux max-[419px]:text-sm max-[419px]:font-semibold max-[419px]:text-encre">{t(config.court)}</span>
             </span>
           </div>
           <ChoixLangue />
@@ -317,13 +318,13 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
       </header>
 
       {menu && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button className="absolute inset-0 cursor-default bg-encre/45" aria-label="Fermer le menu" tabIndex={-1} onClick={() => setMenu(false)} />
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('Menu')}>
+          <button className="absolute inset-0 cursor-default bg-encre/45" aria-label={t('Fermer le menu')} tabIndex={-1} onClick={() => setMenu(false)} />
           <div className="absolute inset-y-0 left-0 flex w-[330px] max-w-[88vw] animate-entree flex-col bg-white shadow-leve">
             <div className="flex items-center gap-3 border-b border-papier-ligne px-5 py-4">
               <img src={logoFranck} alt="" className="size-10 rounded-xl" />
-              <span className="flex-1 font-display text-lg font-extrabold">Franck School</span>
-              <button onClick={() => setMenu(false)} className="grid size-10 cursor-pointer place-items-center rounded-lg text-encre-doux hover:bg-papier" aria-label="Fermer le menu">
+              <span className="flex-1 font-display text-lg font-extrabold">{t('Franck School')}</span>
+              <button onClick={() => setMenu(false)} className="grid size-10 cursor-pointer place-items-center rounded-lg text-encre-doux hover:bg-papier" aria-label={t('Fermer le menu')}>
                 <X className="size-5" />
               </button>
             </div>
@@ -337,7 +338,7 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
                 <p className="truncate text-xs text-encre-doux">{session.fonction}</p>
               </div>
               <button onClick={sortir} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-stylo hover:bg-stylo-50">
-                <LogOut className="size-4" aria-hidden /> Sortir
+                <LogOut className="size-4" aria-hidden /> {t('Sortir')}
               </button>
             </div>
           </div>
@@ -406,14 +407,14 @@ export function Garde({ droit, children }: { droit: string | string[]; children:
       <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-stylo-50 text-stylo">
         <Lock className="size-7" aria-hidden />
       </span>
-      <h1 className="mt-5 font-display text-[28px] font-bold tracking-[-0.02em]">Accès refusé</h1>
+      <h1 className="mt-5 font-display text-[28px] font-bold tracking-[-0.02em]">{t('Accès refusé')}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">
-        Vous n’avez pas le droit « {nomDroit} ». Seul l’administrateur de l’établissement peut vous l’attribuer.
+        {t('Vous n’avez pas le droit «')} {nomDroit} {t('». Seul l’administrateur de l’établissement peut vous l’attribuer.')}
       </p>
       <p className="mx-auto mt-4 flex max-w-sm items-center justify-center gap-2 text-[13px] text-encre-pale">
-        <ShieldCheck className="size-4" aria-hidden /> Cette tentative n’a rien modifié. Elle est notée dans le journal.
+        <ShieldCheck className="size-4" aria-hidden /> {t('Cette tentative n’a rien modifié. Elle est notée dans le journal.')}
       </p>
-      <Button className="mt-7" onClick={() => nav(chemin(''))}>Retour à l’accueil</Button>
+      <Button className="mt-7" onClick={() => nav(chemin(''))}>{t('Retour à l’accueil')}</Button>
     </div>
   );
 }

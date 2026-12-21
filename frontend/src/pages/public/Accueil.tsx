@@ -43,6 +43,7 @@ import { Tarifs } from './accueil/Tarifs';
 import { VideoPresentation } from './accueil/VideoPresentation';
 import logoFranck from '@/assets/logo-franck.svg';
 import ChoixLangue from '@/components/ChoixLangue';
+import { t } from '@/lib/langue';
 
 /* ---------------------------------------------------------------
  * Contenu (tiré du cahier des charges, document maître V1)
@@ -138,46 +139,46 @@ export default function Accueil() {
     <div className="min-h-dvh bg-white text-encre">
       {/* ===================== En-tête ===================== */}
       <header className={cn('fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow] duration-300', defile ? 'bg-brand-950/90 shadow-[0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-md' : 'bg-transparent')}>
-        <nav aria-label="Navigation principale" className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-8 px-5 sm:px-8">
-          <Link to="/" className="flex items-center gap-2.5 text-white" aria-label="Franck School, accueil">
+        <nav aria-label={t('Navigation principale')} className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-3 px-4 sm:gap-5 sm:px-8 xl:gap-8 sm:px-8">
+          <Link to="/" className="flex items-center gap-2.5 text-white" aria-label={t('Franck School, accueil')}>
             <img src={logoFranck} alt="" className="size-9 rounded-[10px] shadow-[0_0_0_1px_rgb(255_255_255/0.15)]" />
-            <span className="whitespace-nowrap font-display text-[19px] font-extrabold tracking-[-0.02em]">Franck School</span>
+            <span className="whitespace-nowrap font-display text-[19px] max-[359px]:hidden font-extrabold tracking-[-0.02em]">{t('Franck School')}</span>
           </Link>
           <ul className="hidden items-center gap-0.5 xl:flex">
             {liens.map((l) => (
               <li key={l.href}>
-                <a href={l.href} onClick={(e) => versSection(e, l.href.slice(1))} className="whitespace-nowrap rounded-lg px-3 py-2 text-[14px] font-medium text-brand-100/85 transition-colors hover:bg-white/10 hover:text-white">{l.label}</a>
+                <a href={l.href} onClick={(e) => versSection(e, l.href.slice(1))} className="whitespace-nowrap rounded-lg px-3 py-2 text-[14px] font-medium text-brand-100/85 transition-colors hover:bg-white/10 hover:text-white">{t(l.label)}</a>
               </li>
             ))}
           </ul>
           <ChoixLangue sombre className="ml-auto" />
           <div className="hidden items-center gap-2 sm:flex">
             <Button asChild variant="ghost" className="h-10 px-4 text-[14px] text-white hover:bg-white/10 hover:text-white">
-              <Link to="/connexion">Se connecter</Link>
+              <Link to="/connexion">{t('Se connecter')}</Link>
             </Button>
             <Button onClick={() => setDemo(true)} className="h-10 bg-feutre px-4 text-[14px] font-semibold text-encre hover:bg-[#FFD93A]">
-              Demander une démonstration
+              {t('Demander une démonstration')}
             </Button>
           </div>
           <Sheet open={menu} onOpenChange={setMenu}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon-lg" className="text-white hover:bg-white/10 hover:text-white xl:hidden" aria-label="Ouvrir le menu">
+              <Button variant="ghost" size="icon-lg" className="text-white hover:bg-white/10 hover:text-white xl:hidden" aria-label={t('Ouvrir le menu')}>
                 <Menu />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[300px]">
               <SheetHeader>
-                <SheetTitle className="font-display text-lg">Franck School</SheetTitle>
-                <SheetDescription>Gestion scolaire pour les établissements du Cameroun</SheetDescription>
+                <SheetTitle className="font-display text-lg">{t('Franck School')}</SheetTitle>
+                <SheetDescription>{t('Gestion scolaire pour les établissements du Cameroun')}</SheetDescription>
               </SheetHeader>
               <ul className="flex flex-col gap-1 px-4">
                 {liens.map((l) => (
-                  <li key={l.href}><a href={l.href} onClick={(e) => { setMenu(false); versSection(e, l.href.slice(1), 300); }} className="block rounded-lg px-3 py-3.5 font-medium hover:bg-muted">{l.label}</a></li>
+                  <li key={l.href}><a href={l.href} onClick={(e) => { setMenu(false); versSection(e, l.href.slice(1), 300); }} className="block rounded-lg px-3 py-3.5 font-medium hover:bg-muted">{t(l.label)}</a></li>
                 ))}
               </ul>
               <div className="mt-auto flex flex-col gap-2 p-4">
-                <Button asChild variant="outline" className="h-11"><Link to="/connexion">Se connecter</Link></Button>
-                <Button className="h-11" onClick={() => { setMenu(false); setDemo(true); }}>Demander une démonstration</Button>
+                <Button asChild variant="outline" className="h-11"><Link to="/connexion">{t('Se connecter')}</Link></Button>
+                <Button className="h-11" onClick={() => { setMenu(false); setDemo(true); }}>{t('Demander une démonstration')}</Button>
               </div>
             </SheetContent>
           </Sheet>
@@ -194,23 +195,23 @@ export default function Accueil() {
             <div className="mx-auto max-w-[860px] animate-entree text-center">
               <Badge variant="outline" className="h-7 gap-2 border-white/20 bg-white/[0.06] px-3 text-[13px] font-medium text-brand-100">
                 <span className="size-1.5 rounded-full bg-feutre" aria-hidden />
-                Pour les écoles privées du Cameroun
+                {t('Pour les écoles privées du Cameroun')}
               </Badge>
               <h1 className="mt-6 font-display text-[42px] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-[58px] lg:text-[70px]">
-                Toute votre école,
+                {t('Toute votre école,')}
                 <br />
-                <span className="lg:whitespace-nowrap">de l’inscription au bulletin.</span>
+                <span className="lg:whitespace-nowrap">{t('de l’inscription au bulletin.')}</span>
               </h1>
               <p className="mx-auto mt-7 max-w-[40rem] text-[18px] leading-relaxed text-brand-100/90">
-                Élèves, notes des six séquences, bulletins, caisse et parents réunis sur une seule plateforme. Chaque secrétaire a ses droits, chaque opération est tracée, rien ne se perd d’une année à l’autre.
+                {t('Élèves, notes des six séquences, bulletins, caisse et parents réunis sur une seule plateforme. Chaque secrétaire a ses droits, chaque opération est tracée, rien ne se perd d’une année à l’autre.')}
               </p>
               <div className="mt-10 flex flex-wrap justify-center gap-3">
                 <Button onClick={() => setDemo(true)} className="h-12 gap-2 bg-feutre px-6 text-[15px] font-semibold text-encre hover:bg-[#FFD93A]">
-                  Demander une démonstration
+                  {t('Demander une démonstration')}
                   <ArrowRight data-icon="inline-end" />
                 </Button>
                 <Button asChild variant="outline" className="h-12 border-white/25 bg-transparent px-6 text-[15px] font-semibold text-white hover:bg-white/10 hover:text-white">
-                  <Link to="/connexion">Accéder à mon espace</Link>
+                  <Link to="/connexion">{t('Accéder à mon espace')}</Link>
                 </Button>
               </div>
             </div>
@@ -223,9 +224,9 @@ export default function Accueil() {
             <dl className="mx-auto mt-16 grid max-w-[760px] grid-cols-3 gap-6 border-t border-white/10 pt-8 text-center">
               {[['6', 'séquences, 3 trimestres'], ['5', 'espaces selon le rôle'], ['0', 'donnée effacée en silence']].map(([v, l]) => (
                 <div key={l}>
-                  <dt className="sr-only">{l}</dt>
-                  <dd className="font-display text-[40px] font-extrabold leading-none tracking-[-0.04em] text-white">{v}</dd>
-                  <dd className="mt-2 text-[13px] leading-snug text-brand-200">{l}</dd>
+                  <dt className="sr-only">{t(l)}</dt>
+                  <dd className="font-display text-[40px] font-extrabold leading-none tracking-[-0.04em] text-white">{t(v)}</dd>
+                  <dd className="mt-2 text-[13px] leading-snug text-brand-200">{t(l)}</dd>
                 </div>
               ))}
             </dl>
@@ -233,11 +234,11 @@ export default function Accueil() {
         </section>
 
         {/* ===================== Pour qui ===================== */}
-        <section aria-label="Types d’établissements" className="border-b border-papier-ligne bg-white">
+        <section aria-label={t('Types d’établissements')} className="border-b border-papier-ligne bg-white">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-center gap-x-10 gap-y-3 px-5 py-8 text-[15px] font-medium text-encre-doux sm:px-8">
-            <span className="text-encre">Conçu pour :</span>
-            {['Écoles maternelles et primaires', 'Collèges', 'Lycées', 'Complexes scolaires', 'Groupes de plusieurs écoles'].map((t) => (
-              <span key={t} className="flex items-center gap-2"><Check className="size-4 text-brand-600" aria-hidden />{t}</span>
+            <span className="text-encre">{t('Conçu pour :')}</span>
+            {['Écoles maternelles et primaires', 'Collèges', 'Lycées', 'Complexes scolaires', 'Groupes de plusieurs écoles'].map((x) => (
+              <span key={x} className="flex items-center gap-2"><Check className="size-4 text-brand-600" aria-hidden />{t(x)}</span>
             ))}
           </div>
         </section>
@@ -246,8 +247,8 @@ export default function Accueil() {
         <section id="annee" className="scroll-mt-20 bg-white py-28">
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
             <div className="max-w-2xl">
-              <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Une année scolaire entière, sans un cahier perdu.</h2>
-              <p className="mt-5 text-lg leading-relaxed text-encre-doux">Franck School suit le rythme de votre établissement, de la rentrée de septembre à l’archivage de juin.</p>
+              <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{t('Une année scolaire entière, sans un cahier perdu.')}</h2>
+              <p className="mt-5 text-lg leading-relaxed text-encre-doux">{t('Franck School suit le rythme de votre établissement, de la rentrée de septembre à l’archivage de juin.')}</p>
             </div>
             <ol className="relative mt-16 grid gap-10 md:grid-cols-5 md:gap-6">
               <span aria-hidden className="absolute left-0 right-0 top-[27px] hidden h-[2px] bg-[linear-gradient(90deg,rgb(var(--brand-600)),rgb(var(--brand-300)))] md:block" />
@@ -257,9 +258,9 @@ export default function Accueil() {
                     <e.icon className="size-6" aria-hidden />
                   </span>
                   <div className="md:mt-6">
-                    <p className="text-[13px] font-semibold text-brand-600">{e.quand}</p>
-                    <h3 className="mt-1 font-display text-xl font-bold tracking-[-0.02em]">{e.titre}</h3>
-                    <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">{e.texte}</p>
+                    <p className="text-[13px] font-semibold text-brand-600">{t(e.quand)}</p>
+                    <h3 className="mt-1 font-display text-xl font-bold tracking-[-0.02em]">{t(e.titre)}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">{t(e.texte)}</p>
                   </div>
                 </li>
               ))}
@@ -272,8 +273,8 @@ export default function Accueil() {
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div className="max-w-2xl">
-                <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Chacun son espace. Une seule école.</h2>
-                <p className="mt-5 text-lg leading-relaxed text-encre-doux">Chaque utilisateur ne voit que ce qui le concerne. Les droits de chaque secrétaire sont choisis par l’administrateur.</p>
+                <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{t('Chacun son espace. Une seule école.')}</h2>
+                <p className="mt-5 text-lg leading-relaxed text-encre-doux">{t('Chaque utilisateur ne voit que ce qui le concerne. Les droits de chaque secrétaire sont choisis par l’administrateur.')}</p>
               </div>
             </div>
             <Tabs defaultValue="direction" className="mt-12 gap-8">
@@ -281,19 +282,19 @@ export default function Accueil() {
                 {espaces.map((e) => (
                   <TabsTrigger key={e.id} value={e.id} className="h-11 flex-none gap-2 rounded-xl px-4 text-[15px] data-[state=active]:bg-brand-700 data-[state=active]:text-white data-[state=active]:shadow-encre">
                     <e.icon data-icon="inline-start" />
-                    {e.label}
+                    {t(e.label)}
                   </TabsTrigger>
                 ))}
               </TabsList>
               {espaces.map((e) => (
                 <TabsContent key={e.id} value={e.id} className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
                   <div>
-                    <h3 className="font-display text-[28px] font-bold leading-tight tracking-[-0.03em]">{e.titre}</h3>
+                    <h3 className="font-display text-[28px] font-bold leading-tight tracking-[-0.03em]">{t(e.titre)}</h3>
                     <ul className="mt-6 flex flex-col gap-3.5">
                       {e.points.map((p) => (
                         <li key={p} className="flex items-start gap-3 text-[16px] text-encre">
                           <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700"><Check className="size-3.5" aria-hidden /></span>
-                          {p}
+                          {t(p)}
                         </li>
                       ))}
                     </ul>
@@ -309,16 +310,16 @@ export default function Accueil() {
         <section aria-labelledby="modules-titre" className="bg-white py-28">
           <div className="mx-auto grid max-w-[1200px] gap-14 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div className="lg:sticky lg:top-28 lg:self-start">
-              <h2 id="modules-titre" className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Tout ce que gère un établissement.</h2>
-              <p className="mt-5 text-lg leading-relaxed text-encre-doux">Les modules fonctionnent ensemble : une inscription crée le dossier, la scolarité due et la place dans la classe.</p>
+              <h2 id="modules-titre" className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">{t('Tout ce que gère un établissement.')}</h2>
+              <p className="mt-5 text-lg leading-relaxed text-encre-doux">{t('Les modules fonctionnent ensemble : une inscription crée le dossier, la scolarité due et la place dans la classe.')}</p>
             </div>
             <ul className="grid gap-px overflow-hidden rounded-3xl bg-papier-ligne ring-1 ring-papier-ligne sm:grid-cols-2">
               {modules.map((m) => (
                 <li key={m.titre} className="flex gap-4 bg-white p-7">
                   <m.icon className="mt-1 size-6 shrink-0 text-brand-700" aria-hidden />
                   <div>
-                    <h3 className="font-display text-lg font-bold tracking-[-0.01em]">{m.titre}</h3>
-                    <p className="mt-1.5 text-[15px] leading-relaxed text-encre-doux">{m.texte}</p>
+                    <h3 className="font-display text-lg font-bold tracking-[-0.01em]">{t(m.titre)}</h3>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-encre-doux">{t(m.texte)}</p>
                   </div>
                 </li>
               ))}
@@ -331,33 +332,33 @@ export default function Accueil() {
           <div aria-hidden className="absolute -right-48 -top-40 size-[620px] rounded-full bg-brand-700/40 blur-[130px]" />
           <div className="relative mx-auto grid max-w-[1200px] items-center gap-16 px-5 sm:px-8 lg:grid-cols-2">
             <div>
-              <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Pas un franc ne sort sans accord.</h2>
-              <p className="mt-5 text-lg leading-relaxed text-brand-100/90">Chaque paiement reçoit un reçu numéroté. Un paiement confirmé ne disparaît jamais : il s’annule par une écriture inverse, visible dans l’historique.</p>
+              <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{t('Pas un franc ne sort sans accord.')}</h2>
+              <p className="mt-5 text-lg leading-relaxed text-brand-100/90">{t('Chaque paiement reçoit un reçu numéroté. Un paiement confirmé ne disparaît jamais : il s’annule par une écriture inverse, visible dans l’historique.')}</p>
               <ol className="mt-10 flex flex-col gap-4">
                 {[
                   ['La secrétaire prépare la demande', 'Élève concerné, montant et motif.'],
                   ['L’administrateur décide', 'Il approuve ou refuse. Un refus ne crée aucun mouvement.'],
                   ['La secrétaire rembourse', 'L’opération est enregistrée et reste dans l’historique.'],
-                ].map(([t, d], i) => (
-                  <li key={t} className="flex gap-4 rounded-2xl bg-white/[0.06] p-5 ring-1 ring-inset ring-white/10">
+                ].map(([x, d], i) => (
+                  <li key={x} className="flex gap-4 rounded-2xl bg-white/[0.06] p-5 ring-1 ring-inset ring-white/10">
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-feutre font-display font-extrabold text-encre">{i + 1}</span>
                     <div>
-                      <p className="font-semibold">{t}</p>
-                      <p className="mt-1 text-[15px] text-brand-200">{d}</p>
+                      <p className="font-semibold">{t(x)}</p>
+                      <p className="mt-1 text-[15px] text-brand-200">{t(d)}</p>
                     </div>
                   </li>
                 ))}
               </ol>
             </div>
             <div className="relative">
-              <FenetreApp titre="Journal de caisse">
+              <FenetreApp titre={t('Journal de caisse')}>
                 <div className="grid grid-cols-2 gap-3 border-b border-papier-ligne/70 bg-papier p-5">
                   <div className="rounded-xl bg-white p-3.5 shadow-feuille">
-                    <p className="flex items-center gap-1.5 text-xs text-encre-doux"><Banknote className="size-3.5" aria-hidden />Espèces</p>
+                    <p className="flex items-center gap-1.5 text-xs text-encre-doux"><Banknote className="size-3.5" aria-hidden />{t('Espèces')}</p>
                     <p className="mt-1 font-display text-xl font-bold text-encre chiffres">1 382 000</p>
                   </div>
                   <div className="rounded-xl bg-white p-3.5 shadow-feuille">
-                    <p className="flex items-center gap-1.5 text-xs text-encre-doux"><Smartphone className="size-3.5" aria-hidden />Mobile Money</p>
+                    <p className="flex items-center gap-1.5 text-xs text-encre-doux"><Smartphone className="size-3.5" aria-hidden />{t('Mobile Money')}</p>
                     <p className="mt-1 font-display text-xl font-bold text-encre chiffres">2 833 400</p>
                   </div>
                 </div>
@@ -370,21 +371,21 @@ export default function Accueil() {
         {/* ===================== Sécurité ===================== */}
         <section id="securite" className="scroll-mt-20 bg-white py-28">
           <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-            <h2 className="max-w-2xl font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Vos données restent les vôtres.</h2>
+            <h2 className="max-w-2xl font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{t('Vos données restent les vôtres.')}</h2>
             <div className="mt-14 grid gap-6 lg:grid-cols-3">
               <article className="rounded-3xl bg-papier p-7">
                 <Building2 className="size-7 text-brand-700" aria-hidden />
-                <h3 className="mt-5 font-display text-xl font-bold">Chaque école isolée</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">Plusieurs établissements utilisent la plateforme, mais les élèves, les notes et la caisse d’une école ne sont jamais visibles par une autre.</p>
+                <h3 className="mt-5 font-display text-xl font-bold">{t('Chaque école isolée')}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">{t('Plusieurs établissements utilisent la plateforme, mais les élèves, les notes et la caisse d’une école ne sont jamais visibles par une autre.')}</p>
               </article>
               <article className="rounded-3xl bg-papier p-7">
                 <UserCog className="size-7 text-brand-700" aria-hidden />
-                <h3 className="mt-5 font-display text-xl font-bold">Des droits par personne</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">L’administrateur crée plusieurs secrétaires et coche ce que chacune peut faire. Un compte désactivé garde tout son historique.</p>
+                <h3 className="mt-5 font-display text-xl font-bold">{t('Des droits par personne')}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">{t('L’administrateur crée plusieurs secrétaires et coche ce que chacune peut faire. Un compte désactivé garde tout son historique.')}</p>
                 <div className="mt-5 flex flex-col gap-2 rounded-2xl bg-white p-4 text-sm shadow-feuille" aria-hidden>
                   {[['Encaisser les paiements', true], ['Générer les bulletins', false], ['Clôturer la caisse', true]].map(([l, on]) => (
                     <div key={l as string} className="flex items-center justify-between">
-                      <span>{l as string}</span>
+                      <span>{t(l as string)}</span>
                       <span className={cn('relative h-5 w-9 rounded-full', on ? 'bg-brand-700' : 'bg-papier-ligne')}><span className={cn('absolute top-0.5 size-4 rounded-full bg-white shadow transition-all', on ? 'left-[18px]' : 'left-0.5')} /></span>
                     </div>
                   ))}
@@ -392,11 +393,11 @@ export default function Accueil() {
               </article>
               <article className="rounded-3xl bg-papier p-7">
                 <KeyRound className="size-7 text-brand-700" aria-hidden />
-                <h3 className="mt-5 font-display text-xl font-bold">Tout est tracé</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">Création, modification, annulation, approbation : chaque action importante est enregistrée avec son auteur, la date et l’heure.</p>
+                <h3 className="mt-5 font-display text-xl font-bold">{t('Tout est tracé')}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">{t('Création, modification, annulation, approbation : chaque action importante est enregistrée avec son auteur, la date et l’heure.')}</p>
                 <ul className="mt-5 flex flex-col gap-2.5 rounded-2xl bg-white p-4 text-[13px] shadow-feuille" aria-hidden>
-                  {[['09:12', 'Nadine E. a encaissé 50 000 FCFA'], ['08:55', 'M. Essomba a soumis ses notes'], ['08:31', 'L’admin a validé un remboursement']].map(([h, t]) => (
-                    <li key={h} className="flex gap-3"><span className="font-mono text-encre-pale">{h}</span><span>{t}</span></li>
+                  {[['09:12', 'Nadine E. a encaissé 50 000 FCFA'], ['08:55', 'M. Essomba a soumis ses notes'], ['08:31', 'L’admin a validé un remboursement']].map(([h, x]) => (
+                    <li key={h} className="flex gap-3"><span className="font-mono text-encre-pale">{h}</span><span>{t(x)}</span></li>
                   ))}
                 </ul>
               </article>
@@ -411,14 +412,14 @@ export default function Accueil() {
         <section id="questions" className="scroll-mt-20 border-t border-papier-ligne bg-papier py-28">
           <div className="mx-auto grid max-w-[1200px] gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">Vos questions.</h2>
-              <p className="mt-5 text-lg leading-relaxed text-encre-doux">Une autre question ? Demandez une démonstration, nous y répondrons avec votre établissement sous les yeux.</p>
+              <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[44px]">{t('Vos questions.')}</h2>
+              <p className="mt-5 text-lg leading-relaxed text-encre-doux">{t('Une autre question ? Demandez une démonstration, nous y répondrons avec votre établissement sous les yeux.')}</p>
             </div>
             <Accordion type="single" collapsible className="rounded-3xl bg-white px-6 shadow-feuille sm:px-8">
               {questions.map((q, i) => (
                 <AccordionItem key={q.q} value={`q${i}`}>
-                  <AccordionTrigger className="py-5 text-left font-display text-[17px] font-semibold hover:no-underline">{q.q}</AccordionTrigger>
-                  <AccordionContent className="pb-5 text-[15px] leading-relaxed text-encre-doux">{q.r}</AccordionContent>
+                  <AccordionTrigger className="py-5 text-left font-display text-[17px] font-semibold hover:no-underline">{t(q.q)}</AccordionTrigger>
+                  <AccordionContent className="pb-5 text-[15px] leading-relaxed text-encre-doux">{t(q.r)}</AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
@@ -512,39 +513,39 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
       >
         <form onSubmit={envoyer} noValidate>
           <DialogHeader>
-            <DialogTitle className="font-display text-xl">Demander une démonstration</DialogTitle>
-            <DialogDescription>Votre demande part sur notre WhatsApp. Nous vous rappelons pour vous présenter Franck School avec votre établissement.</DialogDescription>
+            <DialogTitle className="font-display text-xl">{t('Demander une démonstration')}</DialogTitle>
+            <DialogDescription>{t('Votre demande part sur notre WhatsApp. Nous vous rappelons pour vous présenter Franck School avec votre établissement.')}</DialogDescription>
           </DialogHeader>
           <FieldGroup className="my-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field data-invalid={essai && !!erreurs.nom}>
-                <FieldLabel htmlFor="d-nom">Votre nom</FieldLabel>
+                <FieldLabel htmlFor="d-nom">{t('Votre nom')}</FieldLabel>
                 <Input id="d-nom" autoComplete="name" value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} aria-invalid={essai && !!erreurs.nom} className="h-11 text-[16px] sm:text-sm" />
-                {essai && erreurs.nom && <FieldDescription className="text-destructive">{erreurs.nom}</FieldDescription>}
+                {essai && erreurs.nom && <FieldDescription className="text-destructive">{t(erreurs.nom)}</FieldDescription>}
               </Field>
               <Field data-invalid={essai && !!erreurs.tel}>
-                <FieldLabel htmlFor="d-tel">Téléphone</FieldLabel>
-                <Input id="d-tel" type="tel" inputMode="tel" autoComplete="tel" placeholder="+237 6XX XX XX XX" value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} aria-invalid={essai && !!erreurs.tel} className="h-11 text-[16px] sm:text-sm" />
-                {essai && erreurs.tel && <FieldDescription className="text-destructive">{erreurs.tel}</FieldDescription>}
+                <FieldLabel htmlFor="d-tel">{t('Téléphone')}</FieldLabel>
+                <Input id="d-tel" type="tel" inputMode="tel" autoComplete="tel" placeholder={t('+237 6XX XX XX XX')} value={f.tel} onChange={(e) => setF({ ...f, tel: e.target.value })} aria-invalid={essai && !!erreurs.tel} className="h-11 text-[16px] sm:text-sm" />
+                {essai && erreurs.tel && <FieldDescription className="text-destructive">{t(erreurs.tel)}</FieldDescription>}
               </Field>
             </div>
             <Field data-invalid={essai && !!erreurs.ecole}>
-              <FieldLabel htmlFor="d-ecole">Établissement</FieldLabel>
+              <FieldLabel htmlFor="d-ecole">{t('Établissement')}</FieldLabel>
               <Input id="d-ecole" autoComplete="organization" value={f.ecole} onChange={(e) => setF({ ...f, ecole: e.target.value })} aria-invalid={essai && !!erreurs.ecole} className="h-11 text-[16px] sm:text-sm" />
-              {essai && erreurs.ecole && <FieldDescription className="text-destructive">{erreurs.ecole}</FieldDescription>}
+              {essai && erreurs.ecole && <FieldDescription className="text-destructive">{t(erreurs.ecole)}</FieldDescription>}
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="d-ville">Ville</FieldLabel>
-                <Input id="d-ville" value={f.ville} onChange={(e) => setF({ ...f, ville: e.target.value })} placeholder="Ex. Douala" className="h-11 text-[16px] sm:text-sm" />
+                <FieldLabel htmlFor="d-ville">{t('Ville')}</FieldLabel>
+                <Input id="d-ville" value={f.ville} onChange={(e) => setF({ ...f, ville: e.target.value })} placeholder={t('Ex. Douala')} className="h-11 text-[16px] sm:text-sm" />
               </Field>
               <Field>
-                <FieldLabel htmlFor="d-taille">Nombre d’élèves</FieldLabel>
+                <FieldLabel htmlFor="d-taille">{t('Nombre d’élèves')}</FieldLabel>
                 <Select value={f.taille} onValueChange={(v) => setF({ ...f, taille: v })}>
-                  <SelectTrigger id="d-taille" className="h-11! w-full text-[16px] sm:text-sm"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                  <SelectTrigger id="d-taille" className="h-11! w-full text-[16px] sm:text-sm"><SelectValue placeholder={t('Choisir')} /></SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      {['Moins de 300', '300 à 1 000', 'Plus de 1 000', 'Plusieurs établissements'].map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                      {['Moins de 300', '300 à 1 000', 'Plus de 1 000', 'Plusieurs établissements'].map((x) => <SelectItem key={x} value={x}>{t(x)}</SelectItem>)}
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -552,8 +553,8 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
             </div>
           </FieldGroup>
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-11 px-4" onClick={() => onChange(false)}>Annuler</Button>
-            <Button type="submit" className="h-11 px-5">Envoyer par WhatsApp</Button>
+            <Button type="button" variant="outline" className="h-11 px-4" onClick={() => onChange(false)}>{t('Annuler')}</Button>
+            <Button type="submit" className="h-11 px-5">{t('Envoyer par WhatsApp')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

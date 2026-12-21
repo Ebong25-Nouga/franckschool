@@ -157,7 +157,7 @@ export function Accueil() {
         </A_Savoir>
       </ul>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.25fr_1fr]">
         <Bloc titre="Le carnet" action={<Link to="/parent/notifications" className="text-sm font-semibold text-brand-700 hover:underline">Tout voir</Link>}>
           <ol className="relative">
             {fil.map((n, i) => {

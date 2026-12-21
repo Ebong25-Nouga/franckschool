@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CadreAuth } from './CadreAuth';
 import { accueilParEspace, useAuth, type ProfilServeur } from '../../auth';
 import { api, ErreurApi } from '../../lib/api';
+import { t } from '@/lib/langue';
 
 /**
  * Connexion de l'administration centrale (lot 9a, décision 101), à l'adresse secrète.
@@ -66,31 +67,31 @@ export default function ConnexionCentrale({ adresse }: { adresse: string }) {
   };
 
   return (
-    <CadreAuth titre="Administration centrale" texte="Chaque connexion est confirmée depuis votre boîte e-mail.">
+    <CadreAuth titre={t('Administration centrale')} texte={t('Chaque connexion est confirmée depuis votre boîte e-mail.')}>
       {attente ? (
         <EcranAttente attente={attente} onEntrer={entrer} onRecommencer={recommencer} />
       ) : (
         <>
-          <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">Connexion</h1>
-          <p className="mt-2 text-encre-doux">Administration centrale FRANCK SCHOOL.</p>
+          <h1 className="font-display text-[34px] font-bold leading-tight tracking-[-0.03em]">{t('Connexion')}</h1>
+          <p className="mt-2 text-encre-doux">{t('Administration centrale FRANCK SCHOOL.')}</p>
           <form onSubmit={soumettre} className="mt-9 space-y-5" noValidate>
-            {erreur && <Alerte texte={erreur} />}
+            {erreur && <Alerte texte={t(erreur)} />}
             <div>
-              <label htmlFor="email" className="field-label">E-mail</label>
+              <label htmlFor="email" className="field-label">{t('E-mail')}</label>
               <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="field-input" maxLength={190} />
             </div>
             <div>
-              <label htmlFor="mdp" className="field-label">Mot de passe</label>
+              <label htmlFor="mdp" className="field-label">{t('Mot de passe')}</label>
               <div className="relative">
                 <input id="mdp" type={voir ? 'text' : 'password'} autoComplete="current-password" value={mdp} onChange={(e) => setMdp(e.target.value)} className="field-input pr-12" maxLength={200} />
-                <button type="button" onClick={() => setVoir(!voir)} className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-encre-pale hover:text-encre" aria-label={voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>
+                <button type="button" onClick={() => setVoir(!voir)} className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-encre-pale hover:text-encre" aria-label={voir ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}>
                   {voir ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
                 </button>
               </div>
             </div>
             <button type="submit" disabled={envoi} className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-brand-700 font-semibold text-white shadow-encre transition-colors hover:bg-brand-800 disabled:opacity-60">
               {envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              {envoi ? 'Vérification…' : 'Continuer'}
+              {envoi ? t('Vérification…') : t('Continuer')}
             </button>
           </form>
         </>
@@ -162,39 +163,39 @@ function EcranAttente({ attente, onEntrer, onRecommencer }: { attente: Attente; 
   return (
     <>
       <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-700"><MailCheck className="size-7" aria-hidden /></span>
-      <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">Est-ce bien vous ?</h1>
+      <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{t('Est-ce bien vous ?')}</h1>
       {attente.emailParti ? (
-        <p className="mt-2 text-encre-doux">Un e-mail vient de partir. Ouvrez le lien, puis choisissez ce nombre :</p>
+        <p className="mt-2 text-encre-doux">{t('Un e-mail vient de partir. Ouvrez le lien, puis choisissez ce nombre :')}</p>
       ) : (
-        <Alerte texte="L’e-mail de vérification n’a pas pu partir. Entrez avec un code de secours ci-dessous, ou cliquez « Recommencer » dans un instant." />
+        <Alerte texte={t('L’e-mail de vérification n’a pas pu partir. Entrez avec un code de secours ci-dessous, ou cliquez « Recommencer » dans un instant.')} />
       )}
       <p className="mt-6 rounded-2xl bg-brand-50 py-6 text-center font-display text-[64px] font-bold leading-none tracking-[-0.02em] text-brand-800">
-        <span className="sr-only">Nombre à choisir : </span>
+        <span className="sr-only">{t('Nombre à choisir :')} </span>
         {attente.nombre}
       </p>
       {/* Le compte à rebours n'est pas lu à voix haute toutes les 3 secondes. */}
       <p className="mt-4 flex items-center gap-2 text-sm text-encre-doux">
         <Loader2 className="size-4 animate-spin" aria-hidden />
-        <span role="status">En attente de votre confirmation…</span>
-        <span>{reste > 0 ? `lien valable ${minutes} min ${String(secondes).padStart(2, '0')} s` : 'lien expiré'}</span>
+        <span role="status">{t('En attente de votre confirmation…')}</span>
+        <span>{reste > 0 ? `lien valable ${minutes} min ${String(secondes).padStart(2, '0')} s` : t('lien expiré')}</span>
       </p>
-      <p className="mt-2 text-sm text-encre-doux">Cette page s’ouvre toute seule dès que vous avez choisi le bon nombre.</p>
+      <p className="mt-2 text-sm text-encre-doux">{t('Cette page s’ouvre toute seule dès que vous avez choisi le bon nombre.')}</p>
 
       <details open={!attente.emailParti} className="mt-8 rounded-xl ring-1 ring-inset ring-papier-ligne">
-        <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold"><KeyRound className="size-4" aria-hidden /> Pas d’accès à votre e-mail ?</summary>
+        <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold"><KeyRound className="size-4" aria-hidden /> {t('Pas d’accès à votre e-mail ?')}</summary>
         <form onSubmit={secours} className="space-y-3 px-4 pb-4" noValidate>
-          <p className="text-sm text-encre-doux">Tapez un des 10 codes de secours notés sur papier. Chaque code sert une seule fois.</p>
-          {erreurCode && <Alerte texte={erreurCode} />}
-          <label htmlFor="code" className="field-label">Code de secours</label>
+          <p className="text-sm text-encre-doux">{t('Tapez un des 10 codes de secours notés sur papier. Chaque code sert une seule fois.')}</p>
+          {erreurCode && <Alerte texte={t(erreurCode)} />}
+          <label htmlFor="code" className="field-label">{t('Code de secours')}</label>
           <input id="code" type="text" inputMode="text" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="field-input" placeholder="4827-1935" maxLength={20} />
           <button type="submit" disabled={envoi} className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-encre font-semibold text-white disabled:opacity-60">
             {envoi && <Loader2 className="size-4 animate-spin" aria-hidden />}
-            Entrer avec ce code
+            {t('Entrer avec ce code')}
           </button>
         </form>
       </details>
 
-      <button type="button" onClick={() => onRecommencer('')} className="mt-6 cursor-pointer text-sm font-semibold text-brand-700 hover:underline">Recommencer</button>
+      <button type="button" onClick={() => onRecommencer('')} className="mt-6 cursor-pointer text-sm font-semibold text-brand-700 hover:underline">{t('Recommencer')}</button>
     </>
   );
 }
@@ -203,7 +204,7 @@ function Alerte({ texte }: { texte: string }) {
   return (
     <div role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700">
       <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      {texte}
+      {t(texte)}
     </div>
   );
 }

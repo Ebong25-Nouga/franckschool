@@ -134,7 +134,7 @@ function Recherche({ placeholder, rechercher }: { placeholder: string; recherche
   return (
     <div ref={ref} className="relative w-full max-w-[440px]">
       <label className="relative block">
-        <span className="sr-only">Rechercher</span>
+        <span className="sr-only">{t('Rechercher')}</span>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
         <input
           ref={champ}
@@ -159,12 +159,12 @@ function Recherche({ placeholder, rechercher }: { placeholder: string; recherche
           placeholder={placeholder}
           className="h-[42px] w-full truncate rounded-[11px] border border-transparent bg-white pl-10 pr-16 text-sm shadow-feuille placeholder:text-encre-pale focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/[0.12]"
         />
-        {!q && <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-papier-ligne bg-papier px-1.5 text-[11px] font-semibold text-encre-pale">Ctrl K</kbd>}
+        {!q && <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-papier-ligne bg-papier px-1.5 text-[11px] font-semibold text-encre-pale">{t('Ctrl K')}</kbd>}
       </label>
       {ouvert && q.trim().length >= 2 && (
         <Panneau className="left-0 right-auto w-full">
           {res.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-encre-doux">Aucun résultat pour « {q.trim()} ».</p>
+            <p className="px-4 py-5 text-sm text-encre-doux">{t('Aucun résultat pour «')} {q.trim()} ».</p>
           ) : (
             <ul id="resultats-recherche" role="listbox" className="max-h-[60vh] overflow-y-auto p-1.5">
               {res.map((r, i) => {
@@ -180,8 +180,8 @@ function Recherche({ placeholder, rechercher }: { placeholder: string; recherche
                     >
                       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-papier-2 text-brand-700"><r.icone className="size-4" aria-hidden /></span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-encre">{r.label}</span>
-                        {r.detail && <span className="block truncate text-xs text-encre-doux">{r.detail}</span>}
+                        <span className="block truncate text-sm font-semibold text-encre">{t(r.label)}</span>
+                        {r.detail && <span className="block truncate text-xs text-encre-doux">{t(r.detail)}</span>}
                       </span>
                       {i === actif && <CornerDownLeft className="size-4 shrink-0 text-encre-pale" aria-hidden />}
                     </button>
@@ -227,11 +227,11 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
       {ouvert && (
         <Panneau className="w-[380px]">
           <div className="flex items-center justify-between border-b border-papier-ligne/70 px-5 py-4">
-            <p className="font-display text-[17px] font-semibold">Notifications</p>
-            {nonLues > 0 && <button onClick={toutMarquer} className="-my-2 min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-700 hover:underline">Tout marquer comme lu</button>}
+            <p className="font-display text-[17px] font-semibold">{t('Notifications')}</p>
+            {nonLues > 0 && <button onClick={toutMarquer} className="-my-2 min-h-11 cursor-pointer px-2 text-[13px] font-semibold text-brand-700 hover:underline">{t('Tout marquer comme lu')}</button>}
           </div>
           {notifications.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-encre-doux">Rien de nouveau.</p>
+            <p className="px-5 py-8 text-center text-sm text-encre-doux">{t('Rien de nouveau.')}</p>
           ) : (
             <ul className="max-h-[60vh] divide-y divide-papier-ligne/70 overflow-y-auto">
               {notifications.map((n) => {
@@ -250,8 +250,8 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
                     >
                       <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', lu ? 'bg-transparent' : 'bg-brand-600')} aria-hidden />
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-encre">{n.titre}</span>
-                        <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{n.texte}</span>
+                        <span className="block text-sm font-semibold text-encre">{t(n.titre)}</span>
+                        <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{t(n.texte)}</span>
                         {n.quand && <span className="mt-1 block text-xs text-encre-pale">{n.quand}</span>}
                       </span>
                     </button>
@@ -262,7 +262,7 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
           )}
           {toutes && (
             <Link to={toutes} onClick={() => setOuvert(false)} className="block border-t border-papier-ligne/70 px-5 py-3 text-center text-[13px] font-semibold text-brand-700 hover:bg-papier">
-              Voir toutes les notifications
+              {t('Voir toutes les notifications')}
             </Link>
           )}
         </Panneau>
@@ -289,12 +289,12 @@ function Compte({ nom, fonction, liens, onDeconnexion }: { nom: string; fonction
         <Panneau className="w-60 p-1.5">
           {liens.map((l) => (
             <Link key={l.to} to={l.to} onClick={() => setOuvert(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-encre hover:bg-papier">
-              <l.icone className="size-4 text-encre-doux" aria-hidden /> {l.label}
+              <l.icone className="size-4 text-encre-doux" aria-hidden /> {t(l.label)}
             </Link>
           ))}
           <div className="my-1 h-px bg-papier-ligne/70" />
           <button onClick={onDeconnexion} className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-stylo hover:bg-stylo-50">
-            <LogOut className="size-4" aria-hidden /> Se déconnecter
+            <LogOut className="size-4" aria-hidden /> {t('Se déconnecter')}
           </button>
         </Panneau>
       )}

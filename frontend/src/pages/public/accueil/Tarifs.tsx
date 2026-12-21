@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { lireTarifs } from '@/lib/formules';
+import { t } from '@/lib/langue';
 
 /*
  * Offres de la plateforme (décision 040) et IA (décision 041).
@@ -62,11 +63,11 @@ const fcfa = (n: number) => new Intl.NumberFormat('fr-FR').format(n);
 
 /** Prix et limites tenus à jour par le Super Administrateur (page Formules et tarifs). */
 function offresAJour(): Offre[] {
-  const t = lireTarifs();
+  const tarifs = lireTarifs();
   return offres.map((o) => {
-    const f = t.formules.find((x) => x.id === o.id);
+    const f = tarifs.formules.find((x) => x.id === o.id);
     if (!f) return o;
-    const personnes = f.max === null ? `Plus de ${fcfa(f.min - 1)} personnes` : f.min <= 1 ? `Jusqu’à ${fcfa(f.max)} personnes` : `De ${fcfa(f.min)} à ${fcfa(f.max)} personnes`;
+    const personnes = f.max === null ? t('Plus de {n} personnes', { n: fcfa(f.min - 1) }) : f.min <= 1 ? t('Jusqu’à {n} personnes', { n: fcfa(f.max) }) : t('De {a} à {b} personnes', { a: fcfa(f.min), b: fcfa(f.max) });
     return { ...o, nom: f.nom, mensuel: f.mensuel, personnes };
   });
 }
@@ -81,14 +82,14 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Des tarifs à la taille de votre école.</h2>
-            <p className="mt-5 text-lg leading-relaxed text-encre-doux">Un abonnement par établissement et par mois, sans frais d’installation, selon le nombre de personnes de votre école.</p>
+            <h2 className="font-display text-[36px] font-bold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{t('Des tarifs à la taille de votre école.')}</h2>
+            <p className="mt-5 text-lg leading-relaxed text-encre-doux">{t('Un abonnement par établissement et par mois, sans frais d’installation, selon le nombre de personnes de votre école.')}</p>
           </div>
         </div>
 
         <p className="mt-8 flex items-start gap-2.5 rounded-xl bg-brand-50 px-4 py-3 text-[14px] text-encre">
           <Info className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden />
-          Une personne, c’est un élève, l’administrateur ou une secrétaire.
+          {t('Une personne, c’est un élève, l’administrateur ou une secrétaire.')}
         </p>
 
         <div className="mt-8 grid gap-5 lg:grid-cols-3">
@@ -101,34 +102,34 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
                   o.recommande ? 'seyes bg-brand-950 text-white shadow-leve lg:-my-4 lg:py-11' : 'bg-papier',
                 )}
               >
-                {o.recommande && <Badge className="absolute -top-3 left-7 h-7 bg-feutre px-3 text-[13px] font-semibold text-encre">Le plus choisi</Badge>}
-                <h3 className="font-display text-2xl font-bold tracking-[-0.02em]">{o.nom}</h3>
-                <p className={cn('mt-1 text-[15px]', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>{o.pour}</p>
+                {o.recommande && <Badge className="absolute -top-3 left-7 h-7 bg-feutre px-3 text-[13px] font-semibold text-encre">{t('Le plus choisi')}</Badge>}
+                <h3 className="font-display text-2xl font-bold tracking-[-0.02em]">{t(o.nom)}</h3>
+                <p className={cn('mt-1 text-[15px]', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>{t(o.pour)}</p>
                 <div className="mt-7">
                   {o.mensuel === null ? (
                     <>
-                      <p className="font-display text-[40px] font-extrabold leading-none tracking-[-0.04em]">Sur devis</p>
-                      <p className={cn('mt-2 text-[14px]', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>Selon la taille de votre établissement</p>
+                      <p className="font-display text-[40px] font-extrabold leading-none tracking-[-0.04em]">{t('Sur devis')}</p>
+                      <p className={cn('mt-2 text-[14px]', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>{t('Selon la taille de votre établissement')}</p>
                     </>
                   ) : (
                     <p className="flex items-baseline gap-2">
                       <span className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] chiffres">{fcfa(o.mensuel)}</span>
-                      <span className={cn('text-[15px] font-semibold', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>FCFA / mois</span>
+                      <span className={cn('text-[15px] font-semibold', o.recommande ? 'text-brand-200' : 'text-encre-doux')}>{t('FCFA / mois')}</span>
                     </p>
                   )}
                 </div>
-                <p className={cn('mt-6 text-[15px] font-semibold', o.recommande ? 'text-white' : 'text-encre')}>{o.personnes} · {o.secretaires}</p>
+                <p className={cn('mt-6 text-[15px] font-semibold', o.recommande ? 'text-white' : 'text-encre')}>{t(o.personnes)} · {t(o.secretaires)}</p>
                 <ul className="mt-4 flex flex-1 flex-col gap-3">
                   {o.inclus.map((i) => (
                     <li key={i} className="flex items-start gap-2.5 text-[15px]">
                       <Check className={cn('mt-0.5 size-4 shrink-0', o.recommande ? 'text-feutre' : 'text-brand-700')} aria-hidden />
-                      {i}
+                      {t(i)}
                     </li>
                   ))}
                   {o.bloque?.map((i) => (
                     <li key={i} className="flex items-start gap-2.5 text-[15px] text-encre-pale">
                       <Minus className="mt-0.5 size-4 shrink-0" aria-hidden />
-                      <span><span className="sr-only">Non inclus : </span>{i}</span>
+                      <span><span className="sr-only">{t('Non inclus :')} </span>{t(i)}</span>
                     </li>
                   ))}
                 </ul>
@@ -137,7 +138,7 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
                   variant={o.recommande ? 'default' : 'outline'}
                   className={cn('mt-8 h-12 text-[15px] font-semibold', o.recommande && 'bg-feutre text-encre hover:bg-[#FFD93A]')}
                 >
-                  {o.mensuel === null ? 'Demander un devis' : enLigne(o) ? 'Inscrire mon école' : 'Demander une démonstration'}
+                  {o.mensuel === null ? t('Demander un devis') : enLigne(o) ? t('Inscrire mon école') : t('Demander une démonstration')}
                 </Button>
               </article>
             );
@@ -147,20 +148,20 @@ export function Tarifs({ onDemo }: { onDemo: () => void }) {
         {/* Comparaison détaillée */}
         <div className="mt-16 overflow-x-auto rounded-3xl ring-1 ring-papier-ligne">
           <table className="w-full min-w-[640px] text-left text-[15px]">
-            <caption className="sr-only">Comparaison des offres</caption>
+            <caption className="sr-only">{t('Comparaison des offres')}</caption>
             <thead>
               <tr className="border-b border-papier-ligne bg-papier">
-                <th scope="col" className="px-6 py-4 font-semibold">Comparer les offres</th>
-                {liste.map((o) => <th key={o.id} scope="col" className="px-6 py-4 text-center font-display font-bold">{o.nom}</th>)}
+                <th scope="col" className="px-6 py-4 font-semibold">{t('Comparer les offres')}</th>
+                {liste.map((o) => <th key={o.id} scope="col" className="px-6 py-4 text-center font-display font-bold">{t(o.nom)}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-papier-ligne">
               {comparaison.map(([ligne, valeurs]) => (
                 <tr key={ligne}>
-                  <th scope="row" className="px-6 py-3.5 font-medium">{ligne}</th>
+                  <th scope="row" className="px-6 py-3.5 font-medium">{t(ligne)}</th>
                   {valeurs.map((v, i) => (
                     <td key={i} className={cn('px-6 py-3.5 text-center', i === 1 && 'bg-brand-50/50')}>
-                      {v === true ? <Check className="mx-auto size-5 text-valide" aria-label="Inclus" /> : v === false ? <Minus className="mx-auto size-5 text-encre-pale" aria-label="Non inclus" /> : <span className="font-semibold chiffres">{v}</span>}
+                      {v === true ? <Check className="mx-auto size-5 text-valide" aria-label={t('Inclus')} /> : v === false ? <Minus className="mx-auto size-5 text-encre-pale" aria-label={t('Non inclus')} /> : <span className="font-semibold chiffres">{t(v)}</span>}
                     </td>
                   ))}
                 </tr>
