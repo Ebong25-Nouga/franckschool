@@ -44,6 +44,7 @@ import NotesValidation from './pages/direction/NotesValidation';
 import { AnneesScolaires, MonProfil, NotificationsDirection, Parametres as ParametresDirection } from './pages/direction/PagesDirection';
 import FraisScolarite from './pages/direction/FraisScolarite';
 import Secretaires from './pages/direction/Secretaires';
+import { SecretairesServeur } from './pages/direction/SecretairesServeur';
 import TableauDeBordDirection from './pages/direction/TableauDeBord';
 import Accueil from './pages/public/Accueil';
 import AccueilSecretariat from './pages/secretariat/Accueil';
@@ -162,7 +163,7 @@ export default function App() {
               <Route path="/direction" element={MODE_API ? <TableauDeBordServeur /> : <TableauDeBordDirection />} />
               <Route path="/direction/eleves" element={<ElevesSecretariat />} />
               <Route path="/direction/enseignants" element={<Enseignants />} />
-              <Route path="/direction/secretaires" element={<Secretaires />} />
+              <Route path="/direction/secretaires" element={MODE_API ? <SecretairesServeur /> : <Secretaires />} />
               <Route path="/direction/classes" element={<ClassesSecretariat />} />
               <Route path="/direction/matieres" element={<Matieres />} />
               <Route path="/direction/parents" element={<Parents />} />

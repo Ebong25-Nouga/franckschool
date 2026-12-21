@@ -10,7 +10,8 @@ import { useSecretariat } from '../secretariat/store';
 import { useElementsRetires } from './Historique';
 
 /** Modèles de droits pour aller vite ; l'administrateur ajuste ensuite droit par droit. */
-const MODELES: Record<string, string[]> = {
+// eslint-disable-next-line react-refresh/only-export-components
+export const MODELES: Record<string, string[]> = {
   'Toutes les tâches (sauf supprimer)': TOUS_DROITS_SECRETAIRE.filter((d) => d !== 'supprimer'),
   'Accueil et inscriptions': ['eleves', 'inscriptions', 'parents', 'absences', 'documents'],
   'Caisse et finances': ['eleves', 'caisse', 'depenses', 'remboursements', 'clotures'],

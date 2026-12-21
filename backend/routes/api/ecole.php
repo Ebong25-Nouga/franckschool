@@ -41,6 +41,7 @@ use App\Http\Controllers\Ecole\PresencesParentController;
 use App\Http\Controllers\Ecole\RelevesController;
 use App\Http\Controllers\Ecole\RemboursementController;
 use App\Http\Controllers\Ecole\ScolariteParentController;
+use App\Http\Controllers\Ecole\SecretairesController;
 use App\Http\Controllers\Ecole\TableauDeBordController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
@@ -82,6 +83,17 @@ Route::middleware('droit:enseignants')->group(function () {
     Route::post('enseignants/{professeur}/acces', [EnseignantsController::class, 'donnerAcces'])->middleware('throttle:30,1');
     Route::post('enseignants/{professeur}/matieres', [EnseignantsController::class, 'affecter']);
     Route::delete('enseignants/{professeur}/matieres/{matiere}', [EnseignantsController::class, 'retirer']);
+});
+
+// Lot 9e-4 : l'administrateur gère ses secrétaires (jamais un droit réservé à l'administrateur).
+Route::middleware(['droit:secretaires.gerer', 'throttle:60,1'])->group(function () {
+    Route::get('secretaires', [SecretairesController::class, 'lister']);
+    Route::post('secretaires', [SecretairesController::class, 'creer']);
+    Route::put('secretaires/{secretaire}', [SecretairesController::class, 'modifier'])->whereNumber('secretaire');
+    Route::put('secretaires/{secretaire}/droits', [SecretairesController::class, 'droits'])->whereNumber('secretaire');
+    Route::post('secretaires/{secretaire}/desactiver', [SecretairesController::class, 'desactiver'])->whereNumber('secretaire');
+    Route::post('secretaires/{secretaire}/reactiver', [SecretairesController::class, 'reactiver'])->whereNumber('secretaire');
+    Route::post('secretaires/{secretaire}/acces', [SecretairesController::class, 'donnerAcces'])->whereNumber('secretaire')->middleware('throttle:30,1');
 });
 
 // Étape 1d : emplois du temps (une grille par classe ; celle de l'enseignant
