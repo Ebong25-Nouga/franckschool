@@ -75,7 +75,7 @@ class Cours extends Model
 
     public function creneau(): string
     {
-        return self::JOURS[$this->jour_semaine]." {$this->heure_debut} – {$this->heure_fin}";
+        return __(self::JOURS[$this->jour_semaine])." {$this->heure_debut} – {$this->heure_fin}";
     }
 
     /**

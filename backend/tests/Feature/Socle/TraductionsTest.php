@@ -127,3 +127,22 @@ it('traduit le résumé de l\'erreur au singulier comme au pluriel', function ()
         ->and(trans_choice('(and :count more errors)', 3, ['count' => 3]))->toBe('(et 3 autres erreurs)')
         ->and(__('The given data was invalid.'))->toBe('Les données envoyées ne sont pas valides.');
 });
+
+it('a une traduction anglaise pour chaque message du serveur, avec les mêmes :repères', function () {
+    $en = json_decode(file_get_contents(lang_path('en.json')), true);
+    $fichiers = iterator_to_array(new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path())), '/\.php$/'));
+    $manquants = [];
+    foreach ($fichiers as $fichier) {
+        preg_match_all("/__\('((?:[^'\\\\]|\\\\.)*)'/u", file_get_contents((string) $fichier), $m);
+        foreach ($m[1] as $cle) {
+            $cle = str_replace(["\\'", '\\\\'], ["'", '\\'], $cle);
+            if (! isset($en[$cle])) {
+                $manquants[] = $cle;
+            } elseif (parametresDe($en[$cle]) !== parametresDe($cle)) {
+                $manquants[] = "repères différents : {$cle}";
+            }
+        }
+    }
+
+    expect($manquants)->toBe([]);
+});

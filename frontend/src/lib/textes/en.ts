@@ -5269,6 +5269,7 @@ const en: Record<string, string> = {
   "jour": "day",
   "heures": "hours",
   "mois": "months",
+  "à": "at",
 };
 
 export default en;

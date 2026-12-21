@@ -99,7 +99,7 @@ class GererPauses
                 ->implode(', ');
             $reste = $cours->count() > self::COURS_CITES_MAX ? ' et '.($cours->count() - self::COURS_CITES_MAX).' autre(s)' : '';
 
-            throw new ConflictHttpException(__('Des cours tombent pendant cette pause (:valeur :debut – :fin) : :liste:reste. Déplacez-les d\'abord.', ['valeur' => Cours::JOURS[$jour], 'debut' => $debut, 'fin' => $fin, 'liste' => $liste, 'reste' => $reste]));
+            throw new ConflictHttpException(__('Des cours tombent pendant cette pause (:valeur :debut – :fin) : :liste:reste. Déplacez-les d\'abord.', ['valeur' => __(Cours::JOURS[$jour]), 'debut' => $debut, 'fin' => $fin, 'liste' => $liste, 'reste' => $reste]));
         }
     }
 }

@@ -41,7 +41,7 @@ const RUBRIQUES: { id: Rubrique; label: string; sous: string; icon: LucideIcon }
   { id: 'options', label: 'Options', sous: 'Fonctions activables', icon: ToggleRight },
 ];
 
-const dateHeure = (iso: string) => new Date(iso).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
+const dateHeure = (iso: string) => new Date(iso).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/,? /, ` ${t('à')} `);
 const depuis = (iso: string) => {
   const min = Math.max(0, Math.round((maintenant().getTime() - new Date(iso).getTime()) / 60000));
   return min < 1 ? 'à l’instant' : min < 60 ? `il y a ${min} min` : min < 1440 ? `il y a ${Math.round(min / 60)} h` : dateHeure(iso);

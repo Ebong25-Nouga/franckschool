@@ -46,9 +46,9 @@ class CreerAnneeScolaire
             });
         } catch (UniqueConstraintViolationException $erreur) {
             $message = match (true) {
-                str_contains($erreur->getMessage(), 'uq_annees_etab_libelle') => "L'année {$libelle} existe déjà.",
-                str_contains($erreur->getMessage(), 'uq_annee_active') => 'Une année active existe déjà.',
-                default => 'Une année est déjà en préparation.',
+                str_contains($erreur->getMessage(), 'uq_annees_etab_libelle') => __("L'année :libelle existe déjà.", ['libelle' => $libelle]),
+                str_contains($erreur->getMessage(), 'uq_annee_active') => __('Une année active existe déjà.'),
+                default => __('Une année est déjà en préparation.'),
             };
 
             throw new ConflictHttpException($message, $erreur);

@@ -50,10 +50,12 @@ final class Notifier
             return 0;
         }
 
-        // Un message raté ne doit jamais annuler l'action (absence, relevé, paiement…) : on le note dans le journal.
-        try {
-            $nomEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->value('nom');
-            foreach ($personnes as $personne) {
+        // Un message raté ne doit jamais annuler l'action (absence, relevé, paiement…) : on le note dans le journal,
+        // et les autres personnes sont quand même prévenues.
+        $nomEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->value('nom');
+        $prevenues = 0;
+        foreach ($personnes as $personne) {
+            try {
                 $langue = $personne->preferredLocale();
                 $sonTitre = mb_substr(self::dansLaLangue($titre, $langue), 0, 120);
                 $sonTexte = mb_substr(self::dansLaLangue($texte, $langue), 0, 500);
@@ -63,14 +65,13 @@ final class Notifier
                     'sujet_type' => $sujet?->getMorphClass(), 'sujet_id' => $sujet?->getKey(),
                 ]);
                 Envoi::send($personne, new AvisHorsApplication($categorie, $sonTitre, $sonTexte, $lien, $nomEcole));
+                $prevenues++;
+            } catch (\Throwable $e) {
+                report($e);
             }
-        } catch (\Throwable $e) {
-            report($e);
-
-            return 0;
         }
 
-        return $personnes->count();
+        return $prevenues;
     }
 
     private static function dansLaLangue(string|Closure $texte, string $langue): string

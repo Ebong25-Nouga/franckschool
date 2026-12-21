@@ -1,4 +1,4 @@
-import { localeDates } from './langue';
+import { localeDates, t } from './langue';
 /**
  * Sauvegardes de la plateforme (cahier Super Admin, section 24 ; audit BD v1.5, § 4.11).
  * En production : table `sauvegardes` remplie par la tâche Laravel (spatie/laravel-backup) chaque nuit à 03:00,
@@ -320,7 +320,7 @@ function synchroniserIntegration(l: Sauvegarde[]) {
   i.etatTexte = es.pourcent >= 95 ? 'Presque plein' : 'Connectée';
   i.lignes = [
     ['Utilisé', `${go(es.total)} Go sur 10 Go gratuits (${es.pourcent} %)`, es.pourcent >= 95 ? 'ko' : undefined],
-    ['Dernière copie réussie', d ? new Date(d.debut).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ') : '—'],
+    ['Dernière copie réussie', d ? new Date(d.debut).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/,? /, ` ${t('à')} `) : '—'],
   ];
   ecrireIntegrations(ints);
 }

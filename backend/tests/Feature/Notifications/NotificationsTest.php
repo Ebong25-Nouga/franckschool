@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaines\Notifications\Actions\Notifier;
 use App\Domaines\Notifications\AvisHorsApplication;
 use App\Domaines\Notifications\Modeles\Notification;
 use App\Domaines\Structure\Modeles\Niveau;
@@ -247,4 +248,26 @@ it('enregistre quand même l\'absence si l\'envoi du message tombe en panne', fu
 
     expect(ecole()->dans($this->etoiles->id, fn () => DB::table('absences_retards')
         ->where('inscription_id', $this->inscriptions['Marie'])->count()))->toBe(1);
+});
+
+// ─── Lot 10 : chaque personne reçoit le message dans sa langue ─────────────
+
+it('écrit l\'avis en anglais pour un parent anglophone, en français pour les autres', function () {
+    $this->parentMarie->forceFill(['langue' => 'en'])->save();
+
+    marieAbsenteEnMaths();
+
+    $messages = messagesDe($this->parentMarie->id);
+    expect($messages[0]['titre'])->toStartWith('Absence of ')
+        ->and($messages[0]['texte'])->toContain('was absent')
+        ->and(app()->getLocale())->toBe('fr'); // la langue de la requête n'a pas changé
+});
+
+it('garde le texte d\'une annonce tel que l\'école l\'a écrit', function () {
+    $this->parentMarie->forceFill(['langue' => 'en'])->save();
+
+    ecole()->dans($this->etoiles->id, fn () => app(Notifier::class)
+        ->envoyer([$this->parentMarie], 'annonce', 'informations', 'Réunion des parents', 'Samedi à 10 h.'));
+
+    expect(messagesDe($this->parentMarie->id)[0])->toMatchArray(['titre' => 'Réunion des parents', 'texte' => 'Samedi à 10 h.']);
 });

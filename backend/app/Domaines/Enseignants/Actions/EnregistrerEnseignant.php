@@ -194,11 +194,11 @@ class EnregistrerEnseignant
             return $ecriture();
         } catch (UniqueConstraintViolationException $erreur) {
             [$champ, $message] = match (true) {
-                str_contains($erreur->getMessage(), 'uq_professeurs_matricule') => ['matricule', 'Ce matricule est déjà utilisé dans l\'école.'],
+                str_contains($erreur->getMessage(), 'uq_professeurs_matricule') => ['matricule', __('Ce matricule est déjà utilisé dans l\'école.')],
                 // Le message contient aussi la requête SQL : on cherche le NOM de l'index.
-                str_contains($erreur->getMessage(), 'uq_utilisateurs_ecole_email_actif') => ['email', 'Cet e-mail est déjà celui d\'une autre personne de l\'école.'],
-                str_contains($erreur->getMessage(), 'uq_utilisateurs_ecole_telephone_actif') => ['telephone', 'Ce téléphone est déjà celui d\'une autre personne de l\'école.'],
-                default => ['telephone', 'Cette personne fait déjà partie des enseignants.'],
+                str_contains($erreur->getMessage(), 'uq_utilisateurs_ecole_email_actif') => ['email', __('Cet e-mail est déjà celui d\'une autre personne de l\'école.')],
+                str_contains($erreur->getMessage(), 'uq_utilisateurs_ecole_telephone_actif') => ['telephone', __('Ce téléphone est déjà celui d\'une autre personne de l\'école.')],
+                default => ['telephone', __('Cette personne fait déjà partie des enseignants.')],
             };
 
             throw ValidationException::withMessages([$champ => $message]);
