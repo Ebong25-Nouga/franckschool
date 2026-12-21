@@ -34,17 +34,21 @@ use Throwable;
  *
  * Sécurité : message unique quand l'e-mail ou le mot de passe est faux (on ne
  * révèle pas qu'un compte existe), nouvel identifiant de session après la connexion.
- * Lot 9b (décision 102) : 5 mots de passe faux depuis une adresse IP → elle est
- * bloquée 15 minutes ; 5 faux sur un compte → alerte par e-mail, et à la connexion
+ * Lot 9b (décision 102) : 5 faux sur un compte → alerte par e-mail, et à la connexion
  * suivante un code de 6 chiffres est envoyé par e-mail en plus du mot de passe.
+ * Décision 111 : 5 faux sur un compte depuis une adresse IP → ce compte attend 15 minutes
+ * sur cette adresse ; toute l'adresse (le Wi-Fi de l'école) n'attend qu'après 30 faux.
  *
  * Lot 9a (décision 101) : chaque essai va dans journal_connexions. Le Super Admin
  * n'entre plus ici : il passe par son adresse secrète (ConnexionPlateformeController).
  */
 class ConnexionController extends Controller
 {
-    /** Depuis une adresse IP : 5 mots de passe faux, puis 15 minutes de blocage (décision 102). */
-    private const ESSAIS_PAR_IP = 5;
+    /** Un compte depuis une adresse IP : 5 mots de passe faux, puis 15 minutes d'attente. */
+    private const ESSAIS_PAR_COMPTE_ET_IP = 5;
+
+    /** Tous comptes confondus : une école entière partage l'adresse IP de son Wi-Fi (décision 111). */
+    private const ESSAIS_PAR_IP = 30;
 
     private const DUREE_BLOCAGE_IP = 900;
 
@@ -84,14 +88,14 @@ class ConnexionController extends Controller
             throw new HttpException(400, __('Connexion possible seulement depuis le site FRANCK SCHOOL.'));
         }
 
-        $email = Str::lower($donnees['email']);
         $ecole = (string) ($donnees['ecole'] ?? '');
+        $utilisateur = $this->chercher($donnees['ecole'] ?? null, $donnees['email']);
+        $email = Str::lower($utilisateur->email ?? $donnees['email']);
         $cleIp = 'connexion-ip:'.$request->ip();
-        // Changer d'adresse IP (VPN) ne permet pas d'essayer sans fin sur un même compte.
-        $cleCompte = 'connexion-compte:'.$ecole.'|'.$email;
-        $cleSuivi = 'connexion-suivi:'.$ecole.'|'.$email;
+        // $cleCompte : changer d'adresse IP (VPN) ne permet pas d'essayer sans fin sur un même compte.
+        [$cleCompteIp, $cleCompte, $cleSuivi] = self::clesDuCompte($ecole, $email, (string) $request->ip());
 
-        foreach ([[$cleIp, self::ESSAIS_PAR_IP], [$cleCompte, self::ESSAIS_PAR_COMPTE]] as [$cleLimite, $maximum]) {
+        foreach ([[$cleCompteIp, self::ESSAIS_PAR_COMPTE_ET_IP], [$cleIp, self::ESSAIS_PAR_IP], [$cleCompte, self::ESSAIS_PAR_COMPTE]] as [$cleLimite, $maximum]) {
             if (RateLimiter::tooManyAttempts($cleLimite, $maximum)) {
                 throw ValidationException::withMessages([
                     'email' => __('Trop d\'essais. Réessayez dans :valeur minute(s).', ['valeur' => (int) ceil(RateLimiter::availableIn($cleLimite) / 60)]),
@@ -99,13 +103,12 @@ class ConnexionController extends Controller
             }
         }
 
-        $utilisateur = $this->chercher($donnees['ecole'] ?? null, $email);
-
         // Hash::check même sans compte : même durée de réponse, on ne devine pas les e-mails.
         $motDePasseJuste = Hash::check($donnees['mot_de_passe'], $utilisateur?->password ?? self::empreinteFactice());
 
         if ($utilisateur === null || ! $motDePasseJuste) {
             RateLimiter::hit($cleIp, self::DUREE_BLOCAGE_IP);
+            RateLimiter::hit($cleCompteIp, self::DUREE_BLOCAGE_IP);
             RateLimiter::hit($cleCompte, self::DUREE_BLOCAGE_COMPTE);
             $essais = RateLimiter::hit($cleSuivi, self::DUREE_SUIVI);
             self::noter($request, 'echouee', $utilisateur, $email);
@@ -117,8 +120,9 @@ class ConnexionController extends Controller
         }
 
         // L'adresse IP n'est pas remise à zéro : un bon mot de passe sur un autre compte
-        // ne doit pas offrir 5 nouveaux essais (relecture sécurité lot 9).
+        // ne doit pas offrir de nouveaux essais (relecture sécurité lot 9).
         RateLimiter::clear($cleCompte);
+        RateLimiter::clear($cleCompteIp);
 
         $this->refuserSiEcoleSuspendue($utilisateur);
 
@@ -133,6 +137,22 @@ class ConnexionController extends Controller
         RateLimiter::clear($cleSuivi);
 
         return response()->json(['data' => $this->ouvrirSession($request, $utilisateur)]);
+    }
+
+    /**
+     * Les compteurs d'essais faux d'un compte : sur cette adresse IP, partout, et sur 24 h.
+     * MySQL trouve le même compte avec ou sans accents (« secrétaire@ ») : c'est lui qui dit quels
+     * e-mails sont identiques. Sinon chaque façon de l'écrire donnerait 5 essais de plus, et le
+     * blocage montrerait quels comptes existent.
+     *
+     * @return array{string, string, string}
+     */
+    public static function clesDuCompte(string $ecole, string $email, string $ip): array
+    {
+        $poids = DB::scalar('select hex(weight_string(convert(? using utf8mb4) collate utf8mb4_unicode_ci))', [$email]);
+        $compte = $ecole.'|'.hash('sha256', (string) $poids);
+
+        return ['connexion-compte-ip:'.$compte.'|'.$ip, 'connexion-compte:'.$compte, 'connexion-suivi:'.$compte];
     }
 
     /**

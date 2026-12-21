@@ -121,8 +121,9 @@ class MotDePasseOublieController extends Controller
         [$lienEcole, $email] = $lienEcole;
 
         // La personne a prouvé qu'elle lit sa boîte e-mail : les compteurs d'essais ratés repartent à zéro.
-        RateLimiter::clear('connexion-compte:'.$lienEcole.'|'.$email);
-        RateLimiter::clear('connexion-suivi:'.$lienEcole.'|'.$email);
+        foreach (ConnexionController::clesDuCompte((string) $lienEcole, $email, (string) $request->ip()) as $cle) {
+            RateLimiter::clear($cle);
+        }
 
         return response()->json(['data' => ['lien_ecole' => $lienEcole], 'message' => __('Mot de passe changé. Vous pouvez vous connecter.')]);
     }

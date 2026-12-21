@@ -48,7 +48,7 @@ function cinqEssaisFaux(): void
     }
 }
 
-it('bloque l\'adresse IP après 5 essais faux, même avec le bon mot de passe', function () {
+it('bloque le compte sur cette adresse IP après 5 essais faux, même avec le bon mot de passe', function () {
     cinqEssaisFaux();
 
     entrer('Secret-2026')->assertStatus(429);
@@ -108,7 +108,7 @@ it('oublie le téléphone du compte à la déconnexion', function () {
     expect(DB::table('push_subscriptions')->count())->toBe(0);
 });
 
-it('ne remet pas l\'adresse IP à zéro quand un autre compte entre avec le bon mot de passe', function () {
+it('ne remet pas les essais d\'un compte à zéro quand un autre compte entre avec le bon mot de passe', function () {
     membreDe($this->etoiles, 'secretaire', ['email' => 'secretaire@etoiles.test', 'password' => Hash::make('Autre-2026!')]);
     foreach (range(1, 4) as $i) {
         entrer('mauvais')->assertUnprocessable();
