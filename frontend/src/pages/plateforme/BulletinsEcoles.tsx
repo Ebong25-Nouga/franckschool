@@ -3,6 +3,8 @@ import { AlertTriangle, Check, FileUp, RefreshCw, ServerCog } from 'lucide-react
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Button, PageHeader, Panel, useToast } from '../../components/kit';
 import { etablissements } from '../../data/demo';
+import { api, ErreurApi, lireFichier, MODE_API } from '../../lib/api';
+import { useServeur } from '../../lib/serveur';
 
 /*
  * Super Admin : Bulletins des écoles (décision 081).
@@ -15,7 +17,13 @@ import { etablissements } from '../../data/demo';
  *           GET  /api/v1/plateforme/bulletins-ecoles/modeles/{id}/rendu
  *           POST /api/v1/plateforme/bulletins-ecoles/modeles/{id}/valider
  * La démonstration n'a pas de serveur : la case 2 l'explique, « Valider » reste grisé.
+ * Avec le serveur (MODE_API), le fichier part dès qu'il est choisi et le rendu revient dans la case 2.
  */
+
+type EcoleApi = { id: number; nom: string; version_validee: number | null };
+type ModeleApi = { id: number; version: number; statut: string; manquants: string[]; a_un_rendu: boolean };
+const ECOLES_DEMO: EcoleApi[] = etablissements.map((e) => ({ id: e.id, nom: e.nom, version_validee: null }));
+const messageErreur = (x: unknown) => (x instanceof ErreurApi ? x.premier : 'Le serveur ne répond pas. Réessayez.');
 
 const TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
 const TAILLE_MAX = 10 * 1024 * 1024;
@@ -38,6 +46,13 @@ export default function BulletinsEcoles() {
   const [ecole, setEcole] = useState('');
   const [fichier, setFichier] = useState<Fichier | null>(null);
   const [survol, setSurvol] = useState(false);
+  const serveur = useServeur<EcoleApi[]>(MODE_API ? '/plateforme/bulletins-ecoles' : null);
+  const ecoles = MODE_API ? (serveur.donnees ?? []) : ECOLES_DEMO;
+  const [modele, setModele] = useState<ModeleApi | null>(null);
+  const [rendu, setRendu] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState('');
+  useEffect(() => () => { if (rendu) URL.revokeObjectURL(rendu); }, [rendu]);
 
   // Libère l'adresse temporaire du fichier quand il est remplacé ou quand on quitte la page.
   const url = fichier?.url;
@@ -47,7 +62,8 @@ export default function BulletinsEcoles() {
   useEffect(() => { if (url) document.getElementById(idChanger)?.focus(); }, [url, idChanger]);
 
   const rapport = fichier?.rapport ?? RAPPORT_A4;
-  const nomEcole = etablissements.find((e) => String(e.id) === ecole)?.nom;
+  const choisie = ecoles.find((e) => String(e.id) === ecole);
+  const nomEcole = choisie?.nom;
 
   const choisir = (f: File | undefined) => {
     if (!f) return;
@@ -55,11 +71,58 @@ export default function BulletinsEcoles() {
     if (f.size > TAILLE_MAX) return toast('Le bulletin ne doit pas dépasser 10 Mo.');
     // La forme réelle d'une image est lue quand elle s'affiche (onLoad) : A4 en attendant.
     setFichier({ nom: f.name, type: f.type, url: URL.createObjectURL(f), rapport: RAPPORT_A4 });
+    if (MODE_API) void envoyer(f);
+  };
+
+  // On ignore une réponse arrivée après un changement d'école, un autre fichier ou un départ de la page.
+  const tour = useRef(0);
+  useEffect(() => () => { tour.current += 1; }, []);
+  const envoyer = async (f: File) => {
+    const moi = ++tour.current;
+    setModele(null);
+    setRendu(null);
+    setErreur('');
+    setEnvoi(true);
+    const corps = new FormData();
+    corps.append('fichier', f);
+    try {
+      const r = await api<{ data: ModeleApi }>(`/plateforme/bulletins-ecoles/${ecole}`, 'POST', corps);
+      if (moi !== tour.current) return;
+      setModele(r.data);
+      if (r.data.a_un_rendu) {
+        const image = await lireFichier(`/plateforme/bulletins-ecoles/modeles/${r.data.id}/rendu`, 'Le rendu');
+        if (moi === tour.current) setRendu(URL.createObjectURL(image));
+      }
+    } catch (x) {
+      if (moi === tour.current) setErreur(messageErreur(x));
+    } finally {
+      if (moi === tour.current) setEnvoi(false);
+    }
+  };
+
+  const valider = async () => {
+    if (!modele) return;
+    setEnvoi(true);
+    try {
+      const r = await api<{ data: ModeleApi }>(`/plateforme/bulletins-ecoles/modeles/${modele.id}/valider`, 'POST');
+      setModele(r.data);
+      toast(`Bulletin validé : l’école « ${nomEcole} » utilise maintenant la version ${r.data.version}.`);
+      serveur.recharger();
+    } catch (x) {
+      setErreur(messageErreur(x));
+    } finally {
+      setEnvoi(false);
+    }
   };
 
   const changerEcole = (valeur: string) => {
+    tour.current += 1;
+    setEnvoi(false);
     setEcole(valeur);
     setFichier(null); // un bulletin choisi pour une école ne passe pas à une autre
+    setModele(null);
+    setRendu(null);
+    setErreur('');
   };
 
   const deposer = (e: DragEvent<HTMLDivElement>) => {
@@ -70,24 +133,27 @@ export default function BulletinsEcoles() {
 
   return (
     <>
-      <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Démonstration — le fichier reste dans ce navigateur. Le rendu est préparé par le serveur : il s’affiche quand le serveur est branché.
-      </div>
+      {!MODE_API && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Démonstration — le fichier reste dans ce navigateur. Le rendu est préparé par le serveur : il s’affiche quand le serveur est branché.
+        </div>
+      )}
       <PageHeader title="Bulletins des écoles" lead="Importez le bulletin d’une école. Après validation, il remplace le bulletin de cette école seulement." />
 
       <label htmlFor={idEcole} className="field-label">École</label>
-      <select id={idEcole} value={ecole} onChange={(e) => changerEcole(e.target.value)} className="field-input mb-6 max-w-md">
+      <select id={idEcole} value={ecole} onChange={(e) => changerEcole(e.target.value)} disabled={envoi} className="field-input mb-6 max-w-md">
         <option value="">Choisir une école…</option>
-        {etablissements.map((e) => (
-          <option key={e.id} value={e.id}>{e.nom}</option>
+        {ecoles.map((e) => (
+          <option key={e.id} value={e.id}>{e.nom}{e.version_validee ? ` (version ${e.version_validee} en service)` : ''}</option>
         ))}
       </select>
+      {serveur.erreur && <p role="alert" className="-mt-4 mb-6 text-[13px] text-stylo-700">{serveur.erreur}</p>}
 
       <div className="grid gap-5 md:grid-cols-2">
         <Panel className="p-4 sm:p-5">
           <EnTete numero={1} titre="Importer" action={fichier && (
-            <Button id={idChanger} variant="secondary" size="sm" icon={RefreshCw} onClick={() => champ.current?.click()}>Changer</Button>
+            <Button id={idChanger} variant="secondary" size="sm" icon={RefreshCw} disabled={envoi} onClick={() => champ.current?.click()}>Changer</Button>
           )} />
           <div style={{ aspectRatio: rapport }} className="w-full overflow-hidden rounded-lg">
             {fichier ? (
@@ -143,6 +209,20 @@ export default function BulletinsEcoles() {
 
         <Panel className="p-4 sm:p-5">
           <EnTete numero={2} titre="Rendu du serveur" />
+          {MODE_API ? (
+            <div style={{ aspectRatio: rapport }} className="w-full overflow-hidden rounded-lg">
+              {rendu ? (
+                <img src={rendu} alt={`Rendu du serveur, version ${modele?.version ?? ''}`} className="size-full border border-papier-ligne bg-white object-contain" />
+              ) : (
+                <div className="flex size-full flex-col items-center justify-center gap-3 rounded-lg border border-papier-ligne bg-papier px-6 text-center">
+                  <ServerCog className="size-9 text-encre-pale" aria-hidden />
+                  <p role="status" className="max-w-xs text-[13px] text-encre-doux">
+                    {envoi ? 'Le serveur lit le bulletin… (quelques secondes)' : erreur ? '' : modele ? 'Le serveur n’a pas pu préparer de rendu pour ce fichier.' : 'Le bulletin préparé par le serveur s’affichera ici.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
           <div style={{ aspectRatio: rapport }} className="flex w-full flex-col items-center justify-center gap-3 rounded-lg border border-papier-ligne bg-papier px-6 text-center">
             <ServerCog className="size-9 text-encre-pale" aria-hidden />
             {fichier ? (
@@ -156,15 +236,28 @@ export default function BulletinsEcoles() {
               <p className="max-w-xs text-[13px] text-encre-doux">Le bulletin préparé par le serveur s’affichera ici.</p>
             )}
           </div>
+          )}
+          {modele && modele.manquants.length > 0 && (
+            <p className="mt-2 text-[13px] text-feutre-700">Places non trouvées : {modele.manquants.join(', ')}.</p>
+          )}
+          {erreur && <p role="alert" className="mt-2 text-[13px] text-stylo-700">{erreur}</p>}
         </Panel>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         <p id={idAide} className="text-[13px] text-encre-doux">
           {nomEcole ? `Après validation, seule l’école « ${nomEcole} » reçoit ce bulletin.` : 'Choisissez une école et importez son bulletin.'}
-          {' '}Disponible quand le serveur est branché.
+          {MODE_API ? (modele?.statut === 'valide' ? ' Ce bulletin est validé.' : '') : ' Disponible quand le serveur est branché.'}
         </p>
-        <Button icon={Check} disabled aria-describedby={idAide} className="bg-valide text-white">Valider</Button>
+        <Button
+          icon={Check}
+          disabled={!MODE_API || envoi || modele?.statut !== 'a_valider'}
+          onClick={() => void valider()}
+          aria-describedby={idAide}
+          className="bg-valide text-white"
+        >
+          Valider
+        </Button>
       </div>
     </>
   );

@@ -16,6 +16,7 @@ use App\Http\Controllers\Plateforme\NelsiusPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
 use App\Http\Controllers\Plateforme\PaiementsAbonnementsController;
 use App\Http\Controllers\Plateforme\PaiementsEnLigneController;
+use App\Http\Controllers\Plateforme\TableauPlateformeController;
 use Illuminate\Support\Facades\Route;
 
 // Lot 1b : liste des niveaux et des séries, commune à toutes les écoles (décision 067).
@@ -37,6 +38,9 @@ Route::get('bulletins-ecoles/modeles/{modele}/{quoi}', [BulletinsEcolesControlle
 
 // Étape 5a : journal de toutes les écoles (ce que font les administrations).
 Route::get('journal', [JournalPlateformeController::class, 'lister']);
+
+// Lot 9e-5 : chiffres réels (accueil, statistiques, à traiter).
+Route::get('tableau', [TableauPlateformeController::class, 'voir']);
 
 // Lot 7a : formules et réglages des prix (décision 090). Jamais de suppression :
 // une formule se retire (actif = false). Chaque changement demande un motif.

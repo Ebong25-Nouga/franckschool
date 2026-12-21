@@ -227,7 +227,7 @@ class PaiementsAbonnementsController extends Controller
             'par_mode' => $confirmes->groupBy('mode')->map(fn ($g) => (int) $g->sum('montant'))->sortDesc()->all(),
             'a_verifier' => $somme('a_verifier'),
             'a_rembourser' => $somme('a_rembourser'),
-            'echeances' => $this->echeances(),
+            'echeances' => self::echeances(),
         ]]);
     }
 
@@ -236,7 +236,7 @@ class PaiementsAbonnementsController extends Controller
      *
      * @return list<array<string, mixed>>
      */
-    private function echeances(): array
+    public static function echeances(): array
     {
         $reglages = Tarifs::reglages();
 

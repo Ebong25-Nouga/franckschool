@@ -75,3 +75,11 @@ Questions relevées pendant la conception, laissées de côté pour l'instant pa
 | B1 | Les fichiers des anciennes versions (remplacées ou mal lues) : les garder toujours ? | Proposé : les effacer 90 jours après, la ligne en base reste. Aujourd'hui : tout est gardé. |
 | B2 | La page « Modèle de bulletin » de la direction (réglages par l'école) : la garder pour les écoles sans bulletin importé, ou l'enlever ? | Aujourd'hui elle reste dans la démo ; le serveur ne la porte pas. |
 | B3 | Bulletin sur deux pages (bulletin importé avec une 2e page) ? | **Réglé (13/12/2026)** : jamais de 2e page ; le PDF tient au moins 15 lignes de matières sur une seule page (lignes plus fines si besoin). Seule la 1re page d'un bulletin importé est lue. |
+
+## Lot 9e — choix faits pendant le branchement (21/12/2026, à confirmer)
+
+| # | Question | Pistes |
+|---|---|---|
+| E1 | Notifications du Super Admin en mode serveur | Aujourd'hui : une liste « à traiter » calculée (demandes à vérifier, paiements à vérifier, remboursements, abonnements qui finissent dans 30 jours) ; la cloche en montre le nombre. Piste : une vraie table (lue, archivée) avec le Centre de sécurité et la Supervision (reste du lot 8). |
+| E2 | Page Abonnements en mode serveur | Aujourd'hui : en lecture ; renouveler ou changer de formule passe par « Enregistrer un paiement » (page Paiements). Piste : boutons « Relancer » et « Changer de formule » directs. |
+| E3 | Annonce retirée par erreur | Aujourd'hui : on la republie. Piste : un bouton « Remettre » avec journal. |

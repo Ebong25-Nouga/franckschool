@@ -110,11 +110,16 @@ export const fixerEcole = (lien: string) => {
 };
 export const ecole = (chemin: string) => `/${ecoleCourante}${chemin}`;
 
-/** Télécharge un fichier protégé (reçu PDF, facture) avec la session, puis l'ouvre. */
-export async function telechargerFichier(chemin: string, nom: string, quoi = 'Le reçu'): Promise<void> {
+/** Lit un fichier protégé (reçu, rendu de bulletin) avec la session. */
+export async function lireFichier(chemin: string, quoi = 'Le fichier'): Promise<Blob> {
   const reponse = await fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf, image/*' } });
   if (!reponse.ok) throw new ErreurApi(reponse.status === 404 ? `${quoi} est introuvable.` : `${quoi} n’a pas pu être téléchargé.`, reponse.status);
-  const url = URL.createObjectURL(await reponse.blob());
+  return reponse.blob();
+}
+
+/** Télécharge un fichier protégé (reçu PDF, facture) avec la session, puis l'ouvre. */
+export async function telechargerFichier(chemin: string, nom: string, quoi = 'Le reçu'): Promise<void> {
+  const url = URL.createObjectURL(await lireFichier(chemin, quoi));
   const lien = Object.assign(document.createElement('a'), { href: url, download: nom });
   document.body.append(lien);
   lien.click();

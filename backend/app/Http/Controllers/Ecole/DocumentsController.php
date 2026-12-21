@@ -61,7 +61,7 @@ class DocumentsController extends Controller
     /** Recherche d'un élève inscrit cette année (nom, prénom ou matricule), 20 au plus. */
     public function eleves(Request $request): JsonResponse
     {
-        $q = trim((string) $request->validate(['recherche' => ['sometimes', 'nullable', 'string', 'max:100']])['recherche'] ?? '');
+        $q = trim((string) ($request->validate(['recherche' => ['sometimes', 'nullable', 'string', 'max:100']])['recherche'] ?? ''));
         $annee = AnneeScolaire::where('statut', 'active')->first();
         if ($annee === null) {
             return response()->json(['data' => []]);

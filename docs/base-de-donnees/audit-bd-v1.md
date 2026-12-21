@@ -1676,3 +1676,8 @@ Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiem
 - **Nouvelle table `reinitialisations_mot_de_passe`** (« Mot de passe oublié ») : `utilisateur_id`, `jeton` (empreinte SHA-256 du lien, unique), `ip`, `expire_le` (+1 heure), `utilise_le`, `annule_le`, dates. Une nouvelle demande annule les précédentes.
 - **`journal_connexions.resultat`** : nouvelles valeurs `code_envoye`, `code_refuse`, `confirmation_refusee`, `codes_secours_recrees`.
 
+## 5.23 Documents numérotés et annonces (v1.18, lot 9e, 21/12/2026)
+
+- **Nouvelle table `documents_delivres`** (migration `2027_01_07_000001`) : chaque certificat ou attestation remis par le secrétariat. Colonnes : `etablissement_id`, `annee_scolaire_id`, `numero` (unique par école, ex. `CS-2026-0001`, tiré de `compteurs` sans trou), `type` (`certificat_scolarite`, `attestation_inscription`, `attestation_paiement`, `liste_classe`), `inscription_id` ou `classe_id` (clés composées avec l'école : un document ne peut pas viser l'élève d'une autre école), `cible` (nom affiché), `cree_par`, dates.
+- **Nouvelle table `annonces`** : `etablissement_id`, `titre` (80 caractères), `message` (600), `destinataires` (`parents`, `parents_reste`, `enseignants`, `personnel`, `parents_classe`), `classe_id` (pour `parents_classe`), `destinataires_libelle`, `nombre_destinataires`, `cree_par`, et pour un retrait : `retiree_le`, `retiree_par`, `motif_retrait`. Rien n'est supprimé : une annonce retirée reste visible dans l'historique.
+- Aucune table nouvelle pour l'accueil du Super Admin : `GET /plateforme/tableau` compte à partir des tables existantes (`inscriptions` de l'année active, `utilisateurs` actifs, `paiements_abonnements`, `demandes_inscription`, `abonnements`).

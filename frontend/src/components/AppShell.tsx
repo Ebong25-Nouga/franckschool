@@ -85,7 +85,7 @@ function navigation(s: Session): Groupe[] {
             { to: '/plateforme/bulletins-ecoles', label: 'Bulletins des écoles', icon: FileBadge2 },
             { to: '/plateforme/formules', label: 'Formules et tarifs', icon: BadgePercent },
             { to: '/plateforme/abonnements', label: 'Abonnements', icon: CreditCard },
-            { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: nombreAVerifier() },
+            { to: '/plateforme/paiements', label: 'Paiements et revenus', icon: Wallet, badge: MODE_API ? undefined : nombreAVerifier() },
             // Pause du paiement en ligne des écoles (décision 099) : seulement avec le vrai serveur.
             ...(MODE_API ? [{ to: '/plateforme/paiements-en-ligne', label: 'Paiement en ligne des écoles', icon: Smartphone }] : []),
             { to: '/plateforme/ia', label: 'Intelligence artificielle', icon: Bot },
@@ -94,7 +94,7 @@ function navigation(s: Session): Groupe[] {
         {
           titre: 'Système',
           items: [
-            { to: '/plateforme/notifications', label: 'Notifications', icon: Bell, badge: nombreNonLues(), urgent: true },
+            { to: '/plateforme/notifications', label: 'Notifications', icon: Bell, badge: MODE_API ? undefined : nombreNonLues(), urgent: true },
             { to: '/plateforme/securite', label: 'Centre de sécurité', icon: ShieldAlert, badge: nombreAVerifierSecurite() || undefined, urgent: true },
             { to: '/plateforme/supervision', label: 'Supervision technique', icon: Activity, badge: nombreIncidents() || undefined, urgent: true },
             { to: '/plateforme/sauvegardes', label: 'Sauvegardes', icon: DatabaseBackup, badge: sauvegardeEnEchec() ? '!' : undefined, urgent: true },

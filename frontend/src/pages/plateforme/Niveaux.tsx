@@ -2,7 +2,9 @@ import clsx from 'clsx';
 import { AlertTriangle, ArrowDown, ArrowUp, Eye, EyeOff, Info, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, IconButton, Modal, PageHeader, Panel, Pill, Segmented, useToast } from '../../components/kit';
+import { api, ErreurApi, MODE_API } from '../../lib/api';
 import { noterJournal } from '../../lib/journal';
+import { useServeur } from '../../lib/serveur';
 import {
   CYCLES, ENSEIGNEMENTS, SOUS_SYSTEMES, deplacer, ecrireCatalogue, erreurLibelle, estSecondaire, lireCatalogue, niveauxDe, seriesDe,
   type Catalogue, type Cycle, type Enseignement, type Niveau, type Serie, type SousSysteme,
@@ -22,12 +24,24 @@ const libelleEnseignement = (e: Enseignement) => ENSEIGNEMENTS.find((x) => x.val
 
 export default function Niveaux() {
   const toast = useToast();
-  const [c, setC] = useState<Catalogue>(lireCatalogue);
+  const [local, setLocal] = useState<Catalogue>(lireCatalogue);
+  const serveur = useServeur<CatalogueApi>(MODE_API ? '/plateforme/niveaux-et-series' : null);
+  const c = MODE_API ? depuisServeur(serveur.donnees) : local;
   const [section, setSection] = useState<SousSysteme>('francophone');
   const [edition, setEdition] = useState<Edition | null>(null);
-  useEffect(() => ecrireCatalogue(c), [c]);
+  useEffect(() => { if (!MODE_API) ecrireCatalogue(local); }, [local]);
 
-  const journal = (action: string, detail: string) => noterJournal({ ecole: 'Plateforme', categorie: 'parametre', action, detail, sensible: true });
+  // Démonstration : le catalogue change dans ce navigateur. Serveur : chaque différence est envoyée, puis la liste est relue.
+  // Serveur : une seule modification à la fois, calculée sur la liste relue (sinon deux clics rapides s'écrasent).
+  const [envoiSur, setEnvoiSur] = useState<CatalogueApi | null>(null);
+  const occupe = MODE_API && (serveur.donnees === null || envoiSur === serveur.donnees);
+  const setC = (f: (x: Catalogue) => Catalogue) => {
+    if (!MODE_API) return setLocal(f);
+    if (occupe) return toast('Patientez : la modification précédente est en cours d’enregistrement.');
+    setEnvoiSur(serveur.donnees);
+    envoyerDifferences(c, f(c)).catch((e) => toast(e instanceof ErreurApi ? e.premier : 'Le changement n’a pas pu être enregistré.')).finally(serveur.recharger);
+  };
+  const journal = (action: string, detail: string) => { if (!MODE_API) noterJournal({ ecole: 'Plateforme', categorie: 'parametre', action, detail, sensible: true }); };
   const nomSection = SOUS_SYSTEMES.find((s) => s.value === section)?.label ?? section;
 
   const basculerNiveau = (n: Niveau) => {
@@ -38,10 +52,13 @@ export default function Niveaux() {
 
   return (
     <>
-      <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Démonstration — les changements sont gardés dans ce navigateur ; en production, ils seront enregistrés sur le serveur.
-      </div>
+      {!MODE_API && (
+        <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Démonstration — les changements sont gardés dans ce navigateur ; en production, ils seront enregistrés sur le serveur.
+        </div>
+      )}
+      {MODE_API && serveur.erreur && <p role="alert" className="mb-5 text-sm font-semibold text-stylo-700">{serveur.erreur}</p>}
       <PageHeader
         title="Niveaux et séries"
         lead="Les classes que les écoles peuvent créer. Chaque école ne voit que sa section et son enseignement : un collège francophone voit 6e à Tle, une école bilingue voit les deux sections."
@@ -186,6 +203,39 @@ export default function Niveaux() {
       )}
     </>
   );
+}
+
+/* ---------- Mode serveur (GET/POST/PUT /plateforme/niveaux-et-series, niveaux, series) ---------- */
+interface NiveauApi { id: number; sous_systeme: SousSysteme; enseignement: Enseignement; libelle: string; cycle: Cycle | null; ordre: number; actif: boolean }
+interface SerieApi { id: number; sous_systeme: SousSysteme; enseignement: Enseignement; libelle: string; actif: boolean }
+interface CatalogueApi { niveaux: NiveauApi[]; series: SerieApi[] }
+
+function depuisServeur(d: CatalogueApi | null): Catalogue {
+  return {
+    v: 1,
+    niveaux: (d?.niveaux ?? []).map(({ sous_systeme, ...n }) => ({ ...n, sousSysteme: sous_systeme, actif: !!n.actif })),
+    series: (d?.series ?? []).map(({ sous_systeme, ...x }) => ({ ...x, sousSysteme: sous_systeme, actif: !!x.actif })),
+  };
+}
+
+/** Envoie au serveur ce qui a changé entre deux catalogues : un nouvel élément est créé, un élément modifié est mis à jour. */
+async function envoyerDifferences(avant: Catalogue, apres: Catalogue): Promise<void> {
+  for (const n of apres.niveaux) {
+    const a = avant.niveaux.find((x) => x.id === n.id);
+    if (!a) {
+      const cree = await api<{ data: { id: number } }>('/plateforme/niveaux', 'POST', { sous_systeme: n.sousSysteme, enseignement: n.enseignement, libelle: n.libelle, cycle: n.cycle, ordre: n.ordre });
+      if (!n.actif) await api(`/plateforme/niveaux/${cree.data.id}`, 'PUT', { actif: false });
+    } else if (a.libelle !== n.libelle || a.cycle !== n.cycle || a.ordre !== n.ordre || a.actif !== n.actif) {
+      await api(`/plateforme/niveaux/${n.id}`, 'PUT', { libelle: n.libelle, cycle: n.cycle, ordre: n.ordre, actif: n.actif });
+    }
+  }
+  for (const x of apres.series) {
+    const a = avant.series.find((y) => y.id === x.id);
+    if (!a) {
+      const cree = await api<{ data: { id: number } }>('/plateforme/series', 'POST', { sous_systeme: x.sousSysteme, enseignement: x.enseignement, libelle: x.libelle });
+      if (!x.actif) await api(`/plateforme/series/${cree.data.id}`, 'PUT', { actif: false });
+    } else if (a.libelle !== x.libelle || a.actif !== x.actif) await api(`/plateforme/series/${x.id}`, 'PUT', { libelle: x.libelle, actif: x.actif });
+  }
 }
 
 function Champ({ label, children, note }: { label: string; children: ReactNode; note?: string }) {

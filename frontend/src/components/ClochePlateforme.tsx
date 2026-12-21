@@ -1,13 +1,35 @@
 import clsx from 'clsx';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { maintenant } from '../lib/horloge';
 import { MOI, PRIORITES, ecrireNotifications, estLue, lireNotifications } from '../lib/notifications';
 import { IconeCategorie, PastillePriorite, quandCourt } from '../pages/plateforme/Notifications';
+import { MODE_API } from '../lib/api';
+import { useServeur } from '../lib/serveur';
+import type { TableauApi } from '../pages/plateforme/PlateformeServeur';
+
+/** Mode serveur : la cloche compte ce qui attend une action (demandes, paiements, remboursements, échéances). */
+function ClocheATraiter() {
+  const { donnees, recharger } = useServeur<TableauApi>('/plateforme/tableau');
+  // Relu à chaque changement de page : après avoir traité un paiement, la pastille baisse.
+  const { pathname } = useLocation();
+  useEffect(() => recharger(), [pathname, recharger]);
+  const n = donnees ? Object.values(donnees.a_traiter).reduce((a, b) => a + b, 0) : 0;
+  return (
+    <Link to="/plateforme/notifications" aria-label={donnees ? `Notifications, ${n} à traiter` : 'Notifications'} className="relative grid size-10 place-items-center rounded-[10px] text-encre-doux transition-colors hover:bg-papier-2 hover:text-encre">
+      <Bell className="size-5" aria-hidden />
+      {n > 0 && <span className="absolute right-1 top-1 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{n}</span>}
+    </Link>
+  );
+}
 
 /** Cloche du Super Admin : les 5 dernières non lues, sans quitter la page en cours (maquette ②). */
 export function ClochePlateforme() {
+  return MODE_API ? <ClocheATraiter /> : <ClocheDemo />;
+}
+
+function ClocheDemo() {
   const [ouvert, setOuvert] = useState(false);
   const [liste, setListe] = useState(lireNotifications);
   const ref = useRef<HTMLDivElement>(null);

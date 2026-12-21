@@ -101,3 +101,7 @@ it('retire une annonce avec un motif, une seule fois, et seulement dans son éco
     $this->connecter($autre);
     $this->postJson("/api/v1/lundi/annonces/{$id}/retirer", ['motif' => 'Intrusion'])->assertNotFound();
 });
+
+it('liste les élèves pour un document même sans texte de recherche', function () {
+    $this->getJson('/api/v1/etoiles/documents/eleves')->assertOk()->assertJsonCount(3, 'data');
+});

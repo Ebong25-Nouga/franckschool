@@ -18,6 +18,7 @@ import { AbonnementEnLigne, AbonnementRetour } from './pages/direction/Abonnemen
 import { Inscription, InscriptionRetour } from './pages/public/Inscription';
 import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulletins, Notifications as NotificationsParent, PaiementsHistorique, ParametresCompte, Recus } from './pages/parent/PagesParent';
 import { TableauPlateforme } from './pages/plateforme/Plateforme';
+import { AbonnementsServeur, NotificationsServeur, StatistiquesServeur, TableauServeur } from './pages/plateforme/PlateformeServeur';
 import IA from './pages/plateforme/IA';
 import Demandes from './pages/plateforme/Demandes';
 import DemandesServeur from './pages/plateforme/DemandesServeur';
@@ -105,7 +106,7 @@ export default function App() {
 
             {/* Interface 2 — Administration centrale */}
             <Route element={<Protege espaces={['super']}><AppShell /></Protege>}>
-              <Route path="/plateforme" element={<TableauPlateforme />} />
+              <Route path="/plateforme" element={MODE_API ? <TableauServeur /> : <TableauPlateforme />} />
               <Route path="/plateforme/niveaux" element={<Niveaux />} />
               <Route path="/plateforme/bulletins-ecoles" element={<BulletinsEcoles />} />
               <Route path="/plateforme/demandes" element={MODE_API ? <DemandesServeur /> : <Demandes />} />
@@ -113,13 +114,13 @@ export default function App() {
               <Route path="/plateforme/etablissements/nouveau" element={<NouvelEtablissement />} />
               <Route path="/plateforme/administrateurs" element={<Administrateurs />} />
               <Route path="/plateforme/assistant" element={<AssistantPlateforme />} />
-              <Route path="/plateforme/statistiques" element={<Statistiques />} />
+              <Route path="/plateforme/statistiques" element={MODE_API ? <StatistiquesServeur /> : <Statistiques />} />
               <Route path="/plateforme/journal" element={<Journal />} />
               <Route path="/plateforme/formules" element={<Formules />} />
-              <Route path="/plateforme/abonnements" element={<Abonnements />} />
+              <Route path="/plateforme/abonnements" element={MODE_API ? <AbonnementsServeur /> : <Abonnements />} />
               <Route path="/plateforme/paiements" element={<Paiements />} />
               {MODE_API && <Route path="/plateforme/paiements-en-ligne" element={<PaiementsEnLigne />} />}
-              <Route path="/plateforme/notifications" element={<NotificationsPlateforme />} />
+              <Route path="/plateforme/notifications" element={MODE_API ? <NotificationsServeur /> : <NotificationsPlateforme />} />
               <Route path="/plateforme/parametres" element={<Parametres />} />
               <Route path="/plateforme/securite" element={<Securite />} />
               <Route path="/plateforme/supervision" element={<Supervision />} />

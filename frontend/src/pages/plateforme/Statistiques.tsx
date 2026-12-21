@@ -59,10 +59,10 @@ const RAPPORTS = [
   { titre: 'Rapport d’utilisation de l’IA', detail: 'Demandes, annulations et coûts par école' },
 ];
 
-const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
+export const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
 const tooltipStyle = { borderRadius: 12, border: 'none', boxShadow: '0 12px 32px -12px rgba(14,21,51,.3)', fontSize: 13 };
 
-function telechargerCsv(nom: string, lignes: (string | number)[][]) {
+export function telechargerCsv(nom: string, lignes: (string | number)[][]) {
   const csv = '\ufeff' + lignes.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -277,7 +277,7 @@ export default function Statistiques() {
   );
 }
 
-function Kpi({ label, valeur, unite, detail, className }: { label: string; valeur: string; unite?: string; detail: ReactNode; className?: string }) {
+export function Kpi({ label, valeur, unite, detail, className }: { label: string; valeur: string; unite?: string; detail: ReactNode; className?: string }) {
   return (
     <Panel className={clsx('min-w-0 p-4 sm:p-5', className)}>
       <p className="text-[13px] font-medium text-encre-doux">{label}</p>
@@ -290,7 +290,7 @@ function Kpi({ label, valeur, unite, detail, className }: { label: string; valeu
   );
 }
 
-function Titre({ t, s }: { t: string; s?: string }) {
+export function Titre({ t, s }: { t: string; s?: string }) {
   return (
     <>
       <h2 className="text-[17px] font-semibold leading-tight">{t}</h2>
@@ -299,7 +299,7 @@ function Titre({ t, s }: { t: string; s?: string }) {
   );
 }
 
-function Barres({ lignes }: { lignes: { label: string; valeur: number; max?: number; suffixe?: string; ton?: string }[] }) {
+export function Barres({ lignes }: { lignes: { label: string; valeur: number; max?: number; suffixe?: string; ton?: string }[] }) {
   const max = Math.max(1, ...lignes.map((l) => l.max ?? l.valeur));
   return (
     <ul className="mt-2">
