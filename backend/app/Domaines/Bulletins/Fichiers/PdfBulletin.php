@@ -15,7 +15,8 @@ use App\Socle\Fichiers\DocumentPrive;
  */
 final class PdfBulletin implements DocumentPrive
 {
-    public function __construct(private readonly Bulletin $bulletin) {}
+    /** @param  string  $langue  'fr' ou 'en' : quelle version figée on sert. */
+    public function __construct(private readonly Bulletin $bulletin, private readonly string $langue = 'fr') {}
 
     public function etablissementId(): int
     {
@@ -24,7 +25,9 @@ final class PdfBulletin implements DocumentPrive
 
     public function cheminFichier(): string
     {
-        return (string) $this->bulletin->fichier_chemin;
+        $colonne = $this->langue === 'en' ? 'fichier_chemin_en' : 'fichier_chemin';
+
+        return (string) $this->bulletin->{$colonne};
     }
 
     public function nomTelechargement(): string
@@ -47,6 +50,6 @@ final class PdfBulletin implements DocumentPrive
     {
         $bulletin->loadMissing(['periode', 'inscription.eleve']);
 
-        return "Bulletin {$bulletin->periode->libelle} - {$bulletin->inscription->eleve->nomComplet()}.pdf";
+        return __('Bulletin')." {$bulletin->periode->libelle} - {$bulletin->inscription->eleve->nomComplet()}.pdf";
     }
 }

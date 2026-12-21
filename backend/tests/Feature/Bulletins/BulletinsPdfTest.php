@@ -203,12 +203,12 @@ it('ne donne pas les PDF à une autre école', function () {
     expect(DB::table('bulletins')->where('id', $id)->value('fichier_chemin'))->toBeNull();
 });
 
-it('traduit le bulletin standard en anglais mais garde l\'officiel publié en français', function () {
+it('sort le bulletin dans la langue du lecteur et garde un officiel figé par langue', function () {
     bnTrimestreComplet();
     bnPreparer()->assertOk();
     $fabrique = app(FabriquerPdfBulletin::class);
 
-    // Brouillon / impression par classe : suit la langue de l'écran.
+    // Les étiquettes suivent la langue de l'écran.
     $fr = ecole()->dans($this->etoiles->id, fn () => $fabrique->html(collect([pdfBulletins()[0]]), null, false));
     expect($fr)->toContain('BULLETIN DE NOTES')->toContain('Matière')->toContain('Appréciation');
 
@@ -216,13 +216,28 @@ it('traduit le bulletin standard en anglais mais garde l\'officiel publié en fr
     $en = ecole()->dans($this->etoiles->id, fn () => $fabrique->html(collect([pdfBulletins()[0]]), null, false));
     expect($en)->toContain('REPORT CARD')->toContain('Subject')->toContain('Remark')
         ->not->toContain('BULLETIN DE NOTES')->not->toContain('Matière');
+    app()->setLocale('fr');
 
-    // Le bulletin officiel gardé reste fabriqué en français, et la langue de l'écran revient après.
+    // Le bulletin officiel publié : un fichier figé par langue, chacun sa propre empreinte.
     bnPublier()->assertOk();
-    $bulletin = ecole()->dans($this->etoiles->id, fn () => Bulletin::findOrFail(bnIdDe('Marie', 'publie')));
+    $id = bnIdDe('Marie', 'publie');
+    $garde = app(GarderPdfBulletin::class);
+
+    $bulletin = ecole()->dans($this->etoiles->id, fn () => Bulletin::findOrFail($id));
+    app()->setLocale('fr');
+    ecole()->dans($this->etoiles->id, fn () => $garde->pour($bulletin, 'fr'));
     app()->setLocale('en');   // un parent anglophone télécharge
-    ecole()->dans($this->etoiles->id, fn () => app(GarderPdfBulletin::class)->pour($bulletin));
-    expect(app()->getLocale())->toBe('en');
+    ecole()->dans($this->etoiles->id, fn () => $garde->pour($bulletin->refresh(), 'en'));
+    expect(app()->getLocale())->toBe('en');   // la langue de l'écran est remise après
+
+    $b = DB::table('bulletins')->where('id', $id)->first();
+    $fichierFr = Storage::disk(RangementFichiers::DISQUE_PRIVE)->get($b->fichier_chemin);
+    $fichierEn = Storage::disk(RangementFichiers::DISQUE_PRIVE)->get($b->fichier_chemin_en);
+    expect($b->fichier_chemin)->not->toBeNull()
+        ->and($b->fichier_chemin_en)->not->toBeNull()->not->toBe($b->fichier_chemin)
+        ->and($b->empreinte_sha256)->toBe(hash('sha256', $fichierFr))
+        ->and($b->empreinte_sha256_en)->toBe(hash('sha256', $fichierEn))
+        ->and($b->empreinte_sha256_en)->not->toBe($b->empreinte_sha256);
 
     app()->setLocale('fr');
 });

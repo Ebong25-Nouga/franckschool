@@ -43,7 +43,9 @@ class BulletinsPdfController extends Controller
             return $this->envoyer($this->pdf->fabriquer(collect([$bulletin]), brouillon: true), __('Brouillon').' - '.PdfBulletin::nom($bulletin));
         }
 
-        return $this->controle->telecharger(new PdfBulletin($this->garder->pour($bulletin)), $this->utilisateur($request));
+        $langue = app()->getLocale();
+
+        return $this->controle->telecharger(new PdfBulletin($this->garder->pour($bulletin, $langue), $langue), $this->utilisateur($request));
     }
 
     public function classe(Request $request): Response
@@ -80,7 +82,9 @@ class BulletinsPdfController extends Controller
             throw new NotFoundHttpException;
         }
 
-        return $this->controle->telecharger(new PdfBulletin($this->garder->pour($bulletin)), $utilisateur);
+        $langue = app()->getLocale();
+
+        return $this->controle->telecharger(new PdfBulletin($this->garder->pour($bulletin, $langue), $langue), $utilisateur);
     }
 
     /** PDF fabriqué à la demande, jamais gardé (brouillons, classe entière). */
