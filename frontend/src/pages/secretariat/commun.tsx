@@ -7,6 +7,7 @@ import { useAuth } from '@/auth';
 import { Button, IconButton, Modal } from '@/components/kit';
 import { useSecretariat, visibles } from './store';
 import type { EleveS } from './donnees';
+import { t } from '@/lib/langue';
 
 /* ---------- Droits ---------- */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -34,9 +35,9 @@ export const nomEleve = (e: Pick<EleveS, 'nom' | 'prenom'>) => `${e.nom} ${e.pre
 export function Champ({ label, children, aide, erreur, className }: { label: string; children: ReactNode; aide?: string; erreur?: string | boolean | null; className?: string }) {
   return (
     <label className={cn('block min-w-0', className)}>
-      <span className="field-label">{label}</span>
+      <span className="field-label">{t(label)}</span>
       {children}
-      {typeof erreur === 'string' && erreur ? <span className="mt-1.5 block text-[13px] font-medium text-stylo">{erreur}</span> : aide ? <span className="mt-1.5 block text-[13px] text-encre-doux">{aide}</span> : null}
+      {typeof erreur === 'string' && erreur ? <span className="mt-1.5 block text-[13px] font-medium text-stylo">{t(erreur)}</span> : aide ? <span className="mt-1.5 block text-[13px] text-encre-doux">{t(aide)}</span> : null}
     </label>
   );
 }
@@ -45,7 +46,7 @@ export const Zone = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textare
 export function Liste({ options, ...p }: SelectHTMLAttributes<HTMLSelectElement> & { options: (string | { value: string; label: string })[] }) {
   return (
     <select {...p} className={cn('field-input', p.className)}>
-      {options.map((o) => (typeof o === 'string' ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
+      {options.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{t(o)}</option> : <option key={o.value} value={o.value}>{t(o.label)}</option>))}
     </select>
   );
 }
@@ -57,23 +58,23 @@ export function ModalMotif({ titre, texte, bouton, danger, onValider, onClose, r
   const ok = motif.trim().length >= 5;
   return (
     <Modal
-      title={titre}
+      title={t(titre)}
       lead={texte}
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Annuler</Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={() => (ok ? (onValider(motif.trim()), onClose()) : setEssai(true))}>{bouton}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={() => (ok ? (onValider(motif.trim()), onClose()) : setEssai(true))}>{t(bouton)}</Button>
         </>
       }
     >
-      <Champ label="Motif (obligatoire)" erreur={essai && !ok && 'Écrivez un motif d’au moins 5 caractères.'} aide="Le motif est enregistré dans le journal avec votre nom, la date et l’heure.">
-        <Zone value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Exemple : doublon créé par erreur le 24/11" />
+      <Champ label={t('Motif (obligatoire)')} erreur={essai && !ok && 'Écrivez un motif d’au moins 5 caractères.'} aide={t('Le motif est enregistré dans le journal avec votre nom, la date et l’heure.')}>
+        <Zone value={motif} onChange={(e) => setMotif(e.target.value)} placeholder={t('Exemple : doublon créé par erreur le 24/11')} />
       </Champ>
       {rappel && (
         <p className="mt-4 flex gap-2.5 rounded-xl bg-papier px-3.5 py-3 text-[13px] leading-relaxed text-encre-doux">
           <Info className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden />
-          {rappel}
+          {t(rappel)}
         </p>
       )}
     </Modal>
@@ -87,12 +88,12 @@ export function BoutonsRetrait({ quoi, onRetirer }: { quoi: string; onRetirer: (
   if (!peut('masquer') && !peut('supprimer')) return null;
   return (
     <>
-      {peut('masquer') && <IconButton icon={EyeOff} label={`Masquer ${quoi}`} onClick={() => setMode('masque')} />}
-      {peut('supprimer') && <IconButton icon={Trash2} tone="stylo" label={`Supprimer ${quoi}`} onClick={() => setMode('supprime')} />}
+      {peut('masquer') && <IconButton icon={EyeOff} label={t('Masquer {quoi}', { quoi })} onClick={() => setMode('masque')} />}
+      {peut('supprimer') && <IconButton icon={Trash2} tone="stylo" label={t('Supprimer {quoi}', { quoi })} onClick={() => setMode('supprime')} />}
       {mode && (
         <ModalMotif
-          titre={mode === 'masque' ? `Masquer ${quoi}` : `Supprimer ${quoi}`}
-          texte={mode === 'masque' ? 'L’élément disparaît de vos listes, mais reste visible pour l’administrateur.' : 'Suppression logique : l’élément est placé dans la corbeille de l’administrateur.'}
+          titre={mode === 'masque' ? t('Masquer {quoi}', { quoi }) : t('Supprimer {quoi}', { quoi })}
+          texte={mode === 'masque' ? t('L’élément disparaît de vos listes, mais reste visible pour l’administrateur.') : t('Suppression logique : l’élément est placé dans la corbeille de l’administrateur.')}
           bouton={mode === 'masque' ? 'Masquer' : 'Supprimer'}
           danger={mode === 'supprime'}
           onValider={(m) => onRetirer(mode, m)}
@@ -111,12 +112,12 @@ export function Pagination({ page, total, parPage, onPage, quoi = 'éléments' }
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-papier-ligne/70 px-5 py-3.5 text-sm text-encre-doux sm:px-6">
       <p className="chiffres">
-        {debut} à {Math.min(total, page * parPage)} sur {total} {quoi}
+        {debut} {t('à')} {Math.min(total, page * parPage)} {t('sur')} {total} {t(quoi)}
       </p>
       <div className="flex items-center gap-1">
-        <IconButton icon={ChevronLeft} label="Page précédente" onClick={() => page > 1 && onPage(page - 1)} className={page <= 1 ? 'pointer-events-none opacity-40' : ''} />
+        <IconButton icon={ChevronLeft} label={t('Page précédente')} onClick={() => page > 1 && onPage(page - 1)} className={page <= 1 ? 'pointer-events-none opacity-40' : ''} />
         <span className="px-2 font-semibold text-encre chiffres">{page} / {pages}</span>
-        <IconButton icon={ChevronRight} label="Page suivante" onClick={() => page < pages && onPage(page + 1)} className={page >= pages ? 'pointer-events-none opacity-40' : ''} />
+        <IconButton icon={ChevronRight} label={t('Page suivante')} onClick={() => page < pages && onPage(page + 1)} className={page >= pages ? 'pointer-events-none opacity-40' : ''} />
       </div>
     </div>
   );
@@ -127,38 +128,38 @@ export function ChoisirEleve({ valeur, onChange, label = 'Élève' }: { valeur: 
   const { etat } = useSecretariat();
   const [q, setQ] = useState('');
   const choisi = etat.eleves.find((e) => e.id === valeur);
-  const t = q.trim().toLowerCase();
-  const res = t ? visibles(etat.eleves).filter((e) => e.situation === 'inscrit' && `${e.nom} ${e.prenom} ${e.matricule}`.toLowerCase().includes(t)).slice(0, 6) : [];
+  const tv = q.trim().toLowerCase();
+  const res = tv ? visibles(etat.eleves).filter((e) => e.situation === 'inscrit' && `${e.nom} ${e.prenom} ${e.matricule}`.toLowerCase().includes(tv)).slice(0, 6) : [];
   if (choisi)
     return (
       <div>
-        <span className="field-label">{label}</span>
+        <span className="field-label">{t(label)}</span>
         <div className="flex items-center justify-between gap-3 rounded-[10px] bg-brand-50/60 px-3.5 py-2.5 ring-1 ring-inset ring-brand-200">
           <span className="min-w-0">
             <span className="block truncate font-semibold">{nomEleve(choisi)}</span>
-            <span className="block text-[13px] text-encre-doux">{choisi.matricule} · {choisi.classe}</span>
+            <span className="block text-[13px] text-encre-doux">{t(choisi.matricule)} · {t(choisi.classe)}</span>
           </span>
-          <button type="button" onClick={() => onChange(null)} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Changer</button>
+          <button type="button" onClick={() => onChange(null)} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">{t('Changer')}</button>
         </div>
       </div>
     );
   return (
     <div className="relative">
       <label className="block">
-        <span className="field-label">{label}</span>
+        <span className="field-label">{t(label)}</span>
         <span className="relative block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, prénom ou matricule" className="field-input pl-10" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Nom, prénom ou matricule')} className="field-input pl-10" />
         </span>
       </label>
-      {t && (
+      {tv && (
         <ul className="mt-1.5 max-h-60 overflow-y-auto rounded-xl bg-white p-1 shadow-leve ring-1 ring-papier-ligne">
-          {res.length === 0 && <li className="px-3 py-2.5 text-sm text-encre-doux">Aucun élève trouvé.</li>}
+          {res.length === 0 && <li className="px-3 py-2.5 text-sm text-encre-doux">{t('Aucun élève trouvé.')}</li>}
           {res.map((e) => (
             <li key={e.id}>
               <button type="button" onClick={() => (onChange(e.id), setQ(''))} className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-papier">
                 <span className="truncate font-medium">{nomEleve(e)}</span>
-                <span className="shrink-0 text-xs text-encre-doux">{e.matricule} · {e.classe}</span>
+                <span className="shrink-0 text-xs text-encre-doux">{t(e.matricule)} · {t(e.classe)}</span>
               </button>
             </li>
           ))}
@@ -227,10 +228,10 @@ export function MenuActions({ label, actions }: { label: string; actions: Action
       <button
         ref={bouton}
         type="button"
-        aria-label={label}
+        aria-label={t(label)}
         aria-haspopup="menu"
         aria-expanded={!!pos}
-        title={label}
+        title={t(label)}
         onClick={(e) => {
           e.stopPropagation();
           const r = e.currentTarget.getBoundingClientRect();
@@ -256,7 +257,7 @@ export function MenuActions({ label, actions }: { label: string; actions: Action
                 className={cn('flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium', a.danger ? 'text-stylo hover:bg-stylo-50' : 'text-encre hover:bg-papier')}
               >
                 <a.icone className={cn('size-4', a.danger ? 'text-stylo' : 'text-encre-doux')} aria-hidden />
-                {a.label}
+                {t(a.label)}
               </button>
             ))}
           </div>,

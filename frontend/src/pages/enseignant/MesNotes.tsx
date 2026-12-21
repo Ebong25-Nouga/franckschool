@@ -10,6 +10,7 @@ import { aujourdhui, useSecretariat, visibles } from '../secretariat/store';
 import { useEnseignant } from './EspaceEnseignant';
 import { MODE_API } from '@/lib/api';
 import { MesNotesServeur } from './MesNotesServeur';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Circuit des notes (décision 061)
@@ -116,8 +117,8 @@ function MesNotesDemo() {
 
   return (
     <>
-      <Titre titre="Mes notes" texte={`${profil.civilite} ${profil.nom} ${profil.prenom} · 1er trimestre${fin && seq === SEQUENCE_COURANTE ? ` · fin de saisie le ${jourMois(fin)}` : ''}`} />
-      <div role="tablist" aria-label="Séquence" className="mb-5 flex flex-wrap gap-2">
+      <Titre titre={t('Mes notes')} texte={t('{civilite} {nom} {prenom} · 1er trimestre{v4}', { civilite: profil.civilite, nom: profil.nom, prenom: profil.prenom, v4: fin && seq === SEQUENCE_COURANTE ? ` · fin de saisie le ${jourMois(fin)}` : '' })} />
+      <div role="tablist" aria-label={t('Séquence')} className="mb-5 flex flex-wrap gap-2">
         {SEQUENCES.map((s) => (
           <button
             key={s.n}
@@ -130,7 +131,7 @@ function MesNotesDemo() {
               seq === s.n ? 'bg-brand-700 text-white ring-brand-700' : s.future ? 'bg-white/60 text-encre-pale ring-papier-ligne' : 'bg-white text-encre ring-papier-ligne hover:bg-papier',
             )}
           >
-            {s.label}
+            {t(s.label)}
           </button>
         ))}
       </div>
@@ -138,26 +139,26 @@ function MesNotesDemo() {
       <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {chiffres.map((c) => (
           <div key={c.label} className="rounded-2xl bg-white px-4 py-3 shadow-feuille">
-            <dt className="text-[13px] text-encre-doux">{c.label}</dt>
-            <dd className={cn('mt-0.5 font-display text-xl font-bold chiffres', c.ton)}>{c.valeur}</dd>
+            <dt className="text-[13px] text-encre-doux">{t(c.label)}</dt>
+            <dd className={cn('mt-0.5 font-display text-xl font-bold chiffres', c.ton)}>{t(c.valeur)}</dd>
           </div>
         ))}
       </dl>
 
       {classe && (
         <p className="mb-3 flex items-center gap-2 text-sm text-encre-doux">
-          Classe :
+          {t('Classe :')}
           <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 font-semibold text-brand-800">
-            {classe}
-            <button onClick={() => setParams({})} className="grid size-6 cursor-pointer place-items-center rounded-full hover:bg-brand-100" aria-label="Voir toutes les classes">
+            {t(classe)}
+            <button onClick={() => setParams({})} className="grid size-6 cursor-pointer place-items-center rounded-full hover:bg-brand-100" aria-label={t('Voir toutes les classes')}>
               <X className="size-3.5" aria-hidden />
             </button>
           </span>
         </p>
       )}
 
-      <section className="overflow-hidden rounded-[22px] bg-white shadow-feuille" aria-label={`Relevés de la séquence ${seq}`}>
-        {lignes.length === 0 && <p className="p-6 text-encre-doux">Aucun relevé pour cette séquence.</p>}
+      <section className="overflow-hidden rounded-[22px] bg-white shadow-feuille" aria-label={t('Relevés de la séquence {seq}', { seq })}>
+        {lignes.length === 0 && <p className="p-6 text-encre-doux">{t('Aucun relevé pour cette séquence.')}</p>}
         <ul className="divide-y divide-papier-ligne/70">
           {lignes.map((r) => {
             const e = ETATS[r.statut];
@@ -169,26 +170,26 @@ function MesNotesDemo() {
               ) : r.statut === 'brouillon' ? (
                 <span className="flex items-center gap-2.5">
                   <span className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-papier-2" aria-hidden><span className="block h-full bg-brand-700" style={{ width: `${(r.notes / Math.max(1, r.attendu)) * 100}%` }} /></span>
-                  <span>{r.notes} / {r.attendu} notes{r.statut === 'brouillon' && r.envoyees?.length ? ` · ${r.envoyees.length} envoyées` : ''} · {r.evaluations.join(', ')}</span>
+                  <span>{r.notes} / {r.attendu} {t('notes')}{r.statut === 'brouillon' && r.envoyees?.length ? t(' · {length} envoyées', { length: r.envoyees.length }) : ''} · {r.evaluations.join(', ')}</span>
                 </span>
               ) : r.statut === 'non_commencee' ? (
-                <span>Aucune note saisie{fin && seq === SEQUENCE_COURANTE ? ` · à rendre avant le ${jourMois(fin)}` : ''}</span>
+                <span>{t('Aucune note saisie')}{fin && seq === SEQUENCE_COURANTE ? t(' · à rendre avant le {v1}', { v1: jourMois(fin) }) : ''}</span>
               ) : r.statut === 'soumise' ? (
-                <span>Soumise le {jourMois(r.historique.at(-1)?.quand)} · en attente de l’administration</span>
+                <span>{t('Soumise le')} {jourMois(r.historique.at(-1)?.quand)} {t('· en attente de l’administration')}</span>
               ) : (
-                <span>Validée le {jourMois(derniere(r, 'Validation')?.quand)}{moy !== null ? ` · moyenne ${note(moy)}` : ''} · visible par les parents</span>
+                <span>{t('Validée le')} {jourMois(derniere(r, 'Validation')?.quand)}{moy !== null ? t(' · moyenne {v1}', { v1: note(moy) }) : ''} {t('· visible par les parents')}</span>
               );
             const action = r.statut === 'correction' ? 'Corriger' : r.statut === 'brouillon' ? 'Continuer' : r.statut === 'non_commencee' ? 'Saisir' : 'Voir';
             return (
               <li key={r.id} className="grid gap-x-5 gap-y-2 px-4 py-4 sm:px-6 md:grid-cols-[minmax(150px,1fr)_110px_minmax(0,2.2fr)_auto] md:items-center">
                 <div className="flex items-start justify-between gap-3 md:block">
                   <div className="min-w-0">
-                    <p className="font-semibold">{r.matiere}</p>
-                    <p className="text-[13px] text-encre-doux">{r.classe} · séquence {r.sequence}</p>
+                    <p className="font-semibold">{t(r.matiere)}</p>
+                    <p className="text-[13px] text-encre-doux">{t(r.classe)} {t('· séquence')} {r.sequence}</p>
                   </div>
-                  <span className="md:hidden"><Pill tone={e.tone}>{e.label}</Pill></span>
+                  <span className="md:hidden"><Pill tone={e.tone}>{t(e.label)}</Pill></span>
                 </div>
-                <span className="hidden md:block"><Pill tone={e.tone}>{e.label}</Pill></span>
+                <span className="hidden md:block"><Pill tone={e.tone}>{t(e.label)}</Pill></span>
                 <div className="min-w-0 text-[13.5px] leading-snug text-encre-doux">{info}</div>
                 <button
                   onClick={() => setParams({ ...(classe ? { classe } : {}), releve: String(r.id) })}
@@ -196,16 +197,16 @@ function MesNotesDemo() {
                     'inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl px-4 text-sm font-semibold',
                     action === 'Voir' ? 'bg-white text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier' : 'bg-brand-700 text-white hover:bg-brand-800',
                   )}
-                  aria-label={`${action} : ${r.matiere}, ${r.classe}, séquence ${r.sequence}`}
+                  aria-label={t('{action} : {matiere}, {classe}, séquence {sequence}', { action, matiere: r.matiere, classe: r.classe, sequence: r.sequence })}
                 >
-                  {action}
+                  {t(action)}
                 </button>
               </li>
             );
           })}
         </ul>
       </section>
-      <p className="mt-4 text-[13px] leading-relaxed text-encre-doux">Une fois soumises, les notes sont verrouillées. L’administration les valide ou vous les renvoie avec un commentaire ; les parents ne les voient qu’après validation.</p>
+      <p className="mt-4 text-[13px] leading-relaxed text-encre-doux">{t('Une fois soumises, les notes sont verrouillées. L’administration les valide ou vous les renvoie avec un commentaire ; les parents ne les voient qu’après validation.')}</p>
     </>
   );
 }
@@ -257,7 +258,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
 
   const enregistrer = () => {
     modifier('releves', r.id, { valeurs, evaluations: evals, notes: complets, statut: r.statut === 'non_commencee' ? 'brouillon' : r.statut }, { operation: 'Brouillon de notes', module: 'Notes', element, apres: `${complets}/${eleves.length} élèves notés` });
-    toast('Brouillon enregistré. Personne d’autre ne le voit.');
+    toast(t('Brouillon enregistré. Personne d’autre ne le voit.'));
   };
   /** Envoie les notes tapées, même s'il en manque : elles partent chez la secrétaire et sont bloquées. */
   const envoyer = () => {
@@ -267,22 +268,22 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
     const commentaire = explication.trim() || (!complet ? `${remplies.length}/${total} notes envoyées` : '');
     const etape: EtapeValidation = { quand: isoMinute(new Date()), action, par: cle, ...(commentaire ? { commentaire } : {}) };
     modifier('releves', r.id, { valeurs, evaluations: evals, notes: complets, envoyees: remplies, statut: complet ? 'soumise' : 'brouillon', historique: [...r.historique, etape] }, { operation: action, module: 'Notes', element, apres: `${remplies.length}/${total} notes envoyées` });
-    toast(complet ? (corrige ? 'Corrections envoyées à l’administration.' : `Notes de ${r.matiere}, ${r.classe} soumises à l’administration.`) : `${nouvelles} note(s) envoyée(s). Il manque encore ${manquantes} note(s) : ajoutez-les avant la fin de la saisie.`);
+    toast(complet ? (corrige ? t('Corrections envoyées à l’administration.') : t('Notes de {matiere}, {classe} soumises à l’administration.', { matiere: r.matiere, classe: r.classe })) : t('{nouvelles} note(s) envoyée(s). Il manque encore {manquantes} note(s) : ajoutez-les avant la fin de la saisie.', { nouvelles, manquantes }));
     onRetour();
   };
 
   return (
     <>
       <button onClick={onRetour} className="mb-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg pr-2 text-sm font-semibold text-brand-700 hover:underline">
-        <ArrowLeft className="size-4" aria-hidden /> Mes notes
+        <ArrowLeft className="size-4" aria-hidden /> {t('Mes notes')}
       </button>
-      <Titre titre={r.matiere} texte={`${r.classe} · séquence ${r.sequence} · ${eleves.length} élèves`} action={<Pill tone={ETATS[r.statut].tone}>{ETATS[r.statut].label}</Pill>} />
+      <Titre titre={t(r.matiere)} texte={t('{classe} · séquence {sequence} · {length} élèves', { classe: r.classe, sequence: r.sequence, length: eleves.length })} action={<Pill tone={ETATS[r.statut].tone}>{t(ETATS[r.statut].label)}</Pill>} />
 
       {corr && (
         <div className="mb-5 flex gap-3 rounded-2xl bg-stylo-50 p-4 text-[14.5px] text-stylo-700" role="note">
           <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
           <div>
-            <p className="font-semibold">Correction demandée par {corr.par}, le {jourMois(corr.quand)}</p>
+            <p className="font-semibold">{t('Correction demandée par')} {t(corr.par)}{t(', le')} {jourMois(corr.quand)}</p>
             <p className="mt-0.5">« {corr.commentaire} »</p>
           </div>
         </div>
@@ -290,15 +291,15 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
       {!modifiable && (
         <p className="mb-5 flex gap-2 rounded-2xl bg-papier-2 p-4 text-sm text-encre-doux">
           <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {fermee ?? (r.statut === 'soumise' ? 'Notes soumises : elles sont verrouillées pendant que l’administration les vérifie.' : 'Notes validées et visibles par les parents. Pour changer une note, l’administration doit rouvrir le relevé.')}
+          {fermee ?? (r.statut === 'soumise' ? t('Notes soumises : elles sont verrouillées pendant que l’administration les vérifie.') : t('Notes validées et visibles par les parents. Pour changer une note, l’administration doit rouvrir le relevé.'))}
         </p>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[1fr_300px]">
         <section className="overflow-hidden rounded-[22px] bg-white shadow-feuille">
           <div className="flex flex-wrap items-center gap-3 p-5">
-            {evals.length > 1 ? <Segmented label="Évaluation" value={String(k)} onChange={(v) => setK(Number(v))} options={evals.map((e, i) => ({ value: String(i), label: e }))} /> : <p className="font-semibold">{evals[0]}</p>}
-            <span className="text-[13px] text-encre-doux">Une seule évaluation par séquence</span>
+            {evals.length > 1 ? <Segmented label={t('Évaluation')} value={String(k)} onChange={(v) => setK(Number(v))} options={evals.map((e, i) => ({ value: String(i), label: e }))} /> : <p className="font-semibold">{t(evals[0])}</p>}
+            <span className="text-[13px] text-encre-doux">{t('Une seule évaluation par séquence')}</span>
           </div>
           <ul className="seyes-clair border-t border-papier-ligne/70">
             {eleves.map((e, i) => {
@@ -309,7 +310,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
               return (
                 <li key={e.id} className="grid grid-cols-[2rem_1fr_6.5rem] items-center gap-3 border-b border-papier-ligne/50 py-2 pl-3 pr-4 sm:grid-cols-[2.25rem_1fr_7rem_6rem] sm:pl-5">
                   <span className="text-right text-xs font-semibold text-encre-pale chiffres">{i + 1}</span>
-                  <label htmlFor={`n-${e.id}`} className="min-w-0 cursor-pointer truncate pl-5 text-[15px] font-medium sm:pl-6">{e.nom} <span className="text-encre-doux">{e.prenom}</span></label>
+                  <label htmlFor={`n-${e.id}`} className="min-w-0 cursor-pointer truncate pl-5 text-[15px] font-medium sm:pl-6">{t(e.nom)} <span className="text-encre-doux">{t(e.prenom)}</span></label>
                   <div>
                     <input
                       ref={(el) => { refs.current[i] = el; }}
@@ -317,7 +318,7 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                       inputMode="decimal"
                       autoComplete="off"
                       disabled={!modifiable || bloquee}
-                      title={bloquee ? 'Note envoyée : pour la changer, voyez le secrétariat.' : undefined}
+                      title={bloquee ? t('Note envoyée : pour la changer, voyez le secrétariat.') : undefined}
                       value={v}
                       onChange={(ev) => setValeurs({ ...valeurs, [`${k}:${e.id}`]: ev.target.value })}
                       onKeyDown={(ev) => {
@@ -329,12 +330,12 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
                       placeholder="—"
                       className={cn('h-11 w-full rounded-lg border bg-white text-center font-display text-[17px] font-bold chiffres focus:outline-none focus:ring-4 disabled:bg-papier disabled:text-encre-doux', err ? 'border-stylo text-stylo focus:ring-stylo/15' : n !== null && n < 10 ? 'border-papier-ligne text-stylo focus:border-brand-600 focus:ring-brand-600/[0.12]' : 'border-papier-ligne text-encre focus:border-brand-600 focus:ring-brand-600/[0.12]')}
                     />
-                    {err && <p id={`err-${e.id}`} className="mt-0.5 text-center text-[11px] font-semibold text-stylo">{err}</p>}
+                    {err && <p id={`err-${e.id}`} className="mt-0.5 text-center text-[11px] font-semibold text-stylo">{t(err)}</p>}
                     {/* Sur téléphone, la colonne « Envoyée » est cachée : on l'écrit sous la case. */}
-                    {bloquee && <p id={`env-${e.id}`} className="mt-0.5 text-center text-[11px] text-encre-pale sm:sr-only">Envoyée, non modifiable</p>}
+                    {bloquee && <p id={`env-${e.id}`} className="mt-0.5 text-center text-[11px] text-encre-pale sm:sr-only">{t('Envoyée, non modifiable')}</p>}
                   </div>
                   {bloquee ? (
-                    <span className="hidden items-center gap-1 text-[13px] text-encre-pale sm:flex"><Lock className="size-3.5" aria-hidden /> Envoyée</span>
+                    <span className="hidden items-center gap-1 text-[13px] text-encre-pale sm:flex"><Lock className="size-3.5" aria-hidden /> {t('Envoyée')}</span>
                   ) : (
                     <span className="hidden text-[13px] text-encre-doux sm:block">{n !== null && !err ? appreciation(n) : ''}</span>
                   )}
@@ -344,44 +345,44 @@ function FicheReleve({ r, onRetour }: { r: Releve; onRetour: () => void }) {
           </ul>
           {modifiable && (
             <p className="px-5 py-3 text-[13px] text-encre-doux">
-              Une note est toujours un nombre, 0 compris. Élève absent : laissez sa case vide, il composera plus tard. Plusieurs devoirs : faites le calcul et tapez une seule note. Vous pouvez envoyer une partie des notes maintenant et les autres plus tard ; une note envoyée est bloquée (cadenas). À la fin de la saisie, les élèves sans note reçoivent 0.
+              {t('Une note est toujours un nombre, 0 compris. Élève absent : laissez sa case vide, il composera plus tard. Plusieurs devoirs : faites le calcul et tapez une seule note. Vous pouvez envoyer une partie des notes maintenant et les autres plus tard ; une note envoyée est bloquée (cadenas). À la fin de la saisie, les élèves sans note reçoivent 0.')}
             </p>
           )}
         </section>
 
         <aside className="flex flex-col gap-4 xl:sticky xl:top-8 xl:self-start">
           <Bloc>
-            <p className="text-[13px] font-medium text-encre-doux">Moyenne · {evals[k]}</p>
+            <p className="text-[13px] font-medium text-encre-doux">{t('Moyenne ·')} {t(evals[k])}</p>
             <p className={cn('mt-1 font-display text-[40px] font-extrabold leading-none tracking-[-0.04em] chiffres', moy !== null && moy < 10 ? 'text-stylo' : 'text-encre')}>{moy !== null ? note(moy) : '—'}</p>
             <dl className="mt-4 flex flex-col gap-2 text-sm">
-              <div className="flex justify-between"><dt className="text-encre-doux">Élèves complets</dt><dd className="font-bold chiffres">{complets}/{eleves.length}</dd></div>
-              <div className="flex justify-between"><dt className="text-encre-doux">Sous la moyenne</dt><dd className="font-bold text-stylo chiffres">{nums.filter((x) => x < 10).length}</dd></div>
-              <div className="flex justify-between"><dt className="text-encre-doux">Sans note</dt><dd className="font-bold chiffres">{vals.filter((x) => !x.trim()).length}</dd></div>
-              <div className="flex justify-between"><dt className="text-encre-doux">Envoyées</dt><dd className="font-bold chiffres">{(r.envoyees ?? []).length}/{total}</dd></div>
+              <div className="flex justify-between"><dt className="text-encre-doux">{t('Élèves complets')}</dt><dd className="font-bold chiffres">{complets}/{eleves.length}</dd></div>
+              <div className="flex justify-between"><dt className="text-encre-doux">{t('Sous la moyenne')}</dt><dd className="font-bold text-stylo chiffres">{nums.filter((x) => x < 10).length}</dd></div>
+              <div className="flex justify-between"><dt className="text-encre-doux">{t('Sans note')}</dt><dd className="font-bold chiffres">{vals.filter((x) => !x.trim()).length}</dd></div>
+              <div className="flex justify-between"><dt className="text-encre-doux">{t('Envoyées')}</dt><dd className="font-bold chiffres">{(r.envoyees ?? []).length}/{total}</dd></div>
             </dl>
           </Bloc>
           {modifiable && (
             <>
-              {(manquantes > 0 || invalides > 0) && <p className="flex gap-2 rounded-xl bg-feutre-50 p-3.5 text-[13px]"><AlertCircle className="mt-0.5 size-4 shrink-0 text-feutre-700" aria-hidden />{invalides ? `${invalides} note(s) à corriger. ` : ''}{manquantes ? `${manquantes} note(s) manquante(s) : vous pouvez déjà envoyer les autres.` : ''}</p>}
+              {(manquantes > 0 || invalides > 0) && <p className="flex gap-2 rounded-xl bg-feutre-50 p-3.5 text-[13px]"><AlertCircle className="mt-0.5 size-4 shrink-0 text-feutre-700" aria-hidden />{invalides ? t('{invalides} note(s) à corriger. ', { invalides }) : ''}{manquantes ? t('{manquantes} note(s) manquante(s) : vous pouvez déjà envoyer les autres.', { manquantes }) : ''}</p>}
               {r.statut === 'correction' && (
                 <div>
-                  <label htmlFor="explication" className="field-label">Ce que vous avez corrigé (facultatif)</label>
-                  <textarea id="explication" rows={2} value={explication} onChange={(e) => setExplication(e.target.value)} className="field-input py-2.5" placeholder="Ex. Lignes 2 et 3 remises dans l’ordre." />
+                  <label htmlFor="explication" className="field-label">{t('Ce que vous avez corrigé (facultatif)')}</label>
+                  <textarea id="explication" rows={2} value={explication} onChange={(e) => setExplication(e.target.value)} className="field-input py-2.5" placeholder={t('Ex. Lignes 2 et 3 remises dans l’ordre.')} />
                 </div>
               )}
-              <Button variant="secondary" icon={Save} onClick={enregistrer}>Enregistrer le brouillon</Button>
-              <Button size="lg" icon={Send} disabled={invalides > 0 || (nouvelles === 0 && r.statut !== 'correction')} onClick={envoyer}>{r.statut === 'correction' ? 'Renvoyer à l’administration' : manquantes > 0 ? 'Envoyer les notes saisies' : 'Envoyer et soumettre'}</Button>
+              <Button variant="secondary" icon={Save} onClick={enregistrer}>{t('Enregistrer le brouillon')}</Button>
+              <Button size="lg" icon={Send} disabled={invalides > 0 || (nouvelles === 0 && r.statut !== 'correction')} onClick={envoyer}>{r.statut === 'correction' ? t('Renvoyer à l’administration') : manquantes > 0 ? t('Envoyer les notes saisies') : t('Envoyer et soumettre')}</Button>
             </>
           )}
           {r.historique.length > 0 && (
-            <Bloc titre="Historique" icone={History}>
+            <Bloc titre={t('Historique')} icone={History}>
               <ol className="flex flex-col gap-3">
                 {r.historique.map((h, i) => (
                   <li key={i} className="flex gap-3 text-[13.5px]">
                     <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', h.action === 'Validation' ? 'bg-valide' : h.action === 'Correction demandée' ? 'bg-stylo' : 'bg-brand-600')} aria-hidden />
                     <div>
-                      <p><b>{h.action}</b> · {jourMois(h.quand)} à {h.quand.slice(11, 16)}</p>
-                      <p className="text-encre-doux">{h.par}{h.commentaire ? ` : « ${h.commentaire} »` : ''}</p>
+                      <p><b>{t(h.action)}</b> · {jourMois(h.quand)} {t('à')} {h.quand.slice(11, 16)}</p>
+                      <p className="text-encre-doux">{t(h.par)}{h.commentaire ? ` : « ${h.commentaire} »` : ''}</p>
                     </div>
                   </li>
                 ))}
@@ -404,7 +405,7 @@ export function MesClasses() {
   const total = matieres.reduce((s, m) => s + heures(m.classe, m.nom), 0);
   return (
     <>
-      <Titre titre="Mes classes" texte={`${classes.length} classe${classes.length > 1 ? 's' : ''} · ${total.toLocaleString('fr-FR')} h de cours par semaine`} />
+      <Titre titre={t('Mes classes')} texte={t('{length} classe{v2} · {v3} h de cours par semaine', { length: classes.length, v2: classes.length > 1 ? 's' : '', v3: total.toLocaleString('fr-FR') })} />
       <div className="grid gap-5 lg:grid-cols-2">
         {classes.map((c) => {
           const eleves = elevesDe(c);
@@ -412,34 +413,34 @@ export function MesClasses() {
           return (
             <article key={c} className={cn('flex flex-col rounded-[22px] bg-white p-5 shadow-feuille sm:p-6', c === titulaire && 'ring-2 ring-feutre')}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">{c}</h2>
+                <h2 className="font-display text-2xl font-extrabold tracking-[-0.02em]">{t(c)}</h2>
                 <p className="flex items-center gap-1.5 text-[13px] text-encre-doux">
-                  {eleves.length} élèves
-                  {c === titulaire && <><span aria-hidden>·</span><Star className="size-3.5 text-feutre-700" aria-hidden />classe principale</>}
+                  {eleves.length} {t('élèves')}
+                  {c === titulaire && <><span aria-hidden>·</span><Star className="size-3.5 text-feutre-700" aria-hidden />{t('classe principale')}</>}
                 </p>
               </div>
               <table className="mt-3 w-full text-left text-[14.5px]">
-                <caption className="sr-only">Vos matières en {c}</caption>
-                <thead className="sr-only"><tr><th>Matière</th><th>Coefficient</th><th>Heures par semaine</th><th>Moyenne de la séquence 1</th></tr></thead>
+                <caption className="sr-only">{t('Vos matières en')} {t(c)}</caption>
+                <thead className="sr-only"><tr><th>{t('Matière')}</th><th>{t('Coefficient')}</th><th>{t('Heures par semaine')}</th><th>{t('Moyenne de la séquence 1')}</th></tr></thead>
                 <tbody className="divide-y divide-papier-ligne/70 border-y border-papier-ligne/70">
                   {matieres.filter((m) => m.classe === c).map((m) => {
                     const s1 = releves.find((r) => r.classe === c && r.matiere === m.nom && r.sequence === 1);
                     const moy = s1 && s1.statut === 'validee' ? moyenneReleve(s1, eleves) : null;
                     return (
                       <tr key={m.id}>
-                        <th scope="row" className="py-2.5 pr-3 font-semibold">{m.nom}</th>
-                        <td className="whitespace-nowrap py-2.5 pr-3 text-encre-doux">coef. {m.coef}</td>
-                        <td className="whitespace-nowrap py-2.5 pr-3 text-encre-doux chiffres">{heures(c, m.nom).toLocaleString('fr-FR')} h</td>
-                        <td className="whitespace-nowrap py-2.5 text-right">{moy !== null ? <span className="inline-flex items-center gap-1.5"><span className="hidden text-[13px] text-encre-doux sm:inline">séq. 1</span><Grade value={moy} size="sm" /></span> : <span className="text-encre-pale">—</span>}</td>
+                        <th scope="row" className="py-2.5 pr-3 font-semibold">{t(m.nom)}</th>
+                        <td className="whitespace-nowrap py-2.5 pr-3 text-encre-doux">{t('coef.')} {m.coef}</td>
+                        <td className="whitespace-nowrap py-2.5 pr-3 text-encre-doux chiffres">{heures(c, m.nom).toLocaleString('fr-FR')} {t('h')}</td>
+                        <td className="whitespace-nowrap py-2.5 text-right">{moy !== null ? <span className="inline-flex items-center gap-1.5"><span className="hidden text-[13px] text-encre-doux sm:inline">{t('séq. 1')}</span><Grade value={moy} size="sm" /></span> : <span className="text-encre-pale">—</span>}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-              {aCorriger > 0 && <p className="mt-3 flex items-center gap-2 text-[13.5px] font-semibold text-stylo"><AlertCircle className="size-4" aria-hidden />{aCorriger} relevé{aCorriger > 1 ? 's' : ''} à corriger</p>}
+              {aCorriger > 0 && <p className="mt-3 flex items-center gap-2 text-[13.5px] font-semibold text-stylo"><AlertCircle className="size-4" aria-hidden />{aCorriger} {t('relevé')}{aCorriger > 1 ? 's' : ''} {t('à corriger')}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link to={`/enseignant/eleves?classe=${encodeURIComponent(c)}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier"><Users2 className="size-4" aria-hidden />Liste des élèves</Link>
-                <Link to={`/enseignant/notes?classe=${encodeURIComponent(c)}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier">Mes notes <ArrowRight className="size-4" aria-hidden /></Link>
+                <Link to={`/enseignant/eleves?classe=${encodeURIComponent(c)}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier"><Users2 className="size-4" aria-hidden />{t('Liste des élèves')}</Link>
+                <Link to={`/enseignant/notes?classe=${encodeURIComponent(c)}`} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-encre ring-1 ring-inset ring-papier-ligne hover:bg-papier">{t('Mes notes')} <ArrowRight className="size-4" aria-hidden /></Link>
               </div>
             </article>
           );
@@ -459,23 +460,23 @@ export function ListeEleves() {
   const liste = classe ? elevesDe(classe).filter((e) => `${e.nom} ${e.prenom} ${e.matricule}`.toLowerCase().includes(q.toLowerCase())) : [];
   return (
     <>
-      <Link to="/enseignant/classes" className="mb-4 inline-flex min-h-10 items-center gap-1.5 pr-2 text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> Mes classes</Link>
-      <Titre titre="Liste des élèves" texte="Les élèves de vos classes, par ordre alphabétique." />
+      <Link to="/enseignant/classes" className="mb-4 inline-flex min-h-10 items-center gap-1.5 pr-2 text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft className="size-4" aria-hidden /> {t('Mes classes')}</Link>
+      <Titre titre={t('Liste des élèves')} texte={t('Les élèves de vos classes, par ordre alphabétique.')} />
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        {classes.length > 0 && <Segmented label="Classe" value={classe} onChange={(c) => setParams({ classe: c })} options={classes.map((c) => ({ value: c, label: c }))} />}
+        {classes.length > 0 && <Segmented label={t('Classe')} value={classe} onChange={(c) => setParams({ classe: c })} options={classes.map((c) => ({ value: c, label: c }))} />}
         <label className="relative block sm:ml-auto sm:w-72">
-          <span className="sr-only">Rechercher un élève</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou matricule" className="field-input" />
+          <span className="sr-only">{t('Rechercher un élève')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Nom ou matricule')} className="field-input" />
         </label>
       </div>
       <Bloc>
-        <p className="mb-3 text-sm text-encre-doux">{liste.length} élève{liste.length > 1 ? 's' : ''} · {classe}</p>
+        <p className="mb-3 text-sm text-encre-doux">{liste.length} {t('élève')}{liste.length > 1 ? 's' : ''} · {t(classe)}</p>
         <ol className="divide-y divide-papier-ligne/70">
           {liste.map((e, i) => (
             <li key={e.id} className="flex items-center gap-3.5 py-3">
               <span className="w-6 text-right text-xs font-semibold text-encre-pale chiffres">{i + 1}</span>
-              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{e.nom} {e.prenom}</p><p className="font-mono text-xs text-encre-pale">{e.matricule}</p></div>
-              <span className="hidden text-sm text-encre-doux sm:inline">{e.sexe === 'F' ? 'Fille' : 'Garçon'}</span>
+              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{t(e.nom)} {t(e.prenom)}</p><p className="font-mono text-xs text-encre-pale">{t(e.matricule)}</p></div>
+              <span className="hidden text-sm text-encre-doux sm:inline">{e.sexe === 'F' ? t('Fille') : t('Garçon')}</span>
             </li>
           ))}
         </ol>

@@ -8,6 +8,7 @@ import {
   type AnneeServeur, type ClasseServeur, type EnseignantServeur, type MatiereServeur, type NiveauServeur, type SerieServeur,
 } from '@/lib/structureServeur';
 import { Champ, Grille, Liste, Note, Saisie } from './commun';
+import { t } from '@/lib/langue';
 
 /*
  * Classes et matières en mode serveur (branchement du lot 1).
@@ -49,30 +50,30 @@ export function ClassesServeur() {
     return () => { actif = false; };
   }, [version, toast]);
 
-  const nouvelle = annee ? <Button icon={Plus} onClick={() => setEdition('nouvelle')}>Nouvelle classe</Button> : undefined;
+  const nouvelle = annee ? <Button icon={Plus} onClick={() => setEdition('nouvelle')}>{t('Nouvelle classe')}</Button> : undefined;
   return (
     <>
-      <Titre titre="Classes" texte={annee ? `Année ${annee.libelle}. Créez une classe, fixez sa capacité et désignez son professeur principal.` : 'Aucune année scolaire active.'} action={nouvelle} />
-      {!chargement && !annee && <Note>Il faut d’abord une année scolaire active (page « Année scolaire », réservée à l’administration).</Note>}
+      <Titre titre={t('Classes')} texte={annee ? t('Année {libelle}. Créez une classe, fixez sa capacité et désignez son professeur principal.', { libelle: annee.libelle }) : t('Aucune année scolaire active.')} action={nouvelle} />
+      {!chargement && !annee && <Note>{t('Il faut d’abord une année scolaire active (page « Année scolaire », réservée à l’administration).')}</Note>}
       {!chargement && annee && classes.length === 0 && (
-        <EmptyState icon={BookMarked} title="Aucune classe" text="Créez la première classe de l’année." action={nouvelle} />
+        <EmptyState icon={BookMarked} title={t('Aucune classe')} text="Créez la première classe de l’année." action={nouvelle} />
       )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {classes.map((c) => (
           <article key={c.id} className="flex flex-col rounded-[22px] bg-white p-5 shadow-feuille">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">{c.nom}</h2>
-                <p className="text-[13px] text-encre-doux">{c.niveau.libelle}{c.serie ? ` · ${c.serie.libelle}` : ''} · {c.salle || 'Salle non précisée'}</p>
+                <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">{t(c.nom)}</h2>
+                <p className="text-[13px] text-encre-doux">{t(c.niveau.libelle)}{c.serie ? ` · ${c.serie.libelle}` : ''} · {c.salle || t('Salle non précisée')}</p>
               </div>
-              <IconButton icon={Pencil} label={`Modifier la ${c.nom}`} onClick={() => setEdition(c)} />
+              <IconButton icon={Pencil} label={t('Modifier la {nom}', { nom: c.nom })} onClick={() => setEdition(c)} />
             </div>
-            <p className="mt-4 text-sm"><b className="font-display text-[26px] chiffres">{c.effectif}</b> <span className="text-encre-doux">/ {c.capacite} places</span></p>
-            <Gauge className="mt-2" value={(c.effectif / c.capacite) * 100} label={`Remplissage de la ${c.nom}`} />
-            <p className="mt-3 text-[13px] text-encre-doux">{c.nombre_matieres} matières · coefficients {c.total_coefficients}</p>
+            <p className="mt-4 text-sm"><b className="font-display text-[26px] chiffres">{c.effectif}</b> <span className="text-encre-doux">/ {c.capacite} {t('places')}</span></p>
+            <Gauge className="mt-2" value={(c.effectif / c.capacite) * 100} label={t('Remplissage de la {nom}', { nom: c.nom })} />
+            <p className="mt-3 text-[13px] text-encre-doux">{c.nombre_matieres} {t('matières · coefficients')} {c.total_coefficients}</p>
             <p className="mt-3 flex items-center gap-1.5 border-t border-papier-ligne/70 pt-3 text-[13px]">
               <Star className="size-3.5 text-feutre-700" aria-hidden />
-              {c.professeur_principal ? <span>{c.professeur_principal.nom}</span> : <span className="font-semibold text-stylo">Pas de professeur principal</span>}
+              {c.professeur_principal ? <span>{t(c.professeur_principal.nom)}</span> : <span className="font-semibold text-stylo">{t('Pas de professeur principal')}</span>}
             </p>
           </article>
         ))}
@@ -83,7 +84,7 @@ export function ClassesServeur() {
           anneeId={annee.id}
           enseignants={enseignants}
           onClose={() => setEdition(null)}
-          onFait={(message) => { setEdition(null); toast(message); setVersion((v) => v + 1); }}
+          onFait={(message) => { setEdition(null); toast(t(message)); setVersion((v) => v + 1); }}
         />
       )}
     </>
@@ -141,32 +142,32 @@ function EditionClasse({ c, anneeId, enseignants, onClose, onFait }: { c: Classe
 
   return (
     <Modal
-      title={c ? `Modifier la ${c.nom}` : 'Nouvelle classe'}
+      title={c ? t('Modifier la {nom}', { nom: c.nom }) : t('Nouvelle classe')}
       onClose={() => !occupe && onClose()}
-      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Annuler</Button><Button disabled={!pret || occupe} onClick={enregistrer}>{c ? 'Enregistrer' : 'Créer la classe'}</Button></>}
+      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Annuler')}</Button><Button disabled={!pret || occupe} onClick={enregistrer}>{c ? t('Enregistrer') : t('Créer la classe')}</Button></>}
     >
       <Grille>
-        <Champ label="Nom de la classe"><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Exemple : 5ème B" maxLength={50} /></Champ>
-        <Champ label="Niveau">
+        <Champ label={t('Nom de la classe')}><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder={t('Exemple : 5ème B')} maxLength={50} /></Champ>
+        <Champ label={t('Niveau')}>
           <Liste value={f.niveau} onChange={(e) => setF({ ...f, niveau: e.target.value, serie: '' })} options={[{ value: '', label: 'Choisir le niveau' }, ...niveaux.map((n) => ({ value: String(n.id), label: n.libelle }))]} />
         </Champ>
         {seriesDuNiveau.length > 0 && (
-          <Champ label="Série (facultatif)">
+          <Champ label={t('Série (facultatif)')}>
             <Liste value={f.serie} onChange={(e) => setF({ ...f, serie: e.target.value })} options={[{ value: '', label: 'Sans série' }, ...seriesDuNiveau.map((s) => ({ value: String(s.id), label: s.libelle }))]} />
           </Champ>
         )}
-        <Champ label="Capacité (places)" erreur={f.capacite !== '' && !(cap >= 1 && cap <= 120) && 'Capacité entre 1 et 120.'}>
+        <Champ label={t('Capacité (places)')} erreur={f.capacite !== '' && !(cap >= 1 && cap <= 120) && 'Capacité entre 1 et 120.'}>
           <Saisie type="number" min={1} max={120} value={f.capacite} onChange={(e) => setF({ ...f, capacite: e.target.value })} />
         </Champ>
-        <Champ label="Salle" aide="Tous les cours de la classe ont lieu dans cette salle."><Saisie value={f.salle} onChange={(e) => setF({ ...f, salle: e.target.value })} placeholder="Exemple : Salle 8" maxLength={50} /></Champ>
-        <Champ label="Professeur principal" className="sm:col-span-2">
+        <Champ label={t('Salle')} aide={t('Tous les cours de la classe ont lieu dans cette salle.')}><Saisie value={f.salle} onChange={(e) => setF({ ...f, salle: e.target.value })} placeholder={t('Exemple : Salle 8')} maxLength={50} /></Champ>
+        <Champ label={t('Professeur principal')} className="sm:col-span-2">
           <Liste value={f.pp} onChange={(e) => setF({ ...f, pp: e.target.value })} options={[{ value: '', label: 'Pas encore désigné' }, ...profs]} />
         </Champ>
       </Grille>
       {salleChange && (
         <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-papier px-4 py-3 text-sm">
           <input type="checkbox" checked={prevenir} onChange={(x) => setPrevenir(x.target.checked)} className="mt-0.5 size-4 accent-brand-700" />
-          <span><span className="font-semibold">Prévenir les parents de la {c?.nom} du changement de salle</span><span className="block text-xs text-encre-doux">{c?.salle || '—'} → {f.salle.trim() || '—'}</span></span>
+          <span><span className="font-semibold">{t('Prévenir les parents de la')} {t(c?.nom)} {t('du changement de salle')}</span><span className="block text-xs text-encre-doux">{c?.salle || '—'} → {f.salle.trim() || '—'}</span></span>
         </label>
       )}
     </Modal>
@@ -210,36 +211,36 @@ export function MatieresServeur() {
 
   return (
     <>
-      <Titre titre="Matières" texte="Matières, coefficients et groupes de chaque classe. Les coefficients servent au calcul des moyennes des bulletins." action={<Button icon={Plus} onClick={() => setEdition('nouvelle')} disabled={!classe}>Ajouter une matière</Button>} />
+      <Titre titre={t('Matières')} texte={t('Matières, coefficients et groupes de chaque classe. Les coefficients servent au calcul des moyennes des bulletins.')} action={<Button icon={Plus} onClick={() => setEdition('nouvelle')} disabled={!classe}>{t('Ajouter une matière')}</Button>} />
       <section className="rounded-[22px] bg-white shadow-feuille">
         <div className="flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
-          <Champ label="Classe" className="w-56"><Liste value={classeId} onChange={(e) => setClasseId(e.target.value)} options={classes.map((c) => ({ value: String(c.id), label: c.nom }))} /></Champ>
-          <p className="text-sm text-encre-doux">{liste.length} matières · total des coefficients <b className="text-encre chiffres">{totalCoef}</b></p>
+          <Champ label={t('Classe')} className="w-56"><Liste value={classeId} onChange={(e) => setClasseId(e.target.value)} options={classes.map((c) => ({ value: String(c.id), label: c.nom }))} /></Champ>
+          <p className="text-sm text-encre-doux">{liste.length} {t('matières · total des coefficients')} <b className="text-encre chiffres">{totalCoef}</b></p>
         </div>
         {liste.length === 0 ? (
-          <EmptyState icon={BookMarked} title="Aucune matière" text={classe ? 'Cette classe n’a pas encore de matière.' : 'Créez d’abord une classe.'} action={classe && <Button icon={Plus} onClick={() => setEdition('nouvelle')}>Ajouter une matière</Button>} />
+          <EmptyState icon={BookMarked} title={t('Aucune matière')} text={classe ? 'Cette classe n’a pas encore de matière.' : 'Créez d’abord une classe.'} action={classe && <Button icon={Plus} onClick={() => setEdition('nouvelle')}>{t('Ajouter une matière')}</Button>} />
         ) : (
           <Table caption={`Matières de la ${classe?.nom ?? ''}`} head={['Code', 'Matière', 'Groupe', { label: 'Coef.', align: 'center' }, 'Enseignant', { label: 'Actions', sr: true }]} minWidth={760}>
             {liste.map((m) => (
               <tr key={m.id}>
-                <Td className="font-mono text-[13px] font-semibold">{m.code}</Td>
-                <Td className="font-semibold">{m.nom}</Td>
-                <Td className="text-encre-doux">{groupes[m.groupe]}</Td>
+                <Td className="font-mono text-[13px] font-semibold">{t(m.code)}</Td>
+                <Td className="font-semibold">{t(m.nom)}</Td>
+                <Td className="text-encre-doux">{t(groupes[m.groupe])}</Td>
                 <Td className="text-center"><span className="inline-grid size-8 place-items-center rounded-lg bg-brand-50 font-bold text-brand-800 chiffres">{m.coefficient}</span></Td>
-                <Td>{profDe(m.id) ?? <span className="text-stylo">À attribuer</span>}</Td>
-                <Td className="text-right"><IconButton icon={Pencil} label={`Modifier ${m.nom}`} onClick={() => setEdition(m)} /></Td>
+                <Td>{profDe(m.id) ?? <span className="text-stylo">{t('À attribuer')}</span>}</Td>
+                <Td className="text-right"><IconButton icon={Pencil} label={t('Modifier {nom}', { nom: m.nom })} onClick={() => setEdition(m)} /></Td>
               </tr>
             ))}
           </Table>
         )}
       </section>
-      <p className="mt-4 text-[13px] text-encre-doux">Pour attribuer une matière à un enseignant, ouvrez la page « Enseignants ».</p>
+      <p className="mt-4 text-[13px] text-encre-doux">{t('Pour attribuer une matière à un enseignant, ouvrez la page « Enseignants ».')}</p>
       {edition && classe && (
         <EditionMatiere
           m={edition === 'nouvelle' ? null : edition}
           classe={classe}
           onClose={() => setEdition(null)}
-          onFait={(message) => { setEdition(null); toast(message); setVersion((v) => v + 1); }}
+          onFait={(message) => { setEdition(null); toast(t(message)); setVersion((v) => v + 1); }}
         />
       )}
     </>
@@ -275,17 +276,17 @@ function EditionMatiere({ m, classe, onClose, onFait }: { m: MatiereServeur | nu
 
   return (
     <Modal
-      title={m ? 'Modifier la matière' : `Ajouter une matière en ${classe.nom}`}
+      title={m ? t('Modifier la matière') : t('Ajouter une matière en {nom}', { nom: classe.nom })}
       onClose={() => !occupe && onClose()}
-      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Annuler</Button><Button disabled={!pret || occupe} onClick={enregistrer}>Enregistrer</Button></>}
+      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Annuler')}</Button><Button disabled={!pret || occupe} onClick={enregistrer}>{t('Enregistrer')}</Button></>}
     >
       <Grille>
-        <Champ label="Code" erreur={erreurs.code}><Saisie value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} placeholder="MATH" maxLength={6} /></Champ>
-        <Champ label="Nom"><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Mathématiques" maxLength={100} /></Champ>
-        <Champ label="Coefficient" erreur={erreurs.coef}><Saisie type="number" min={1} max={10} value={f.coef} onChange={(e) => setF({ ...f, coef: e.target.value })} /></Champ>
-        <Champ label="Groupe"><Liste value={f.groupe} onChange={(e) => setF({ ...f, groupe: e.target.value })} options={Object.entries(groupes).map(([value, label]) => ({ value, label }))} /></Champ>
+        <Champ label={t('Code')} erreur={erreurs.code}><Saisie value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} placeholder={t('MATH')} maxLength={6} /></Champ>
+        <Champ label={t('Nom')}><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder={t('Mathématiques')} maxLength={100} /></Champ>
+        <Champ label={t('Coefficient')} erreur={erreurs.coef}><Saisie type="number" min={1} max={10} value={f.coef} onChange={(e) => setF({ ...f, coef: e.target.value })} /></Champ>
+        <Champ label={t('Groupe')}><Liste value={f.groupe} onChange={(e) => setF({ ...f, groupe: e.target.value })} options={Object.entries(groupes).map(([value, label]) => ({ value, label }))} /></Champ>
       </Grille>
-      {m && coef !== m.coefficient && <div className="mt-4"><Note ton="feutre">Changer un coefficient modifie le calcul des moyennes des bulletins pas encore générés.</Note></div>}
+      {m && coef !== m.coefficient && <div className="mt-4"><Note ton="feutre">{t('Changer un coefficient modifie le calcul des moyennes des bulletins pas encore générés.')}</Note></div>}
     </Modal>
   );
 }

@@ -46,7 +46,7 @@ export default function ConnexionCentrale({ adresse }: { adresse: string }) {
     e.preventDefault();
     setErreur('');
     if (!email.trim() || !mdp) {
-      setErreur('Saisissez votre e-mail et votre mot de passe.');
+      setErreur(t('Saisissez votre e-mail et votre mot de passe.'));
       return;
     }
     setEnvoi(true);
@@ -63,7 +63,7 @@ export default function ConnexionCentrale({ adresse }: { adresse: string }) {
 
   const recommencer = (texte: string) => {
     setAttente(null);
-    setErreur(texte);
+    setErreur(t(texte));
   };
 
   return (
@@ -177,7 +177,7 @@ function EcranAttente({ attente, onEntrer, onRecommencer }: { attente: Attente; 
       <p className="mt-4 flex items-center gap-2 text-sm text-encre-doux">
         <Loader2 className="size-4 animate-spin" aria-hidden />
         <span role="status">{t('En attente de votre confirmation…')}</span>
-        <span>{reste > 0 ? `lien valable ${minutes} min ${String(secondes).padStart(2, '0')} s` : t('lien expiré')}</span>
+        <span>{reste > 0 ? t('lien valable {minutes} min {v2} s', { minutes, v2: String(secondes).padStart(2, '0') }) : t('lien expiré')}</span>
       </p>
       <p className="mt-2 text-sm text-encre-doux">{t('Cette page s’ouvre toute seule dès que vous avez choisi le bon nombre.')}</p>
 

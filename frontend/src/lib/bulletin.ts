@@ -185,7 +185,7 @@ export function htmlBulletin(m: ModeleBulletin, p: Parametres, d: DonneesBulleti
   const fin = `<div class="bas${droite ? '' : ' seul'}">${resultats}${droite ? `<div class="bloc">${droite}</div>` : ''}</div>${annuel}
     <div class="bloc" style="margin-top:8px"><h3>Appréciation générale du conseil de classe</h3><div class="c" style="min-height:30px"><i>${html(d.appreciation)}</i></div></div>
     <div class="sig"><div>${html(m.visaParent)}<small>Nom et signature</small></div><div>${html(m.titrePP)}<small>${html(e.pp)}</small></div><div>${html(p.titreSignataire)}<small>${html(p.signataire)}<br>Signature et cachet</small></div></div>`;
-  const pied = (n: number, t: number) => `<div class="espace"></div><div class="pied"><span>Bulletin généré par FRANCK SCHOOL le ${html(d.date)} · N° ${html(d.numero)}</span><span>${html(m.piedPage)}${m.piedPage ? ' · ' : ''}Page ${n}/${t}</span></div>`;
+  const pied = (n: number, tv: number) => `<div class="espace"></div><div class="pied"><span>Bulletin généré par FRANCK SCHOOL le ${html(d.date)} · N° ${html(d.numero)}</span><span>${html(m.piedPage)}${m.piedPage ? ' · ' : ''}Page ${n}/${tv}</span></div>`;
 
   if (!deuxPages) {
     return `<section class="feuille ${densite}">${entete(m, p)}${titre}${identite}<table>${tete}<tbody>${lignes.join('')}</tbody></table>${fin}${pied(1, 1)}</section>`;

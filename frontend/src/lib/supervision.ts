@@ -152,12 +152,12 @@ export function clore(id: string, note: string) {
 }
 export function relancerTravail(id: string) {
   const e = lireBrut();
-  const t = e.echecs.find((x) => x.id === id);
-  if (!t) return;
+  const tv = e.echecs.find((x) => x.id === id);
+  if (!tv) return;
   e.echecs = e.echecs.filter((x) => x.id !== id);
   e.faits += 1;
   ecrire(e);
-  noterJournal({ ecole: t.ecole, categorie: 'parametre', action: 'Travail relancé', detail: `${t.nom} · ${t.id} · réussi` });
+  noterJournal({ ecole: tv.ecole, categorie: 'parametre', action: 'Travail relancé', detail: `${tv.nom} · ${tv.id} · réussi` });
 }
 
 /* ------------------------------ Mesures (démonstration) ------------------------------ */

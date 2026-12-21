@@ -160,7 +160,7 @@ function SuiviInscription({ reference }: { reference: string }) {
       <div role="status">
         <p className="flex items-center gap-2 text-lg font-bold"><XCircle className="size-6" aria-hidden /> {t('Demande non retenue')}</p>
         <p className="mt-2 text-sm text-encre-doux">
-          {etat.statut === 'rembourse' ? `Les ${fcfa(etat.montant)} vous ont été remboursés.` : `Les ${fcfa(etat.montant)} vont vous être remboursés.`} {t('Franck School vous contacte pour vous expliquer pourquoi.')}
+          {etat.statut === 'rembourse' ? t('Les {v1} vous ont été remboursés.', { v1: fcfa(etat.montant) }) : t('Les {v1} vont vous être remboursés.', { v1: fcfa(etat.montant) })} {t('Franck School vous contacte pour vous expliquer pourquoi.')}
         </p>
       </div>
     );

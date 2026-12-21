@@ -57,9 +57,9 @@ export function lireTarifs(): Tarifs {
   return tarifsParDefaut();
 }
 
-export function ecrireTarifs(t: Tarifs) {
+export function ecrireTarifs(tv: Tarifs) {
   try {
-    localStorage.setItem(CLE, JSON.stringify(t));
+    localStorage.setItem(CLE, JSON.stringify(tv));
   } catch {
     /* rien */
   }

@@ -299,7 +299,7 @@ export default function Accueil() {
                       ))}
                     </ul>
                   </div>
-                  <FenetreApp titre={`Espace ${e.label.toLowerCase()}`} className="shadow-leve">{e.apercu}</FenetreApp>
+                  <FenetreApp titre={t('Espace {v1}', { v1: e.label.toLowerCase() })} className="shadow-leve">{e.apercu}</FenetreApp>
                 </TabsContent>
               ))}
             </Tabs>
@@ -397,7 +397,7 @@ export default function Accueil() {
                 <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">{t('Création, modification, annulation, approbation : chaque action importante est enregistrée avec son auteur, la date et l’heure.')}</p>
                 <ul className="mt-5 flex flex-col gap-2.5 rounded-2xl bg-white p-4 text-[13px] shadow-feuille" aria-hidden>
                   {[['09:12', 'Nadine E. a encaissé 50 000 FCFA'], ['08:55', 'M. Essomba a soumis ses notes'], ['08:31', 'L’admin a validé un remboursement']].map(([h, x]) => (
-                    <li key={h} className="flex gap-3"><span className="font-mono text-encre-pale">{h}</span><span>{t(x)}</span></li>
+                    <li key={h} className="flex gap-3"><span className="font-mono text-encre-pale">{t(h)}</span><span>{t(x)}</span></li>
                   ))}
                 </ul>
               </article>
@@ -473,7 +473,7 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
     setEssai(true);
     if (!valide) return;
     if (!whatsapp) {
-      toast.error('Envoi impossible pour le moment', { description: 'Réessayez dans un instant.' });
+      toast.error(t('Envoi impossible pour le moment'), { description: 'Réessayez dans un instant.' });
       return;
     }
     const message = [
@@ -493,7 +493,7 @@ function DemandeDemo({ ouvert, onChange }: { ouvert: boolean; onChange: (v: bool
     }
     fenetre.opener = null;
     onChange(false);
-    toast.success('WhatsApp est ouvert', { description: 'Appuyez sur « Envoyer » dans WhatsApp. Nous vous rappelons pour fixer la démonstration.' });
+    toast.success(t('WhatsApp est ouvert'), { description: 'Appuyez sur « Envoyer » dans WhatsApp. Nous vous rappelons pour fixer la démonstration.' });
     setF({ nom: '', ecole: '', ville: '', tel: '', taille: '' });
     setEssai(false);
   };

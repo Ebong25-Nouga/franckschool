@@ -130,9 +130,9 @@ export function deplacer(c: Catalogue, id: number, sens: -1 | 1): Catalogue {
 
 /** Message d'erreur, ou '' si le libellé est accepté (obligatoire, 30 caractères, pas de doublon dans la même liste). */
 export function erreurLibelle(libelle: string, existants: { id: number; libelle: string }[], idActuel?: number): string {
-  const t = libelle.trim();
-  if (!t) return 'Le libellé est obligatoire.';
-  if (t.length > 30) return 'Au plus 30 caractères.';
-  if (existants.some((x) => x.id !== idActuel && x.libelle.trim().toLowerCase() === t.toLowerCase())) return 'Ce libellé existe déjà dans cette section et cet enseignement.';
+  const tv = libelle.trim();
+  if (!tv) return 'Le libellé est obligatoire.';
+  if (tv.length > 30) return 'Au plus 30 caractères.';
+  if (existants.some((x) => x.id !== idActuel && x.libelle.trim().toLowerCase() === tv.toLowerCase())) return 'Ce libellé existe déjà dans cette section et cet enseignement.';
   return '';
 }

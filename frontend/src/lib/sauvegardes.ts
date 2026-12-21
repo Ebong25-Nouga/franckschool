@@ -82,12 +82,12 @@ const jour = (j: number, h: number, m: number) => {
 const plusS = (d: Date, s: number) => new Date(d.getTime() + s * 1000).toISOString();
 const empreinte = (n: number) => {
   let x = (n * 2654435761) >>> 0;
-  let t = '';
+  let tv = '';
   for (let i = 0; i < 12; i++) {
     x = (Math.imul(x, 1103515245) + 12345) >>> 0;
-    t += ((x >>> 16) % 16).toString(16);
+    tv += ((x >>> 16) % 16).toString(16);
   }
-  return `sha256:${t}…`;
+  return `sha256:${tv}…`;
 };
 
 function exemples(): Etat {
@@ -118,13 +118,13 @@ function exemples(): Etat {
 
   // Tailles des copies récentes : calculées pour que l'offre gratuite soit presque pleine (environ 150 Mo libres)
   const recentes = l.filter((s) => s.statut === 'reussie' && s.tailleMo === 0);
-  const fixes = l.reduce((t, s) => t + (s.tailleMo ?? 0), 0);
+  const fixes = l.reduce((tv, s) => tv + (s.tailleMo ?? 0), 0);
   const moyenne = (QUOTA_MO - 150 - fixes) / recentes.length;
   let reste = QUOTA_MO - 150 - fixes;
   recentes.forEach((s, i) => {
-    const t = i === recentes.length - 1 ? reste : Math.round(moyenne + ((i * 7) % 9) - 4);
-    s.tailleMo = t;
-    reste -= t;
+    const tv = i === recentes.length - 1 ? reste : Math.round(moyenne + ((i * 7) % 9) - 4);
+    s.tailleMo = tv;
+    reste -= tv;
   });
 
   l.sort((a, b) => a.debut.localeCompare(b.debut));
@@ -208,7 +208,7 @@ export function lireSauvegardes(): Etat {
 export const presentes = (l: Sauvegarde[]) => l.filter((s) => s.statut === 'reussie' && !s.effaceeLe);
 export function espace(l: Sauvegarde[]) {
   const p = presentes(l);
-  const par = (t: TypeSauvegarde) => p.filter((s) => s.type === t).reduce((x, s) => x + (s.tailleMo ?? 0), 0);
+  const par = (tv: TypeSauvegarde) => p.filter((s) => s.type === tv).reduce((x, s) => x + (s.tailleMo ?? 0), 0);
   const r = { automatique: par('automatique'), mensuelle: par('mensuelle'), manuelle: par('manuelle') };
   const total = r.automatique + r.mensuelle + r.manuelle;
   return { ...r, total, libre: Math.max(0, QUOTA_MO - total), pourcent: Math.round((total / QUOTA_MO) * 100) };
@@ -225,7 +225,7 @@ export function liberable(l: Sauvegarde[], jours: number) {
     const e = expiration(x, jours);
     return e && e.getTime() <= now;
   });
-  return { nombre: s.length, mo: s.reduce((t, x) => t + (x.tailleMo ?? 0), 0) };
+  return { nombre: s.length, mo: s.reduce((tv, x) => tv + (x.tailleMo ?? 0), 0) };
 }
 
 export const trierRecentes = (l: Sauvegarde[]) => [...l].sort((a, b) => b.debut.localeCompare(a.debut));
@@ -337,7 +337,7 @@ export function pertes(s: Sauvegarde, portee: Portee, ecole?: string): Pertes {
   const vide = { heures, paiements: 0, montant: 0, notes: 0, inscriptions: 0, appels: 0, recus: 0, bulletins: 0 };
   if (portee === 'verification') return vide;
   const ecoles = portee === 'tout' ? ECOLES : ECOLES.filter((e) => e.nom === ecole);
-  const f = (base: number) => ecoles.reduce((t, e) => t + Math.round((base * e.eleves * heures) / (842 * 25)), 0);
+  const f = (base: number) => ecoles.reduce((tv, e) => tv + Math.round((base * e.eleves * heures) / (842 * 25)), 0);
   const paiements = f(14);
   return { heures, paiements, montant: paiements * 29464 - (paiements % 3) * 1500, notes: f(112), inscriptions: f(3), appels: f(2), recus: f(9), bulletins: Math.min(f(1), ecoles.length) };
 }
@@ -353,7 +353,7 @@ export function tailleCopie(l: Sauvegarde[], portee: Portee, ecole?: string) {
   if (portee === 'verification') return 0;
   const besoin = besoinMo(l);
   if (portee === 'tout') return besoin;
-  const total = ECOLES.reduce((t, e) => t + e.eleves, 0);
+  const total = ECOLES.reduce((tv, e) => tv + e.eleves, 0);
   const e = ECOLES.find((x) => x.nom === ecole);
   return Math.max(8, Math.round((besoin * (e?.eleves ?? 500)) / total));
 }

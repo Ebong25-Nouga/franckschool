@@ -8,6 +8,7 @@ import { AttenteServeur, useServeur } from '@/lib/serveur';
 import { cn } from '@/lib/utils';
 import { Champ, dateFr, dateHeureFr, Grille, lienWhatsApp, Liste, ModalMotif, Note, Saisie } from '../secretariat/commun';
 import { MODELES } from './Secretaires';
+import { t } from '@/lib/langue';
 
 /* Lot 9e-4 : secrétaires en mode serveur (GET/POST {ecole}/secretaires…). Le serveur refuse
  * tout droit réservé à l'administrateur ; la secrétaire choisit son mot de passe par un lien. */
@@ -27,7 +28,7 @@ export function SecretairesServeur() {
   const [nouvelle, setNouvelle] = useState(false);
   return (
     <>
-      <Titre titre="Secrétaires" texte="Créez vos secrétaires et choisissez ce que chacune peut faire. Son menu change dès sa prochaine page ouverte." action={<Button icon={Plus} onClick={() => setNouvelle(true)}>Nouvelle secrétaire</Button>} />
+      <Titre titre={t('Secrétaires')} texte={t('Créez vos secrétaires et choisissez ce que chacune peut faire. Son menu change dès sa prochaine page ouverte.')} action={<Button icon={Plus} onClick={() => setNouvelle(true)}>{t('Nouvelle secrétaire')}</Button>} />
       <AttenteServeur {...lecture}>{(liste) => {
         const c = liste.find((x) => x.id === choisi) ?? liste[0];
         return (
@@ -41,12 +42,12 @@ export function SecretairesServeur() {
                       <span className="block truncate font-semibold">{nomDe(x)}</span>
                       <span className="block truncate text-[13px] text-encre-doux">{x.email}</span>
                     </span>
-                    <Pill tone={x.actif ? 'valide' : 'neutre'}>{x.actif ? `${x.droits.length} droits` : 'Désactivée'}</Pill>
+                    <Pill tone={x.actif ? 'valide' : 'neutre'}>{x.actif ? t('{length} droits', { length: x.droits.length }) : t('Désactivée')}</Pill>
                   </button>
                 </li>
               ))}
             </ul>
-            {c ? <Fiche key={`${c.id}-${c.droits.join()}-${c.actif}`} c={c} recharger={lecture.recharger} /> : <EmptyState icon={UserCog} title="Aucune secrétaire" text="Créez votre première secrétaire." />}
+            {c ? <Fiche key={`${c.id}-${c.droits.join()}-${c.actif}`} c={c} recharger={lecture.recharger} /> : <EmptyState icon={UserCog} title={t('Aucune secrétaire')} text="Créez votre première secrétaire." />}
           </div>
         );
       }}</AttenteServeur>
@@ -67,7 +68,7 @@ function Fiche({ c, recharger }: { c: SecretaireServeur; recharger: () => void }
     setEnvoi(true);
     try {
       await action();
-      toast(ok);
+      toast(t(ok));
       recharger();
     } catch (x) {
       toast(message(x, defaut));
@@ -93,25 +94,25 @@ function Fiche({ c, recharger }: { c: SecretaireServeur; recharger: () => void }
         <div className="min-w-0 flex-1">
           <p className="font-display text-[21px] font-bold">{nomDe(c)}</p>
           <p className="text-[13px] text-encre-doux">{[c.email, c.telephone].filter(Boolean).join(' · ')}</p>
-          <p className="text-[13px] text-encre-doux">{c.cree_le ? `Créée le ${dateFr(c.cree_le.slice(0, 10))}` : ''}{c.derniere_connexion ? ` · dernière connexion le ${dateHeureFr(c.derniere_connexion)}` : ' · jamais connectée'}</p>
+          <p className="text-[13px] text-encre-doux">{c.cree_le ? t('Créée le {v1}', { v1: dateFr(c.cree_le.slice(0, 10)) }) : ''}{c.derniere_connexion ? t(' · dernière connexion le {v1}', { v1: dateHeureFr(c.derniere_connexion) }) : t(' · jamais connectée')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <IconButton icon={Pencil} label="Modifier les informations" onClick={() => setFenetre('infos')} />
-          {c.actif && !c.mot_de_passe_choisi && <Button size="sm" variant="secondary" icon={KeyRound} disabled={envoi} onClick={donnerAcces}>Envoyer l’accès</Button>}
-          <Button size="sm" variant={c.actif ? 'secondary' : 'primary'} icon={Power} onClick={() => setFenetre('etat')}>{c.actif ? 'Désactiver' : 'Réactiver'}</Button>
+          <IconButton icon={Pencil} label={t('Modifier les informations')} onClick={() => setFenetre('infos')} />
+          {c.actif && !c.mot_de_passe_choisi && <Button size="sm" variant="secondary" icon={KeyRound} disabled={envoi} onClick={donnerAcces}>{t('Envoyer l’accès')}</Button>}
+          <Button size="sm" variant={c.actif ? 'secondary' : 'primary'} icon={Power} onClick={() => setFenetre('etat')}>{c.actif ? t('Désactiver') : t('Réactiver')}</Button>
         </div>
       </div>
 
-      {!c.actif && <div className="mt-4"><Note ton="feutre">Ce compte est désactivé : la secrétaire ne peut plus se connecter, quels que soient ses droits.</Note></div>}
+      {!c.actif && <div className="mt-4"><Note ton="feutre">{t('Ce compte est désactivé : la secrétaire ne peut plus se connecter, quels que soient ses droits.')}</Note></div>}
       <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
         {DROITS_SECRETAIRE.map((g) => (
           <div key={g.titre}>
-            <p className="mb-1 text-xs font-semibold text-encre-pale">{g.titre}</p>
+            <p className="mb-1 text-xs font-semibold text-encre-pale">{t(g.titre)}</p>
             {g.droits.map((d) => {
               const on = droits.includes(d.code);
               return (
-                <label key={d.code} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg py-2" title={d.detail}>
-                  <span className="min-w-0"><span className={cn('block text-[14.5px]', on ? 'font-semibold' : 'text-encre-doux')}>{d.libelle}</span><span className="block truncate text-xs text-encre-pale">{d.detail}</span></span>
+                <label key={d.code} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg py-2" title={t(d.detail)}>
+                  <span className="min-w-0"><span className={cn('block text-[14.5px]', on ? 'font-semibold' : 'text-encre-doux')}>{t(d.libelle)}</span><span className="block truncate text-xs text-encre-pale">{t(d.detail)}</span></span>
                   <input type="checkbox" role="switch" checked={on} onChange={() => setDroits(on ? droits.filter((x) => x !== d.code) : [...droits, d.code])} className="peer sr-only" />
                   <span aria-hidden className={cn('relative h-6 w-10 shrink-0 rounded-full transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-brand-600/20', on ? 'bg-brand-700' : 'bg-papier-ligne')}>
                     <span className={cn('absolute top-[3px] size-[18px] rounded-full bg-white shadow transition-all', on ? 'left-[19px]' : 'left-[3px]')} />
@@ -122,23 +123,23 @@ function Fiche({ c, recharger }: { c: SecretaireServeur; recharger: () => void }
           </div>
         ))}
         <div>
-          <p className="mb-1 text-xs font-semibold text-encre-pale">Réservé à vous (jamais attribuable)</p>
-          <ul className="space-y-1.5 pt-1">{DROITS_ADMIN_SEULEMENT.map((d) => <li key={d} className="flex items-center gap-2 text-[13.5px] text-encre-pale"><Lock className="size-3.5" aria-hidden />{d}</li>)}</ul>
+          <p className="mb-1 text-xs font-semibold text-encre-pale">{t('Réservé à vous (jamais attribuable)')}</p>
+          <ul className="space-y-1.5 pt-1">{DROITS_ADMIN_SEULEMENT.map((d) => <li key={d} className="flex items-center gap-2 text-[13.5px] text-encre-pale"><Lock className="size-3.5" aria-hidden />{t(d)}</li>)}</ul>
         </div>
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-papier-ligne/70 pt-4">
-        <p className="text-[13px] text-encre-doux">Chaque changement de droit est noté dans l’historique des activités.</p>
+        <p className="text-[13px] text-encre-doux">{t('Chaque changement de droit est noté dans l’historique des activités.')}</p>
         <div className="flex gap-2">
-          <Button variant="secondary" disabled={!change || envoi} onClick={() => setDroits(c.droits)}>Annuler</Button>
-          <Button disabled={!change || envoi} onClick={() => appeler(() => api(ecole(`/secretaires/${c.id}/droits`), 'PUT', { droits }), `Droits de ${nomDe(c)} enregistrés.`, 'Les droits n’ont pas pu être enregistrés.')}>Enregistrer les droits</Button>
+          <Button variant="secondary" disabled={!change || envoi} onClick={() => setDroits(c.droits)}>{t('Annuler')}</Button>
+          <Button disabled={!change || envoi} onClick={() => appeler(() => api(ecole(`/secretaires/${c.id}/droits`), 'PUT', { droits }), `Droits de ${nomDe(c)} enregistrés.`, 'Les droits n’ont pas pu être enregistrés.')}>{t('Enregistrer les droits')}</Button>
         </div>
       </div>
 
       {fenetre === 'infos' && <Infos c={c} onClose={() => setFenetre(null)} onFait={() => { setFenetre(null); recharger(); }} />}
       {fenetre === 'etat' && (
         <ModalMotif
-          titre={c.actif ? `Désactiver ${nomDe(c)}` : `Réactiver ${nomDe(c)}`}
-          texte={c.actif ? 'Elle ne pourra plus se connecter et ses sessions ouvertes sont fermées. Son historique et ses opérations sont conservés.' : 'Elle pourra de nouveau se connecter avec ses droits actuels.'}
+          titre={c.actif ? t('Désactiver {v1}', { v1: nomDe(c) }) : t('Réactiver {v1}', { v1: nomDe(c) })}
+          texte={c.actif ? t('Elle ne pourra plus se connecter et ses sessions ouvertes sont fermées. Son historique et ses opérations sont conservés.') : t('Elle pourra de nouveau se connecter avec ses droits actuels.')}
           bouton={c.actif ? 'Désactiver' : 'Réactiver'}
           danger={c.actif}
           rappel="Le compte n’est jamais supprimé : son historique reste consultable."
@@ -164,7 +165,7 @@ function Infos({ c, onClose, onFait }: { c: SecretaireServeur; onClose: () => vo
     setErreur('');
     try {
       await api(ecole(`/secretaires/${c.id}`), 'PUT', { nom: f.nom.trim(), prenom: f.prenom.trim(), email: f.email.trim(), telephone: f.telephone.trim() || null });
-      toast('Informations mises à jour.');
+      toast(t('Informations mises à jour.'));
       onFait();
     } catch (x) {
       setErreur(message(x, 'Les informations n’ont pas pu être enregistrées.'));
@@ -173,14 +174,14 @@ function Infos({ c, onClose, onFait }: { c: SecretaireServeur; onClose: () => vo
     }
   };
   return (
-    <Modal title="Modifier les informations" lead={nomDe(c)} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={envoi} onClick={enregistrer}>Enregistrer</Button></>}>
+    <Modal title={t('Modifier les informations')} lead={nomDe(c)} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={envoi} onClick={enregistrer}>{t('Enregistrer')}</Button></>}>
       <Grille>
-        <Champ label="Nom"><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></Champ>
-        <Champ label="Prénom"><Saisie value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} /></Champ>
-        <Champ label="E-mail (identifiant)"><Saisie type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Champ>
-        <Champ label="Téléphone"><Saisie inputMode="tel" value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} placeholder="6XX XX XX XX" /></Champ>
+        <Champ label={t('Nom')}><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} /></Champ>
+        <Champ label={t('Prénom')}><Saisie value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} /></Champ>
+        <Champ label={t('E-mail (identifiant)')}><Saisie type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Champ>
+        <Champ label={t('Téléphone')}><Saisie inputMode="tel" value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} placeholder={t('6XX XX XX XX')} /></Champ>
       </Grille>
-      {erreur && <p role="alert" className="mt-3 text-sm text-stylo">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-3 text-sm text-stylo">{t(erreur)}</p>}
     </Modal>
   );
 }
@@ -204,15 +205,15 @@ function NouvelleSecretaire({ onClose }: { onClose: (id?: number) => void }) {
     }
   };
   return (
-    <Modal title="Nouvelle secrétaire" lead="Son compte est créé ; ensuite, « Envoyer l’accès » lui envoie un lien pour choisir son mot de passe." onClose={() => onClose()} footer={<><Button variant="secondary" onClick={() => onClose()}>Annuler</Button><Button icon={Plus} disabled={envoi} onClick={creer}>Créer le compte</Button></>}>
+    <Modal title={t('Nouvelle secrétaire')} lead="Son compte est créé ; ensuite, « Envoyer l’accès » lui envoie un lien pour choisir son mot de passe." onClose={() => onClose()} footer={<><Button variant="secondary" onClick={() => onClose()}>{t('Annuler')}</Button><Button icon={Plus} disabled={envoi} onClick={creer}>{t('Créer le compte')}</Button></>}>
       <Grille>
-        <Champ label="Nom"><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder="Exemple : TAGNE" /></Champ>
-        <Champ label="Prénom"><Saisie value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} placeholder="Exemple : Carine" /></Champ>
-        <Champ label="E-mail (identifiant)"><Saisie type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="prenom.nom@ecole.cm" /></Champ>
-        <Champ label="Téléphone (facultatif)"><Saisie inputMode="tel" value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} placeholder="6XX XX XX XX" /></Champ>
-        <Champ label="Droits de départ" className="sm:col-span-2" aide="Vous pourrez ensuite ajuster chaque droit."><Liste value={f.modele} onChange={(e) => setF({ ...f, modele: e.target.value })} options={Object.keys(MODELES)} /></Champ>
+        <Champ label={t('Nom')}><Saisie value={f.nom} onChange={(e) => setF({ ...f, nom: e.target.value })} placeholder={t('Exemple : TAGNE')} /></Champ>
+        <Champ label={t('Prénom')}><Saisie value={f.prenom} onChange={(e) => setF({ ...f, prenom: e.target.value })} placeholder={t('Exemple : Carine')} /></Champ>
+        <Champ label={t('E-mail (identifiant)')}><Saisie type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder={t('prenom.nom@ecole.cm')} /></Champ>
+        <Champ label={t('Téléphone (facultatif)')}><Saisie inputMode="tel" value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} placeholder={t('6XX XX XX XX')} /></Champ>
+        <Champ label={t('Droits de départ')} className="sm:col-span-2" aide={t('Vous pourrez ensuite ajuster chaque droit.')}><Liste value={f.modele} onChange={(e) => setF({ ...f, modele: e.target.value })} options={Object.keys(MODELES)} /></Champ>
       </Grille>
-      {erreur && <p role="alert" className="mt-3 text-sm text-stylo">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-3 text-sm text-stylo">{t(erreur)}</p>}
     </Modal>
   );
 }
@@ -222,21 +223,21 @@ function AccesEnvoye({ c, r, onClose }: { c: SecretaireServeur; r: Acces; onClos
   const expire = new Date(r.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
   const texte = `Bonjour ${nomDe(c)}, voici le lien pour activer votre compte du secrétariat et choisir votre mot de passe : ${r.lien_activation}\n\nCe lien marche une seule fois, jusqu’au ${expire}. Ne le partagez avec personne.`;
   return (
-    <Modal title="Accès de la secrétaire" lead={nomDe(c)} onClose={onClose} footer={<>
-      <Button variant="secondary" onClick={onClose}>Fermer</Button>
+    <Modal title={t('Accès de la secrétaire')} lead={nomDe(c)} onClose={onClose} footer={<>
+      <Button variant="secondary" onClick={onClose}>{t('Fermer')}</Button>
       {c.telephone && (
         <a href={lienWhatsApp(texte, c.telephone)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#128C4A] px-4 text-sm font-semibold text-white hover:bg-[#0E7A40]">
-          <MessageCircle className="size-4" aria-hidden /> Envoyer aussi par WhatsApp
+          <MessageCircle className="size-4" aria-hidden /> {t('Envoyer aussi par WhatsApp')}
         </a>
       )}
     </>}>
       <div className="space-y-3">
         <Note ton={r.email_parti ? 'encre' : 'feutre'}>
-          {r.email_parti ? `Le lien est parti par e-mail à ${c.email}. Il est valable jusqu’au ${expire}.` : 'L’e-mail n’est pas parti. Transmettez le lien ci-dessous à cette secrétaire seulement.'}
+          {r.email_parti ? t('Le lien est parti par e-mail à {email}. Il est valable jusqu’au {expire}.', { email: String(c.email), expire }) : t('L’e-mail n’est pas parti. Transmettez le lien ci-dessous à cette secrétaire seulement.')}
         </Note>
         <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
-          <span className="min-w-0 break-all text-sm font-semibold">{r.lien_activation}</span>
-          <IconButton icon={Copy} label="Copier le lien" onClick={() => navigator.clipboard?.writeText(r.lien_activation).then(() => toast('Copié.'), () => toast('Copie impossible : notez-le à la main.'))} />
+          <span className="min-w-0 break-all text-sm font-semibold">{t(r.lien_activation)}</span>
+          <IconButton icon={Copy} label={t('Copier le lien')} onClick={() => navigator.clipboard?.writeText(r.lien_activation).then(() => toast(t('Copié.')), () => toast(t('Copie impossible : notez-le à la main.')))} />
         </div>
       </div>
     </Modal>

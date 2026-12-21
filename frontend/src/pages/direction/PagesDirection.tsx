@@ -16,6 +16,7 @@ import { MODE_API } from '@/lib/api';
 import { PaiementEnLigneEcole } from './PaiementEnLigneEcole';
 import { AnneesScolairesServeur } from './AnneesScolairesServeur';
 import { ParametresServeur } from './ParametresServeur';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Années scolaires (cahier admin § 12)
@@ -41,55 +42,55 @@ function AnneesScolairesDemo() {
 
   return (
     <>
-      <Titre titre="Années scolaires" texte="Fixez les dates des séquences, préparez l’année suivante et consultez les années passées. Changer d’année ne supprime jamais les données précédentes." action={!preparation && <Button icon={CalendarPlus} onClick={() => setNouvelle(true)}>Préparer l’année suivante</Button>} />
+      <Titre titre={t('Années scolaires')} texte={t('Fixez les dates des séquences, préparez l’année suivante et consultez les années passées. Changer d’année ne supprime jamais les données précédentes.')} action={!preparation && <Button icon={CalendarPlus} onClick={() => setNouvelle(true)}>{t('Préparer l’année suivante')}</Button>} />
 
-      <Bloc titre={`Année active · ${active.annee}`} icone={CalendarRange} action={<Pill tone="valide">Active</Pill>}>
+      <Bloc titre={t('Année active · {annee}', { annee: active.annee })} icone={CalendarRange} action={<Pill tone="valide">{t('Active')}</Pill>}>
         <div className="-mx-5 sm:-mx-6">
           <Table caption="Dates des séquences" head={['Séquence', 'Trimestre', 'Début', 'Fin', 'État']} minWidth={640}>
             {dates.map((q, i) => {
               const etatQ = q.fin < aujourdhui() ? 'Terminée' : q.debut <= aujourdhui() ? 'En cours' : 'À venir';
               return (
                 <tr key={q.n}>
-                  <Td className="font-semibold">Séquence {q.n}</Td>
-                  <Td>{trimestre(q.n)}{trimestre(q.n) === 1 ? 'er' : 'e'} trimestre</Td>
+                  <Td className="font-semibold">{t('Séquence')} {q.n}</Td>
+                  <Td>{trimestre(q.n)}{trimestre(q.n) === 1 ? t('er') : 'e'} {t('trimestre')}</Td>
                   <Td><Saisie type="date" value={q.debut} disabled={etatQ === 'Terminée'} onChange={(e) => setDates(dates.map((x, j) => (j === i ? { ...x, debut: e.target.value } : x)))} className="max-w-44" /></Td>
                   <Td><Saisie type="date" value={q.fin} disabled={etatQ === 'Terminée'} onChange={(e) => setDates(dates.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x)))} className="max-w-44" /></Td>
-                  <Td><Pill tone={etatQ === 'Terminée' ? 'neutre' : etatQ === 'En cours' ? 'encre' : 'feutre'}>{etatQ}</Pill></Td>
+                  <Td><Pill tone={etatQ === 'Terminée' ? 'neutre' : etatQ === 'En cours' ? 'encre' : 'feutre'}>{t(etatQ)}</Pill></Td>
                 </tr>
               );
             })}
           </Table>
         </div>
-        {incoherent && <p className="mt-3 text-[13px] font-medium text-stylo">Les dates se chevauchent ou une séquence finit avant de commencer.</p>}
+        {incoherent && <p className="mt-3 text-[13px] font-medium text-stylo">{t('Les dates se chevauchent ou une séquence finit avant de commencer.')}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] text-encre-doux">Une séquence terminée ne se modifie plus.</p>
-          <Button icon={Save} disabled={!change || incoherent} onClick={() => { modifier('anneesScolaires', active.id, { sequences: dates }, { operation: 'Modification', module: 'Années scolaires', element: `Dates des séquences ${active.annee}`, avant: active.sequences.map((q) => `S${q.n} ${dateFr(q.debut)}–${dateFr(q.fin)}`).join(' ; '), apres: dates.map((q) => `S${q.n} ${dateFr(q.debut)}–${dateFr(q.fin)}`).join(' ; ') }); toast('Dates des séquences enregistrées.'); }}>Enregistrer les dates</Button>
+          <p className="text-[13px] text-encre-doux">{t('Une séquence terminée ne se modifie plus.')}</p>
+          <Button icon={Save} disabled={!change || incoherent} onClick={() => { modifier('anneesScolaires', active.id, { sequences: dates }, { operation: 'Modification', module: 'Années scolaires', element: `Dates des séquences ${active.annee}`, avant: active.sequences.map((q) => `S${q.n} ${dateFr(q.debut)}–${dateFr(q.fin)}`).join(' ; '), apres: dates.map((q) => `S${q.n} ${dateFr(q.debut)}–${dateFr(q.fin)}`).join(' ; ') }); toast(t('Dates des séquences enregistrées.')); }}>{t('Enregistrer les dates')}</Button>
         </div>
       </Bloc>
 
       <DatesSaisieNotes className="mt-6" />
 
       {preparation && (
-        <Bloc titre={`Année en préparation · ${preparation.annee}`} icone={CalendarPlus} className="mt-6" action={<Pill tone="feutre">En préparation</Pill>}>
-          <p className="text-sm text-encre-doux">Rentrée prévue le {dateFr(preparation.sequences[0]?.debut ?? '')}. Classes et matières reprises de {active.annee}. Les réinscriptions se feront dans cette année.</p>
+        <Bloc titre={t('Année en préparation · {annee}', { annee: preparation.annee })} icone={CalendarPlus} className="mt-6" action={<Pill tone="feutre">{t('En préparation')}</Pill>}>
+          <p className="text-sm text-encre-doux">{t('Rentrée prévue le')} {dateFr(preparation.sequences[0]?.debut ?? '')}{t('. Classes et matières reprises de')} {t(active.annee)}{t('. Les réinscriptions se feront dans cette année.')}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button disabled={!terminee} onClick={() => setActiver(preparation)}>Définir comme année active</Button>
-            {!terminee && <p className="text-[13px] text-encre-doux">Possible après la fin de l’année en cours ({dateFr(finAnnee)}).</p>}
+            <Button disabled={!terminee} onClick={() => setActiver(preparation)}>{t('Définir comme année active')}</Button>
+            {!terminee && <p className="text-[13px] text-encre-doux">{t('Possible après la fin de l’année en cours (')}{dateFr(finAnnee)}).</p>}
           </div>
         </Bloc>
       )}
 
-      <Bloc titre="Années passées" icone={Archive} className="mt-6">
+      <Bloc titre={t('Années passées')} icone={Archive} className="mt-6">
         <ul className="divide-y divide-papier-ligne/70">
           {archivees.map((a) => {
             const info = etat.annees.find((x) => x.annee === a.annee);
             return (
               <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{a.annee} <Pill tone="neutre"><Lock className="size-3" aria-hidden /> Archivée</Pill></p>
-                  {info && <p className="text-[13px] text-encre-doux">{info.effectif} élèves · réussite {info.reussite} % · recettes {montant(info.recettes)}</p>}
+                  <p className="font-semibold">{t(a.annee)} <Pill tone="neutre"><Lock className="size-3" aria-hidden /> {t('Archivée')}</Pill></p>
+                  {info && <p className="text-[13px] text-encre-doux">{info.effectif} {t('élèves · réussite')} {info.reussite} {t('% · recettes')} {montant(info.recettes)}</p>}
                 </div>
-                <Link to="/direction/annees"><Button size="sm" variant="secondary">Consulter classes, élèves et résultats</Button></Link>
+                <Link to="/direction/annees"><Button size="sm" variant="secondary">{t('Consulter classes, élèves et résultats')}</Button></Link>
               </li>
             );
           })}
@@ -97,26 +98,26 @@ function AnneesScolairesDemo() {
       </Bloc>
 
       {nouvelle && (
-        <Modal title="Préparer l’année suivante" lead={`Année ${active.annee.split('-').map((x) => Number(x) + 1).join('-')}`} onClose={() => setNouvelle(false)} footer={<><Button variant="secondary" onClick={() => setNouvelle(false)}>Annuler</Button><Button onClick={() => {
+        <Modal title={t('Préparer l’année suivante')} lead={`Année ${active.annee.split('-').map((x) => Number(x) + 1).join('-')}`} onClose={() => setNouvelle(false)} footer={<><Button variant="secondary" onClick={() => setNouvelle(false)}>{t('Annuler')}</Button><Button onClick={() => {
           const annee = active.annee.split('-').map((x) => Number(x) + 1).join('-');
           const plus1 = (d: string) => `${Number(d.slice(0, 4)) + 1}${d.slice(4)}`;
           ajouter('anneesScolaires', { annee, statut: 'preparation', sequences: active.sequences.map((q) => ({ ...q, debut: plus1(q.debut), fin: plus1(q.fin) })) }, { operation: 'Création', module: 'Années scolaires', element: `Année ${annee} (en préparation)` });
-          toast(`Année ${annee} créée en préparation.`);
+          toast(t('Année {annee} créée en préparation.', { annee }));
           setNouvelle(false);
-        }}>Créer l’année</Button></>}>
+        }}>{t('Créer l’année')}</Button></>}>
           <ul className="space-y-2 text-sm">
-            {['Les dates des séquences sont proposées un an plus tard (modifiables).', 'Les classes et les matières sont reprises (modifiables).', 'Les élèves seront réinscrits par le secrétariat, selon les décisions de fin d’année.', 'L’année en cours reste active jusqu’à votre décision.'].map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t}</li>)}
+            {['Les dates des séquences sont proposées un an plus tard (modifiables).', 'Les classes et les matières sont reprises (modifiables).', 'Les élèves seront réinscrits par le secrétariat, selon les décisions de fin d’année.', 'L’année en cours reste active jusqu’à votre décision.'].map((tv) => <li key={tv} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t(tv)}</li>)}
           </ul>
         </Modal>
       )}
       {activer && (
-        <Modal title={`Activer l’année ${activer.annee}`} onClose={() => setActiver(null)} footer={<><Button variant="secondary" onClick={() => setActiver(null)}>Annuler</Button><Button onClick={() => {
+        <Modal title={t('Activer l’année {annee}', { annee: activer.annee })} onClose={() => setActiver(null)} footer={<><Button variant="secondary" onClick={() => setActiver(null)}>{t('Annuler')}</Button><Button onClick={() => {
           modifier('anneesScolaires', active.id, { statut: 'archivee' }, { operation: 'Archivage', module: 'Années scolaires', element: `Année ${active.annee}` });
           modifier('anneesScolaires', activer.id, { statut: 'active' }, { operation: 'Activation', module: 'Années scolaires', element: `Année ${activer.annee}` });
-          toast(`L’année ${activer.annee} est maintenant active.`);
+          toast(t('L’année {annee} est maintenant active.', { annee: activer.annee }));
           setActiver(null);
-        }}>Activer</Button></>}>
-          <Note ton="feutre">L’année {active.annee} sera archivée : ses classes, élèves, notes, bulletins et paiements restent consultables, mais ne se modifient plus.</Note>
+        }}>{t('Activer')}</Button></>}>
+          <Note ton="feutre">{t('L’année')} {t(active.annee)} {t('sera archivée : ses classes, élèves, notes, bulletins et paiements restent consultables, mais ne se modifient plus.')}</Note>
         </Modal>
       )}
     </>
@@ -131,17 +132,17 @@ export function NotificationsDirection() {
   const [onglet, setOnglet] = useState<'recues' | 'envoyer'>('recues');
   return (
     <>
-      <Titre titre="Notifications" texte="Ce qui demande votre attention, et les informations que vous envoyez aux parents, aux enseignants et au personnel." />
-      <div className="mb-5"><Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'recues', label: 'Reçues', count: notifications.length }, { value: 'envoyer', label: 'Envoyer une information' }]} /></div>
+      <Titre titre={t('Notifications')} texte={t('Ce qui demande votre attention, et les informations que vous envoyez aux parents, aux enseignants et au personnel.')} />
+      <div className="mb-5"><Segmented label={t('Vue')} value={onglet} onChange={setOnglet} options={[{ value: 'recues', label: 'Reçues', count: notifications.length }, { value: 'envoyer', label: 'Envoyer une information' }]} /></div>
       {onglet === 'recues' ? (
         <section className="rounded-[22px] bg-white shadow-feuille">
-          {notifications.length === 0 ? <p className="p-8 text-center text-sm text-encre-doux">Aucune notification.</p> : (
+          {notifications.length === 0 ? <p className="p-8 text-center text-sm text-encre-doux">{t('Aucune notification.')}</p> : (
             <ul className="divide-y divide-papier-ligne/70">
               {notifications.map((n) => (
                 <li key={n.id}>
                   <Link to={n.to ?? '/direction'} className="flex items-start gap-3 px-5 py-4 transition-colors hover:bg-papier sm:px-6">
                     <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Bell className="size-4" aria-hidden /></span>
-                    <span className="min-w-0"><span className="block font-semibold">{n.titre}</span><span className="block text-[13.5px] text-encre-doux">{n.texte}</span></span>
+                    <span className="min-w-0"><span className="block font-semibold">{t(n.titre)}</span><span className="block text-[13.5px] text-encre-doux">{t(n.texte)}</span></span>
                   </Link>
                 </li>
               ))}
@@ -150,7 +151,7 @@ export function NotificationsDirection() {
         </section>
       ) : (
         <>
-          <div className="mb-5"><Note>Les annonces apparaissent dans l’application des destinataires. L’envoi par e-mail et par SMS sera fait par le serveur.</Note></div>
+          <div className="mb-5"><Note>{t('Les annonces apparaissent dans l’application des destinataires. L’envoi par e-mail et par SMS sera fait par le serveur.')}</Note></div>
           <Annonces sansTitre />
         </>
       )}
@@ -176,11 +177,11 @@ function ParametresDemo() {
     const avant = etat.parametres;
     const diff = (Object.keys(p) as (keyof ParametresT)[]).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(avant[k]));
     majParametres(p, { operation: 'Modification', module: 'Paramètres', element: `Paramètres de l’établissement (${diff.join(', ')})`, avant: diff.filter((k) => typeof avant[k] === 'string').map((k) => `${k} : ${avant[k]}`).join(' ; ') || undefined, apres: diff.filter((k) => typeof p[k] === 'string').map((k) => `${k} : ${p[k] === p.logo ? 'nouveau logo' : p[k]}`).join(' ; ') || undefined });
-    toast('Paramètres enregistrés.');
+    toast(t('Paramètres enregistrés.'));
   };
   const logo = (f?: File) => {
     if (!f) return;
-    if (f.size > 500_000) return toast('Logo trop lourd : 500 Ko au maximum.');
+    if (f.size > 500_000) return toast(t('Logo trop lourd : 500 Ko au maximum.'));
     const r = new FileReader();
     r.onload = () => setP((x) => ({ ...x, logo: String(r.result) }));
     r.readAsDataURL(f);
@@ -188,67 +189,67 @@ function ParametresDemo() {
 
   return (
     <>
-      <Titre titre="Paramètres de l’établissement" texte="Identité de l’école, informations des bulletins et paramètres scolaires." action={onglet === 'enligne' ? undefined : <Button icon={Save} disabled={!change} onClick={enregistrer}>Enregistrer</Button>} />
-      <div className="mb-5"><Segmented label="Rubrique" value={onglet} onChange={setOnglet} options={[{ value: 'identite', label: 'Identité et coordonnées' }, { value: 'bulletins', label: 'Bulletins' }, { value: 'scolaires', label: 'Paramètres scolaires' }, ...(MODE_API ? [{ value: 'enligne' as const, label: 'Paiement en ligne' }] : [])]} /></div>
+      <Titre titre={t('Paramètres de l’établissement')} texte={t('Identité de l’école, informations des bulletins et paramètres scolaires.')} action={onglet === 'enligne' ? undefined : <Button icon={Save} disabled={!change} onClick={enregistrer}>{t('Enregistrer')}</Button>} />
+      <div className="mb-5"><Segmented label={t('Rubrique')} value={onglet} onChange={setOnglet} options={[{ value: 'identite', label: 'Identité et coordonnées' }, { value: 'bulletins', label: 'Bulletins' }, { value: 'scolaires', label: 'Paramètres scolaires' }, ...(MODE_API ? [{ value: 'enligne' as const, label: 'Paiement en ligne' }] : [])]} /></div>
 
       {onglet === 'identite' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.5fr_1fr]">
-          <Bloc titre="Identité et coordonnées">
+          <Bloc titre={t('Identité et coordonnées')}>
             <Grille>
-              <Champ label="Nom de l’établissement" className="sm:col-span-2"><Saisie {...champ('nom')} /></Champ>
-              <Champ label="Sigle"><Saisie {...champ('sigle')} /></Champ>
-              <Champ label="Devise"><Saisie {...champ('devise')} /></Champ>
-              <Champ label="Adresse"><Saisie {...champ('adresse')} /></Champ>
-              <Champ label="Ville"><Saisie {...champ('ville')} /></Champ>
-              <Champ label="Téléphone"><Saisie {...champ('telephone')} /></Champ>
-              <Champ label="E-mail"><Saisie type="email" {...champ('email')} /></Champ>
-              <Champ label="Autorisation d’ouverture" className="sm:col-span-2"><Saisie {...champ('autorisation')} /></Champ>
+              <Champ label={t('Nom de l’établissement')} className="sm:col-span-2"><Saisie {...champ('nom')} /></Champ>
+              <Champ label={t('Sigle')}><Saisie {...champ('sigle')} /></Champ>
+              <Champ label={t('Devise')}><Saisie {...champ('devise')} /></Champ>
+              <Champ label={t('Adresse')}><Saisie {...champ('adresse')} /></Champ>
+              <Champ label={t('Ville')}><Saisie {...champ('ville')} /></Champ>
+              <Champ label={t('Téléphone')}><Saisie {...champ('telephone')} /></Champ>
+              <Champ label={t('E-mail')}><Saisie type="email" {...champ('email')} /></Champ>
+              <Champ label={t('Autorisation d’ouverture')} className="sm:col-span-2"><Saisie {...champ('autorisation')} /></Champ>
             </Grille>
           </Bloc>
           <div className="space-y-6">
-            <Bloc titre="Logo">
+            <Bloc titre={t('Logo')}>
               <div className="flex items-center gap-4">
-                <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-700 font-display text-xl font-extrabold text-white">{p.logo ? <img src={p.logo} alt="Logo de l’établissement" className="size-full object-cover" /> : p.sigle}</span>
+                <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-700 font-display text-xl font-extrabold text-white">{p.logo ? <img src={p.logo} alt={t('Logo de l’établissement')} className="size-full object-cover" /> : t(p.sigle)}</span>
                 <div className="space-y-2">
-                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] bg-white px-3.5 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300"><ImagePlus className="size-4" aria-hidden />Choisir une image<input type="file" accept="image/png,image/jpeg,image/svg+xml" className="sr-only" onChange={(e) => logo(e.target.files?.[0])} /></label>
-                  {p.logo && <button onClick={() => setP({ ...p, logo: undefined })} className="flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-stylo hover:underline"><Trash2 className="size-3.5" aria-hidden />Retirer</button>}
-                  <p className="text-xs text-encre-doux">PNG, JPG ou SVG, 500 Ko au maximum.</p>
+                  <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] bg-white px-3.5 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300"><ImagePlus className="size-4" aria-hidden />{t('Choisir une image')}<input type="file" accept="image/png,image/jpeg,image/svg+xml" className="sr-only" onChange={(e) => logo(e.target.files?.[0])} /></label>
+                  {p.logo && <button onClick={() => setP({ ...p, logo: undefined })} className="flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-stylo hover:underline"><Trash2 className="size-3.5" aria-hidden />{t('Retirer')}</button>}
+                  <p className="text-xs text-encre-doux">{t('PNG, JPG ou SVG, 500 Ko au maximum.')}</p>
                 </div>
               </div>
             </Bloc>
-            <Bloc titre="Couleur de l’établissement">
+            <Bloc titre={t('Couleur de l’établissement')}>
               <div className="grid grid-cols-2 gap-2">
-                {teintes.map((t) => (
-                  <button key={t.hex} onClick={() => setP({ ...p, couleur: t.hex })} aria-pressed={p.couleur === t.hex} className={cn('flex cursor-pointer items-center gap-2 rounded-xl p-2.5 text-left text-sm font-semibold ring-1 ring-inset', p.couleur === t.hex ? 'ring-2 ring-encre' : 'ring-papier-ligne hover:ring-brand-300')}>
-                    <span className="size-6 rounded-lg" style={{ background: t.hex }} />{t.nom}
+                {teintes.map((tv) => (
+                  <button key={tv.hex} onClick={() => setP({ ...p, couleur: tv.hex })} aria-pressed={p.couleur === tv.hex} className={cn('flex cursor-pointer items-center gap-2 rounded-xl p-2.5 text-left text-sm font-semibold ring-1 ring-inset', p.couleur === tv.hex ? 'ring-2 ring-encre' : 'ring-papier-ligne hover:ring-brand-300')}>
+                    <span className="size-6 rounded-lg" style={{ background: tv.hex }} />{t(tv.nom)}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-encre-doux">Appliquée aux espaces secrétariat et direction après l’enregistrement.</p>
+              <p className="mt-3 text-xs text-encre-doux">{t('Appliquée aux espaces secrétariat et direction après l’enregistrement.')}</p>
             </Bloc>
-            <Bloc titre="Lien de l’école">
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3"><span className="font-semibold">{lienEcole}</span><Button size="sm" variant="ghost" icon={Copy} onClick={() => navigator.clipboard?.writeText(lienEcole).then(() => toast('Lien copié.'), () => undefined)}>Copier</Button></div>
-              <p className="mt-2 text-xs text-encre-doux">Le lien que les parents utilisent pour se connecter. Il est fixé par Franck School.</p>
+            <Bloc titre={t('Lien de l’école')}>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3"><span className="font-semibold">{t(lienEcole)}</span><Button size="sm" variant="ghost" icon={Copy} onClick={() => navigator.clipboard?.writeText(lienEcole).then(() => toast(t('Lien copié.')), () => undefined)}>{t('Copier')}</Button></div>
+              <p className="mt-2 text-xs text-encre-doux">{t('Le lien que les parents utilisent pour se connecter. Il est fixé par Franck School.')}</p>
             </Bloc>
           </div>
         </div>
       )}
 
       {onglet === 'bulletins' && (
-        <Bloc titre="Bulletins">
-          <p className="max-w-2xl text-[15px] text-encre-doux">L’en-tête, le logo, les colonnes, les mentions, les distinctions et les signatures du bulletin se règlent dans la page <b className="text-encre">Modèle de bulletin</b>, avec un aperçu en direct.</p>
-          <Link to="/direction/modele-bulletin" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Ouvrir le modèle de bulletin</Link>
+        <Bloc titre={t('Bulletins')}>
+          <p className="max-w-2xl text-[15px] text-encre-doux">{t('L’en-tête, le logo, les colonnes, les mentions, les distinctions et les signatures du bulletin se règlent dans la page')} <b className="text-encre">{t('Modèle de bulletin')}</b>{t(', avec un aperçu en direct.')}</p>
+          <Link to="/direction/modele-bulletin" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{t('Ouvrir le modèle de bulletin')}</Link>
         </Bloc>
       )}
 
       {onglet === 'scolaires' && (
-        <Bloc titre="Frais de scolarité et tranches">
-          <p className="max-w-2xl text-[15px] text-encre-doux">Le prix de l’année de chaque niveau, les tranches et leurs dates limites se règlent dans la page <b className="text-encre">Frais de scolarité</b>. Les parents et le secrétariat voient les changements tout de suite.</p>
-          <Link to="/direction/frais" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Ouvrir les frais de scolarité</Link>
+        <Bloc titre={t('Frais de scolarité et tranches')}>
+          <p className="max-w-2xl text-[15px] text-encre-doux">{t('Le prix de l’année de chaque niveau, les tranches et leurs dates limites se règlent dans la page')} <b className="text-encre">{t('Frais de scolarité')}</b>{t('. Les parents et le secrétariat voient les changements tout de suite.')}</p>
+          <Link to="/direction/frais" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{t('Ouvrir les frais de scolarité')}</Link>
         </Bloc>
       )}
       {MODE_API && onglet === 'enligne' && <PaiementEnLigneEcole />}
-      {change && onglet !== 'enligne' && <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-encre px-5 py-3 text-white shadow-leve"><span className="text-sm">Modifications non enregistrées.</span><div className="flex gap-2"><Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setP(etat.parametres)}>Annuler</Button><Button size="sm" variant="success" onClick={enregistrer}>Enregistrer</Button></div></div>}
+      {change && onglet !== 'enligne' && <div className="sticky bottom-4 mt-6 flex items-center justify-between gap-3 rounded-2xl bg-encre px-5 py-3 text-white shadow-leve"><span className="text-sm">{t('Modifications non enregistrées.')}</span><div className="flex gap-2"><Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setP(etat.parametres)}>{t('Annuler')}</Button><Button size="sm" variant="success" onClick={enregistrer}>{t('Enregistrer')}</Button></div></div>}
     </>
   );
 }
@@ -269,41 +270,41 @@ export function MonProfil() {
   const echecs = etat.connexions.filter((c) => c.resultat === 'Échouée');
   return (
     <>
-      <Titre titre="Mon profil" texte="Vos informations, votre mot de passe et la sécurité de votre compte." />
+      <Titre titre={t('Mon profil')} texte={t('Vos informations, votre mot de passe et la sécurité de votre compte.')} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <Bloc>
-            <div className="flex items-center gap-4"><Avatar name={session.nom} size="xl" /><div><p className="font-display text-xl font-bold">{session.nom}</p><p className="text-encre-doux">{session.fonction}</p><p className="text-[13px] text-encre-doux">{etat.parametres.nom}</p></div></div>
+            <div className="flex items-center gap-4"><Avatar name={session.nom} size="xl" /><div><p className="font-display text-xl font-bold">{t(session.nom)}</p><p className="text-encre-doux">{t(session.fonction)}</p><p className="text-[13px] text-encre-doux">{t(etat.parametres.nom)}</p></div></div>
             <div className="mt-5"><Grille>
-              <Champ label="Téléphone"><Saisie value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} /></Champ>
-              <Champ label="E-mail (identifiant)" aide="Changé uniquement par Franck School."><Saisie value={f.email} readOnly className="bg-papier" /></Champ>
+              <Champ label={t('Téléphone')}><Saisie value={f.telephone} onChange={(e) => setF({ ...f, telephone: e.target.value })} /></Champ>
+              <Champ label={t('E-mail (identifiant)')} aide={t('Changé uniquement par Franck School.')}><Saisie value={f.email} readOnly className="bg-papier" /></Champ>
             </Grille></div>
-            <Button className="mt-4" variant="secondary" onClick={() => { journaliser({ operation: 'Modification', module: 'Mon profil', element: session.nom, apres: `Téléphone : ${f.telephone}` }); toast('Informations enregistrées.'); }}>Enregistrer</Button>
+            <Button className="mt-4" variant="secondary" onClick={() => { journaliser({ operation: 'Modification', module: 'Mon profil', element: session.nom, apres: `Téléphone : ${f.telephone}` }); toast(t('Informations enregistrées.')); }}>{t('Enregistrer')}</Button>
           </Bloc>
-          <Bloc titre="Changer mon mot de passe" icone={KeyRound}>
+          <Bloc titre={t('Changer mon mot de passe')} icone={KeyRound}>
             <div className="space-y-4">
-              <Champ label="Mot de passe actuel" erreur={err('actuel')}><Saisie type="password" autoComplete="current-password" value={mdp.actuel} onChange={(e) => setMdp({ ...mdp, actuel: e.target.value })} /></Champ>
-              <Champ label="Nouveau mot de passe" erreur={err('nouveau')}><Saisie type="password" autoComplete="new-password" value={mdp.nouveau} onChange={(e) => setMdp({ ...mdp, nouveau: e.target.value })} /></Champ>
-              <Champ label="Confirmer" erreur={err('confirmation')}><Saisie type="password" autoComplete="new-password" value={mdp.confirmation} onChange={(e) => setMdp({ ...mdp, confirmation: e.target.value })} /></Champ>
-              <Button className="w-full" onClick={() => { setEssai(true); if (Object.values(erreurs).some(Boolean)) return; journaliser({ operation: 'Changement de mot de passe', module: 'Mon profil', element: session.nom }); toast('Mot de passe modifié (vérifié par le serveur une fois branché).'); setMdp({ actuel: '', nouveau: '', confirmation: '' }); setEssai(false); }}>Enregistrer</Button>
+              <Champ label={t('Mot de passe actuel')} erreur={err('actuel')}><Saisie type="password" autoComplete="current-password" value={mdp.actuel} onChange={(e) => setMdp({ ...mdp, actuel: e.target.value })} /></Champ>
+              <Champ label={t('Nouveau mot de passe')} erreur={err('nouveau')}><Saisie type="password" autoComplete="new-password" value={mdp.nouveau} onChange={(e) => setMdp({ ...mdp, nouveau: e.target.value })} /></Champ>
+              <Champ label={t('Confirmer')} erreur={err('confirmation')}><Saisie type="password" autoComplete="new-password" value={mdp.confirmation} onChange={(e) => setMdp({ ...mdp, confirmation: e.target.value })} /></Champ>
+              <Button className="w-full" onClick={() => { setEssai(true); if (Object.values(erreurs).some(Boolean)) return; journaliser({ operation: 'Changement de mot de passe', module: 'Mon profil', element: session.nom }); toast(t('Mot de passe modifié (vérifié par le serveur une fois branché).')); setMdp({ actuel: '', nouveau: '', confirmation: '' }); setEssai(false); }}>{t('Enregistrer')}</Button>
             </div>
           </Bloc>
         </div>
         <div className="space-y-6">
-          <Bloc titre="Notifications de sécurité" icone={ShieldAlert}>
-            {echecs.length === 0 ? <p className="text-sm text-encre-doux">Rien à signaler.</p> : (
+          <Bloc titre={t('Notifications de sécurité')} icone={ShieldAlert}>
+            {echecs.length === 0 ? <p className="text-sm text-encre-doux">{t('Rien à signaler.')}</p> : (
               <ul className="space-y-2">
-                {echecs.map((c) => <li key={c.id} className="rounded-xl bg-feutre-50 px-4 py-3 text-sm text-feutre-700">Tentative de connexion échouée le {dateHeureFr(c.quand)} · {c.appareil} · {c.lieu}</li>)}
-                <li className="rounded-xl bg-papier px-4 py-3 text-sm text-encre-doux">Si ce n’était pas vous, changez votre mot de passe.</li>
+                {echecs.map((c) => <li key={c.id} className="rounded-xl bg-feutre-50 px-4 py-3 text-sm text-feutre-700">{t('Tentative de connexion échouée le')} {dateHeureFr(c.quand)} · {t(c.appareil)} · {t(c.lieu)}</li>)}
+                <li className="rounded-xl bg-papier px-4 py-3 text-sm text-encre-doux">{t('Si ce n’était pas vous, changez votre mot de passe.')}</li>
               </ul>
             )}
           </Bloc>
-          <Bloc titre="Historique de connexion" icone={Monitor}>
+          <Bloc titre={t('Historique de connexion')} icone={Monitor}>
             <ul className="divide-y divide-papier-ligne/70">
               {etat.connexions.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                  <span><span className="block font-medium">{c.appareil}</span><span className="text-[13px] text-encre-doux">{dateHeureFr(c.quand)} · {c.lieu}</span></span>
-                  <Pill tone={c.resultat === 'Réussie' ? 'valide' : 'stylo'}>{c.resultat}</Pill>
+                  <span><span className="block font-medium">{t(c.appareil)}</span><span className="text-[13px] text-encre-doux">{dateHeureFr(c.quand)} · {t(c.lieu)}</span></span>
+                  <Pill tone={c.resultat === 'Réussie' ? 'valide' : 'stylo'}>{t(c.resultat)}</Pill>
                 </li>
               ))}
             </ul>

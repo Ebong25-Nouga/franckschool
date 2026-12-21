@@ -18,7 +18,7 @@ function ClocheATraiter() {
   useEffect(() => recharger(), [pathname, recharger]);
   const n = donnees ? Object.values(donnees.a_traiter).reduce((a, b) => a + b, 0) : 0;
   return (
-    <Link to="/plateforme/notifications" aria-label={donnees ? `Notifications, ${n} à traiter` : 'Notifications'} className="relative grid size-10 place-items-center rounded-[10px] text-encre-doux transition-colors hover:bg-papier-2 hover:text-encre">
+    <Link to="/plateforme/notifications" aria-label={donnees ? t('Notifications, {n} à traiter', { n }) : t('Notifications')} className="relative grid size-10 place-items-center rounded-[10px] text-encre-doux transition-colors hover:bg-papier-2 hover:text-encre">
       <Bell className="size-5" aria-hidden />
       {n > 0 && <span className="absolute right-1 top-1 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{n}</span>}
     </Link>
@@ -69,7 +69,7 @@ function ClocheDemo() {
         onClick={() => setOuvert(!ouvert)}
         aria-expanded={ouvert}
         className="relative grid size-10 cursor-pointer place-items-center rounded-[10px] text-encre-doux transition-colors hover:bg-papier-2 hover:text-encre"
-        aria-label={`Notifications, ${nonLues.length} non lues`}
+        aria-label={t('Notifications, {length} non lues', { length: nonLues.length })}
       >
         <Bell className="size-5" aria-hidden />
         {nonLues.length > 0 && <span className="absolute right-1 top-1 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{nonLues.length}</span>}
@@ -106,8 +106,8 @@ function ClocheDemo() {
                         <span className="text-[13.5px] font-semibold leading-snug text-encre">{t(n.titre)}</span>
                         <PastillePriorite p={n.priorite} />
                       </span>
-                      <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-encre-doux">{n.message}</span>
-                      <span className="mt-1 block truncate text-[12px] text-encre-pale">{n.ecole} · {quandCourt(n.creeLe)}</span>
+                      <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-encre-doux">{t(n.message)}</span>
+                      <span className="mt-1 block truncate text-[12px] text-encre-pale">{t(n.ecole)} · {quandCourt(n.creeLe)}</span>
                     </span>
                   </button>
                 </li>

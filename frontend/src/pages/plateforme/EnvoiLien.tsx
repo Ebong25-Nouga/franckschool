@@ -2,6 +2,7 @@ import { Copy, MessageCircle } from 'lucide-react';
 import { Button, useToast } from '../../components/kit';
 import { DUREE_LIEN_HEURES } from '../../lib/administrateurs';
 import { lienWhatsApp } from '../secretariat/commun';
+import { t } from '@/lib/langue';
 
 /*
  * Envoi du lien d'activation (décision 091) : par WhatsApp seulement pour l'instant.
@@ -23,22 +24,22 @@ export function EnvoiLien({ lien, prenom, ecole, telephone }: { lien: string; pr
   const copier = async () => {
     try {
       await navigator.clipboard.writeText(lien);
-      toast('Lien copié.');
+      toast(t('Lien copié.'));
     } catch {
-      toast('Copie impossible : sélectionnez le lien et copiez-le à la main.');
+      toast(t('Copie impossible : sélectionnez le lien et copiez-le à la main.'));
     }
   };
   return (
     <div className="rounded-xl bg-papier p-4 text-left">
-      <p className="text-[13px] font-semibold text-encre-doux">Lien d’activation (valable {DUREE_LIEN_HEURES} heures, une seule fois)</p>
-      <p className="mt-1.5 select-all break-all rounded-lg bg-white px-3 py-2 font-mono text-[12.5px] ring-1 ring-papier-ligne">{lien}</p>
+      <p className="text-[13px] font-semibold text-encre-doux">{t('Lien d’activation (valable')} {DUREE_LIEN_HEURES} {t('heures, une seule fois)')}</p>
+      <p className="mt-1.5 select-all break-all rounded-lg bg-white px-3 py-2 font-mono text-[12.5px] ring-1 ring-papier-ligne">{t(lien)}</p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <a href={lienWhatsApp(message, telephone)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-[#1f9d55] px-4 font-semibold text-white hover:bg-[#178a49]">
-          <MessageCircle className="size-4" aria-hidden />Envoyer par WhatsApp
+          <MessageCircle className="size-4" aria-hidden />{t('Envoyer par WhatsApp')}
         </a>
-        <Button variant="secondary" icon={Copy} onClick={copier}>Copier le lien</Button>
+        <Button variant="secondary" icon={Copy} onClick={copier}>{t('Copier le lien')}</Button>
       </div>
-      <p className="mt-2 text-[12.5px] text-encre-doux">WhatsApp s’ouvre avec le message déjà écrit vers {telephone}. Il ne reste qu’à appuyer sur « Envoyer ». Ce lien n’est montré qu’une fois : s’il se perd, créez-en un nouveau.</p>
+      <p className="mt-2 text-[12.5px] text-encre-doux">{t('WhatsApp s’ouvre avec le message déjà écrit vers')} {t(telephone)}{t('. Il ne reste qu’à appuyer sur « Envoyer ». Ce lien n’est montré qu’une fois : s’il se perd, créez-en un nouveau.')}</p>
     </div>
   );
 }

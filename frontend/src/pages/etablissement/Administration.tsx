@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Avatar, Button, Modal, PageHeader, Panel, PanelHead, Pill, SequenceRail, useToast } from '../../components/kit';
 import { ecole } from '../../data/demo';
 import logoFranck from '@/assets/logo-franck.svg';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Utilisateurs et droits
@@ -33,10 +34,10 @@ export function Utilisateurs() {
 
   return (
     <>
-      <PageHeader title="Utilisateurs et droits" lead="Chaque secrétaire a ses propres droits. Son menu s’adapte dès que vous enregistrez." actions={<Button icon={UserPlus} onClick={() => setCreer(true)}>Créer un compte secrétaire</Button>} />
+      <PageHeader title={t('Utilisateurs et droits')} lead="Chaque secrétaire a ses propres droits. Son menu s’adapte dès que vous enregistrez." actions={<Button icon={UserPlus} onClick={() => setCreer(true)}>{t('Créer un compte secrétaire')}</Button>} />
       <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
         <Panel className="self-start">
-          <PanelHead title="Comptes administratifs" hint={`${comptes.length} comptes, ${comptes.filter((x) => x.actif).length} actifs`} />
+          <PanelHead title={t('Comptes administratifs')} hint={`${comptes.length} comptes, ${comptes.filter((x) => x.actif).length} actifs`} />
           <ul className="space-y-1 px-3 pb-3">
             {comptes.map((x) => (
               <li key={x.id}>
@@ -46,10 +47,10 @@ export function Utilisateurs() {
                     <span className={clsx('absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-white', x.actif ? 'bg-valide' : 'bg-encre-pale')} aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold">{x.nom}</span>
-                    <span className="block truncate text-xs text-encre-doux">{x.role} · {x.derniere}</span>
+                    <span className="block truncate text-sm font-semibold">{t(x.nom)}</span>
+                    <span className="block truncate text-xs text-encre-doux">{t(x.role)} · {t(x.derniere)}</span>
                   </span>
-                  {!x.actif && <Pill tone="neutre" dot={false}>Désactivé</Pill>}
+                  {!x.actif && <Pill tone="neutre" dot={false}>{t('Désactivé')}</Pill>}
                 </button>
               </li>
             ))}
@@ -60,14 +61,14 @@ export function Utilisateurs() {
           <div className="flex flex-wrap items-center gap-4 border-b border-papier-ligne/70 p-6">
             <Avatar name={c.nom} size="lg" />
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl font-bold tracking-[-0.02em]">{c.nom}</h2>
-              <p className="text-sm text-encre-doux">{c.email} · {c.role}</p>
+              <h2 className="font-display text-xl font-bold tracking-[-0.02em]">{t(c.nom)}</h2>
+              <p className="text-sm text-encre-doux">{t(c.email)} · {t(c.role)}</p>
             </div>
             {!admin && (
               <div className="flex gap-2">
-                <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => toast(`Lien de réinitialisation envoyé à ${c.email}.`)}>Mot de passe</Button>
-                <Button size="sm" variant="secondary" onClick={() => { setComptes((cs) => cs.map((x) => (x.id === sel ? { ...x, actif: !x.actif } : x))); toast(c.actif ? `Compte de ${c.nom} désactivé. Son historique est conservé.` : `Compte de ${c.nom} réactivé.`); }}>
-                  {c.actif ? 'Désactiver' : 'Réactiver'}
+                <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => toast(t('Lien de réinitialisation envoyé à {email}.', { email: c.email }))}>{t('Mot de passe')}</Button>
+                <Button size="sm" variant="secondary" onClick={() => { setComptes((cs) => cs.map((x) => (x.id === sel ? { ...x, actif: !x.actif } : x))); toast(c.actif ? t('Compte de {nom} désactivé. Son historique est conservé.', { nom: c.nom }) : t('Compte de {nom} réactivé.', { nom: c.nom })); }}>
+                  {c.actif ? t('Désactiver') : t('Réactiver')}
                 </Button>
               </div>
             )}
@@ -75,18 +76,18 @@ export function Utilisateurs() {
 
           <div className="p-6">
             {admin ? (
-              <p className="flex gap-3 rounded-xl bg-brand-50 p-4 text-sm text-brand-900"><ShieldCheck className="size-5 shrink-0" aria-hidden />L’administrateur dispose de tous les droits de l’établissement. Ses droits ne se modifient pas ici.</p>
+              <p className="flex gap-3 rounded-xl bg-brand-50 p-4 text-sm text-brand-900"><ShieldCheck className="size-5 shrink-0" aria-hidden />{t('L’administrateur dispose de tous les droits de l’établissement. Ses droits ne se modifient pas ici.')}</p>
             ) : (
               <div className="space-y-6">
                 {modules.map((m) => (
                   <fieldset key={m.groupe}>
-                    <legend className="mb-2.5 text-[13px] font-semibold text-encre-doux">{m.groupe}</legend>
+                    <legend className="mb-2.5 text-[13px] font-semibold text-encre-doux">{t(m.groupe)}</legend>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {m.items.map((it) => {
                         const on = c.perms.includes(it.code);
                         return (
                           <label key={it.code} className={clsx('flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium ring-1 ring-inset transition-colors', on ? 'bg-brand-50/60 ring-brand-200' : 'ring-papier-ligne hover:ring-brand-200')}>
-                            {it.label}
+                            {t(it.label)}
                             <span className="relative inline-flex shrink-0">
                               <input type="checkbox" checked={on} onChange={() => basculer(it.code)} className="peer sr-only" />
                               <span className="h-6 w-10 rounded-full bg-papier-ligne transition-colors peer-checked:bg-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2" />
@@ -98,8 +99,8 @@ export function Utilisateurs() {
                     </div>
                   </fieldset>
                 ))}
-                <p className="flex gap-3 rounded-xl bg-feutre-50 p-4 text-sm text-encre"><ShieldCheck className="size-5 shrink-0 text-feutre-700" aria-hidden />Une secrétaire ne peut jamais rembourser seule : elle fait une demande, vous décidez. Chaque changement de droits est enregistré dans le journal.</p>
-                <div className="flex justify-end"><Button icon={Check} onClick={() => toast(`Droits de ${c.nom} enregistrés.`)}>Enregistrer les droits</Button></div>
+                <p className="flex gap-3 rounded-xl bg-feutre-50 p-4 text-sm text-encre"><ShieldCheck className="size-5 shrink-0 text-feutre-700" aria-hidden />{t('Une secrétaire ne peut jamais rembourser seule : elle fait une demande, vous décidez. Chaque changement de droits est enregistré dans le journal.')}</p>
+                <div className="flex justify-end"><Button icon={Check} onClick={() => toast(t('Droits de {nom} enregistrés.', { nom: c.nom }))}>{t('Enregistrer les droits')}</Button></div>
               </div>
             )}
           </div>
@@ -107,13 +108,13 @@ export function Utilisateurs() {
       </div>
 
       {creer && (
-        <Modal title="Créer un compte secrétaire" lead="Elle recevra un lien pour choisir son mot de passe." onClose={() => setCreer(false)} footer={<><Button variant="secondary" onClick={() => setCreer(false)}>Annuler</Button><Button onClick={() => { toast('Compte créé. Invitation envoyée.'); setCreer(false); }}>Créer le compte</Button></>}>
+        <Modal title={t('Créer un compte secrétaire')} lead="Elle recevra un lien pour choisir son mot de passe." onClose={() => setCreer(false)} footer={<><Button variant="secondary" onClick={() => setCreer(false)}>{t('Annuler')}</Button><Button onClick={() => { toast(t('Compte créé. Invitation envoyée.')); setCreer(false); }}>{t('Créer le compte')}</Button></>}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label htmlFor="s-nom" className="field-label">Nom complet</label><input id="s-nom" className="field-input" /></div>
-            <div><label htmlFor="s-tel" className="field-label">Téléphone</label><input id="s-tel" type="tel" className="field-input" placeholder="+237 6XX XX XX XX" /></div>
-            <div className="sm:col-span-2"><label htmlFor="s-mail" className="field-label">E-mail</label><input id="s-mail" type="email" className="field-input" /></div>
+            <div><label htmlFor="s-nom" className="field-label">{t('Nom complet')}</label><input id="s-nom" className="field-input" /></div>
+            <div><label htmlFor="s-tel" className="field-label">{t('Téléphone')}</label><input id="s-tel" type="tel" className="field-input" placeholder={t('+237 6XX XX XX XX')} /></div>
+            <div className="sm:col-span-2"><label htmlFor="s-mail" className="field-label">{t('E-mail')}</label><input id="s-mail" type="email" className="field-input" /></div>
           </div>
-          <p className="mt-4 text-sm text-encre-doux">Vous choisirez ses droits juste après la création.</p>
+          <p className="mt-4 text-sm text-encre-doux">{t('Vous choisirez ses droits juste après la création.')}</p>
         </Modal>
       )}
     </>
@@ -133,45 +134,45 @@ const teintes: { nom: string; hex: string; rgb: Record<number, string> }[] = [
 export function Parametres() {
   const toast = useToast();
   const [teinte, setTeinte] = useState(() => getComputedStyle(document.documentElement).getPropertyValue('--brand-700').trim());
-  const appliquer = (t: (typeof teintes)[number]) => {
-    Object.entries(t.rgb).forEach(([k, v]) => document.documentElement.style.setProperty(`--brand-${k}`, v));
-    setTeinte(t.rgb[700]);
-    toast(`Couleur de l’école : ${t.nom}. Toute l’interface l’utilise désormais.`);
+  const appliquer = (tv: (typeof teintes)[number]) => {
+    Object.entries(tv.rgb).forEach(([k, v]) => document.documentElement.style.setProperty(`--brand-${k}`, v));
+    setTeinte(tv.rgb[700]);
+    toast(t('Couleur de l’école : {nom}. Toute l’interface l’utilise désormais.', { nom: tv.nom }));
   };
 
   return (
     <>
-      <PageHeader title="Paramètres" lead="Identité de l’établissement, année scolaire et règles de notation." />
+      <PageHeader title={t('Paramètres')} lead="Identité de l’établissement, année scolaire et règles de notation." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel>
-          <PanelHead title="Identité de l’établissement" />
+          <PanelHead title={t('Identité de l’établissement')} />
           <div className="grid gap-4 px-6 pb-6 sm:grid-cols-[96px_1fr]">
             <div>
-              <div className="grid size-24 place-items-center rounded-2xl bg-papier ring-1 ring-papier-ligne"><img src={logoFranck} alt="Logo actuel" className="size-14" /></div>
-              <Button size="sm" variant="ghost" icon={Upload} className="mt-2 w-full">Changer</Button>
+              <div className="grid size-24 place-items-center rounded-2xl bg-papier ring-1 ring-papier-ligne"><img src={logoFranck} alt={t('Logo actuel')} className="size-14" /></div>
+              <Button size="sm" variant="ghost" icon={Upload} className="mt-2 w-full">{t('Changer')}</Button>
             </div>
             <div className="grid gap-4">
-              <div><label htmlFor="p-nom" className="field-label">Nom</label><input id="p-nom" defaultValue={ecole.nom} className="field-input" /></div>
+              <div><label htmlFor="p-nom" className="field-label">{t('Nom')}</label><input id="p-nom" defaultValue={ecole.nom} className="field-input" /></div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <div><label htmlFor="p-ville" className="field-label">Ville</label><input id="p-ville" defaultValue={ecole.ville} className="field-input" /></div>
-                <div><label htmlFor="p-tel" className="field-label">Téléphone</label><input id="p-tel" defaultValue={ecole.telephone} className="field-input" /></div>
+                <div><label htmlFor="p-ville" className="field-label">{t('Ville')}</label><input id="p-ville" defaultValue={ecole.ville} className="field-input" /></div>
+                <div><label htmlFor="p-tel" className="field-label">{t('Téléphone')}</label><input id="p-tel" defaultValue={ecole.telephone} className="field-input" /></div>
               </div>
-              <div><label htmlFor="p-devise" className="field-label">Devise (en-tête des bulletins)</label><input id="p-devise" defaultValue={ecole.devise} className="field-input" /></div>
+              <div><label htmlFor="p-devise" className="field-label">{t('Devise (en-tête des bulletins)')}</label><input id="p-devise" defaultValue={ecole.devise} className="field-input" /></div>
             </div>
           </div>
         </Panel>
 
         <Panel>
-          <PanelHead title="Couleur de l’école" hint="Elle s’applique à toute l’interface, aux bulletins et aux reçus." />
+          <PanelHead title={t('Couleur de l’école')} hint="Elle s’applique à toute l’interface, aux bulletins et aux reçus." />
           <div className="grid grid-cols-2 gap-3 px-6 pb-6 sm:grid-cols-4">
-            {teintes.map((t) => {
-              const actif = teinte === t.rgb[700];
+            {teintes.map((tv) => {
+              const actif = teinte === tv.rgb[700];
               return (
-                <button key={t.nom} onClick={() => appliquer(t)} aria-pressed={actif} className={clsx('cursor-pointer rounded-xl p-3 text-left ring-1 ring-inset transition-colors', actif ? 'ring-2 ring-encre' : 'ring-papier-ligne hover:ring-brand-200')}>
+                <button key={tv.nom} onClick={() => appliquer(tv)} aria-pressed={actif} className={clsx('cursor-pointer rounded-xl p-3 text-left ring-1 ring-inset transition-colors', actif ? 'ring-2 ring-encre' : 'ring-papier-ligne hover:ring-brand-200')}>
                   <span className="flex h-12 overflow-hidden rounded-lg">
-                    {[950, 700, 500, 200].map((s) => <span key={s} className="flex-1" style={{ background: `rgb(${t.rgb[s]})` }} />)}
+                    {[950, 700, 500, 200].map((s) => <span key={s} className="flex-1" style={{ background: `rgb(${tv.rgb[s]})` }} />)}
                   </span>
-                  <span className="mt-2 flex items-center justify-between text-[13px] font-semibold">{t.nom}{actif && <Check className="size-4" aria-hidden />}</span>
+                  <span className="mt-2 flex items-center justify-between text-[13px] font-semibold">{t(tv.nom)}{actif && <Check className="size-4" aria-hidden />}</span>
                 </button>
               );
             })}
@@ -179,27 +180,27 @@ export function Parametres() {
         </Panel>
 
         <Panel>
-          <PanelHead title="Année scolaire 2026-2027" hint="3 trimestres, 6 séquences. Une seule année peut être active." />
+          <PanelHead title={t('Année scolaire 2026-2027')} hint="3 trimestres, 6 séquences. Une seule année peut être active." />
           <div className="px-6 pb-6"><SequenceRail /></div>
         </Panel>
 
         <Panel>
-          <PanelHead title="Notation" />
+          <PanelHead title={t('Notation')} />
           <div className="grid gap-4 px-6 pb-6 sm:grid-cols-2">
-            <div><label htmlFor="p-max" className="field-label">Note maximale</label><input id="p-max" defaultValue="20" className="field-input chiffres" /></div>
-            <div><label htmlFor="p-seuil" className="field-label">Seuil de réussite</label><input id="p-seuil" defaultValue="10" className="field-input chiffres" /></div>
+            <div><label htmlFor="p-max" className="field-label">{t('Note maximale')}</label><input id="p-max" defaultValue="20" className="field-input chiffres" /></div>
+            <div><label htmlFor="p-seuil" className="field-label">{t('Seuil de réussite')}</label><input id="p-seuil" defaultValue="10" className="field-input chiffres" /></div>
             <div className="sm:col-span-2">
-              <p className="field-label">Appréciations</p>
+              <p className="field-label">{t('Appréciations')}</p>
               <ul className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                 {[['18', 'Excellent'], ['16', 'Très bien'], ['14', 'Bien'], ['12', 'Assez bien'], ['10', 'Passable'], ['8', 'Insuffisant'], ['0', 'Faible']].map(([n, l]) => (
-                  <li key={l} className="rounded-lg bg-papier px-3 py-2"><span className="font-bold chiffres">≥ {n}</span> <span className="text-encre-doux">{l}</span></li>
+                  <li key={l} className="rounded-lg bg-papier px-3 py-2"><span className="font-bold chiffres">≥ {t(n)}</span> <span className="text-encre-doux">{t(l)}</span></li>
                 ))}
               </ul>
             </div>
           </div>
         </Panel>
       </div>
-      <div className="mt-6 flex justify-end"><Button icon={Check} onClick={() => toast('Paramètres enregistrés.')}>Enregistrer les paramètres</Button></div>
+      <div className="mt-6 flex justify-end"><Button icon={Check} onClick={() => toast(t('Paramètres enregistrés.'))}>{t('Enregistrer les paramètres')}</Button></div>
     </>
   );
 }

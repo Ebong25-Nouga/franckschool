@@ -10,6 +10,7 @@ import {
   masquerIp, protections, rappelerDouble, trierEvenements,
   type ActionCompte, type AdresseBloquee, type EtatEv, type EvenementSecurite, type GraviteEv, type TypeEvenement,
 } from '../../lib/securite';
+import { t } from '@/lib/langue';
 
 /**
  * Centre de sécurité (cahier Super Admin, section 8 ; maquette validée le 03/12).
@@ -59,13 +60,13 @@ export default function Securite() {
   const tous = trierEvenements(etat.evenements);
   const aVerifier = tous.filter((e) => e.etat === 'a_verifier');
   const limite = maintenant().getTime() - periode * 86400000;
-  const t = q.trim().toLowerCase();
+  const tv = q.trim().toLowerCase();
   const liste = (vue === 'a_verifier' ? aVerifier : tous).filter(
     (e) =>
       (vue === 'a_verifier' || new Date(e.quand).getTime() >= limite) &&
       (!type || e.type === type) &&
       (!ecole || e.ecole === ecole) &&
-      (!t || [e.compte, e.nom, e.ip, e.appareil, e.lieu, e.titre, e.ecole, e.id].some((x) => x?.toLowerCase().includes(t))),
+      (!tv || [e.compte, e.nom, e.ip, e.appareil, e.lieu, e.titre, e.ecole, e.id].some((x) => x?.toLowerCase().includes(tv))),
   );
   const nbFiltres = [type, ecole, periode !== 7 && vue === 'tous'].filter(Boolean).length;
   const dv = doubleVerification();
@@ -87,29 +88,29 @@ export default function Securite() {
     a.download = `evenements-securite-${maintenant().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
-    toast(`${liste.length} événement${liste.length > 1 ? 's' : ''} exporté${liste.length > 1 ? 's' : ''}.`);
+    toast(t('{length} événement{v2} exporté{v3}.', { length: liste.length, v2: liste.length > 1 ? 's' : '', v3: liste.length > 1 ? 's' : '' }));
   };
 
   const champsFiltres = (
     <>
       <label className="block min-w-0">
-        <span className="field-label lg:sr-only">Type</span>
+        <span className="field-label lg:sr-only">{t('Type')}</span>
         <select value={type} onChange={(e) => setType(e.target.value as TypeEvenement | '')} className="field-input min-h-10">
-          <option value="">Type : tous</option>
-          {Object.entries(TYPES_EV).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <option value="">{t('Type : tous')}</option>
+          {Object.entries(TYPES_EV).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
       </label>
       <label className="block min-w-0">
-        <span className="field-label lg:sr-only">École</span>
+        <span className="field-label lg:sr-only">{t('École')}</span>
         <select value={ecole} onChange={(e) => setEcole(e.target.value)} className="field-input min-h-10">
-          <option value="">École : toutes</option>
-          {ecoles().map((x) => <option key={x}>{x}</option>)}
+          <option value="">{t('École : toutes')}</option>
+          {ecoles().map((x) => <option key={x} value={x}>{t(x)}</option>)}
         </select>
       </label>
       <label className="block min-w-0">
-        <span className="field-label lg:sr-only">Période</span>
+        <span className="field-label lg:sr-only">{t('Période')}</span>
         <select value={periode} onChange={(e) => setPeriode(Number(e.target.value))} disabled={vue === 'a_verifier'} className="field-input min-h-10">
-          {PERIODES.map((p) => <option key={p.v} value={p.v}>{p.l}</option>)}
+          {PERIODES.map((p) => <option key={p.v} value={p.v}>{t(p.l)}</option>)}
         </select>
       </label>
     </>
@@ -118,12 +119,12 @@ export default function Securite() {
   return (
     <>
       <PageHeader
-        title="Centre de sécurité"
+        title={t('Centre de sécurité')}
         lead="Ce qui menace les comptes et les données, et ce qu’on peut bloquer."
         actions={
           <>
-            <Button variant="secondary" icon={Ban} onClick={() => setBlocage({})}>Bloquer une adresse IP</Button>
-            <Button variant="secondary" icon={Download} onClick={exporter}>Exporter</Button>
+            <Button variant="secondary" icon={Ban} onClick={() => setBlocage({})}>{t('Bloquer une adresse IP')}</Button>
+            <Button variant="secondary" icon={Download} onClick={exporter}>{t('Exporter')}</Button>
           </>
         }
       />
@@ -132,25 +133,25 @@ export default function Securite() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl2 bg-orange-50 px-4 py-3.5 text-sm text-[#6B3A00] ring-1 ring-inset ring-orange/20 sm:px-5" role="status">
           <span className="relative flex size-3 shrink-0" aria-hidden><span className="absolute inset-0 animate-ping rounded-full bg-orange/40" /><span className="relative size-3 rounded-full bg-orange" /></span>
           <span className="min-w-0 flex-1">
-            <b>{aVerifier.length ? `${aVerifier.length} événement${aVerifier.length > 1 ? 's' : ''} à vérifier.` : 'Aucun événement à vérifier.'}</b>
+            <b>{aVerifier.length ? t('{length} événement{v2} à vérifier.', { length: aVerifier.length, v2: aVerifier.length > 1 ? 's' : '' }) : t('Aucun événement à vérifier.')}</b>
             <span className="hidden sm:inline">
               {aVerifier.length > 0 && ` ${aVerifier.map((e) => `${e.titre.toLowerCase()} (${e.nom ?? e.compte})`).join(' · ')}.`}
-              {dv.total > dv.ok && ` ${dv.total - dv.ok} compte${dv.total - dv.ok > 1 ? 's' : ''} à privilèges sans double vérification.`}
+              {dv.total > dv.ok && t(' {v1} compte{v2} à privilèges sans double vérification.', { v1: dv.total - dv.ok, v2: dv.total - dv.ok > 1 ? 's' : '' })}
             </span>
           </span>
-          {aVerifier.length > 0 && <Button variant="secondary" size="sm" className="w-full sm:w-auto" onClick={() => { setVue('a_verifier'); document.getElementById('evenements')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>Voir</Button>}
+          {aVerifier.length > 0 && <Button variant="secondary" size="sm" className="w-full sm:w-auto" onClick={() => { setVue('a_verifier'); document.getElementById('evenements')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{t('Voir')}</Button>}
         </div>
       ) : (
         <div className="flex items-center gap-3 rounded-xl2 bg-valide-50 px-4 py-3.5 text-sm text-valide-700 ring-1 ring-inset ring-valide/20 sm:px-5" role="status">
-          <CheckCircle2 className="size-5 shrink-0" aria-hidden /> <b>Rien à vérifier.</b>
+          <CheckCircle2 className="size-5 shrink-0" aria-hidden /> <b>{t('Rien à vérifier.')}</b>
         </div>
       )}
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Panel className="p-4 sm:p-5"><Figure label="Connexions échouées (24 h)" value={String(echecs24)} detail="dont 5 sur un seul compte" /></Panel>
-        <Panel className="p-4 sm:p-5"><Figure label="Adresses IP bloquées" value={String(ips.length)} detail={`${ips.filter((a) => a.auto).length} automatiquement`} /></Panel>
-        <Panel className="p-4 sm:p-5"><Figure label="Double vérification" value={`${dv.ok} / ${dv.total}`} tone={dv.ok === dv.total ? 'valide' : 'stylo'} detail={`comptes à privilèges · ${Math.round((dv.ok / dv.total) * 100)} %`} /></Panel>
-        <Panel className="p-4 sm:p-5"><Figure label="Sessions ouvertes" value={String(sessions)} detail="toutes écoles confondues" /></Panel>
+        <Panel className="p-4 sm:p-5"><Figure label={t('Connexions échouées (24 h)')} value={String(echecs24)} detail="dont 5 sur un seul compte" /></Panel>
+        <Panel className="p-4 sm:p-5"><Figure label={t('Adresses IP bloquées')} value={String(ips.length)} detail={`${ips.filter((a) => a.auto).length} automatiquement`} /></Panel>
+        <Panel className="p-4 sm:p-5"><Figure label={t('Double vérification')} value={`${dv.ok} / ${dv.total}`} tone={dv.ok === dv.total ? 'valide' : 'stylo'} detail={`comptes à privilèges · ${Math.round((dv.ok / dv.total) * 100)} %`} /></Panel>
+        <Panel className="p-4 sm:p-5"><Figure label={t('Sessions ouvertes')} value={String(sessions)} detail="toutes écoles confondues" /></Panel>
       </div>
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] [&>*]:min-w-0">
@@ -158,64 +159,64 @@ export default function Securite() {
           <div id="evenements" className="scroll-mt-24" />
           <PanelHead
             icon={ShieldAlert}
-            title="Événements de sécurité"
+            title={t('Événements de sécurité')}
             hint="Connexions suspectes, échecs répétés, changements de droits, anomalies"
-            action={<Segmented label="Événements" value={vue} onChange={(v) => { setVue(v); setNb(10); }} options={[{ value: 'a_verifier', label: 'À vérifier', count: aVerifier.length }, { value: 'tous', label: 'Tous' }]} />}
+            action={<Segmented label={t('Événements')} value={vue} onChange={(v) => { setVue(v); setNb(10); }} options={[{ value: 'a_verifier', label: 'À vérifier', count: aVerifier.length }, { value: 'tous', label: 'Tous' }]} />}
           />
           <div className="flex flex-wrap gap-2 px-5 pb-4 sm:px-6">
             <label className="relative min-w-0 flex-1 basis-56">
-              <span className="sr-only">Rechercher un événement</span>
+              <span className="sr-only">{t('Rechercher un événement')}</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Personne, adresse IP, appareil…" className="field-input min-h-10 pl-9" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Personne, adresse IP, appareil…')} className="field-input min-h-10 pl-9" />
             </label>
             <div className="hidden gap-2 lg:flex [&>label]:w-[150px]">{champsFiltres}</div>
             <Button variant="secondary" icon={Filter} className="lg:hidden" onClick={() => setFiltres(true)}>
-              <span className="sr-only sm:not-sr-only">Filtres</span>{nbFiltres > 0 && <span className="rounded-full bg-brand-700 px-1.5 text-[11px] text-white">{nbFiltres}</span>}
+              <span className="sr-only sm:not-sr-only">{t('Filtres')}</span>{nbFiltres > 0 && <span className="rounded-full bg-brand-700 px-1.5 text-[11px] text-white">{nbFiltres}</span>}
             </Button>
           </div>
           {liste.length === 0 ? (
-            <div className="border-t border-papier-ligne/70"><EmptyState icon={ShieldCheck} title={vue === 'a_verifier' && !t && !type && !ecole ? 'Rien à vérifier' : 'Aucun événement'} text={vue === 'a_verifier' ? 'Tous les événements ont été vus ou traités.' : 'Aucun événement ne correspond à ces filtres.'} /></div>
+            <div className="border-t border-papier-ligne/70"><EmptyState icon={ShieldCheck} title={vue === 'a_verifier' && !tv && !type && !ecole ? t('Rien à vérifier') : t('Aucun événement')} text={vue === 'a_verifier' ? 'Tous les événements ont été vus ou traités.' : 'Aucun événement ne correspond à ces filtres.'} /></div>
           ) : (
             <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70">
               {liste.slice(0, nb).map((e) => <LigneEvenement key={e.id} e={e} onOuvrir={() => ouvrir(e)} />)}
             </ul>
           )}
           <p className="flex flex-wrap items-center justify-between gap-2 border-t border-papier-ligne/70 px-5 py-3 text-[12.5px] text-encre-doux sm:px-6">
-            <span>{Math.min(nb, liste.length)} sur {liste.length} · {vue === 'a_verifier' ? 'à vérifier' : PERIODES.find((p) => p.v === periode)?.l.toLowerCase()}</span>
-            {liste.length > nb && <Button variant="ghost" size="sm" onClick={() => setNb(nb + 10)}>Voir plus</Button>}
+            <span>{Math.min(nb, liste.length)} {t('sur')} {liste.length} · {vue === 'a_verifier' ? t('à vérifier') : PERIODES.find((p) => p.v === periode)?.l.toLowerCase()}</span>
+            {liste.length > nb && <Button variant="ghost" size="sm" onClick={() => setNb(nb + 10)}>{t('Voir plus')}</Button>}
           </p>
         </Panel>
 
         <div className="grid gap-5">
           <Panel>
-            <PanelHead icon={Ban} title="Adresses IP bloquées" hint="Automatiques ou à la main, avec une durée" action={<Button variant="secondary" size="sm" onClick={() => setBlocage({})}>+ Bloquer</Button>} />
+            <PanelHead icon={Ban} title={t('Adresses IP bloquées')} hint="Automatiques ou à la main, avec une durée" action={<Button variant="secondary" size="sm" onClick={() => setBlocage({})}>{t('+ Bloquer')}</Button>} />
             <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70">
               {ips.map((a) => (
                 <li key={a.ip} className="flex items-center gap-3 px-5 py-3 sm:px-6">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[13.5px] font-semibold">{masquerIp(a.ip)}</p>
-                    <p className="text-[12.5px] text-encre-doux">{a.auto ? 'Automatique' : `Par ${a.par}`} · {a.motif} · {a.lieu} · {finBlocage(a)}</p>
+                    <p className="text-[12.5px] text-encre-doux">{a.auto ? t('Automatique') : t('Par {par}', { par: a.par })} · {t(a.motif)} · {t(a.lieu)} · {finBlocage(a)}</p>
                   </div>
-                  <Button variant="secondary" size="sm" onClick={() => setDebloquer(a)} aria-label={`Débloquer ${masquerIp(a.ip)}`}>Débloquer</Button>
+                  <Button variant="secondary" size="sm" onClick={() => setDebloquer(a)} aria-label={t('Débloquer {v1}', { v1: masquerIp(a.ip) })}>{t('Débloquer')}</Button>
                 </li>
               ))}
-              {!ips.length && <li className="px-5 py-4 text-[13px] text-encre-doux sm:px-6">Aucune adresse bloquée.</li>}
+              {!ips.length && <li className="px-5 py-4 text-[13px] text-encre-doux sm:px-6">{t('Aucune adresse bloquée.')}</li>}
             </ul>
           </Panel>
 
-          <Double dv={dv} rappels={etat.rappels} onRappel={(id, nom) => { rappelerDouble(id); toast(`Rappel envoyé à ${nom} par e-mail.`); }} />
+          <Double dv={dv} rappels={etat.rappels} onRappel={(id, nom) => { rappelerDouble(id); toast(t('Rappel envoyé à {nom} par e-mail.', { nom })); }} />
 
           <Panel>
-            <PanelHead icon={ShieldHalf} title="Protections" hint={`Vérifiées chaque nuit${conseils ? ` · ${conseils} conseil${conseils > 1 ? 's' : ''}` : ''}`} />
+            <PanelHead icon={ShieldHalf} title={t('Protections')} hint={`Vérifiées chaque nuit${conseils ? ` · ${conseils} conseil${conseils > 1 ? 's' : ''}` : ''}`} />
             <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70">
               {prot.map((p) => (
                 <li key={p.titre} className="flex items-start gap-3 px-5 py-3 sm:px-6">
-                  {p.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-valide" aria-label="Correct" /> : <TriangleAlert className="mt-0.5 size-4 shrink-0 text-orange" aria-label="À corriger" />}
+                  {p.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-valide" aria-label={t('Correct')} /> : <TriangleAlert className="mt-0.5 size-4 shrink-0 text-orange" aria-label={t('À corriger')} />}
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{p.titre}</p>
-                    <p className="text-[12.5px] text-encre-doux">{p.detail}</p>
+                    <p className="text-sm font-semibold">{t(p.titre)}</p>
+                    <p className="text-[12.5px] text-encre-doux">{t(p.detail)}</p>
                   </div>
-                  {p.lien && <Link to={p.lien.to} className="inline-flex min-h-9 items-center rounded-[10px] bg-white px-3 text-[13px] font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300">{p.lien.label}</Link>}
+                  {p.lien && <Link to={p.lien.to} className="inline-flex min-h-9 items-center rounded-[10px] bg-white px-3 text-[13px] font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300">{t(p.lien.label)}</Link>}
                 </li>
               ))}
             </ul>
@@ -224,7 +225,7 @@ export default function Securite() {
       </div>
 
       {filtres && (
-        <Feuille titre="Filtres" onClose={() => setFiltres(false)} pied={<div className="flex gap-2"><Button variant="secondary" className="flex-1" onClick={() => { setType(''); setEcole(''); setPeriode(7); }}>Effacer</Button><Button className="flex-1" onClick={() => setFiltres(false)}>Voir {liste.length} événement{liste.length > 1 ? 's' : ''}</Button></div>}>
+        <Feuille titre={t('Filtres')} onClose={() => setFiltres(false)} pied={<div className="flex gap-2"><Button variant="secondary" className="flex-1" onClick={() => { setType(''); setEcole(''); setPeriode(7); }}>{t('Effacer')}</Button><Button className="flex-1" onClick={() => setFiltres(false)}>{t('Voir')} {liste.length} {t('événement')}{liste.length > 1 ? 's' : ''}</Button></div>}>
           <div className="grid gap-4 px-4 py-3">{champsFiltres}</div>
         </Feuille>
       )}
@@ -243,19 +244,19 @@ function LigneEvenement({ e, onOuvrir }: { e: EvenementSecurite; onOuvrir: () =>
       <button type="button" onClick={onOuvrir} className={clsx('grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-5 py-3.5 text-left hover:bg-papier/60 sm:px-6 md:grid-cols-[104px_minmax(0,1.3fr)_minmax(0,1fr)_auto]', grave && 'bg-stylo-50/50 hover:bg-stylo-50')}>
         <span className={clsx('hidden text-[13px] font-semibold chiffres md:block', grave && 'text-stylo-700')}>{quand(e.quand)}</span>
         <span className="min-w-0">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.04em] text-encre-pale">{TYPES_EV[e.type]}</span>
-          <span className={clsx('block text-sm font-semibold', grave && 'text-stylo-700')}>{e.titre}</span>
-          <span className="block text-[12.5px] text-encre-doux">{e.detail}</span>
-          <span className="mt-0.5 block text-[12.5px] text-encre-doux md:hidden">{e.nom ?? e.compte} · {e.ecole} · {quand(e.quand)}</span>
+          <span className="block text-[11px] font-bold uppercase tracking-[0.04em] text-encre-pale">{t(TYPES_EV[e.type])}</span>
+          <span className={clsx('block text-sm font-semibold', grave && 'text-stylo-700')}>{t(e.titre)}</span>
+          <span className="block text-[12.5px] text-encre-doux">{t(e.detail)}</span>
+          <span className="mt-0.5 block text-[12.5px] text-encre-doux md:hidden">{e.nom ?? t(e.compte)} · {t(e.ecole)} · {quand(e.quand)}</span>
         </span>
         <span className="hidden min-w-0 md:block">
-          <span className="block truncate text-[13px] font-semibold">{e.compte === 'Inconnu' ? 'Inconnu' : e.nom ?? e.compte}</span>
-          <span className="block truncate text-[12.5px] text-encre-doux">{e.ecole}</span>
-          <span className="block truncate font-mono text-[12px] text-encre-pale">{masquerIp(e.ip)} · {e.lieu}</span>
+          <span className="block truncate text-[13px] font-semibold">{e.compte === 'Inconnu' ? t('Inconnu') : e.nom ?? t(e.compte)}</span>
+          <span className="block truncate text-[12.5px] text-encre-doux">{t(e.ecole)}</span>
+          <span className="block truncate font-mono text-[12px] text-encre-pale">{masquerIp(e.ip)} · {t(e.lieu)}</span>
         </span>
         <span className="flex flex-col items-end gap-1.5">
-          <Pill tone={TON_G[e.gravite]}>{GRAVITES_EV[e.gravite]}</Pill>
-          <Pill tone={TON_E[e.etat]}>{ETATS_EV[e.etat]}</Pill>
+          <Pill tone={TON_G[e.gravite]}>{t(GRAVITES_EV[e.gravite])}</Pill>
+          <Pill tone={TON_E[e.etat]}>{t(ETATS_EV[e.etat])}</Pill>
         </span>
       </button>
     </li>
@@ -270,24 +271,24 @@ function Double({ dv, rappels, onRappel }: { dv: ReturnType<typeof doubleVerific
   );
   return (
     <Panel>
-      <PanelHead icon={KeyRound} title="Double vérification" hint="Comptes à privilèges" action={<Pill tone={dv.ok === dv.total ? 'valide' : 'orange'}>{dv.ok} / {dv.total}</Pill>} />
+      <PanelHead icon={KeyRound} title={t('Double vérification')} hint="Comptes à privilèges" action={<Pill tone={dv.ok === dv.total ? 'valide' : 'orange'}>{dv.ok} / {dv.total}</Pill>} />
       <div className="px-5 pb-4 sm:px-6">
-        <div className="flex justify-between text-sm"><b>Super Admins</b><span className={clsx('font-bold chiffres', dv.superOk ? 'text-valide-700' : 'text-stylo')}>{dv.superOk ? 1 : 0} / 1</span></div>
+        <div className="flex justify-between text-sm"><b>{t('Super Admins')}</b><span className={clsx('font-bold chiffres', dv.superOk ? 'text-valide-700' : 'text-stylo')}>{dv.superOk ? 1 : 0} / 1</span></div>
         {barre(dv.superOk ? 1 : 0, 1)}
-        <div className="mt-3 flex justify-between text-sm"><b>Administrateurs d’écoles</b><span className={clsx('font-bold chiffres', dv.adminsOk === dv.admins ? 'text-valide-700' : 'text-orange')}>{dv.adminsOk} / {dv.admins}</span></div>
+        <div className="mt-3 flex justify-between text-sm"><b>{t('Administrateurs d’écoles')}</b><span className={clsx('font-bold chiffres', dv.adminsOk === dv.admins ? 'text-valide-700' : 'text-orange')}>{dv.adminsOk} / {dv.admins}</span></div>
         {barre(dv.adminsOk, dv.admins)}
         <ul className="mt-2 divide-y divide-papier-ligne/70">
           {dv.sans.map((a) => (
             <li key={a.id} className="flex items-center gap-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{a.nom}</p>
-                <p className="text-[12.5px] text-encre-doux">{a.ecole} · {a.statut === 'invitation' ? 'compte pas encore activé' : a.statut === 'suspendu' ? 'compte suspendu' : rappels[a.id] ? `rappel envoyé à ${heure(rappels[a.id])}` : 'pas encore activée'}</p>
+                <p className="text-sm font-semibold">{t(a.nom)}</p>
+                <p className="text-[12.5px] text-encre-doux">{t(a.ecole)} · {a.statut === 'invitation' ? t('compte pas encore activé') : a.statut === 'suspendu' ? t('compte suspendu') : rappels[a.id] ? t('rappel envoyé à {v1}', { v1: heure(rappels[a.id]) }) : t('pas encore activée')}</p>
               </div>
-              {a.statut === 'actif' && <Button variant="secondary" size="sm" disabled={!!rappels[a.id]} onClick={() => onRappel(a.id, a.nom)}>{rappels[a.id] ? 'Rappelé' : 'Rappeler'}</Button>}
+              {a.statut === 'actif' && <Button variant="secondary" size="sm" disabled={!!rappels[a.id]} onClick={() => onRappel(a.id, a.nom)}>{rappels[a.id] ? t('Rappelé') : t('Rappeler')}</Button>}
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[12.5px] text-encre-doux">Obligatoire (Paramètres › Sécurité) : demandée à leur prochaine connexion.</p>
+        <p className="mt-2 text-[12.5px] text-encre-doux">{t('Obligatoire (Paramètres › Sécurité) : demandée à leur prochaine connexion.')}</p>
       </div>
     </Panel>
   );
@@ -297,7 +298,7 @@ function Double({ dv, rappels, onRappel }: { dv: ReturnType<typeof doubleVerific
 function Info({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <div className="flex justify-between gap-4 py-2 text-sm">
-      <dt className="shrink-0 text-encre-doux">{titre}</dt>
+      <dt className="shrink-0 text-encre-doux">{t(titre)}</dt>
       <dd className="min-w-0 text-right">{children}</dd>
     </div>
   );
@@ -309,55 +310,55 @@ function FicheEvenement({ e, onClose, onBloquerIp, bloquee }: { e: EvenementSecu
   const moi = e.compte === 'super@franckschool.cm';
   const fini = e.etat === 'traite';
   return (
-    <Drawer onClose={onClose} label={`Événement ${e.id}`}>
+    <Drawer onClose={onClose} label={t('Événement {id}', { id: e.id })}>
       <header className="flex items-start justify-between gap-3 border-b border-papier-ligne/70 px-5 py-4">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-semibold text-encre-pale">{e.id} · {TYPES_EV[e.type]}</p>
-          <h2 className="text-lg font-bold leading-snug">{e.titre}</h2>
-          <div className="mt-2 flex flex-wrap gap-1.5"><Pill tone={TON_G[e.gravite]}>{GRAVITES_EV[e.gravite]}</Pill><Pill tone={TON_E[e.etat]}>{ETATS_EV[e.etat]}</Pill></div>
+          <p className="text-[12.5px] font-semibold text-encre-pale">{t(e.id)} · {t(TYPES_EV[e.type])}</p>
+          <h2 className="text-lg font-bold leading-snug">{t(e.titre)}</h2>
+          <div className="mt-2 flex flex-wrap gap-1.5"><Pill tone={TON_G[e.gravite]}>{t(GRAVITES_EV[e.gravite])}</Pill><Pill tone={TON_E[e.etat]}>{t(ETATS_EV[e.etat])}</Pill></div>
         </div>
-        <IconButton icon={X} label="Fermer" onClick={onClose} />
+        <IconButton icon={X} label={t('Fermer')} onClick={onClose} />
       </header>
       <div className="flex-1 overflow-y-auto px-5 py-4">
-        <p className="text-sm text-encre-doux">{e.detail}</p>
+        <p className="text-sm text-encre-doux">{t(e.detail)}</p>
         <dl className="mt-3 divide-y divide-papier-ligne/70">
-          <Info titre="Quand">{quand(e.quand)}</Info>
-          <Info titre="Compte"><b>{e.compte}</b>{e.nom && <span className="block text-[12.5px] text-encre-doux">{e.nom} · {e.ecole}</span>}</Info>
-          <Info titre="Adresse · lieu"><span className="font-mono text-[13px]">{masquerIp(e.ip)}</span> · {e.lieu}</Info>
-          <Info titre="Appareil">{e.appareil}{e.appareilNouveau && <b className="text-orange"> · jamais vu</b>}</Info>
+          <Info titre={t('Quand')}>{quand(e.quand)}</Info>
+          <Info titre={t('Compte')}><b>{t(e.compte)}</b>{e.nom && <span className="block text-[12.5px] text-encre-doux">{t(e.nom)} · {t(e.ecole)}</span>}</Info>
+          <Info titre={t('Adresse · lieu')}><span className="font-mono text-[13px]">{masquerIp(e.ip)}</span> · {t(e.lieu)}</Info>
+          <Info titre={t('Appareil')}>{t(e.appareil)}{e.appareilNouveau && <b className="text-orange"> {t('· jamais vu')}</b>}</Info>
         </dl>
         {e.essais && (
           <>
-            <p className="mt-4 text-sm font-semibold">Les essais</p>
+            <p className="mt-4 text-sm font-semibold">{t('Les essais')}</p>
             <ul className="mt-1 divide-y divide-dashed divide-papier-ligne">
-              {e.essais.map(([h, r], i) => <li key={i} className="flex gap-3 py-1.5 text-[13px]"><b className="w-11 shrink-0 chiffres">{h}</b><span>{r}</span></li>)}
+              {e.essais.map(([h, r], i) => <li key={i} className="flex gap-3 py-1.5 text-[13px]"><b className="w-11 shrink-0 chiffres">{t(h)}</b><span>{t(r)}</span></li>)}
             </ul>
           </>
         )}
-        {e.habitude && <p className="mt-3 text-[12.5px] text-encre-doux"><b className="text-encre">Habitude du compte :</b> {e.habitude}</p>}
-        {e.note && <p className="mt-3 rounded-xl bg-papier px-3.5 py-3 text-sm"><b>Note :</b> {e.note}</p>}
+        {e.habitude && <p className="mt-3 text-[12.5px] text-encre-doux"><b className="text-encre">{t('Habitude du compte :')}</b> {t(e.habitude)}</p>}
+        {e.note && <p className="mt-3 rounded-xl bg-papier px-3.5 py-3 text-sm"><b>{t('Note :')}</b> {t(e.note)}</p>}
 
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Button variant="secondary" size="sm" icon={Ban} disabled={bloquee} onClick={onBloquerIp}>{bloquee ? 'Adresse bloquée' : 'Bloquer l’adresse'}</Button>
-          <Button variant="secondary" size="sm" icon={Lock} disabled={inconnu || moi} onClick={() => setAction('bloquer')}>Bloquer le compte</Button>
-          <Button variant="secondary" size="sm" icon={LogOut} disabled={!e.sessions} onClick={() => setAction('sessions')}>Fermer ses sessions{e.sessions ? ` (${e.sessions})` : ''}</Button>
-          <Button variant="secondary" size="sm" icon={KeyRound} disabled={!e.jetons} onClick={() => setAction('jetons')}>Révoquer ses jetons{e.jetons ? ` (${e.jetons})` : ''}</Button>
+          <Button variant="secondary" size="sm" icon={Ban} disabled={bloquee} onClick={onBloquerIp}>{bloquee ? t('Adresse bloquée') : t('Bloquer l’adresse')}</Button>
+          <Button variant="secondary" size="sm" icon={Lock} disabled={inconnu || moi} onClick={() => setAction('bloquer')}>{t('Bloquer le compte')}</Button>
+          <Button variant="secondary" size="sm" icon={LogOut} disabled={!e.sessions} onClick={() => setAction('sessions')}>{t('Fermer ses sessions')}{e.sessions ? ` (${e.sessions})` : ''}</Button>
+          <Button variant="secondary" size="sm" icon={KeyRound} disabled={!e.jetons} onClick={() => setAction('jetons')}>{t('Révoquer ses jetons')}{e.jetons ? ` (${e.jetons})` : ''}</Button>
         </div>
-        {(inconnu || moi) && <p className="mt-2 text-[12.5px] text-encre-pale">{inconnu ? 'Aucun compte connu : seule l’adresse peut être bloquée.' : 'Votre propre compte se gère dans « Mon compte ».'}</p>}
+        {(inconnu || moi) && <p className="mt-2 text-[12.5px] text-encre-pale">{inconnu ? t('Aucun compte connu : seule l’adresse peut être bloquée.') : t('Votre propre compte se gère dans « Mon compte ».')}</p>}
 
         {e.actions.length > 0 && (
           <>
-            <p className="mt-5 text-sm font-semibold">Ce qui a été fait</p>
+            <p className="mt-5 text-sm font-semibold">{t('Ce qui a été fait')}</p>
             <ol className="mt-1 grid gap-1.5">
-              {[...e.actions].reverse().map((a, i) => <li key={i} className="text-[13px]"><b className="chiffres">{quand(a.quand)}</b> · {a.texte} <span className="text-encre-doux">({a.par})</span></li>)}
+              {[...e.actions].reverse().map((a, i) => <li key={i} className="text-[13px]"><b className="chiffres">{quand(a.quand)}</b> · {t(a.texte)} <span className="text-encre-doux">({t(a.par)})</span></li>)}
             </ol>
           </>
         )}
       </div>
       <footer className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-5 py-4">
-        {!inconnu && !moi && <Button variant="secondary" onClick={() => setAction('lien')}>Lien de nouveau mot de passe</Button>}
-        {e.etat === 'a_verifier' && <Button variant="secondary" onClick={() => { marquerVu(e.id); toast('Marqué vu.'); }}>Marquer vu</Button>}
-        {!fini && <Button icon={CheckCircle2} onClick={() => setAction('verifie')}>Marquer vérifié</Button>}
+        {!inconnu && !moi && <Button variant="secondary" onClick={() => setAction('lien')}>{t('Lien de nouveau mot de passe')}</Button>}
+        {e.etat === 'a_verifier' && <Button variant="secondary" onClick={() => { marquerVu(e.id); toast(t('Marqué vu.')); }}>{t('Marquer vu')}</Button>}
+        {!fini && <Button icon={CheckCircle2} onClick={() => setAction('verifie')}>{t('Marquer vérifié')}</Button>}
       </footer>
       {action === 'verifie' && <ModalVerifie e={e} onClose={() => setAction(null)} />}
       {action && action !== 'verifie' && <ModalAction e={e} action={action} onClose={() => setAction(null)} />}
@@ -368,18 +369,18 @@ function FicheEvenement({ e, onClose, onBloquerIp, bloquee }: { e: EvenementSecu
 function ChampMotif({ v, set, essai, placeholder }: { v: string; set: (v: string) => void; essai: boolean; placeholder: string }) {
   return (
     <label className="block">
-      <span className="field-label">Motif</span>
-      <input value={v} onChange={(e) => set(e.target.value)} className="field-input" placeholder={placeholder} />
-      {essai && !motifOk(v) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">5 caractères minimum.</span>}
+      <span className="field-label">{t('Motif')}</span>
+      <input value={v} onChange={(e) => set(e.target.value)} className="field-input" placeholder={t(placeholder)} />
+      {essai && !motifOk(v) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('5 caractères minimum.')}</span>}
     </label>
   );
 }
 function ChampMdp({ v, set, essai }: { v: string; set: (v: string) => void; essai: boolean }) {
   return (
     <label className="mt-4 block">
-      <span className="field-label">Votre mot de passe</span>
+      <span className="field-label">{t('Votre mot de passe')}</span>
       <input type="password" autoComplete="current-password" value={v} onChange={(e) => set(e.target.value)} className="field-input" />
-      {essai && !mdpOk(v) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Mot de passe obligatoire.</span>}
+      {essai && !mdpOk(v) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Mot de passe obligatoire.')}</span>}
     </label>
   );
 }
@@ -398,12 +399,12 @@ function ModalAction({ e, action, onClose }: { e: EvenementSecurite; action: Act
     lien: 'Un lien valable 1 heure part à son adresse e-mail ; ses sessions sont fermées.',
   };
   return (
-    <Modal title={a.titre} lead={lead[action]} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button variant={action === 'bloquer' ? 'danger' : 'primary'} onClick={() => { setEssai(true); if (motifOk(motif) && (!a.mdp || mdpOk(mdp))) { agirSurCompte(e.id, action, motif.trim(), prevenir); onClose(); toast(`${a.fait}.`); } }}>{a.titre}</Button></>}>
-      <ChampMotif v={motif} set={setMotif} essai={essai} placeholder="Ex. : 5 échecs depuis un appareil inconnu" />
+    <Modal title={t(a.titre)} lead={lead[action]} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button variant={action === 'bloquer' ? 'danger' : 'primary'} onClick={() => { setEssai(true); if (motifOk(motif) && (!a.mdp || mdpOk(mdp))) { agirSurCompte(e.id, action, motif.trim(), prevenir); onClose(); toast(`${a.fait}.`); } }}>{t(a.titre)}</Button></>}>
+      <ChampMotif v={motif} set={setMotif} essai={essai} placeholder={t('Ex. : 5 échecs depuis un appareil inconnu')} />
       {a.mdp && <ChampMdp v={mdp} set={setMdp} essai={essai} />}
       {e.ecole !== 'Plateforme' && (
         <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm">
-          <input type="checkbox" checked={prevenir} onChange={(x) => setPrevenir(x.target.checked)} className="mt-0.5 size-4 accent-brand-700" /> Prévenir l’administrateur de l’école par e-mail
+          <input type="checkbox" checked={prevenir} onChange={(x) => setPrevenir(x.target.checked)} className="mt-0.5 size-4 accent-brand-700" /> {t('Prévenir l’administrateur de l’école par e-mail')}
         </label>
       )}
     </Modal>
@@ -415,11 +416,11 @@ function ModalVerifie({ e, onClose }: { e: EvenementSecurite; onClose: () => voi
   const [note, setNote] = useState('');
   const [essai, setEssai] = useState(false);
   return (
-    <Modal title="Marquer vérifié" lead={e.titre} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => { setEssai(true); if (motifOk(note)) { marquerVerifie(e.id, note.trim()); onClose(); toast('Événement vérifié.'); } }}>Marquer vérifié</Button></>}>
+    <Modal title={t('Marquer vérifié')} lead={t(e.titre)} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button onClick={() => { setEssai(true); if (motifOk(note)) { marquerVerifie(e.id, note.trim()); onClose(); toast(t('Événement vérifié.')); } }}>{t('Marquer vérifié')}</Button></>}>
       <label className="block">
-        <span className="field-label">Ce que vous avez constaté ou fait</span>
-        <textarea value={note} onChange={(x) => setNote(x.target.value)} rows={3} className="field-input min-h-24 py-2.5" placeholder="Ex. : appelé la directrice, c’était bien elle sur un nouveau téléphone." />
-        {essai && !motifOk(note) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Une note de 5 caractères minimum.</span>}
+        <span className="field-label">{t('Ce que vous avez constaté ou fait')}</span>
+        <textarea value={note} onChange={(x) => setNote(x.target.value)} rows={3} className="field-input min-h-24 py-2.5" placeholder={t('Ex. : appelé la directrice, c’était bien elle sur un nouveau téléphone.')} />
+        {essai && !motifOk(note) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Une note de 5 caractères minimum.')}</span>}
       </label>
     </Modal>
   );
@@ -439,30 +440,30 @@ function ModalBlocage({ ip: ipDepart, evenement, onClose }: { ip?: string; evene
     setEssai(true);
     if (!motifOk(motif) || !mdpOk(mdp)) return;
     const err = bloquerIp({ ip, heures, motif: motif.trim(), evenement });
-    if (err) return setErreur(err);
+    if (err) return setErreur(t(err));
     onClose();
-    toast(`Adresse ${masquerIp(ip.trim())} bloquée${heures ? ` ${duree}` : ' définitivement'}.`);
+    toast(t('Adresse {v1} bloquée{v2}.', { v1: masquerIp(ip.trim()), v2: heures ? ` ${duree}` : ' définitivement' }));
   };
   return (
-    <Modal title="Bloquer une adresse IP" lead="Plus aucune page ne répond à cette adresse." onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button variant="danger" icon={Ban} onClick={valider}>{heures ? `Bloquer ${duree}` : 'Bloquer toujours'}</Button></>}>
+    <Modal title={t('Bloquer une adresse IP')} lead="Plus aucune page ne répond à cette adresse." onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button variant="danger" icon={Ban} onClick={valider}>{heures ? t('Bloquer {duree}', { duree }) : t('Bloquer toujours')}</Button></>}>
       <label className="block">
-        <span className="field-label">Adresse IP</span>
+        <span className="field-label">{t('Adresse IP')}</span>
         <input value={ip} onChange={(e) => { setIp(e.target.value); setErreur(''); }} inputMode="decimal" className="field-input font-mono" placeholder="102.244.87.31" />
-        {(erreur || (essai && !ip.trim())) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{erreur || 'Adresse obligatoire.'}</span>}
+        {(erreur || (essai && !ip.trim())) && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t(erreur) || t('Adresse obligatoire.')}</span>}
       </label>
       <fieldset className="mt-4">
-        <legend className="field-label">Durée</legend>
+        <legend className="field-label">{t('Durée')}</legend>
         <div className="flex flex-wrap gap-2">
           {DUREES.map((d) => (
             <label key={d.v} className={clsx('inline-flex min-h-10 cursor-pointer items-center rounded-[10px] px-3.5 text-[13.5px] font-semibold ring-inset', heures === d.v ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-700' : 'ring-1 ring-papier-ligne')}>
-              <input type="radio" name="duree" className="sr-only" checked={heures === d.v} onChange={() => setHeures(d.v)} /> {d.l}
+              <input type="radio" name="duree" className="sr-only" checked={heures === d.v} onChange={() => setHeures(d.v)} /> {t(d.l)}
             </label>
           ))}
         </div>
       </fieldset>
-      <div className="mt-4"><ChampMotif v={motif} set={setMotif} essai={essai} placeholder="Ex. : essais sur le compte de Saint-Joseph" /></div>
+      <div className="mt-4"><ChampMotif v={motif} set={setMotif} essai={essai} placeholder={t('Ex. : essais sur le compte de Saint-Joseph')} /></div>
       <ChampMdp v={mdp} set={setMdp} essai={essai} />
-      {leg && <p className="mt-4 flex gap-2 rounded-xl bg-orange-50 px-3.5 py-3 text-[13px] text-[#6B3A00]"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {leg.n} personnes de {leg.ecole} se sont connectées depuis cette adresse cette semaine : elles seront bloquées aussi.</p>}
+      {leg && <p className="mt-4 flex gap-2 rounded-xl bg-orange-50 px-3.5 py-3 text-[13px] text-[#6B3A00]"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {leg.n} {t('personnes de')} {t(leg.ecole)} {t('se sont connectées depuis cette adresse cette semaine : elles seront bloquées aussi.')}</p>}
     </Modal>
   );
 }
@@ -472,8 +473,8 @@ function ModalDeblocage({ a, onClose }: { a: AdresseBloquee; onClose: () => void
   const [motif, setMotif] = useState('');
   const [essai, setEssai] = useState(false);
   return (
-    <Modal title={`Débloquer ${masquerIp(a.ip)} ?`} lead={`${a.auto ? 'Bloquée automatiquement' : `Bloquée par ${a.par}`} · ${a.motif}`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => { setEssai(true); if (motifOk(motif)) { debloquerIp(a.ip, motif.trim()); onClose(); toast(`Adresse ${masquerIp(a.ip)} débloquée.`); } }}>Débloquer</Button></>}>
-      <ChampMotif v={motif} set={setMotif} essai={essai} placeholder="Ex. : adresse partagée par une école, erreur" />
+    <Modal title={t('Débloquer {v1} ?', { v1: masquerIp(a.ip) })} lead={`${a.auto ? 'Bloquée automatiquement' : `Bloquée par ${a.par}`} · ${a.motif}`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button onClick={() => { setEssai(true); if (motifOk(motif)) { debloquerIp(a.ip, motif.trim()); onClose(); toast(t('Adresse {v1} débloquée.', { v1: masquerIp(a.ip) })); } }}>{t('Débloquer')}</Button></>}>
+      <ChampMotif v={motif} set={setMotif} essai={essai} placeholder={t('Ex. : adresse partagée par une école, erreur')} />
     </Modal>
   );
 }

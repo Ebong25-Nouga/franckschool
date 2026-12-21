@@ -54,7 +54,7 @@ function useNavigation(): { to: string; label: string; icon: LucideIcon; badge?:
   const nonLues = useNonLues();
   // Mode serveur : la pastille additionne les absences à justifier de chaque enfant (GET parent/eleves).
   const serveur = useServeur<{ absences_a_justifier?: number }[]>(MODE_API ? adresseEcole('/parent/eleves') : null);
-  const absences = MODE_API ? (serveur.donnees ?? []).reduce((t, e) => t + (e.absences_a_justifier ?? 0), 0) : aJustifier(etat, ids);
+  const absences = MODE_API ? (serveur.donnees ?? []).reduce((tv, e) => tv + (e.absences_a_justifier ?? 0), 0) : aJustifier(etat, ids);
   return [
     { to: '/parent', label: 'Accueil', icon: Home },
     { to: '/parent/enfants', label: 'Mes enfants', icon: Users2 },
@@ -129,8 +129,8 @@ function ChoixEnfant() {
           >
             <Avatar name={`${e.prenom} ${e.nom}`} className={actif ? 'ring-2 ring-white/30' : ''} />
             <span className="leading-tight">
-              <span className="block text-[15px] font-semibold">{e.prenom}</span>
-              <span className={cn('block text-xs', actif ? 'text-brand-100' : 'text-encre-doux')}>{e.classe}</span>
+              <span className="block text-[15px] font-semibold">{t(e.prenom)}</span>
+              <span className={cn('block text-xs', actif ? 'text-brand-100' : 'text-encre-doux')}>{t(e.classe)}</span>
             </span>
           </button>
         );
@@ -203,8 +203,8 @@ function Coque() {
             </div>
           </div>
           <div className="mx-4 mb-5 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
-            <p className="truncate text-[13px] font-semibold text-white">{nomEcole}</p>
-            {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {ecole.annee}</p>}
+            <p className="truncate text-[13px] font-semibold text-white">{t(nomEcole)}</p>
+            {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {t(ecole.annee)}</p>}
           </div>
           <nav aria-label={t('Navigation de l’espace parent')} className="flex-1 overflow-y-auto px-3">
             <ListeNavigation sombre />
@@ -217,7 +217,7 @@ function Coque() {
             <div className="flex items-center gap-3">
               <Avatar name={nomParent} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-sm font-semibold text-white">{nomParent}</p>
+                <p className="truncate text-sm font-semibold text-white">{t(nomParent)}</p>
                 <p className="text-xs text-brand-300">{t('Parent / Tuteur')}</p>
               </div>
               <button onClick={sortir} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white" aria-label={t('Se déconnecter')} title={t('Se déconnecter')}>
@@ -238,7 +238,7 @@ function Coque() {
               <span className="truncate max-[419px]:hidden font-display text-[17px] font-extrabold tracking-[-0.01em]">{t('Franck School')}</span>
             </div>
             <ChoixLangue />
-            <NavLink to="/parent/notifications" className="relative grid size-11 place-items-center rounded-xl text-encre hover:bg-papier" aria-label={`Notifications, ${nonLues} non lues`}>
+            <NavLink to="/parent/notifications" className="relative grid size-11 place-items-center rounded-xl text-encre hover:bg-papier" aria-label={t('Notifications, {nonLues} non lues', { nonLues })}>
               <Bell className="size-[22px]" />
               {nonLues > 0 && <span className="absolute right-2 top-2 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{nonLues}</span>}
             </NavLink>
@@ -267,8 +267,8 @@ function Coque() {
               <div className="flex items-center gap-3 border-t border-papier-ligne p-4">
                 <Avatar name={nomParent} />
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-sm font-semibold">{nomParent}</p>
-                  <p className="text-xs text-encre-doux">{MODE_API ? nomEcole : ecole.court}</p>
+                  <p className="truncate text-sm font-semibold">{t(nomParent)}</p>
+                  <p className="text-xs text-encre-doux">{MODE_API ? t(nomEcole) : t(ecole.court)}</p>
                 </div>
                 <button onClick={sortir} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-stylo hover:bg-stylo-50">
                   <LogOut className="size-4" aria-hidden /> {t('Sortir')}

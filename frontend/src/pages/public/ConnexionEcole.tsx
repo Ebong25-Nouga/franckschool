@@ -49,13 +49,13 @@ export default function ConnexionEcole() {
   const soumettre = (ev: FormEvent) => {
     ev.preventDefault();
     setErreur('');
-    if (!telOk) return setErreur('Saisissez le numéro de téléphone enregistré par l’école (6XX XX XX XX).');
-    if (!/^\d{6}$/.test(mdp)) return setErreur('Le code a 6 chiffres : celui que le secrétariat vous a remis.');
+    if (!telOk) return setErreur(t('Saisissez le numéro de téléphone enregistré par l’école (6XX XX XX XX).'));
+    if (!/^\d{6}$/.test(mdp)) return setErreur(t('Le code a 6 chiffres : celui que le secrétariat vous a remis.'));
     entrer();
   };
 
   return (
-    <CadreAuth titre={`Espace parents · ${e.court}`} texte={t('Suivez les notes, les absences et les paiements de vos enfants, où que vous soyez.')} retour={{ to: '/', label: 'Franck School' }}>
+    <CadreAuth titre={t('Espace parents · {court}', { court: e.court })} texte={t('Suivez les notes, les absences et les paiements de vos enfants, où que vous soyez.')} retour={{ to: '/', label: 'Franck School' }}>
       <div className="flex items-center gap-3 rounded-2xl bg-brand-50/70 p-3.5 ring-1 ring-inset ring-brand-100">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-700 font-display text-[15px] font-extrabold text-white">{t(e.sigle)}</span>
         <span className="min-w-0 leading-tight">

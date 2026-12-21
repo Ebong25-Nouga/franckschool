@@ -36,7 +36,7 @@ export function BandeauAbonnement({ etat }: { etat?: EtatAbonnement | null }) {
           </>
         ) : (
           <>
-            <b>{etat.est_essai ? 'Fin de l’essai gratuit' : 'Fin de l’abonnement'} {quand}</b> {t('(le')} {date(etat.date_fin)}{t('). Pensez à le renouveler pour continuer sans coupure.')}
+            <b>{etat.est_essai ? t('Fin de l’essai gratuit') : t('Fin de l’abonnement')} {t(quand)}</b> {t('(le')} {date(etat.date_fin)}{t('). Pensez à le renouveler pour continuer sans coupure.')}
           </>
         )}
         {MODE_API && <> <Link to="/direction/abonnement" className="font-semibold underline underline-offset-2">{t('Renouveler en ligne')}</Link></>}

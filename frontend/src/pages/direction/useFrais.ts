@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ecole, ErreurApi, MODE_API } from '@/lib/api';
 import { niveauDe, type ChangementFrais, type FraisNiveau, type TrancheFrais } from '../secretariat/donnees';
 import { useSecretariat, visibles } from '../secretariat/store';
+import { t } from '@/lib/langue';
 
 /**
  * Frais de scolarité de l'école, pour la page de l'administration et la vue du secrétariat.
@@ -32,7 +33,7 @@ function depuisServeur(n: FraisServeur): NiveauFrais {
       id: n.niveau.id,
       niveau: n.niveau.libelle,
       total: n.frais?.total ?? 0,
-      tranches: (n.frais?.tranches ?? []).map((t) => ({ libelle: t.libelle, montant: t.montant, limite: t.date_limite })),
+      tranches: (n.frais?.tranches ?? []).map((tv) => ({ libelle: tv.libelle, montant: tv.montant, limite: tv.date_limite })),
       historique,
     },
     classes: null,
@@ -59,7 +60,7 @@ export function useFrais() {
         setAnnee(r.annee);
         setPeutModifier(r.peut_modifier && !!r.annee?.modifiable);
       })
-      .catch((e: unknown) => actif && setErreur(e instanceof ErreurApi ? e.premier : 'Les frais n’ont pas pu être chargés.'))
+      .catch((e: unknown) => actif && setErreur(e instanceof ErreurApi ? t(e.premier) : t('Les frais n’ont pas pu être chargés.')))
       .finally(() => actif && setChargement(false));
     return () => {
       actif = false;
@@ -76,7 +77,7 @@ export function useFrais() {
       const r = await api<{ data: FraisServeur }>(ecole(`/frais/${f.id}`), 'PUT', {
         annee_scolaire_id: annee.id,
         total,
-        tranches: tranches.map((t) => ({ libelle: t.libelle, montant: t.montant, date_limite: t.limite })),
+        tranches: tranches.map((tv) => ({ libelle: tv.libelle, montant: tv.montant, date_limite: tv.limite })),
         motif: motif || null,
       });
       const nouveau = depuisServeur(r.data);

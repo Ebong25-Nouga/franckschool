@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { t } from '@/lib/langue';
 
 /* Éléments de mise en page partagés par les espaces enseignant et parent. */
 
@@ -8,8 +9,8 @@ export function Titre({ titre, texte, action, kicker }: { titre: string; texte?:
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {kicker && <p className="mb-1 text-sm font-medium text-encre-doux">{kicker}</p>}
-        <h1 className="font-display text-[30px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">{titre}</h1>
+        {kicker && <p className="mb-1 text-sm font-medium text-encre-doux">{t(kicker)}</p>}
+        <h1 className="font-display text-[30px] font-bold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">{t(titre)}</h1>
         {texte && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-encre-doux">{texte}</p>}
       </div>
       {action}
@@ -24,7 +25,7 @@ export function Bloc({ titre, children, action, className, icone: Icone }: { tit
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2.5 font-display text-[19px] font-bold tracking-[-0.015em]">
             {Icone && <Icone className="size-5 text-brand-700" aria-hidden />}
-            {titre}
+            {t(titre)}
           </h2>
           {action}
         </div>
@@ -40,12 +41,12 @@ export function Chiffre({ label, valeur, unite, detail, icone: Icone, ton = 'enc
   return (
     <div className="rounded-[22px] bg-white p-5 shadow-feuille">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-encre-doux">{label}</p>
+        <p className="text-[13px] font-medium text-encre-doux">{t(label)}</p>
         <span className={cn('grid size-9 place-items-center rounded-xl', teinte)}><Icone className="size-[18px]" aria-hidden /></span>
       </div>
       <p className={cn('mt-2 font-display text-[32px] font-extrabold leading-none tracking-[-0.03em] chiffres', ton === 'stylo' && 'text-stylo')}>
-        {valeur}
-        {unite && <span className="ml-1.5 font-sans text-[15px] font-semibold tracking-normal text-encre-doux">{unite}</span>}
+        {t(valeur)}
+        {unite && <span className="ml-1.5 font-sans text-[15px] font-semibold tracking-normal text-encre-doux">{t(unite)}</span>}
       </p>
       {detail && <p className="mt-2 text-[13px] text-encre-doux">{detail}</p>}
     </div>

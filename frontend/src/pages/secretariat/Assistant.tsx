@@ -6,6 +6,7 @@ import { accesIA, compterDemandeIA, COUT_DEMANDE } from '../plateforme/IA';
 import { montant, nomEleve } from './commun';
 import type { Etat } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { t } from '@/lib/langue';
 
 /*
  * Assistant IA des secrétaires (décisions 041, 044 et 046).
@@ -54,7 +55,7 @@ function exemples(): Conversation[] {
  * Réponses de démonstration, calculées sur les données de l'école
  * ------------------------------------------------------- */
 function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
-  const t = texte.toLowerCase();
+  const tv = texte.toLowerCase();
   const cle = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)(eme|ere|re|e)\b/g, '$1').replace(/terminale/g, 'tle').replace(/\s+/g, '');
   const classe = visibles(etat.classes).find((c) => cle(texte).includes(cle(c.nom)))?.nom;
   const dans = classe ? ` de ${classe}` : '';
@@ -71,8 +72,8 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
     };
   }
 
-  if (/rédige|redige|écris|ecris|message|rappel|invitation|corrige|annonce/.test(t)) {
-    const paiement = /paie|scolarit|reste|solde|rappel/.test(t);
+  if (/rédige|redige|écris|ecris|message|rappel|invitation|corrige|annonce/.test(tv)) {
+    const paiement = /paie|scolarit|reste|solde|rappel/.test(tv);
     return {
       plan: ['Rédiger un brouillon de message', 'Aucune donnée d’élève ne sera envoyée'],
       reponse: {
@@ -86,7 +87,7 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
     };
   }
 
-  if (/impay|reste|solde|doi[tv]|paiement|payé|paye|retard de paiement/.test(t)) {
+  if (/impay|reste|solde|doi[tv]|paiement|payé|paye|retard de paiement/.test(tv)) {
     const l = eleves.map((e) => ({ e, reste: e.du - e.paye })).filter((x) => x.reste > 0).sort((a, b) => b.reste - a.reste);
     const total = l.reduce((s, x) => s + x.reste, 0);
     return {
@@ -102,7 +103,7 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
     };
   }
 
-  if (/absen|retard|présen|presen/.test(t)) {
+  if (/absen|retard|présen|presen/.test(tv)) {
     const ids = new Map(eleves.map((e) => [e.id, e.classe]));
     const l = visibles(etat.absences).filter((a) => a.statut !== 'justifiee' && ids.has(a.eleveId));
     const par = new Map<string, { a: number; r: number }>();
@@ -121,7 +122,7 @@ function preparer(texte: string, fichiers: Fichier[], etat: Etat): Preparation {
     };
   }
 
-  if (/caisse|encaiss|recette|dépense|depense|argent|momo|orange/.test(t)) {
+  if (/caisse|encaiss|recette|dépense|depense|argent|momo|orange/.test(tv)) {
     const mois = aujourdhui().slice(0, 7);
     const ops = etat.operations.filter((o) => o.type === 'recette' && !o.annulee && o.date.slice(0, 7) === mois);
     const par = new Map<string, { n: number; m: number }>();
@@ -166,16 +167,16 @@ export default function Assistant() {
         exemples={exemples}
         prenom={utilisateur.split(' ')[0]}
         texteAccueil="Je lis les données de l’école auxquelles vous avez droit. Avant chaque demande, je vous dis ce que je vais faire et vous confirmez."
-        accueil={ia.acces?.type === 'essai' && ia.acces.finEssai ? <p className="mt-3 inline-block rounded-full bg-feutre-50 px-3 py-1 text-[12.5px] font-semibold text-encre">Essai gratuit jusqu’au {new Date(ia.acces.finEssai).toLocaleDateString('fr-FR')}</p> : undefined}
+        accueil={ia.acces?.type === 'essai' && ia.acces.finEssai ? <p className="mt-3 inline-block rounded-full bg-feutre-50 px-3 py-1 text-[12.5px] font-semibold text-encre">{t('Essai gratuit jusqu’au')} {new Date(ia.acces.finEssai).toLocaleDateString('fr-FR')}</p> : undefined}
         suggestions={SUGGESTIONS}
-        preparer={(t, f) => preparer(t, f, etat)}
+        preparer={(tv, f) => preparer(tv, f, etat)}
         bloque={bloque}
         compteur={ia.acces && (
-          <span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', restant === 0 ? 'bg-stylo-50 text-stylo-700' : restant <= 3 ? 'bg-orange-50 text-orange' : 'bg-brand-50 text-brand-800')} title={`Demandes restantes ${periode} pour toute l’école`}>
-            {restant} / {quota}<span className="hidden sm:inline"> {periode}</span>
+          <span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', restant === 0 ? 'bg-stylo-50 text-stylo-700' : restant <= 3 ? 'bg-orange-50 text-orange' : 'bg-brand-50 text-brand-800')} title={t('Demandes restantes {periode} pour toute l’école', { periode })}>
+            {restant} / {quota}<span className="hidden sm:inline"> {t(periode)}</span>
           </span>
         )}
-        cout={<>Cela utilisera <b className="text-encre">1 demande</b>. Il en restera <b className="text-encre">{restant - 1}</b> {periode} pour l’école.</>}
+        cout={<>{t('Cela utilisera')} <b className="text-encre">{t('1 demande')}</b>{t('. Il en restera')} <b className="text-encre">{restant - 1}</b> {t(periode)} {t('pour l’école.')}</>}
         onConfirmer={(texte, fichiers) => {
           compterDemandeIA(ECOLE_ID, COUT_DEMANDE);
           setIa(accesIA(ECOLE_ID));

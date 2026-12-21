@@ -18,16 +18,16 @@ export type Trace = Pick<EntreeJournal, 'module' | 'element' | 'elementId' | 'av
 interface Api {
   etat: Etat;
   utilisateur: string;
-  journaliser: (t: Trace) => void;
-  ajouter: <K extends Collection>(cle: K, item: Omit<Element<K>, 'id'>, t: Trace) => number;
-  modifier: <K extends Collection>(cle: K, id: number, patch: Partial<Element<K>>, t: Trace) => void;
+  journaliser: (tv: Trace) => void;
+  ajouter: <K extends Collection>(cle: K, item: Omit<Element<K>, 'id'>, tv: Trace) => number;
+  modifier: <K extends Collection>(cle: K, id: number, patch: Partial<Element<K>>, tv: Trace) => void;
   /** Retrait réel, réservé aux données non historiques (cours et pauses d'emploi du temps). La trace reste au journal. */
-  enlever: (cle: 'creneaux' | 'pauses', id: number, t: Trace) => void;
+  enlever: (cle: 'creneaux' | 'pauses', id: number, tv: Trace) => void;
   /** Masquage ou suppression logique : l'élément reste en base, l'administrateur le voit et peut le restaurer. */
-  retirer: <K extends Collection>(cle: K, id: number, mode: 'masque' | 'supprime', motif: string, t: Omit<Trace, 'operation' | 'motif'>) => void;
+  retirer: <K extends Collection>(cle: K, id: number, mode: 'masque' | 'supprime', motif: string, tv: Omit<Trace, 'operation' | 'motif'>) => void;
   /** Restauration par l'administrateur d'un élément masqué ou supprimé (motif obligatoire, tracé). */
-  restaurer: <K extends Collection>(cle: K, id: number, motif: string, t: Omit<Trace, 'operation' | 'motif'>) => void;
-  majParametres: (p: Parametres, t: Trace) => void;
+  restaurer: <K extends Collection>(cle: K, id: number, motif: string, tv: Omit<Trace, 'operation' | 'motif'>) => void;
+  majParametres: (p: Parametres, tv: Trace) => void;
   encaisser: (p: { eleveId: number; libelle: string; montant: number; mode: Mode; reference?: string }) => Operation;
   annulerOperation: (id: number, motif: string) => void;
   depenser: (p: { libelle: string; categorie: string; beneficiaire: string; montant: number; mode: Mode; reference?: string; justificatif: string }) => Operation;
@@ -93,14 +93,14 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
   }, [etat]);
 
   const ligne = useCallback(
-    (e: Etat, t: Trace): EntreeJournal => ({ id: prochainId(e.journal), quand: isoMinute(new Date()), utilisateur, role, etablissement: ecole.court, ...t }),
+    (e: Etat, tv: Trace): EntreeJournal => ({ id: prochainId(e.journal), quand: isoMinute(new Date()), utilisateur, role, etablissement: ecole.court, ...tv }),
     [utilisateur, role],
   );
 
   const appliquer = useCallback(
-    (f: (e: Etat) => Etat, t?: Trace) => {
+    (f: (e: Etat) => Etat, tv?: Trace) => {
       const suivant = f(ref.current);
-      const final = t ? { ...suivant, journal: [ligne(suivant, t), ...suivant.journal] } : suivant;
+      const final = tv ? { ...suivant, journal: [ligne(suivant, tv), ...suivant.journal] } : suivant;
       ref.current = final;
       setEtat(final);
     },
@@ -112,25 +112,25 @@ export function SecretariatProvider({ children }: { children: ReactNode }) {
     return {
       etat,
       utilisateur,
-      journaliser: (t) => appliquer((e) => e, t),
-      ajouter: (cle, item, t) => {
+      journaliser: (tv) => appliquer((e) => e, tv),
+      ajouter: (cle, item, tv) => {
         const id = prochainId(ref.current[cle] as AvecId[]);
-        appliquer((e) => ({ ...e, [cle]: [{ ...item, id }, ...(e[cle] as AvecId[])] }), { ...t, elementId: id });
+        appliquer((e) => ({ ...e, [cle]: [{ ...item, id }, ...(e[cle] as AvecId[])] }), { ...tv, elementId: id });
         return id;
       },
-      modifier: (cle, id, patch, t) => appliquer((e) => ({ ...e, [cle]: (e[cle] as AvecId[]).map((x) => (x.id === id ? { ...x, ...patch } : x)) }), { ...t, elementId: id }),
-      enlever: (cle, id, t) => appliquer((e) => ({ ...e, [cle]: (e[cle] as AvecId[]).filter((x) => x.id !== id) }), { ...t, elementId: id }),
-      retirer: (cle, id, mode, motif, t) =>
+      modifier: (cle, id, patch, tv) => appliquer((e) => ({ ...e, [cle]: (e[cle] as AvecId[]).map((x) => (x.id === id ? { ...x, ...patch } : x)) }), { ...tv, elementId: id }),
+      enlever: (cle, id, tv) => appliquer((e) => ({ ...e, [cle]: (e[cle] as AvecId[]).filter((x) => x.id !== id) }), { ...tv, elementId: id }),
+      retirer: (cle, id, mode, motif, tv) =>
         appliquer(
           (e) => ({ ...e, [cle]: (e[cle] as AvecId[]).map((x) => (x.id === id ? { ...x, etat: mode, motifRetrait: motif, retirePar: utilisateur, retireLe: isoMinute(new Date()) } : x)) }),
-          { ...t, elementId: id, motif, operation: mode === 'masque' ? 'Masquage' : 'Suppression' },
+          { ...tv, elementId: id, motif, operation: mode === 'masque' ? 'Masquage' : 'Suppression' },
         ),
-      restaurer: (cle, id, motif, t) =>
+      restaurer: (cle, id, motif, tv) =>
         appliquer(
           (e) => ({ ...e, [cle]: (e[cle] as AvecId[]).map((x) => (x.id === id ? { ...x, etat: 'actif', motifRetrait: undefined, retirePar: undefined, retireLe: undefined } : x)) }),
-          { ...t, elementId: id, motif, operation: 'Restauration' },
+          { ...tv, elementId: id, motif, operation: 'Restauration' },
         ),
-      majParametres: (p, t) => appliquer((e) => ({ ...e, parametres: p }), t),
+      majParametres: (p, tv) => appliquer((e) => ({ ...e, parametres: p }), tv),
       encaisser: ({ eleveId, libelle, montant, mode, reference }) => {
         const e0 = ref.current;
         const el = e0.eleves.find((x) => x.id === eleveId)!;

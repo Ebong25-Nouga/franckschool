@@ -8,10 +8,11 @@ import { AttenteServeur, useServeur } from '@/lib/serveur';
 import type { AnneeServeur, Periode } from '@/lib/structureServeur';
 import { dateFr, Note, Saisie } from '../secretariat/commun';
 import { aujourdhui } from '../secretariat/store';
+import { t } from '@/lib/langue';
 
 type Dates = { debut: string; fin: string };
 const message = (x: unknown) => (x instanceof ErreurApi ? x.premier : 'Action impossible. Vérifiez la connexion internet.');
-const nomTrimestre = (t: number) => `${t}${t === 1 ? 'er' : 'e'} trimestre`;
+const nomTrimestre = (tv: number) => `${tv}${tv === 1 ? 'er' : 'e'} trimestre`;
 // Le 29 février devient le 28 si l'année suivante n'est pas bissextile.
 const plus1 = (d: string) => {
   const an = Number(d.slice(0, 4)) + 1;
@@ -24,7 +25,7 @@ export function AnneesScolairesServeur() {
   const lecture = useServeur<AnneeServeur[]>(ecole('/annees'));
   return (
     <>
-      <Titre titre="Années scolaires" texte="Fixez les dates des séquences, préparez l’année suivante et consultez les années passées. Changer d’année ne supprime jamais les données précédentes." />
+      <Titre titre={t('Années scolaires')} texte={t('Fixez les dates des séquences, préparez l’année suivante et consultez les années passées. Changer d’année ne supprime jamais les données précédentes.')} />
       <AttenteServeur {...lecture}>{(annees) => <Contenu annees={annees} recharger={lecture.recharger} />}</AttenteServeur>
     </>
   );
@@ -39,14 +40,14 @@ function Contenu({ annees, recharger }: { annees: AnneeServeur[]; recharger: () 
   const [activer, setActiver] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
-  if (!active) return <Note>Aucune année active pour le moment.</Note>;
+  if (!active) return <Note>{t('Aucune année active pour le moment.')}</Note>;
   const terminee = aujourdhui() > active.date_fin;
 
   const agir = async (action: () => Promise<unknown>, succes: string, fermer: () => void) => {
     setEnvoi(true);
     try {
       await action();
-      toast(succes);
+      toast(t(succes));
       fermer();
       recharger();
     } catch (x) {
@@ -59,27 +60,27 @@ function Contenu({ annees, recharger }: { annees: AnneeServeur[]; recharger: () 
 
   return (
     <>
-      {!preparation && <div className="mb-5 flex justify-end"><Button icon={CalendarPlus} onClick={() => setNouvelle(true)}>Préparer l’année suivante</Button></div>}
+      {!preparation && <div className="mb-5 flex justify-end"><Button icon={CalendarPlus} onClick={() => setNouvelle(true)}>{t('Préparer l’année suivante')}</Button></div>}
       <DatesSequences key={`${active.id}-${active.sequences.map((s) => s.date_debut + s.date_fin).join()}`} annee={active} recharger={recharger} />
       <DatesSaisieServeur key={`saisie-${active.id}`} annee={active} />
 
       {preparation && (
-        <Bloc titre={`Année en préparation · ${preparation.libelle}`} icone={CalendarPlus} className="mt-6" action={<Pill tone="feutre">En préparation</Pill>}>
-          <p className="text-sm text-encre-doux">Rentrée prévue le {dateFr(preparation.sequences[0]?.date_debut ?? preparation.date_debut)}. Les réinscriptions se feront dans cette année.</p>
+        <Bloc titre={t('Année en préparation · {libelle}', { libelle: preparation.libelle })} icone={CalendarPlus} className="mt-6" action={<Pill tone="feutre">{t('En préparation')}</Pill>}>
+          <p className="text-sm text-encre-doux">{t('Rentrée prévue le')} {dateFr(preparation.sequences[0]?.date_debut ?? preparation.date_debut)}{t('. Les réinscriptions se feront dans cette année.')}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button disabled={!terminee} onClick={() => setActiver(true)}>Définir comme année active</Button>
-            {!terminee && <p className="text-[13px] text-encre-doux">Possible après la fin de l’année en cours ({dateFr(active.date_fin)}).</p>}
+            <Button disabled={!terminee} onClick={() => setActiver(true)}>{t('Définir comme année active')}</Button>
+            {!terminee && <p className="text-[13px] text-encre-doux">{t('Possible après la fin de l’année en cours (')}{dateFr(active.date_fin)}).</p>}
           </div>
         </Bloc>
       )}
 
-      <Bloc titre="Années passées" icone={Archive} className="mt-6">
-        {archivees.length === 0 ? <p className="text-sm text-encre-doux">Aucune année passée pour le moment.</p> : (
+      <Bloc titre={t('Années passées')} icone={Archive} className="mt-6">
+        {archivees.length === 0 ? <p className="text-sm text-encre-doux">{t('Aucune année passée pour le moment.')}</p> : (
           <ul className="divide-y divide-papier-ligne/70">
             {archivees.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
-                <p className="min-w-0 flex-1 font-semibold">{a.libelle} <Pill tone="neutre"><Lock className="size-3" aria-hidden /> Archivée</Pill></p>
-                <Link to="/direction/annees"><Button size="sm" variant="secondary">Consulter classes, élèves et résultats</Button></Link>
+                <p className="min-w-0 flex-1 font-semibold">{t(a.libelle)} <Pill tone="neutre"><Lock className="size-3" aria-hidden /> {t('Archivée')}</Pill></p>
+                <Link to="/direction/annees"><Button size="sm" variant="secondary">{t('Consulter classes, élèves et résultats')}</Button></Link>
               </li>
             ))}
           </ul>
@@ -87,23 +88,23 @@ function Contenu({ annees, recharger }: { annees: AnneeServeur[]; recharger: () 
       </Bloc>
 
       {nouvelle && (
-        <Modal title="Préparer l’année suivante" lead={`Année ${suivante}`} onClose={() => setNouvelle(false)} footer={<><Button variant="secondary" onClick={() => setNouvelle(false)}>Annuler</Button><Button disabled={envoi} onClick={() => agir(
+        <Modal title={t('Préparer l’année suivante')} lead={`Année ${suivante}`} onClose={() => setNouvelle(false)} footer={<><Button variant="secondary" onClick={() => setNouvelle(false)}>{t('Annuler')}</Button><Button disabled={envoi} onClick={() => agir(
           () => api(ecole('/annees'), 'POST', { libelle: suivante, sequences: active.sequences.map((q) => ({ debut: plus1(q.date_debut), fin: plus1(q.date_fin) })) }),
           `Année ${suivante} créée en préparation.`,
           () => setNouvelle(false),
-        )}>Créer l’année</Button></>}>
+        )}>{t('Créer l’année')}</Button></>}>
           <ul className="space-y-2 text-sm">
-            {['Les dates des séquences sont proposées un an plus tard (modifiables).', 'Les élèves seront réinscrits par le secrétariat, selon les décisions de fin d’année.', 'L’année en cours reste active jusqu’à votre décision.'].map((t) => <li key={t} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t}</li>)}
+            {['Les dates des séquences sont proposées un an plus tard (modifiables).', 'Les élèves seront réinscrits par le secrétariat, selon les décisions de fin d’année.', 'L’année en cours reste active jusqu’à votre décision.'].map((tv) => <li key={tv} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t(tv)}</li>)}
           </ul>
         </Modal>
       )}
       {activer && preparation && (
-        <Modal title={`Activer l’année ${preparation.libelle}`} onClose={() => setActiver(false)} footer={<><Button variant="secondary" onClick={() => setActiver(false)}>Annuler</Button><Button disabled={envoi} onClick={() => agir(
+        <Modal title={t('Activer l’année {libelle}', { libelle: preparation.libelle })} onClose={() => setActiver(false)} footer={<><Button variant="secondary" onClick={() => setActiver(false)}>{t('Annuler')}</Button><Button disabled={envoi} onClick={() => agir(
           () => api(ecole(`/annees/${preparation.id}/activer`), 'POST'),
           `L’année ${preparation.libelle} est maintenant active.`,
           () => setActiver(false),
-        )}>Activer</Button></>}>
-          <Note ton="feutre">L’année {active.libelle} sera archivée : ses classes, élèves, notes, bulletins et paiements restent consultables, mais ne se modifient plus.</Note>
+        )}>{t('Activer')}</Button></>}>
+          <Note ton="feutre">{t('L’année')} {t(active.libelle)} {t('sera archivée : ses classes, élèves, notes, bulletins et paiements restent consultables, mais ne se modifient plus.')}</Note>
         </Modal>
       )}
     </>
@@ -123,7 +124,7 @@ function DatesSequences({ annee, recharger }: { annee: AnneeServeur; recharger: 
     setEnvoi(true);
     try {
       await api(ecole(`/annees/${annee.id}/sequences`), 'PUT', { sequences: dates });
-      toast('Dates des séquences enregistrées.');
+      toast(t('Dates des séquences enregistrées.'));
       recharger();
     } catch (x) {
       toast(message(x));
@@ -133,29 +134,29 @@ function DatesSequences({ annee, recharger }: { annee: AnneeServeur; recharger: 
   };
 
   return (
-    <Bloc titre={`Année active · ${annee.libelle}`} icone={CalendarRange} action={<Pill tone="valide">Active</Pill>}>
+    <Bloc titre={t('Année active · {libelle}', { libelle: annee.libelle })} icone={CalendarRange} action={<Pill tone="valide">{t('Active')}</Pill>}>
       <div className="-mx-5 sm:-mx-6">
         <Table caption="Dates des séquences" head={['Séquence', 'Trimestre', 'Début', 'Fin', 'État']} minWidth={640}>
           {annee.sequences.map((s: Periode, i) => {
             const q = dates[i];
             const etatQ = s.date_fin < aujourdhui() ? 'Terminée' : s.date_debut <= aujourdhui() ? 'En cours' : 'À venir';
-            const t = Math.ceil(s.numero / 2);
+            const tv = Math.ceil(s.numero / 2);
             return (
               <tr key={s.id}>
-                <Td className="font-semibold">{s.libelle}</Td>
-                <Td>{nomTrimestre(t)}</Td>
-                <Td><Saisie type="date" aria-label={`Début ${s.libelle}`} value={q.debut} disabled={etatQ === 'Terminée'} onChange={(e) => maj(i, 'debut', e.target.value)} className="max-w-44" /></Td>
-                <Td><Saisie type="date" aria-label={`Fin ${s.libelle}`} value={q.fin} disabled={etatQ === 'Terminée'} onChange={(e) => maj(i, 'fin', e.target.value)} className="max-w-44" /></Td>
-                <Td><Pill tone={etatQ === 'Terminée' ? 'neutre' : etatQ === 'En cours' ? 'encre' : 'feutre'}>{etatQ}</Pill></Td>
+                <Td className="font-semibold">{t(s.libelle)}</Td>
+                <Td>{nomTrimestre(tv)}</Td>
+                <Td><Saisie type="date" aria-label={t('Début {libelle}', { libelle: s.libelle })} value={q.debut} disabled={etatQ === 'Terminée'} onChange={(e) => maj(i, 'debut', e.target.value)} className="max-w-44" /></Td>
+                <Td><Saisie type="date" aria-label={t('Fin {libelle}', { libelle: s.libelle })} value={q.fin} disabled={etatQ === 'Terminée'} onChange={(e) => maj(i, 'fin', e.target.value)} className="max-w-44" /></Td>
+                <Td><Pill tone={etatQ === 'Terminée' ? 'neutre' : etatQ === 'En cours' ? 'encre' : 'feutre'}>{t(etatQ)}</Pill></Td>
               </tr>
             );
           })}
         </Table>
       </div>
-      {incoherent && <p className="mt-3 text-[13px] font-medium text-stylo">Les dates se chevauchent ou une séquence finit avant de commencer.</p>}
+      {incoherent && <p className="mt-3 text-[13px] font-medium text-stylo">{t('Les dates se chevauchent ou une séquence finit avant de commencer.')}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-encre-doux">Une séquence terminée ne se modifie plus.</p>
-        <Button icon={Save} disabled={!change || incoherent || envoi} onClick={enregistrer}>Enregistrer les dates</Button>
+        <p className="text-[13px] text-encre-doux">{t('Une séquence terminée ne se modifie plus.')}</p>
+        <Button icon={Save} disabled={!change || incoherent || envoi} onClick={enregistrer}>{t('Enregistrer les dates')}</Button>
       </div>
     </Bloc>
   );
@@ -179,10 +180,10 @@ export function DatesSaisieNotesServeur({ className }: { className?: string }) {
 
 function DatesSaisieServeur({ annee, className = 'mt-6' }: { annee: AnneeServeur; className?: string }) {
   return (
-    <Bloc titre="Dates de saisie des notes" icone={CalendarClock} className={className}>
-      <p className="text-sm text-encre-doux">Pour chaque trimestre, choisissez des dates par séquence ou une seule période. Le soir du dernier jour, la saisie se ferme toute seule : un élève sans note a 0. Un relevé renvoyé à l’enseignant reste corrigeable.</p>
+    <Bloc titre={t('Dates de saisie des notes')} icone={CalendarClock} className={className}>
+      <p className="text-sm text-encre-doux">{t('Pour chaque trimestre, choisissez des dates par séquence ou une seule période. Le soir du dernier jour, la saisie se ferme toute seule : un élève sans note a 0. Un relevé renvoyé à l’enseignant reste corrigeable.')}</p>
       <ul className="mt-4 flex flex-col gap-4">
-        {annee.trimestres.map((t) => <TrimestreSaisie key={t.id} trimestre={t} sequencesAnnee={annee.sequences} />)}
+        {annee.trimestres.map((tv) => <TrimestreSaisie key={tv.id} trimestre={tv} sequencesAnnee={annee.sequences} />)}
       </ul>
     </Bloc>
   );
@@ -216,7 +217,7 @@ function FormulaireSaisie({ saisie, sequencesAnnee, recharger }: { saisie: Saisi
     setEnvoi(true);
     try {
       await api(ecole(`/periodes/${saisie.trimestre.id}/saisie`), 'PUT', par === 'trimestre' ? { saisie_par: 'trimestre', ...periode } : { saisie_par: 'sequence', sequences });
-      toast(`Dates de saisie du ${nomTrimestre(saisie.trimestre.numero)} enregistrées. Les enseignants les voient tout de suite.`);
+      toast(t('Dates de saisie du {v1} enregistrées. Les enseignants les voient tout de suite.', { v1: nomTrimestre(saisie.trimestre.numero) }));
       recharger();
     } catch (x) {
       toast(message(x));
@@ -228,16 +229,16 @@ function FormulaireSaisie({ saisie, sequencesAnnee, recharger }: { saisie: Saisi
   return (
     <>
       <div className="mt-3">
-        <Segmented label={`Dates de saisie du ${nomTrimestre(saisie.trimestre.numero)}`} value={par} onChange={setPar} options={[{ value: 'sequence', label: 'Par séquence' }, { value: 'trimestre', label: 'Pour le trimestre' }]} />
+        <Segmented label={t('Dates de saisie du {v1}', { v1: nomTrimestre(saisie.trimestre.numero) })} value={par} onChange={setPar} options={[{ value: 'sequence', label: 'Par séquence' }, { value: 'trimestre', label: 'Pour le trimestre' }]} />
       </div>
       {par === 'trimestre' ? (
         <Ligne libelle="Les deux séquences" dates={periode} onChange={setPeriode} />
       ) : (
-        saisie.sequences.map((s, i) => <Ligne key={s.id} libelle={s.libelle} dates={sequences[i]} ouverte={s.saisie_ouverte ? (s.dates_saisie ? 'Ouverte' : 'Ouverte, sans dates') : ''} onChange={(d) => setSequences(sequences.map((x, j) => (j === i ? d : x)))} />)
+        saisie.sequences.map((s, i) => <Ligne key={s.id} libelle={t(s.libelle)} dates={sequences[i]} ouverte={s.saisie_ouverte ? (s.dates_saisie ? 'Ouverte' : 'Ouverte, sans dates') : ''} onChange={(d) => setSequences(sequences.map((x, j) => (j === i ? d : x)))} />)
       )}
-      {incoherent && <p className="mt-3 text-[13px] font-medium text-stylo">Chaque période a un premier et un dernier jour, et le dernier jour vient après le premier.</p>}
+      {incoherent && <p className="mt-3 text-[13px] font-medium text-stylo">{t('Chaque période a un premier et un dernier jour, et le dernier jour vient après le premier.')}</p>}
       <div className="mt-3 flex justify-end">
-        <Button size="sm" icon={Save} disabled={incoherent || envoi} onClick={enregistrer}>Enregistrer</Button>
+        <Button size="sm" icon={Save} disabled={incoherent || envoi} onClick={enregistrer}>{t('Enregistrer')}</Button>
       </div>
     </>
   );
@@ -246,10 +247,10 @@ function FormulaireSaisie({ saisie, sequencesAnnee, recharger }: { saisie: Saisi
 function Ligne({ libelle, dates, ouverte, onChange }: { libelle: string; dates: Dates; ouverte?: string; onChange: (d: Dates) => void }) {
   return (
     <div className="mt-3 grid items-end gap-3 sm:grid-cols-[1fr_11rem_11rem_10rem]">
-      <p className="text-sm font-medium">{libelle}</p>
-      <label className="text-[13px] text-encre-doux">Premier jour<Saisie type="date" value={dates.debut} onChange={(e) => onChange({ ...dates, debut: e.target.value })} className="mt-1" /></label>
-      <label className="text-[13px] text-encre-doux">Dernier jour<Saisie type="date" value={dates.fin} onChange={(e) => onChange({ ...dates, fin: e.target.value })} className="mt-1" /></label>
-      {ouverte !== undefined && <Pill tone={ouverte ? 'valide' : 'neutre'}>{ouverte || 'Fermée'}</Pill>}
+      <p className="text-sm font-medium">{t(libelle)}</p>
+      <label className="text-[13px] text-encre-doux">{t('Premier jour')}<Saisie type="date" value={dates.debut} onChange={(e) => onChange({ ...dates, debut: e.target.value })} className="mt-1" /></label>
+      <label className="text-[13px] text-encre-doux">{t('Dernier jour')}<Saisie type="date" value={dates.fin} onChange={(e) => onChange({ ...dates, fin: e.target.value })} className="mt-1" /></label>
+      {ouverte !== undefined && <Pill tone={ouverte ? 'valide' : 'neutre'}>{t(ouverte) || t('Fermée')}</Pill>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { useSecretariat, visibles } from '../secretariat/store';
 import { AppelsEnseignants } from '../secretariat/Appels';
 import { MODE_API } from '@/lib/api';
 import { AppelServeur } from './AppelServeur';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Faire l'appel (décision 038)
@@ -50,8 +51,8 @@ export function useAppels() {
   const { etat } = useSecretariat();
   const [now, setNow] = useState(maintenant);
   useEffect(() => {
-    const t = window.setInterval(() => setNow(maintenant()), 30_000);
-    return () => window.clearInterval(t);
+    const tv = window.setInterval(() => setNow(maintenant()), 30_000);
+    return () => window.clearInterval(tv);
   }, []);
   const cle = `${profil.civilite} ${profil.nom}`;
   const aujourdhui = isoJour(now);
@@ -105,12 +106,12 @@ function Choix({ id, label, aide, valeur, options, onChange, note, className }: 
   return (
     <div ref={zone} className={cn('relative min-w-0', className)}>
       <span id={`${id}-l`} className="field-label">
-        {label} {aide && <span className="font-medium text-encre-pale">· {aide}</span>}
+        {t(label)} {aide && <span className="font-medium text-encre-pale">· {t(aide)}</span>}
       </span>
       <button type="button" aria-haspopup="listbox" aria-expanded={ouvert} aria-labelledby={`${id}-l`} onClick={() => setOuvert(!ouvert)} className={cn('field-input flex cursor-pointer items-center justify-between gap-2 text-left font-semibold', ouvert && 'ring-2 ring-brand-700')}>
         <span className="truncate">{choisi?.resume ?? choisi?.label ?? '—'}</span>
         <span className="flex shrink-0 items-center gap-2">
-          {choisi && <span className="hidden sm:inline"><Pill tone={choisi.badge.tone} dot={false}>{choisi.badge.texte}</Pill></span>}
+          {choisi && <span className="hidden sm:inline"><Pill tone={choisi.badge.tone} dot={false}>{t(choisi.badge.texte)}</Pill></span>}
           <ChevronDown className={cn('size-4 text-brand-700 transition-transform', ouvert && 'rotate-180')} aria-hidden />
         </span>
       </button>
@@ -127,15 +128,15 @@ function Choix({ id, label, aide, valeur, options, onChange, note, className }: 
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5 text-[14.5px] font-bold text-encre">
                     {o.verrou ? <Lock className="size-3.5 shrink-0" aria-hidden /> : o.value === valeur ? <Check className="size-4 shrink-0 text-brand-700" aria-hidden /> : null}
-                    <span className="truncate">{o.label}</span>
+                    <span className="truncate">{t(o.label)}</span>
                   </span>
-                  <span className="block truncate text-[13px] text-encre-doux">{o.detail}</span>
+                  <span className="block truncate text-[13px] text-encre-doux">{t(o.detail)}</span>
                 </span>
-                <Pill tone={o.badge.tone} dot={false}>{o.badge.texte}</Pill>
+                <Pill tone={o.badge.tone} dot={false}>{t(o.badge.texte)}</Pill>
               </button>
             </li>
           ))}
-          {note && <li className="px-3 pb-1.5 pt-2 text-[12.5px] text-encre-pale">{note}</li>}
+          {note && <li className="px-3 pb-1.5 pt-2 text-[12.5px] text-encre-pale">{t(note)}</li>}
         </ul>
       )}
     </div>
@@ -153,7 +154,7 @@ function FaireAppelDemo() {
   const { now, setNow } = appels;
   return (
     <>
-      <Titre titre="Faire l’appel" texte="Choisissez le cours, puis marquez les absents et les retards. Chaque cours a son propre appel." />
+      <Titre titre={t('Faire l’appel')} texte={t('Choisissez le cours, puis marquez les absents et les retards. Chaque cours a son propre appel.')} />
       {/* Une heure simulée change : on repart du jour et du cours par défaut */}
       <Contenu key={simulee ? isoMinute(now) : 'reel'} {...appels} />
       <Simulation now={now} simulee={simulee} onChange={(d) => (simulerHeure(d), setNow(maintenant()))} />
@@ -201,20 +202,20 @@ function Contenu({ now, jours, appelDe, etatDe }: ReturnType<typeof useAppels>) 
     <>
       {jours.length === 0 ? (
         <section className="rounded-[22px] bg-white shadow-feuille">
-          <EmptyState icon={UserCheck} title="Aucun cours dans votre emploi du temps" text="L’appel se fait sur les cours que la secrétaire a placés dans l’emploi du temps. Rien n’y figure encore pour vous." />
+          <EmptyState icon={UserCheck} title={t('Aucun cours dans votre emploi du temps')} text="L’appel se fait sur les cours que la secrétaire a placés dans l’emploi du temps. Rien n’y figure encore pour vous." />
         </section>
       ) : (
         <>
           {!jours.some((j) => j.quand === 'aujourdhui') && (
             <p role="status" className="mb-4 flex items-start gap-2.5 rounded-2xl bg-feutre-50 px-4 py-3 text-[14.5px] text-feutre-700">
               <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>Vous n’avez <b>pas cours aujourd’hui</b> : les appels passés se consultent seulement. Le bouton <b>« Valider l’appel »</b> apparaît le jour de vos cours, dès que le cours a commencé.</span>
+              <span>{t('Vous n’avez')} <b>{t('pas cours aujourd’hui')}</b> {t(': les appels passés se consultent seulement. Le bouton')} <b>{t('« Valider l’appel »')}</b> {t('apparaît le jour de vos cours, dès que le cours a commencé.')}</span>
             </p>
           )}
           <section className="mb-5 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
             <div className="grid gap-4 md:grid-cols-[300px_minmax(0,1fr)]">
-              <Choix id="appel-jour" label="1. Jour" aide="mes jours de cours" valeur={jour?.iso ?? ''} options={optionsJours} onChange={(v) => v !== jour?.iso && demander({ jour: v })} note={sansCours.length ? `${sansCours.join(', ')} : pas de cours, ${sansCours.length > 1 ? 'ils n’apparaissent' : 'il n’apparaît'} pas.` : undefined} />
-              <Choix id="appel-cours" label="2. Choisir le cours" aide={`${jour?.cours.length ?? 0} cours ce jour`} valeur={String(cours?.id ?? '')} options={optionsCours} onChange={(v) => Number(v) !== cours?.id && demander({ jour: jour!.iso, cours: Number(v) })} />
+              <Choix id="appel-jour" label={t('1. Jour')} aide={t('mes jours de cours')} valeur={jour?.iso ?? ''} options={optionsJours} onChange={(v) => v !== jour?.iso && demander({ jour: v })} note={sansCours.length ? `${sansCours.join(', ')} : pas de cours, ${sansCours.length > 1 ? 'ils n’apparaissent' : 'il n’apparaît'} pas.` : undefined} />
+              <Choix id="appel-cours" label={t('2. Choisir le cours')} aide={t('{v1} cours ce jour', { v1: jour?.cours.length ?? 0 })} valeur={String(cours?.id ?? '')} options={optionsCours} onChange={(v) => Number(v) !== cours?.id && demander({ jour: jour!.iso, cours: Number(v) })} />
             </div>
           </section>
           {jour && cours && <Feuille key={`${cours.id}|${jour.iso}|${appelDe(cours, jour.iso)?.modifieLe ?? appelDe(cours, jour.iso)?.valideLe ?? ''}`} cours={cours} jour={jour} etatCours={etatDe(cours, jour)} appel={appelDe(cours, jour.iso)} now={now} onModifie={setModifie} />}
@@ -222,8 +223,8 @@ function Contenu({ now, jours, appelDe, etatDe }: ReturnType<typeof useAppels>) 
       )}
 
       {enAttente && (
-        <Modal title="Quitter cet appel ?" lead="Vos changements sur la liste ne sont pas encore enregistrés." onClose={() => setEnAttente(null)} footer={<><Button variant="secondary" onClick={() => setEnAttente(null)}>Rester</Button><Button variant="danger" onClick={() => (aller(enAttente), setEnAttente(null))}>Quitter sans enregistrer</Button></>}>
-          <p className="text-encre-doux">Si vous changez de jour ou de cours maintenant, les absents et retards que vous venez de marquer seront perdus.</p>
+        <Modal title={t('Quitter cet appel ?')} lead="Vos changements sur la liste ne sont pas encore enregistrés." onClose={() => setEnAttente(null)} footer={<><Button variant="secondary" onClick={() => setEnAttente(null)}>{t('Rester')}</Button><Button variant="danger" onClick={() => (aller(enAttente), setEnAttente(null))}>{t('Quitter sans enregistrer')}</Button></>}>
+          <p className="text-encre-doux">{t('Si vous changez de jour ou de cours maintenant, les absents et retards que vous venez de marquer seront perdus.')}</p>
         </Modal>
       )}
     </>
@@ -253,8 +254,8 @@ function Feuille({ cours, jour, etatCours, appel, now, onModifie }: { cours: Cre
   const enTete = (
     <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:px-6">
       <div className="min-w-0">
-        <h2 className="font-display text-xl font-bold">{cours.classe} · {cours.matiere}</h2>
-        <p className="text-sm text-encre-doux">{jour.jour} {dateCourte(jour.date)} · {cours.plage} · {cours.salle} · {eleves.length} élève{eleves.length > 1 ? 's' : ''}</p>
+        <h2 className="font-display text-xl font-bold">{t(cours.classe)} · {t(cours.matiere)}</h2>
+        <p className="text-sm text-encre-doux">{t(jour.jour)} {dateCourte(jour.date)} · {t(cours.plage)} · {t(cours.salle)} · {eleves.length} {t('élève')}{eleves.length > 1 ? 's' : ''}</p>
       </div>
       {(editable || appel) && (
         <div className="flex flex-wrap gap-2" aria-live="polite">
@@ -270,19 +271,19 @@ function Feuille({ cours, jour, etatCours, appel, now, onModifie }: { cours: Cre
     return (
       <section className="rounded-[22px] bg-white shadow-feuille">
         {enTete}
-        <EmptyState icon={Lock} title={`Ce cours n’a pas encore commencé`} text={`L’appel s’ouvrira à ${debut}, à l’heure du début du cours.`} />
+        <EmptyState icon={Lock} title={t('Ce cours n’a pas encore commencé')} text={`L’appel s’ouvrira à ${debut}, à l’heure du début du cours.`} />
       </section>
     );
   if (etatCours === 'manque')
     return (
       <section className="rounded-[22px] bg-white shadow-feuille">
         {enTete}
-        <EmptyState icon={Clock} title="Appel non fait" text="Ce jour est passé : l’appel ne peut plus être fait. La secrétaire voit ce cours comme « non fait »." />
+        <EmptyState icon={Clock} title={t('Appel non fait')} text="Ce jour est passé : l’appel ne peut plus être fait. La secrétaire voit ce cours comme « non fait »." />
       </section>
     );
 
-  const t = q.trim().toLowerCase();
-  const liste = eleves.filter((e) => !t || `${e.nom} ${e.prenom} ${e.matricule}`.toLowerCase().includes(t));
+  const tv = q.trim().toLowerCase();
+  const liste = eleves.filter((e) => !tv || `${e.nom} ${e.prenom} ${e.matricule}`.toLowerCase().includes(tv));
   const marquer = (id: number, statut: Marque['statut']) =>
     setMarques((m) => {
       const n = { ...m };
@@ -305,18 +306,18 @@ function Feuille({ cours, jour, etatCours, appel, now, onModifie }: { cours: Cre
       <div className="flex flex-col gap-3 border-t border-papier-ligne/70 bg-papier px-5 py-3 text-[14px] text-encre-doux sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>
           {!editable ? (
-            <><Lock className="mr-1 inline size-3.5" aria-hidden />Appel du {jour.jour.toLowerCase()}, validé à {appel!.valideLe.slice(11, 16)}{appel!.modifieLe ? `, corrigé à ${appel!.modifieLe.slice(11, 16)}` : ''}. Verrouillé : consultation seulement.</>
+            <><Lock className="mr-1 inline size-3.5" aria-hidden />{t('Appel du')} {jour.jour.toLowerCase()}{t(', validé à')} {appel!.valideLe.slice(11, 16)}{appel!.modifieLe ? t(', corrigé à {v1}', { v1: appel!.modifieLe.slice(11, 16) }) : ''}{t('. Verrouillé : consultation seulement.')}</>
           ) : appel ? (
-            <>Appel validé à <b className="text-encre">{appel.valideLe.slice(11, 16)}</b>{appel.modifieLe ? `, corrigé à ${appel.modifieLe.slice(11, 16)}` : ''}. Vous pouvez le corriger jusqu’à ce soir.</>
+            <>{t('Appel validé à')} <b className="text-encre">{appel.valideLe.slice(11, 16)}</b>{appel.modifieLe ? t(', corrigé à {v1}', { v1: appel.modifieLe.slice(11, 16) }) : ''}{t('. Vous pouvez le corriger jusqu’à ce soir.')}</>
           ) : (
-            <>Tous les élèves sont <b className="text-encre">présents</b> au départ : touchez seulement les absents et les retards.</>
+            <>{t('Tous les élèves sont')} <b className="text-encre">{t('présents')}</b> {t('au départ : touchez seulement les absents et les retards.')}</>
           )}
         </p>
-        {eleves.length > 8 && <SearchInput value={q} onChange={setQ} label="Chercher un élève" placeholder="Chercher un élève" className="sm:max-w-64" />}
+        {eleves.length > 8 && <SearchInput value={q} onChange={setQ} label={t('Chercher un élève')} placeholder={t('Chercher un élève')} className="sm:max-w-64" />}
       </div>
 
       {eleves.length === 0 ? (
-        <EmptyState icon={UserCheck} title="Aucun élève inscrit" text="Cette classe n’a pas encore d’élève inscrit." />
+        <EmptyState icon={UserCheck} title={t('Aucun élève inscrit')} text="Cette classe n’a pas encore d’élève inscrit." />
       ) : (
         <ul>
           {liste.map((e) => {
@@ -326,35 +327,35 @@ function Feuille({ cours, jour, etatCours, appel, now, onModifie }: { cours: Cre
               <li key={e.id} className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-papier-ligne/70 px-4 py-3 sm:flex-nowrap sm:px-6', s === 'absent' && 'bg-stylo-50/60', s === 'retard' && 'bg-orange-50/60')}>
                 <span className="w-6 shrink-0 text-[13px] text-encre-pale chiffres">{eleves.indexOf(e) + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{e.nom} {e.prenom}</p>
-                  <p className="text-[12.5px] text-encre-pale chiffres">{e.matricule}</p>
+                  <p className="truncate font-semibold">{t(e.nom)} {t(e.prenom)}</p>
+                  <p className="text-[12.5px] text-encre-pale chiffres">{t(e.matricule)}</p>
                 </div>
                 {s === 'retard' && (
                   <label className="shrink-0">
-                    <span className="sr-only">Minutes de retard de {e.nom} {e.prenom}</span>
+                    <span className="sr-only">{t('Minutes de retard de')} {t(e.nom)} {t(e.prenom)}</span>
                     <select disabled={!editable} value={m!.minutes} onChange={(ev) => setMarques((x) => ({ ...x, [e.id]: { statut: 'retard', minutes: Number(ev.target.value) } }))} className="h-9 rounded-lg border border-orange/40 bg-white px-2 text-[13.5px] font-semibold text-orange disabled:opacity-70">
-                      {MINUTES_RETARD.map((n) => <option key={n} value={n}>{n} min</option>)}
+                      {MINUTES_RETARD.map((n) => <option key={n} value={n}>{n} {t('min')}</option>)}
                     </select>
                   </label>
                 )}
-                <div role="radiogroup" aria-label={`Présence de ${e.nom} ${e.prenom}`} className="ml-auto flex shrink-0 gap-1.5 max-sm:w-full max-sm:pl-9">
+                <div role="radiogroup" aria-label={t('Présence de {nom} {prenom}', { nom: e.nom, prenom: e.prenom })} className="ml-auto flex shrink-0 gap-1.5 max-sm:w-full max-sm:pl-9">
                   {([['present', 'Présent', 'bg-valide text-white'], ['absent', 'Absent', 'bg-stylo text-white'], ['retard', 'Retard', 'bg-orange text-white']] as const).map(([v, l, actif]) => (
                     <button key={v} type="button" role="radio" aria-checked={s === v} disabled={!editable} onClick={() => marquer(e.id, v)} className={cn('min-h-10 flex-1 rounded-[9px] px-3 text-[13.5px] font-semibold transition-colors sm:flex-none', s === v ? actif : 'bg-papier-2 text-encre-doux', editable ? 'cursor-pointer' : 'cursor-not-allowed opacity-55', editable && s !== v && 'hover:bg-papier-ligne')}>
-                      {l}
+                      {t(l)}
                     </button>
                   ))}
                 </div>
               </li>
             );
           })}
-          {liste.length === 0 && <li className="border-t border-papier-ligne/70 px-6 py-6 text-center text-sm text-encre-doux">Aucun élève ne correspond à « {q} ».</li>}
+          {liste.length === 0 && <li className="border-t border-papier-ligne/70 px-6 py-6 text-center text-sm text-encre-doux">{t('Aucun élève ne correspond à «')} {t(q)} ».</li>}
         </ul>
       )}
 
       {editable && eleves.length > 0 && (
         <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-b-[22px] border-t border-papier-ligne bg-white px-5 py-4 sm:px-6">
-          <p className="text-[13.5px] text-encre-doux">{eleves.length} élèves · vous pourrez corriger cet appel jusqu’à la fin de la journée.</p>
-          <Button icon={Check} onClick={valider} disabled={!!appel && !modifie}>{appel ? 'Enregistrer la correction' : 'Valider l’appel'}</Button>
+          <p className="text-[13.5px] text-encre-doux">{eleves.length} {t('élèves · vous pourrez corriger cet appel jusqu’à la fin de la journée.')}</p>
+          <Button icon={Check} onClick={valider} disabled={!!appel && !modifie}>{appel ? t('Enregistrer la correction') : t('Valider l’appel')}</Button>
         </div>
       )}
     </section>
@@ -388,32 +389,31 @@ function Simulation({ now, simulee, onChange }: { now: Date; simulee: boolean; o
   return (
     <aside className="mt-10 border-t border-dashed border-papier-ligne pt-4 text-[13.5px] text-encre-doux">
       <button type="button" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} className="flex cursor-pointer items-center gap-2 font-semibold text-encre-doux hover:text-brand-700">
-        <FlaskConical className="size-4" aria-hidden />Démonstration : changer le jour et l’heure{simulee && <span className="font-normal"> · heure simulée</span>}
+        <FlaskConical className="size-4" aria-hidden />{t('Démonstration : changer le jour et l’heure')}{simulee && <span className="font-normal"> {t('· heure simulée')}</span>}
         <ChevronDown className={cn('size-4 transition-transform', ouvert && 'rotate-180')} aria-hidden />
       </button>
       {ouvert && (
         <div className="mt-3 rounded-[18px] border border-dashed border-papier-ligne bg-white/60 p-4">
           <p>
-            Ce réglage existe seulement dans la démonstration et <b className="text-encre">disparaîtra avec le serveur</b>. Il permet d’essayer l’appel un jour de cours, à une heure où le cours a commencé.
-            Heure utilisée : <b className="text-encre">{joursSemaine[(now.getDay() + 6) % 7] ?? (now.getDay() === 0 ? 'Dimanche' : 'Samedi')} {dateCourte(now)}, {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</b>
-            {simulee ? ' (simulée).' : ' (heure réelle).'}
+            {t('Ce réglage existe seulement dans la démonstration et')} <b className="text-encre">{t('disparaîtra avec le serveur')}</b>{t('. Il permet d’essayer l’appel un jour de cours, à une heure où le cours a commencé. Heure utilisée :')} <b className="text-encre">{t(joursSemaine[(now.getDay() + 6) % 7]) ?? (now.getDay() === 0 ? t('Dimanche') : t('Samedi'))} {dateCourte(now)}, {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</b>
+            {simulee ? t(' (simulée).') : t(' (heure réelle).')}
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1">
-              <span className="text-[12.5px] font-semibold text-encre">Jour</span>
+              <span className="text-[12.5px] font-semibold text-encre">{t('Jour')}</span>
               <select value={jour} onChange={(e) => setJour(e.target.value)} className="h-10 rounded-lg border border-papier-ligne bg-white px-2 text-encre">
                 {!jours.some((j) => isoJour(j.d) === jour) && <option value={jour} disabled>—</option>}
-                {jours.map((j) => <option key={j.nom} value={isoJour(j.d)}>{j.nom} {dateCourte(j.d)}</option>)}
+                {jours.map((j) => <option key={j.nom} value={isoJour(j.d)}>{t(j.nom)} {dateCourte(j.d)}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[12.5px] font-semibold text-encre">Heure</span>
+              <span className="text-[12.5px] font-semibold text-encre">{t('Heure')}</span>
               <select value={heure} onChange={(e) => setHeure(e.target.value)} className="h-10 rounded-lg border border-papier-ligne bg-white px-2 text-encre">
-                {heures.map((h) => <option key={h}>{h}</option>)}
+                {heures.map((h) => <option key={h} value={h}>{t(h)}</option>)}
               </select>
             </label>
-            <Button size="sm" variant="secondary" onClick={appliquer} disabled={!jours.some((j) => isoJour(j.d) === jour)}>Simuler</Button>
-            {simulee && <Button size="sm" variant="ghost" onClick={() => onChange(null)}>Revenir à l’heure réelle</Button>}
+            <Button size="sm" variant="secondary" onClick={appliquer} disabled={!jours.some((j) => isoJour(j.d) === jour)}>{t('Simuler')}</Button>
+            {simulee && <Button size="sm" variant="ghost" onClick={() => onChange(null)}>{t('Revenir à l’heure réelle')}</Button>}
           </div>
         </div>
       )}
@@ -424,6 +424,6 @@ function Simulation({ now, simulee, onChange }: { now: Date; simulee: boolean; o
 /** Titulaire : les appels de sa classe principale, en consultation seulement. */
 export function AppelsClasse() {
   const { titulaire } = useEnseignant();
-  if (!titulaire) return <EmptyState icon={Lock} title="Réservé au titulaire" text="Cette page montre les appels de la classe principale du titulaire." />;
+  if (!titulaire) return <EmptyState icon={Lock} title={t('Réservé au titulaire')} text="Cette page montre les appels de la classe principale du titulaire." />;
   return <AppelsEnseignants lectureSeule classe={titulaire} />;
 }

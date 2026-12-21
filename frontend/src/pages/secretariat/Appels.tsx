@@ -11,6 +11,7 @@ import { useSecretariat, visibles } from './store';
 import { chemin, dateFr, Liste, nomEleve } from './commun';
 import { MODE_API } from '@/lib/api';
 import { SuiviAppelsServeur } from './PresencesServeur';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Appels des enseignants (décision 038)
@@ -38,10 +39,10 @@ export function OngletsPresence() {
   const aJustifier = visibles(etat.absences).filter((a) => a.statut !== 'justifiee').length;
   const onglet = ({ isActive }: { isActive: boolean }) => cn('-mb-px inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-[15px] font-semibold', isActive ? 'border-brand-700 text-brand-800' : 'border-transparent text-encre-doux hover:text-encre');
   return (
-    <nav aria-label="Présences" className="mb-6 flex gap-2 border-b border-papier-ligne">
-      <NavLink to={chemin('/appels')} className={onglet}>Appels des enseignants</NavLink>
+    <nav aria-label={t('Présences')} className="mb-6 flex gap-2 border-b border-papier-ligne">
+      <NavLink to={chemin('/appels')} className={onglet}>{t('Appels des enseignants')}</NavLink>
       <NavLink to={chemin('/absences')} className={onglet}>
-        Absences et retards {aJustifier > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white">{aJustifier}</span>}
+        {t('Absences et retards')} {aJustifier > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white">{aJustifier}</span>}
       </NavLink>
     </nav>
   );
@@ -56,8 +57,8 @@ function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { l
   const toast = useToast();
   const [now, setNow] = useState(maintenant);
   useEffect(() => {
-    const t = window.setInterval(() => setNow(maintenant()), 30_000);
-    return () => window.clearInterval(t);
+    const tv = window.setInterval(() => setNow(maintenant()), 30_000);
+    return () => window.clearInterval(tv);
   }, []);
   const aujourdhui = isoJour(now);
   // Le week-end, on ouvre le dernier jour de classe
@@ -110,7 +111,7 @@ function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { l
 
   const relancer = (l: (typeof lignes)[number]) => {
     journaliser({ operation: 'Relance', module: 'Appels', element: `${l.prof} · ${l.c.classe} · ${l.c.matiere} · ${l.c.plage}`, elementId: l.c.id, apres: 'Rappel envoyé à l’enseignant' });
-    toast(`Rappel envoyé à ${l.prof}.`);
+    toast(t('Rappel envoyé à {prof}.', { prof: l.prof }));
   };
 
   const imprimerJour = () =>
@@ -126,30 +127,30 @@ function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { l
   return (
     <>
       <Titre
-        titre={titulaire ? `Appels de la ${classeFixe}` : 'Appels des enseignants'}
-        texte={titulaire ? 'Chaque cours de votre classe principale a son appel, fait par l’enseignant du cours. Vous consultez seulement.' : 'Chaque cours de l’emploi du temps a son appel. Voyez qui l’a fait, quand, et les élèves signalés.'}
-        action={<Button variant="secondary" icon={Printer} onClick={imprimerJour} disabled={!lignes.length}>Imprimer</Button>}
+        titre={titulaire ? t('Appels de la {classeFixe}', { classeFixe }) : t('Appels des enseignants')}
+        texte={titulaire ? t('Chaque cours de votre classe principale a son appel, fait par l’enseignant du cours. Vous consultez seulement.') : t('Chaque cours de l’emploi du temps a son appel. Voyez qui l’a fait, quand, et les élèves signalés.')}
+        action={<Button variant="secondary" icon={Printer} onClick={imprimerJour} disabled={!lignes.length}>{t('Imprimer')}</Button>}
       />
       {!titulaire && <OngletsPresence />}
 
       <section className="mb-5 grid gap-4 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <span id="ap-jour" className="field-label">{titulaire ? 'Jour' : '1. Jour'}</span>
+          <span id="ap-jour" className="field-label">{titulaire ? t('Jour') : t('1. Jour')}</span>
           <div className="flex items-center gap-2" role="group" aria-labelledby="ap-jour">
-            <button type="button" onClick={() => decaler(-1)} aria-label="Jour de classe précédent" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-papier-ligne bg-white hover:bg-papier"><ChevronLeft className="size-4" aria-hidden /></button>
-            <input type="date" value={date} onChange={(e) => e.target.value && (setDate(e.target.value), setOuvert(null))} aria-label="Date" className="field-input min-w-0 flex-1" />
-            <button type="button" onClick={() => decaler(1)} aria-label="Jour de classe suivant" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-papier-ligne bg-white hover:bg-papier"><ChevronRight className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => decaler(-1)} aria-label={t('Jour de classe précédent')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-papier-ligne bg-white hover:bg-papier"><ChevronLeft className="size-4" aria-hidden /></button>
+            <input type="date" value={date} onChange={(e) => e.target.value && (setDate(e.target.value), setOuvert(null))} aria-label={t('Date')} className="field-input min-w-0 flex-1" />
+            <button type="button" onClick={() => decaler(1)} aria-label={t('Jour de classe suivant')} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] border border-papier-ligne bg-white hover:bg-papier"><ChevronRight className="size-4" aria-hidden /></button>
           </div>
-          <p className="mt-1.5 text-[13px] text-encre-doux">{jour ?? (d.getDay() === 0 ? 'Dimanche' : 'Samedi')} {dateFr(date)}{date === aujourdhui ? ' · aujourd’hui' : ''}</p>
+          <p className="mt-1.5 text-[13px] text-encre-doux">{jour ?? (d.getDay() === 0 ? t('Dimanche') : t('Samedi'))} {dateFr(date)}{date === aujourdhui ? t(' · aujourd’hui') : ''}</p>
         </div>
         {!titulaire && (
           <>
             <label className="min-w-0">
-              <span className="field-label">2. Classe</span>
+              <span className="field-label">{t('2. Classe')}</span>
               <Liste value={classe} onChange={(e) => (setClasse(e.target.value), setOuvert(null))} options={['Toutes', ...visibles(etat.classes).map((c) => c.nom)]} />
             </label>
             <label className="min-w-0">
-              <span className="field-label">3. Enseignant</span>
+              <span className="field-label">{t('3. Enseignant')}</span>
               <Liste value={prof} onChange={(e) => (setProf(e.target.value), setOuvert(null))} options={['Tous', ...profs.map((p) => `${p.civilite} ${p.nom} ${p.prenom}`)]} />
             </label>
           </>
@@ -157,17 +158,17 @@ function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { l
       </section>
 
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Chiffre label="Cours ce jour" valeur={String(lignes.length)} icone={CalendarCheck2} />
-        <Chiffre label="Appels faits" valeur={String(lignes.filter((l) => l.a).length)} icone={UserCheck} ton="valide" />
-        <Chiffre label="Non faits" valeur={String(lignes.filter((l) => l.e === 'non_fait' || l.e === 'en_retard').length)} icone={Lock} ton="stylo" detail={lignes.some((l) => l.e === 'en_retard') ? `dont ${lignes.filter((l) => l.e === 'en_retard').length} en cours` : undefined} />
-        <Chiffre label="Absents · retards" valeur={`${nbAbs} · ${signales.length - nbAbs}`} icone={CalendarCheck2} ton="feutre" />
+        <Chiffre label={t('Cours ce jour')} valeur={String(lignes.length)} icone={CalendarCheck2} />
+        <Chiffre label={t('Appels faits')} valeur={String(lignes.filter((l) => l.a).length)} icone={UserCheck} ton="valide" />
+        <Chiffre label={t('Non faits')} valeur={String(lignes.filter((l) => l.e === 'non_fait' || l.e === 'en_retard').length)} icone={Lock} ton="stylo" detail={lignes.some((l) => l.e === 'en_retard') ? `dont ${lignes.filter((l) => l.e === 'en_retard').length} en cours` : undefined} />
+        <Chiffre label={t('Absents · retards')} valeur={`${nbAbs} · ${signales.length - nbAbs}`} icone={CalendarCheck2} ton="feutre" />
       </div>
 
       <section className="rounded-[22px] bg-white shadow-feuille">
         {!jour ? (
-          <EmptyState icon={CalendarCheck2} title="Pas de cours ce jour" text="Le samedi et le dimanche, l’emploi du temps n’a pas de cours. Choisissez un jour de classe." />
+          <EmptyState icon={CalendarCheck2} title={t('Pas de cours ce jour')} text="Le samedi et le dimanche, l’emploi du temps n’a pas de cours. Choisissez un jour de classe." />
         ) : lignes.length === 0 ? (
-          <EmptyState icon={CalendarCheck2} title="Aucun cours" text={titulaire ? 'L’emploi du temps de votre classe n’a pas de cours ce jour-là.' : 'Aucun cours ne correspond à ces critères dans l’emploi du temps.'} />
+          <EmptyState icon={CalendarCheck2} title={t('Aucun cours')} text={titulaire ? 'L’emploi du temps de votre classe n’a pas de cours ce jour-là.' : 'Aucun cours ne correspond à ces critères dans l’emploi du temps.'} />
         ) : (
           <Table caption={`Appels du ${dateFr(date)}`} head={['Horaire', 'Classe · cours', 'Enseignant', 'Appel', 'Signalés', { label: 'Actions', sr: true }]} minWidth={920}>
             {lignes.map((l) => {
@@ -175,22 +176,22 @@ function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { l
               return (
                 <Fragment key={l.c.id}>
                   <tr className={cn(ouvert === l.c.id && 'bg-brand-50/50')}>
-                    <Td className="whitespace-nowrap font-semibold chiffres">{l.c.plage}</Td>
-                    <Td><p className="font-bold">{l.c.classe}</p><p className="text-[13px] text-encre-doux">{l.c.matiere} · {l.c.salle}</p></Td>
-                    <Td>{l.prof}</Td>
+                    <Td className="whitespace-nowrap font-semibold chiffres">{t(l.c.plage)}</Td>
+                    <Td><p className="font-bold">{t(l.c.classe)}</p><p className="text-[13px] text-encre-doux">{t(l.c.matiere)} · {t(l.c.salle)}</p></Td>
+                    <Td>{t(l.prof)}</Td>
                     <Td>
-                      <Pill tone={pastille[l.e].tone}>{l.a ? `Fait à ${l.a.valideLe.slice(11, 16)}` : pastille[l.e].texte}</Pill>
-                      {l.a?.modifieLe && <p className="mt-1 text-xs text-encre-doux">corrigé à {l.a.modifieLe.slice(11, 16)}</p>}
-                      {r && !l.a && <p className="mt-1 text-xs text-encre-doux">relancé à {r.quand.slice(11, 16)}</p>}
+                      <Pill tone={pastille[l.e].tone}>{l.a ? t('Fait à {v1}', { v1: l.a.valideLe.slice(11, 16) }) : t(pastille[l.e].texte)}</Pill>
+                      {l.a?.modifieLe && <p className="mt-1 text-xs text-encre-doux">{t('corrigé à')} {l.a.modifieLe.slice(11, 16)}</p>}
+                      {r && !l.a && <p className="mt-1 text-xs text-encre-doux">{t('relancé à')} {r.quand.slice(11, 16)}</p>}
                     </Td>
-                    <Td className={cn(l.a?.signales.length ? 'text-stylo-700' : 'text-encre-doux')}>{l.a ? resume(l.a) || 'Aucun absent' : '—'}</Td>
+                    <Td className={cn(l.a?.signales.length ? 'text-stylo-700' : 'text-encre-doux')}>{l.a ? resume(l.a) || t('Aucun absent') : '—'}</Td>
                     <Td className="text-right">
                       {l.a ? (
                         <button type="button" aria-expanded={ouvert === l.c.id} onClick={() => setOuvert(ouvert === l.c.id ? null : l.c.id)} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-[9px] border border-papier-ligne px-3 text-[13.5px] font-semibold text-brand-800 hover:bg-papier">
-                          {ouvert === l.c.id ? 'Fermer' : 'Voir l’appel'} <ChevronDown className={cn('size-4 transition-transform', ouvert === l.c.id && 'rotate-180')} aria-hidden />
+                          {ouvert === l.c.id ? t('Fermer') : t('Voir l’appel')} <ChevronDown className={cn('size-4 transition-transform', ouvert === l.c.id && 'rotate-180')} aria-hidden />
                         </button>
                       ) : !lectureSeule && date === aujourdhui && (l.e === 'en_retard' || l.e === 'non_fait') ? (
-                        <Button size="sm" variant="quiet" icon={BellRing} onClick={() => relancer(l)}>{r ? 'Relancer encore' : 'Relancer'}</Button>
+                        <Button size="sm" variant="quiet" icon={BellRing} onClick={() => relancer(l)}>{r ? t('Relancer encore') : t('Relancer')}</Button>
                       ) : null}
                     </Td>
                   </tr>
@@ -209,10 +210,10 @@ function AppelsEnseignantsDemo({ lectureSeule = false, classe: classeFixe }: { l
       </section>
       <p className="mt-4 text-[13.5px] text-encre-doux">
         {titulaire
-          ? 'Les absences sont justifiées par la secrétaire. Vous ne pouvez rien modifier ici.'
+          ? t('Les absences sont justifiées par la secrétaire. Vous ne pouvez rien modifier ici.')
           : lectureSeule
-            ? 'Consultation seulement. Les absences sont justifiées par la secrétaire dans « Absences et retards ».'
-            : 'Les absences signalées pendant l’appel arrivent dans « Absences et retards » pour être justifiées. La secrétaire consulte les appels, elle ne les modifie pas.'}
+            ? t('Consultation seulement. Les absences sont justifiées par la secrétaire dans « Absences et retards ».')
+            : t('Les absences signalées pendant l’appel arrivent dans « Absences et retards » pour être justifiées. La secrétaire consulte les appels, elle ne les modifie pas.')}
       </p>
     </>
   );
@@ -235,7 +236,7 @@ function DetailAppel({ appel, prof, lectureSeule }: { appel: Appel; prof: string
   return (
     <div className="rounded-2xl bg-white p-4 ring-1 ring-papier-ligne">
       <p className="mb-3 text-[13.5px] text-encre-doux">
-        Appel de <b className="text-encre">{prof}</b> · validé à {appel.valideLe.slice(11, 16)}{appel.modifieLe ? `, corrigé à ${appel.modifieLe.slice(11, 16)}` : ''} · {pluriel(appel.effectif - appel.signales.length, 'présent')} sur {appel.effectif}
+        {t('Appel de')} <b className="text-encre">{t(prof)}</b> {t('· validé à')} {appel.valideLe.slice(11, 16)}{appel.modifieLe ? t(', corrigé à {v1}', { v1: appel.modifieLe.slice(11, 16) }) : ''} · {pluriel(appel.effectif - appel.signales.length, 'présent')} {t('sur')} {appel.effectif}
       </p>
       <ul className="grid gap-x-6 sm:grid-cols-2">
         {eleves.map((e) => {
@@ -243,11 +244,11 @@ function DetailAppel({ appel, prof, lectureSeule }: { appel: Appel; prof: string
           const a = s && absence(e.id);
           return (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-papier-ligne/70 py-2">
-              <span className="min-w-0"><span className="font-semibold">{nomEleve(e)}</span> <span className="text-[12.5px] text-encre-pale chiffres">{e.matricule}</span></span>
+              <span className="min-w-0"><span className="font-semibold">{nomEleve(e)}</span> <span className="text-[12.5px] text-encre-pale chiffres">{t(e.matricule)}</span></span>
               <span className="flex flex-wrap items-center gap-1.5">
-                {!s ? <Pill tone="valide" dot={false}>Présent</Pill> : s.statut === 'absent' ? <Pill tone="stylo" dot={false}>Absent</Pill> : <Pill tone="orange" dot={false}>Retard {s.minutes} min</Pill>}
-                {a && <Pill tone={lib[a.statut][1]} dot={false}>{lib[a.statut][0]}</Pill>}
-                {a && !lectureSeule && a.statut !== 'justifiee' && <Link to={chemin('/absences')} className="text-[13px] font-semibold text-brand-700 hover:underline">Justifier →</Link>}
+                {!s ? <Pill tone="valide" dot={false}>{t('Présent')}</Pill> : s.statut === 'absent' ? <Pill tone="stylo" dot={false}>{t('Absent')}</Pill> : <Pill tone="orange" dot={false}>{t('Retard')} {s.minutes} {t('min')}</Pill>}
+                {a && <Pill tone={lib[a.statut][1]} dot={false}>{t(lib[a.statut][0])}</Pill>}
+                {a && !lectureSeule && a.statut !== 'justifiee' && <Link to={chemin('/absences')} className="text-[13px] font-semibold text-brand-700 hover:underline">{t('Justifier →')}</Link>}
               </span>
             </li>
           );

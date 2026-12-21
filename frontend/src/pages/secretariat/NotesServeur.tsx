@@ -12,6 +12,7 @@ import { anneeActive, chargerAnnees, chargerClasses, type ClasseServeur, type Pe
 import { OngletsSequences } from '../enseignant/MesNotesServeur';
 import { DatesSaisieNotes } from './DatesSaisie';
 import { Champ, dateFr, Liste, Saisie, useDroit } from './commun';
+import { t } from '@/lib/langue';
 
 /* Relevés de notes, validation, bulletins et modèle de bulletin en mode serveur (branchement du lot 4). */
 
@@ -60,25 +61,25 @@ export function RelevesServeur({ sansTitre = false }: { sansTitre?: boolean }) {
 
   return (
     <>
-      {!sansTitre && <Titre titre="Notes et validation" texte="Vérifiez les notes envoyées par les enseignants, validez-les ou demandez une correction." />}
-      {sequences === null ? <p className="text-sm text-encre-doux">Chargement…</p> : sequences.length === 0 ? (
-        <EmptyState icon={FileText} title="Pas d’année en cours" text="Ouvrez d’abord l’année scolaire et ses séquences." />
+      {!sansTitre && <Titre titre={t('Notes et validation')} texte={t('Vérifiez les notes envoyées par les enseignants, validez-les ou demandez une correction.')} />}
+      {sequences === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : sequences.length === 0 ? (
+        <EmptyState icon={FileText} title={t('Pas d’année en cours')} text="Ouvrez d’abord l’année scolaire et ses séquences." />
       ) : (
         <>
           <OngletsSequences sequences={sequences} choisie={choisie} onChoisir={setChoisie} />
-          <div className="mb-4 max-w-xs"><Champ label="Classe"><Liste value={classe} onChange={(e) => setClasse(e.target.value)} options={[{ value: '', label: 'Toutes' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ></div>
-          {lignes === null ? <p className="text-sm text-encre-doux">Chargement…</p> : lignes.length === 0 ? (
-            <EmptyState icon={FileText} title="Aucun relevé" text="Aucune matière pour ce choix." />
+          <div className="mb-4 max-w-xs"><Champ label={t('Classe')}><Liste value={classe} onChange={(e) => setClasse(e.target.value)} options={[{ value: '', label: 'Toutes' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ></div>
+          {lignes === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : lignes.length === 0 ? (
+            <EmptyState icon={FileText} title={t('Aucun relevé')} text="Aucune matière pour ce choix." />
           ) : (
             <Table caption="Relevés de notes" head={['Classe', 'Matière', 'Enseignant', 'État', 'Notes', '']}>
               {lignes.map((l) => (
                 <tr key={l.matiere.id}>
-                  <Td className="font-semibold">{l.classe.nom}</Td>
-                  <Td>{l.matiere.nom}</Td>
-                  <Td>{l.enseignant?.nom ?? <span className="text-encre-doux">Aucun</span>}</Td>
-                  <Td><Pill tone={ETATS_RELEVE[l.etat].ton}>{ETATS_RELEVE[l.etat].label}</Pill></Td>
+                  <Td className="font-semibold">{t(l.classe.nom)}</Td>
+                  <Td>{t(l.matiere.nom)}</Td>
+                  <Td>{l.enseignant?.nom ?? <span className="text-encre-doux">{t('Aucun')}</span>}</Td>
+                  <Td><Pill tone={ETATS_RELEVE[l.etat].ton}>{t(ETATS_RELEVE[l.etat].label)}</Pill></Td>
                   <Td className="chiffres">{l.notes_envoyees} / {l.notes_attendues}</Td>
-                  <Td className="text-right">{l.evaluations > 0 && <Button size="sm" variant="secondary" icon={Eye} onClick={() => setOuvert(l)}>Voir</Button>}</Td>
+                  <Td className="text-right">{l.evaluations > 0 && <Button size="sm" variant="secondary" icon={Eye} onClick={() => setOuvert(l)}>{t('Voir')}</Button>}</Td>
                 </tr>
               ))}
             </Table>
@@ -108,23 +109,23 @@ function FicheReleve({ ligne, sequenceId, onClose, onChange }: { ligne: LigneRel
   const actions = peut('notes.valider') && d && (d.etat === 'soumise' || d.etat === 'validee');
   const pied = (
     <>
-      <Button variant="secondary" disabled={occupe} onClick={onClose}>Fermer</Button>
-      {actions && d.etat === 'soumise' && <Button variant="secondary" icon={X} disabled={occupe} onClick={() => setMotif({ quoi: 'corriger', texte: '' })}>Demander une correction</Button>}
-      {actions && d.etat === 'validee' && <Button variant="secondary" icon={RotateCcw} disabled={occupe} onClick={() => setMotif({ quoi: 'rouvrir', texte: '' })}>Rouvrir</Button>}
-      {actions && d.etat === 'soumise' && <Button variant="success" icon={Check} disabled={occupe} onClick={() => agir(async () => (await validerReleve(m, sequenceId)).message, 'Validation impossible.')}>Valider</Button>}
+      <Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Fermer')}</Button>
+      {actions && d.etat === 'soumise' && <Button variant="secondary" icon={X} disabled={occupe} onClick={() => setMotif({ quoi: 'corriger', texte: '' })}>{t('Demander une correction')}</Button>}
+      {actions && d.etat === 'validee' && <Button variant="secondary" icon={RotateCcw} disabled={occupe} onClick={() => setMotif({ quoi: 'rouvrir', texte: '' })}>{t('Rouvrir')}</Button>}
+      {actions && d.etat === 'soumise' && <Button variant="success" icon={Check} disabled={occupe} onClick={() => agir(async () => (await validerReleve(m, sequenceId)).message, 'Validation impossible.')}>{t('Valider')}</Button>}
     </>
   );
 
   return (
     <Modal width="max-w-4xl" title={`${ligne.matiere.nom} · ${ligne.classe.nom}`} lead={d ? ETATS_RELEVE[d.etat].label : undefined} onClose={() => !occupe && onClose()} footer={pied}>
-      {!d ? <p className="text-sm text-encre-doux">Chargement…</p> : (
+      {!d ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-encre-doux"><th className="py-2 pr-3 font-semibold">Élève</th>{d.evaluations.map((e) => <th key={e.id} className="px-2 py-2 text-right font-semibold">{e.libelle}<span className="block text-xs font-normal">sur {virgule(e.note_sur)}</span></th>)}</tr></thead>
+            <thead><tr className="text-left text-encre-doux"><th className="py-2 pr-3 font-semibold">{t('Élève')}</th>{d.evaluations.map((e) => <th key={e.id} className="px-2 py-2 text-right font-semibold">{t(e.libelle)}<span className="block text-xs font-normal">{t('sur')} {virgule(e.note_sur)}</span></th>)}</tr></thead>
             <tbody className="divide-y divide-papier-ligne">
               {d.eleves.map((el) => (
                 <tr key={el.inscription_id}>
-                  <td className="py-2 pr-3 font-semibold">{el.eleve.nom} {el.eleve.prenom}</td>
+                  <td className="py-2 pr-3 font-semibold">{t(el.eleve.nom)} {t(el.eleve.prenom)}</td>
                   {d.evaluations.map((e) => { const n = el.notes.find((x) => x.evaluation_id === e.id); return <td key={e.id} className="px-2 py-2 text-right chiffres">{n ? virgule(n.valeur) : '—'}</td>; })}
                 </tr>
               ))}
@@ -134,10 +135,10 @@ function FicheReleve({ ligne, sequenceId, onClose, onChange }: { ligne: LigneRel
       )}
       {motif && (
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <Champ label={motif.quoi === 'corriger' ? 'Que faut-il corriger ?' : 'Pourquoi rouvrir ?'} className="flex-1"><Saisie value={motif.texte} maxLength={500} onChange={(e) => setMotif({ ...motif, texte: e.target.value })} placeholder="Exemple : une note manque" /></Champ>
+          <Champ label={motif.quoi === 'corriger' ? t('Que faut-il corriger ?') : t('Pourquoi rouvrir ?')} className="flex-1"><Saisie value={motif.texte} maxLength={500} onChange={(e) => setMotif({ ...motif, texte: e.target.value })} placeholder={t('Exemple : une note manque')} /></Champ>
           <Button variant="danger" disabled={!motif.texte.trim() || occupe}
             onClick={() => agir(async () => (motif.quoi === 'corriger' ? await corrigerReleve(m, sequenceId, motif.texte.trim()) : await rouvrirReleve(m, sequenceId, motif.texte.trim())).message, 'Action impossible.')}>
-            {motif.quoi === 'corriger' ? 'Renvoyer à l’enseignant' : 'Rouvrir le relevé'}
+            {motif.quoi === 'corriger' ? t('Renvoyer à l’enseignant') : t('Rouvrir le relevé')}
           </Button>
         </div>
       )}
@@ -161,9 +162,9 @@ export function BulletinsServeur() {
     let actif = true;
     chargerAnnees().then((l) => {
       if (!actif) return;
-      const t = anneeActive(l)?.trimestres ?? [];
-      setTrimestres(t);
-      setF((x) => ({ ...x, trimestre: x.trimestre || String(t[0]?.id ?? '') }));
+      const tv = anneeActive(l)?.trimestres ?? [];
+      setTrimestres(tv);
+      setF((x) => ({ ...x, trimestre: x.trimestre || String(tv[0]?.id ?? '') }));
     }).catch(() => actif && setTrimestres([]));
     return () => { actif = false; };
   }, []);
@@ -178,35 +179,35 @@ export function BulletinsServeur() {
   }, [classeId, f.trimestre, version, toast]);
 
   const c = Number(classeId);
-  const t = Number(f.trimestre);
+  const tv = Number(f.trimestre);
   const pdf = (statut: 'brouillon' | 'publie') => agir(async () => {
     const nom = classes.find((x) => x.id === c)?.nom ?? 'classe';
-    await telechargerFichier(cheminPdfClasse(c, t, statut), `${statut === 'publie' ? 'Bulletins' : 'Brouillons'} ${nom}.pdf`, 'Le fichier');
+    await telechargerFichier(cheminPdfClasse(c, tv, statut), `${statut === 'publie' ? 'Bulletins' : 'Brouillons'} ${nom}.pdf`, 'Le fichier');
     return 'Téléchargement lancé.';
   }, 'Téléchargement impossible.');
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <Champ label="Classe" className="w-48"><Liste value={classeId} onChange={(e) => setF({ ...f, classe: e.target.value })} options={classes.map((x) => ({ value: String(x.id), label: x.nom }))} /></Champ>
-        <Champ label="Trimestre" className="w-48"><Liste value={f.trimestre} onChange={(e) => setF({ ...f, trimestre: e.target.value })} options={trimestres.map((x) => ({ value: String(x.id), label: x.libelle }))} /></Champ>
+        <Champ label={t('Classe')} className="w-48"><Liste value={classeId} onChange={(e) => setF({ ...f, classe: e.target.value })} options={classes.map((x) => ({ value: String(x.id), label: x.nom }))} /></Champ>
+        <Champ label={t('Trimestre')} className="w-48"><Liste value={f.trimestre} onChange={(e) => setF({ ...f, trimestre: e.target.value })} options={trimestres.map((x) => ({ value: String(x.id), label: x.libelle }))} /></Champ>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={FileText} disabled={occupe || !c || !t} onClick={() => agir(async () => (await preparerBulletins(c, t)).message, 'Préparation impossible.')}>Préparer les bulletins</Button>
-          {peut('bulletins.publier') && <Button icon={Send} disabled={occupe || !liste?.brouillons} onClick={() => agir(async () => (await publierBulletins(c, t)).message, 'Publication impossible.')}>Publier aux parents</Button>}
-          <Button variant="secondary" icon={Download} disabled={occupe || !(liste?.brouillons || liste?.publies)} onClick={() => pdf(liste?.brouillons ? 'brouillon' : 'publie')}>PDF de la classe</Button>
+          <Button variant="secondary" icon={FileText} disabled={occupe || !c || !tv} onClick={() => agir(async () => (await preparerBulletins(c, tv)).message, 'Préparation impossible.')}>{t('Préparer les bulletins')}</Button>
+          {peut('bulletins.publier') && <Button icon={Send} disabled={occupe || !liste?.brouillons} onClick={() => agir(async () => (await publierBulletins(c, tv)).message, 'Publication impossible.')}>{t('Publier aux parents')}</Button>}
+          <Button variant="secondary" icon={Download} disabled={occupe || !(liste?.brouillons || liste?.publies)} onClick={() => pdf(liste?.brouillons ? 'brouillon' : 'publie')}>{t('PDF de la classe')}</Button>
         </div>
       </div>
-      {!liste ? <p className="text-sm text-encre-doux">Choisissez une classe et un trimestre.</p> : liste.data.length === 0 ? (
-        <EmptyState icon={FileText} title="Aucun bulletin" text="Quand toutes les notes du trimestre sont validées, cliquez sur « Préparer les bulletins »." />
+      {!liste ? <p className="text-sm text-encre-doux">{t('Choisissez une classe et un trimestre.')}</p> : liste.data.length === 0 ? (
+        <EmptyState icon={FileText} title={t('Aucun bulletin')} text="Quand toutes les notes du trimestre sont validées, cliquez sur « Préparer les bulletins »." />
       ) : (
         <Table caption="Bulletins de la classe" head={['Rang', 'Élève', 'Moyenne', 'Statut', '']}>
           {liste.data.map((b) => (
             <tr key={b.id}>
-              <Td className="chiffres">{b.rang ?? '—'}{b.ex_aequo ? ' ex' : ''} / {b.effectif_classe}</Td>
-              <Td className="font-semibold">{b.eleve.nom} {b.eleve.prenom}</Td>
+              <Td className="chiffres">{b.rang ?? '—'}{b.ex_aequo ? t(' ex') : ''} / {b.effectif_classe}</Td>
+              <Td className="font-semibold">{t(b.eleve.nom)} {t(b.eleve.prenom)}</Td>
               <Td className="chiffres">{virgule(b.moyenne_generale)} / 20</Td>
-              <Td>{b.statut === 'publie' ? <Pill tone="valide">Publié{b.publie_at ? ` le ${dateFr(b.publie_at)}` : ''}</Pill> : <Pill tone="feutre">Brouillon</Pill>}</Td>
-              <Td className="text-right"><Button size="sm" variant="secondary" icon={Eye} onClick={() => setVu(b.id)}>Voir</Button></Td>
+              <Td>{b.statut === 'publie' ? <Pill tone="valide">{t('Publié')}{b.publie_at ? t(' le {v1}', { v1: dateFr(b.publie_at) }) : ''}</Pill> : <Pill tone="feutre">{t('Brouillon')}</Pill>}</Td>
+              <Td className="text-right"><Button size="sm" variant="secondary" icon={Eye} onClick={() => setVu(b.id)}>{t('Voir')}</Button></Td>
             </tr>
           ))}
         </Table>
@@ -234,30 +235,30 @@ function FicheBulletin({ id, onClose, onChange }: { id: number; onClose: () => v
     ['Moyenne de la classe', virgule(b.classe_chiffres.moyenne)], ['Réussite', b.classe_chiffres.taux_reussite === null ? '—' : `${virgule(b.classe_chiffres.taux_reussite)} %`],
   ] : [];
   return (
-    <Modal width="max-w-3xl" title={b ? `${b.eleve.nom} ${b.eleve.prenom}` : 'Bulletin'} lead={b ? `${b.classe.nom} · ${b.trimestre.libelle}` : undefined} onClose={() => !occupe && onClose()}
-      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Fermer</Button><Button icon={Download} disabled={!b || occupe} onClick={telecharger}>PDF</Button></>}>
-      {!b ? <p className="text-sm text-encre-doux">Chargement…</p> : (
+    <Modal width="max-w-3xl" title={b ? `${b.eleve.nom} ${b.eleve.prenom}` : t('Bulletin')} lead={b ? `${b.classe.nom} · ${b.trimestre.libelle}` : undefined} onClose={() => !occupe && onClose()}
+      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Fermer')}</Button><Button icon={Download} disabled={!b || occupe} onClick={telecharger}>{t('PDF')}</Button></>}>
+      {!b ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : (
         <>
           <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {chiffres.map(([l, v]) => <div key={l} className="rounded-2xl bg-papier px-3 py-2"><dt className="text-xs text-encre-doux">{l}</dt><dd className="font-display font-bold chiffres">{v}</dd></div>)}
+            {chiffres.map(([l, v]) => <div key={l} className="rounded-2xl bg-papier px-3 py-2"><dt className="text-xs text-encre-doux">{t(l)}</dt><dd className="font-display font-bold chiffres">{t(v)}</dd></div>)}
           </dl>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-encre-doux"><th className="py-2 pr-3 font-semibold">Matière</th><th className="px-2 text-right font-semibold">Coef.</th><th className="px-2 text-right font-semibold">Moyenne</th><th className="px-2 text-right font-semibold">Rang</th></tr></thead>
+              <thead><tr className="text-left text-encre-doux"><th className="py-2 pr-3 font-semibold">{t('Matière')}</th><th className="px-2 text-right font-semibold">{t('Coef.')}</th><th className="px-2 text-right font-semibold">{t('Moyenne')}</th><th className="px-2 text-right font-semibold">{t('Rang')}</th></tr></thead>
               <tbody className="divide-y divide-papier-ligne">
                 {b.lignes.map((l) => (
-                  <tr key={l.matiere}><td className="py-2 pr-3">{l.matiere}{l.professeur && <span className="block text-xs text-encre-doux">{l.professeur}</span>}</td><td className="px-2 text-right chiffres">{l.coefficient}</td><td className="px-2 text-right chiffres">{virgule(l.moyenne)}</td><td className="px-2 text-right chiffres">{l.rang ?? '—'}</td></tr>
+                  <tr key={l.matiere}><td className="py-2 pr-3">{t(l.matiere)}{l.professeur && <span className="block text-xs text-encre-doux">{t(l.professeur)}</span>}</td><td className="px-2 text-right chiffres">{l.coefficient}</td><td className="px-2 text-right chiffres">{virgule(l.moyenne)}</td><td className="px-2 text-right chiffres">{l.rang ?? '—'}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {b.annuel && <p className="mt-3 text-sm">Moyenne de l’année : <strong className="chiffres">{virgule(b.annuel.moyenne)}</strong>{b.annuel.decision_libelle ? ` · ${b.annuel.decision_libelle}` : ''}</p>}
+          {b.annuel && <p className="mt-3 text-sm">{t('Moyenne de l’année :')} <strong className="chiffres">{virgule(b.annuel.moyenne)}</strong>{b.annuel.decision_libelle ? ` · ${b.annuel.decision_libelle}` : ''}</p>}
           {b.statut === 'brouillon' ? (
             <div className="mt-4 flex flex-wrap items-end gap-3">
-              <Champ label="Appréciation" className="flex-1"><Saisie value={appreciation} maxLength={255} onChange={(e) => setAppreciation(e.target.value)} placeholder="Exemple : bon trimestre, continuez" /></Champ>
-              <Button variant="secondary" disabled={!appreciation.trim() || occupe} onClick={() => agir(async () => (await changerAppreciation(b.id, appreciation.trim())).message, 'Enregistrement impossible.')}>Enregistrer</Button>
+              <Champ label={t('Appréciation')} className="flex-1"><Saisie value={appreciation} maxLength={255} onChange={(e) => setAppreciation(e.target.value)} placeholder={t('Exemple : bon trimestre, continuez')} /></Champ>
+              <Button variant="secondary" disabled={!appreciation.trim() || occupe} onClick={() => agir(async () => (await changerAppreciation(b.id, appreciation.trim())).message, 'Enregistrement impossible.')}>{t('Enregistrer')}</Button>
             </div>
-          ) : b.appreciation && <p className="mt-4 text-sm">Appréciation : {b.appreciation}</p>}
+          ) : b.appreciation && <p className="mt-4 text-sm">{t('Appréciation :')} {t(b.appreciation)}</p>}
         </>
       )}
     </Modal>
@@ -272,9 +273,9 @@ export function NotesBulletinsServeur({ direction = false }: { direction?: boole
   const releves = peut('notes.valider');
   return (
     <>
-      <Titre titre={direction ? 'Résultats et bulletins' : 'Notes et bulletins'} texte={peut('bulletins.publier') ? 'Préparez les bulletins de chaque classe, vérifiez-les, puis publiez-les aux parents.' : 'Préparez les bulletins de chaque classe et vérifiez les appréciations. La direction les publie ensuite aux parents.'} />
+      <Titre titre={direction ? t('Résultats et bulletins') : t('Notes et bulletins')} texte={peut('bulletins.publier') ? t('Préparez les bulletins de chaque classe, vérifiez-les, puis publiez-les aux parents.') : t('Préparez les bulletins de chaque classe et vérifiez les appréciations. La direction les publie ensuite aux parents.')} />
       {!direction && peut('notes') && <DatesSaisieNotes className="mb-6" />}
-      {releves && <div className="mb-5"><Segmented label="Onglet" value={onglet} onChange={setOnglet} options={[{ value: 'bulletins', label: 'Bulletins' }, { value: 'releves', label: 'Saisie des notes' }]} /></div>}
+      {releves && <div className="mb-5"><Segmented label={t('Onglet')} value={onglet} onChange={setOnglet} options={[{ value: 'bulletins', label: 'Bulletins' }, { value: 'releves', label: 'Saisie des notes' }]} /></div>}
       {onglet === 'releves' && releves ? <RelevesServeur sansTitre /> : <BulletinsServeur />}
     </>
   );
@@ -290,12 +291,12 @@ export function ModeleBulletinServeur() {
   }, []);
   return (
     <>
-      <Titre titre="Modèle de bulletin" texte="Le modèle de vos bulletins est préparé par l’équipe FRANCK SCHOOL à partir de votre bulletin papier." />
+      <Titre titre={t('Modèle de bulletin')} texte={t('Le modèle de vos bulletins est préparé par l’équipe FRANCK SCHOOL à partir de votre bulletin papier.')} />
       <section className="rounded-[22px] bg-white p-6 shadow-feuille">
-        {modele === undefined ? <p className="text-sm text-encre-doux">Chargement…</p> : modele === null ? (
-          <p className="text-sm">Aucun modèle personnalisé pour l’instant : vos bulletins utilisent le modèle standard FRANCK SCHOOL. Pour avoir votre propre modèle, envoyez une photo de votre bulletin papier à l’équipe.</p>
+        {modele === undefined ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : modele === null ? (
+          <p className="text-sm">{t('Aucun modèle personnalisé pour l’instant : vos bulletins utilisent le modèle standard FRANCK SCHOOL. Pour avoir votre propre modèle, envoyez une photo de votre bulletin papier à l’équipe.')}</p>
         ) : (
-          <p className="text-sm">Votre modèle personnalisé est en place (version {modele.version}{modele.valide_at ? `, validé le ${dateFr(modele.valide_at)}` : ''}). Tous les bulletins PDF l’utilisent.</p>
+          <p className="text-sm">{t('Votre modèle personnalisé est en place (version')} {modele.version}{modele.valide_at ? t(', validé le {v1}', { v1: dateFr(modele.valide_at) }) : ''}{t('). Tous les bulletins PDF l’utilisent.')}</p>
         )}
       </section>
     </>

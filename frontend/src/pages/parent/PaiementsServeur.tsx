@@ -11,6 +11,7 @@ import { Segmented } from '@/components/kit';
 import { api, ecole, ErreurApi } from '@/lib/api';
 import { type DossierServeur, Echeancier, fcfa, ListePaiements } from '@/lib/caisseServeur';
 import { PayerEnLigneServeur } from './PayerEnLigneServeur';
+import { t } from '@/lib/langue';
 
 interface Enfant {
   id: number;
@@ -24,7 +25,7 @@ const message = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.prem
 function Carte({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <section className="min-w-0 rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
-      <h2 className="mb-4 font-display text-lg font-bold">{titre}</h2>
+      <h2 className="mb-4 font-display text-lg font-bold">{t(titre)}</h2>
       {children}
     </section>
   );
@@ -73,28 +74,28 @@ export function PaiementsServeur() {
     : 'Ce que vous devez, ce qui est payé et vos reçus.';
 
   let contenu: ReactNode;
-  if (erreur) contenu = <Encadre alerte>{erreur}</Encadre>;
-  else if (enfants === null || (choisi !== null && dossier === undefined)) contenu = <Encadre statut>Chargement…</Encadre>;
-  else if (enfants.length === 0) contenu = <Encadre>Aucun enfant n’est relié à votre compte. Adressez-vous au secrétariat de l’école.</Encadre>;
-  else if (!dossier) contenu = <Encadre>Votre enfant n’est pas encore inscrit pour cette année.</Encadre>;
+  if (erreur) contenu = <Encadre alerte>{t(erreur)}</Encadre>;
+  else if (enfants === null || (choisi !== null && dossier === undefined)) contenu = <Encadre statut>{t('Chargement…')}</Encadre>;
+  else if (enfants.length === 0) contenu = <Encadre>{t('Aucun enfant n’est relié à votre compte. Adressez-vous au secrétariat de l’école.')}</Encadre>;
+  else if (!dossier) contenu = <Encadre>{t('Votre enfant n’est pas encore inscrit pour cette année.')}</Encadre>;
   else
     contenu = (
       <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
-        <Carte titre="Échéancier">
+        <Carte titre={t('Échéancier')}>
           {situation ? (
             <>
               <Echeancier situation={situation} />
               {situation.reste > 0 && enfant ? (
                 <PayerEnLigneServeur key={enfant.id} eleveId={enfant.id} prenom={enfant.prenom} />
               ) : (
-                <p className="mt-4 text-[13px] text-encre-doux">Toutes les tranches sont réglées. Merci.</p>
+                <p className="mt-4 text-[13px] text-encre-doux">{t('Toutes les tranches sont réglées. Merci.')}</p>
               )}
             </>
           ) : (
-            <p className="text-sm text-encre-doux">L’école n’a pas encore fixé le prix de l’année pour cette classe.</p>
+            <p className="text-sm text-encre-doux">{t('L’école n’a pas encore fixé le prix de l’année pour cette classe.')}</p>
           )}
         </Carte>
-        <Carte titre="Historique des paiements">
+        <Carte titre={t('Historique des paiements')}>
           <ListePaiements paiements={dossier.paiements} cheminRecu={(id) => ecole(`/parent/eleves/${choisi}/recus/${id}/pdf`)} />
         </Carte>
       </div>
@@ -103,9 +104,9 @@ export function PaiementsServeur() {
   return (
     <>
       <Titre
-        titre="Paiements et historique"
-        texte={texte}
-        action={enfants && enfants.length > 1 ? <Segmented label="Enfant" value={String(choisi)} onChange={(v) => setChoisi(Number(v))} options={enfants.map((e) => ({ value: String(e.id), label: e.prenom }))} /> : undefined}
+        titre={t('Paiements et historique')}
+        texte={t(texte)}
+        action={enfants && enfants.length > 1 ? <Segmented label={t('Enfant')} value={String(choisi)} onChange={(v) => setChoisi(Number(v))} options={enfants.map((e) => ({ value: String(e.id), label: e.prenom }))} /> : undefined}
       />
       {contenu}
     </>

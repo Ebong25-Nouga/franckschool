@@ -8,6 +8,7 @@ import { lireTarifs, prixDuree, tauxDuree } from '../../lib/formules';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { listeEtablissements, majEtablissement, type Ecole } from './Etablissements';
+import { t } from '@/lib/langue';
 
 /*
  * Interface n° 7 du Super Administrateur : Abonnements (cahier, section 5 ; décision 045).
@@ -58,10 +59,10 @@ export default function Abonnements() {
   });
   const parId = (id: number | null) => lignes.find((l) => l.e.id === id) ?? null;
 
-  const t = q.trim().toLowerCase();
+  const tv = q.trim().toLowerCase();
   const visibles = lignes
     .filter((l) => filtre === 'tous' || l.etat === filtre || (filtre === 'grace' && l.etat === 'expire'))
-    .filter((l) => !t || l.e.nom.toLowerCase().includes(t) || l.e.identifiant.toLowerCase().includes(t))
+    .filter((l) => !tv || l.e.nom.toLowerCase().includes(tv) || l.e.identifiant.toLowerCase().includes(tv))
     .sort((a, b) => a.j - b.j);
   const n = (...et: Etat[]) => lignes.filter((l) => et.includes(l.etat)).length;
   const revenu = lignes
@@ -79,7 +80,7 @@ export default function Abonnements() {
   const relancer = (l: Ligne) => {
     ajouterHistorique(l.e.id, 'Relance envoyée (e-mail et SMS)');
     noterJournal({ ecole: l.e.nom, categorie: 'paiement', action: 'Relance d’abonnement', detail: `Échéance ${jj(l.e.echeance)} · e-mail et SMS au responsable` });
-    toast(`Relance envoyée à ${l.e.nom}.`);
+    toast(t('Relance envoyée à {nom}.', { nom: l.e.nom }));
   };
 
   // Alertes « à faire » : les plus urgentes d'abord
@@ -100,7 +101,7 @@ export default function Abonnements() {
     a.download = 'franck-school-abonnements.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast('Fichier CSV préparé.');
+    toast(t('Fichier CSV préparé.'));
   };
 
   const actionPrincipale = (l: Ligne) => (l.etat === 'essai' ? 'Convertir' : 'Renouveler');
@@ -112,30 +113,30 @@ export default function Abonnements() {
   return (
     <>
       <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />Démonstration — données fictives.
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{t('Démonstration — données fictives.')}
       </div>
       <PageHeader
-        title="Abonnements"
+        title={t('Abonnements')}
         lead="Le contrat de chaque école : sa formule, sa durée, son échéance. Une échéance dépassée bloque l’accès après le délai de grâce, sans rien supprimer."
-        actions={<Button variant="secondary" icon={Download} onClick={exporter}>Exporter CSV</Button>}
+        actions={<Button variant="secondary" icon={Download} onClick={exporter}>{t('Exporter CSV')}</Button>}
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Chiffre label="Actifs" valeur={n('actif', 'echeance')} detail={`dont ${n('echeance')} à échéance`} />
-        <Chiffre label="En essai" valeur={n('essai')} detail={prochainEssai ? `fin le ${jj(prochainEssai.e.echeance).slice(0, 5)}` : 'aucun'} />
-        <Chiffre label="À échéance sous 30 j" valeur={n('echeance')} detail="rappels automatiques" ton="text-orange" />
-        <Chiffre label="Délai de grâce" valeur={n('grace')} detail={prochaineGrace ? `accès bloqué dans ${grace + prochaineGrace.j} j` : 'aucun'} ton="text-stylo-700" />
-        <Chiffre label="Suspendus ou expirés" valeur={n('suspendu', 'expire')} detail="données conservées" />
-        <Chiffre label="Revenu mensuel prévu" valeur={fr(Math.round(revenu))} detail="FCFA / mois" />
+        <Chiffre label={t('Actifs')} valeur={n('actif', 'echeance')} detail={`dont ${n('echeance')} à échéance`} />
+        <Chiffre label={t('En essai')} valeur={n('essai')} detail={prochainEssai ? `fin le ${jj(prochainEssai.e.echeance).slice(0, 5)}` : 'aucun'} />
+        <Chiffre label={t('À échéance sous 30 j')} valeur={n('echeance')} detail="rappels automatiques" ton="text-orange" />
+        <Chiffre label={t('Délai de grâce')} valeur={n('grace')} detail={prochaineGrace ? `accès bloqué dans ${grace + prochaineGrace.j} j` : 'aucun'} ton="text-stylo-700" />
+        <Chiffre label={t('Suspendus ou expirés')} valeur={n('suspendu', 'expire')} detail="données conservées" />
+        <Chiffre label={t('Revenu mensuel prévu')} valeur={fr(Math.round(revenu))} detail="FCFA / mois" />
       </div>
 
       {alertes.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {alertes.map((a, i) => (
             <div key={i} className={clsx('rounded-2xl px-4 py-3.5 text-[13.5px] font-semibold leading-snug', tonsAlerte[a.ton])}>
-              {a.t}
-              <span className="block font-medium opacity-90">{a.d}</span>
-              <button onClick={a.go} className="mt-1.5 inline-flex cursor-pointer items-center gap-1 underline underline-offset-2">{a.act}<ArrowRight className="size-3.5" aria-hidden /></button>
+              {t(a.t)}
+              <span className="block font-medium opacity-90">{t(a.d)}</span>
+              <button onClick={a.go} className="mt-1.5 inline-flex cursor-pointer items-center gap-1 underline underline-offset-2">{t(a.act)}<ArrowRight className="size-3.5" aria-hidden /></button>
             </div>
           ))}
         </div>
@@ -144,12 +145,12 @@ export default function Abonnements() {
       <Panel className="mt-4 overflow-hidden">
         <div className="grid grid-cols-1 gap-3 p-4 sm:p-5 lg:flex lg:flex-wrap lg:items-center">
           <label className="relative block w-full lg:w-72">
-            <span className="sr-only">Chercher une école</span>
+            <span className="sr-only">{t('Chercher une école')}</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une école" className="field-input pl-10" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Chercher une école')} className="field-input pl-10" />
           </label>
           <Segmented
-            label="Filtrer les abonnements"
+            label={t('Filtrer les abonnements')}
             value={filtre}
             onChange={setFiltre}
             options={[
@@ -162,22 +163,22 @@ export default function Abonnements() {
           />
         </div>
         {!visibles.length ? (
-          <div className="border-t border-papier-ligne/70"><EmptyState icon={RefreshCw} title="Aucun abonnement" text="Aucun abonnement ne correspond." /></div>
+          <div className="border-t border-papier-ligne/70"><EmptyState icon={RefreshCw} title={t('Aucun abonnement')} text="Aucun abonnement ne correspond." /></div>
         ) : (
           <>
             <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70 xl:hidden">
               {visibles.map((l) => (
                 <li key={l.e.id} className="px-4 py-4 sm:px-5">
                   <button onClick={() => setDetails(l.e.id)} className="flex w-full cursor-pointer items-start justify-between gap-3 text-left">
-                    <span className="min-w-0"><b className="block">{l.e.nom}</b><span className="mt-0.5 block text-[13px] text-encre-doux">{l.e.formule} · {libDuree(l.a.duree)} · {montant(l)}</span></span>
-                    <Pill tone={ETATS[l.etat].ton} dot={false}>{ETATS[l.etat].label}</Pill>
+                    <span className="min-w-0"><b className="block">{t(l.e.nom)}</b><span className="mt-0.5 block text-[13px] text-encre-doux">{t(l.e.formule)} · {libDuree(l.a.duree)} · {montant(l)}</span></span>
+                    <Pill tone={ETATS[l.etat].ton} dot={false}>{t(ETATS[l.etat].label)}</Pill>
                   </button>
-                  {l.a.enAttente && <p className="mt-2 text-[12.5px] font-semibold text-brand-700">Renouvellement en attente de paiement · {fr(l.a.enAttente.montant)} FCFA</p>}
+                  {l.a.enAttente && <p className="mt-2 text-[12.5px] font-semibold text-brand-700">{t('Renouvellement en attente de paiement ·')} {fr(l.a.enAttente.montant)} {t('FCFA')}</p>}
                   <div className="mt-2.5 flex items-center justify-between gap-3">
-                    <span className="text-[13px] text-encre-doux">Échéance <b className="text-encre">{jj(l.e.echeance)}</b><span className={clsx('block font-medium', couleurReste(l))}>{reste(l)}</span></span>
+                    <span className="text-[13px] text-encre-doux">{t('Échéance')} <b className="text-encre">{jj(l.e.echeance)}</b><span className={clsx('block font-medium', couleurReste(l))}>{reste(l)}</span></span>
                     <div className="flex shrink-0 gap-2">
                       <Button size="sm" variant={l.etat === 'essai' ? 'primary' : 'secondary'} onClick={() => setRenouveler(l.e.id)} disabled={!!l.a.enAttente || l.etat === 'cloture'}>{actionPrincipale(l)}</Button>
-                      <Button size="sm" variant="ghost" iconRight={ChevronRight} onClick={() => setDetails(l.e.id)} aria-label={`Détails de l’abonnement de ${l.e.nom}`}>Détails</Button>
+                      <Button size="sm" variant="ghost" iconRight={ChevronRight} onClick={() => setDetails(l.e.id)} aria-label={t('Détails de l’abonnement de {nom}', { nom: l.e.nom })}>{t('Détails')}</Button>
                     </div>
                   </div>
                 </li>
@@ -185,27 +186,27 @@ export default function Abonnements() {
             </ul>
             <div className="relative hidden overflow-x-auto xl:block">
               <table className="w-full min-w-[880px] text-left text-sm">
-                <caption className="sr-only">Abonnements des écoles</caption>
+                <caption className="sr-only">{t('Abonnements des écoles')}</caption>
                 <thead><tr className="border-y border-papier-ligne/80 bg-papier/60 text-xs text-encre-doux">
-                  {['École', 'Formule et durée', 'Échéance', 'État', 'Montant'].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-3.5 py-2.5 font-semibold first:pl-6">{h}</th>)}
-                  <th scope="col" className="pr-6"><span className="sr-only">Actions</span></th>
+                  {['École', 'Formule et durée', 'Échéance', 'État', 'Montant'].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-3.5 py-2.5 font-semibold first:pl-6">{t(h)}</th>)}
+                  <th scope="col" className="pr-6"><span className="sr-only">{t('Actions')}</span></th>
                 </tr></thead>
                 <tbody className="divide-y divide-papier-ligne/70">
                   {visibles.map((l) => (
                     <tr key={l.e.id} className="hover:bg-papier/60">
                       <td className="px-3.5 py-3 pl-6">
-                        <b>{l.e.nom}</b>
-                        {l.a.enAttente && <span className="block text-xs font-semibold text-brand-700">Renouvellement en attente de paiement</span>}
-                        {l.a.formuleSuivante && <span className="block text-xs text-encre-doux">Passe en {l.a.formuleSuivante} à l’échéance</span>}
+                        <b>{t(l.e.nom)}</b>
+                        {l.a.enAttente && <span className="block text-xs font-semibold text-brand-700">{t('Renouvellement en attente de paiement')}</span>}
+                        {l.a.formuleSuivante && <span className="block text-xs text-encre-doux">{t('Passe en')} {t(l.a.formuleSuivante)} {t('à l’échéance')}</span>}
                       </td>
-                      <td className="whitespace-nowrap px-3.5 py-3">{l.e.formule}<span className="block text-xs text-encre-doux">{libDuree(l.a.duree)}</span></td>
+                      <td className="whitespace-nowrap px-3.5 py-3">{t(l.e.formule)}<span className="block text-xs text-encre-doux">{libDuree(l.a.duree)}</span></td>
                       <td className="whitespace-nowrap px-3.5 py-3"><b className="chiffres">{jj(l.e.echeance)}</b><span className={clsx('block text-xs font-semibold', couleurReste(l))}>{reste(l)}</span></td>
-                      <td className="px-3.5 py-3"><Pill tone={ETATS[l.etat].ton} dot={false}>{ETATS[l.etat].label}</Pill></td>
+                      <td className="px-3.5 py-3"><Pill tone={ETATS[l.etat].ton} dot={false}>{t(ETATS[l.etat].label)}</Pill></td>
                       <td className="whitespace-nowrap px-3.5 py-3 chiffres">{montant(l)}</td>
                       <td className="whitespace-nowrap px-3.5 py-3 pr-6 text-right">
-                        <button onClick={() => setRenouveler(l.e.id)} disabled={!!l.a.enAttente || l.etat === 'cloture'} className="cursor-pointer font-semibold text-brand-700 hover:underline disabled:cursor-default disabled:text-encre-pale disabled:no-underline" aria-label={`${actionPrincipale(l)} l’abonnement de ${l.e.nom}`}>{actionPrincipale(l)}</button>
+                        <button onClick={() => setRenouveler(l.e.id)} disabled={!!l.a.enAttente || l.etat === 'cloture'} className="cursor-pointer font-semibold text-brand-700 hover:underline disabled:cursor-default disabled:text-encre-pale disabled:no-underline" aria-label={t('{v1} l’abonnement de {nom}', { v1: actionPrincipale(l), nom: l.e.nom })}>{actionPrincipale(l)}</button>
                         <span className="mx-2 text-encre-pale" aria-hidden>·</span>
-                        <button onClick={() => setDetails(l.e.id)} className="cursor-pointer font-semibold text-brand-700 hover:underline" aria-label={`Détails de l’abonnement de ${l.e.nom}`}>Détails</button>
+                        <button onClick={() => setDetails(l.e.id)} className="cursor-pointer font-semibold text-brand-700 hover:underline" aria-label={t('Détails de l’abonnement de {nom}', { nom: l.e.nom })}>{t('Détails')}</button>
                       </td>
                     </tr>
                   ))}
@@ -238,7 +239,7 @@ export default function Abonnements() {
             ajouterHistorique(l.e.id, `${quoi} demandé · ${p.formule} · ${p.duree} mois${p.offerts ? ` (dont ${p.offerts} offerts)` : ''} · ${fr(p.montant)} FCFA · en attente de paiement`, { enAttente: p });
             noterJournal({ ecole: l.e.nom, categorie: 'paiement', action: `${quoi} demandé`, detail: `${p.formule} · ${p.duree} mois · ${fr(p.montant)} FCFA · du ${jj(p.debut)} au ${jj(p.fin)} · en attente de paiement` });
             setRenouveler(null);
-            toast(`${quoi} enregistré pour ${l.e.nom}, en attente de paiement.`);
+            toast(t('{quoi} enregistré pour {nom}, en attente de paiement.', { quoi, nom: l.e.nom }));
           }}
         />
       )}
@@ -257,7 +258,7 @@ export default function Abonnements() {
             }
             noterJournal({ ecole: l.e.nom, categorie: 'paiement', action: 'Formule changée', detail: `${l.e.formule} → ${formule} · ${maintenantChoisi ? 'tout de suite' : `à l’échéance du ${jj(l.e.echeance)}`}`, sensible: true });
             setChanger(null);
-            toast(maintenantChoisi ? `${l.e.nom} passe en formule ${formule}.` : `${l.e.nom} passera en formule ${formule} à l’échéance.`);
+            toast(maintenantChoisi ? t('{nom} passe en formule {formule}.', { nom: l.e.nom, formule }) : t('{nom} passera en formule {formule} à l’échéance.', { nom: l.e.nom, formule }));
           }}
         />
       )}
@@ -268,9 +269,9 @@ export default function Abonnements() {
 function Chiffre({ label, valeur, detail, ton = 'text-encre' }: { label: string; valeur: number | string; detail: string; ton?: string }) {
   return (
     <Panel className="min-w-0 p-4">
-      <p className="text-[13px] font-medium text-encre-doux">{label}</p>
+      <p className="text-[13px] font-medium text-encre-doux">{t(label)}</p>
       <p className={clsx('mt-1.5 font-display text-[26px] font-extrabold leading-none chiffres', ton)}>{valeur}</p>
-      <p className="mt-1.5 text-xs text-encre-doux">{detail}</p>
+      <p className="mt-1.5 text-xs text-encre-doux">{t(detail)}</p>
     </Panel>
   );
 }
@@ -278,14 +279,14 @@ function Chiffre({ label, valeur, detail, ton = 'text-encre' }: { label: string;
 function Details({ l, grace, onClose, onRenouveler, onChanger, onRelancer, onEcole, onPaiements }: { l: Ligne; grace: number; onClose: () => void; onRenouveler: () => void; onChanger: () => void; onRelancer: () => void; onEcole: () => void; onPaiements: () => void }) {
   const p = l.a.enAttente;
   return (
-    <Drawer onClose={onClose} label={`Abonnement de ${l.e.nom}`}>
+    <Drawer onClose={onClose} label={t('Abonnement de {nom}', { nom: l.e.nom })}>
       <div className="seyes relative bg-brand-950 px-6 pb-6 pt-5 text-white">
         <div className="flex items-start justify-between gap-3">
-          <Pill tone={ETATS[l.etat].ton} dot={false}>{ETATS[l.etat].label}</Pill>
-          <button onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10" aria-label="Fermer" autoFocus><X className="size-5" /></button>
+          <Pill tone={ETATS[l.etat].ton} dot={false}>{t(ETATS[l.etat].label)}</Pill>
+          <button onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10" aria-label={t('Fermer')} autoFocus><X className="size-5" /></button>
         </div>
-        <h2 className="mt-2 font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">{l.e.nom}</h2>
-        <p className="mt-1 font-mono text-[13px] text-brand-200">{l.e.identifiant}</p>
+        <h2 className="mt-2 font-display text-[22px] font-bold leading-tight tracking-[-0.02em]">{t(l.e.nom)}</h2>
+        <p className="mt-1 font-mono text-[13px] text-brand-200">{t(l.e.identifiant)}</p>
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-5 text-sm">
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3.5">
@@ -296,124 +297,124 @@ function Details({ l, grace, onClose, onRenouveler, onChanger, onRelancer, onEco
             ['Montant', l.a.montant === null ? 'Gratuit' : `${fr(l.a.montant)} FCFA`],
             ['Personnes', `${fr(l.personnes)}${l.max ? ` / ${fr(l.max)}` : ''}`],
             ['Délai de grâce', `${grace} jours après l’échéance`],
-          ].map(([k, v]) => <div key={k}><dt className="text-encre-doux">{k}</dt><dd className="mt-0.5 font-semibold">{v}</dd></div>)}
+          ].map(([k, v]) => <div key={k}><dt className="text-encre-doux">{t(k)}</dt><dd className="mt-0.5 font-semibold">{t(v)}</dd></div>)}
         </dl>
         {p && (
           <div className="mt-5 rounded-xl bg-brand-50 p-4 text-brand-900">
-            <p className="font-semibold">Renouvellement en attente de paiement</p>
-            <p className="mt-1 text-[13px]">{p.formule} · {p.duree} mois{p.offerts ? ` dont ${p.offerts} offerts` : ''} · {fr(p.montant)} FCFA · du {jj(p.debut)} au {jj(p.fin)}</p>
-            <p className="mt-2 text-[12.5px] text-brand-800">Il devient actif quand le paiement est confirmé, automatiquement (MTN, Orange) ou dans « Paiements et revenus ».</p>
-            <Button size="sm" variant="secondary" iconRight={ArrowRight} className="mt-3" onClick={onPaiements}>Voir les paiements de l’école</Button>
+            <p className="font-semibold">{t('Renouvellement en attente de paiement')}</p>
+            <p className="mt-1 text-[13px]">{t(p.formule)} · {p.duree} {t('mois')}{p.offerts ? t(' dont {offerts} offerts', { offerts: p.offerts }) : ''} · {fr(p.montant)} {t('FCFA · du')} {jj(p.debut)} {t('au')} {jj(p.fin)}</p>
+            <p className="mt-2 text-[12.5px] text-brand-800">{t('Il devient actif quand le paiement est confirmé, automatiquement (MTN, Orange) ou dans « Paiements et revenus ».')}</p>
+            <Button size="sm" variant="secondary" iconRight={ArrowRight} className="mt-3" onClick={onPaiements}>{t('Voir les paiements de l’école')}</Button>
           </div>
         )}
-        {l.a.formuleSuivante && <p className="mt-4 rounded-xl bg-papier px-4 py-3 text-[13px]">Passe en formule <b>{l.a.formuleSuivante}</b> à l’échéance du {jj(l.e.echeance)}.</p>}
-        <h3 className="mb-2 mt-6 text-[15px] font-bold">Historique</h3>
+        {l.a.formuleSuivante && <p className="mt-4 rounded-xl bg-papier px-4 py-3 text-[13px]">{t('Passe en formule')} <b>{t(l.a.formuleSuivante)}</b> {t('à l’échéance du')} {jj(l.e.echeance)}.</p>}
+        <h3 className="mb-2 mt-6 text-[15px] font-bold">{t('Historique')}</h3>
         {l.a.historique.length ? (
           <ol className="space-y-2.5">
-            {l.a.historique.map((h, i) => <li key={i} className="border-l-2 border-brand-200 pl-3"><p className="font-mono text-xs text-encre-doux">{h.quand}</p><p className="font-medium">{h.texte}</p></li>)}
+            {l.a.historique.map((h, i) => <li key={i} className="border-l-2 border-brand-200 pl-3"><p className="font-mono text-xs text-encre-doux">{t(h.quand)}</p><p className="font-medium">{t(h.texte)}</p></li>)}
           </ol>
-        ) : <p className="text-encre-doux">Aucun événement.</p>}
+        ) : <p className="text-encre-doux">{t('Aucun événement.')}</p>}
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-6 py-4">
-        <Button variant="ghost" size="sm" onClick={onEcole}>Fiche de l’école</Button>
-        {['echeance', 'grace', 'expire', 'suspendu'].includes(l.etat) && <Button variant="secondary" size="sm" icon={Send} onClick={onRelancer}>Relancer</Button>}
-        <Button variant="secondary" size="sm" icon={Repeat} onClick={onChanger} disabled={l.etat === 'cloture'}>Changer de formule</Button>
-        <Button size="sm" icon={RefreshCw} onClick={onRenouveler} disabled={!!p || l.etat === 'cloture'}>{l.etat === 'essai' ? 'Convertir' : 'Renouveler'}</Button>
+        <Button variant="ghost" size="sm" onClick={onEcole}>{t('Fiche de l’école')}</Button>
+        {['echeance', 'grace', 'expire', 'suspendu'].includes(l.etat) && <Button variant="secondary" size="sm" icon={Send} onClick={onRelancer}>{t('Relancer')}</Button>}
+        <Button variant="secondary" size="sm" icon={Repeat} onClick={onChanger} disabled={l.etat === 'cloture'}>{t('Changer de formule')}</Button>
+        <Button size="sm" icon={RefreshCw} onClick={onRenouveler} disabled={!!p || l.etat === 'cloture'}>{l.etat === 'essai' ? t('Convertir') : t('Renouveler')}</Button>
       </div>
     </Drawer>
   );
 }
 
 function ModalRenouveler({ l, onClose, onValider }: { l: Ligne; onClose: () => void; onValider: (p: NonNullable<Abonnement['enAttente']>) => void }) {
-  const t = useMemo(() => lireTarifs(), []);
-  const actives = t.formules.filter((f) => f.active);
+  const tv = useMemo(() => lireTarifs(), []);
+  const actives = tv.formules.filter((f) => f.active);
   const [formule, setFormule] = useState(l.a.formuleSuivante ?? l.e.formule);
   const [duree, setDuree] = useState<1 | 3 | 6 | 12>(l.a.duree === 'essai' ? 1 : l.a.duree);
   const f = actives.find((x) => x.nom === formule) ?? actives[0];
-  const devisInitial = l.a.montant && l.a.duree !== 'essai' && l.e.formule === f.nom ? Math.round(l.a.montant / (l.a.duree === 12 ? 12 - t.reductions.moisOfferts12 : l.a.duree) / (1 - tauxDuree(l.a.duree, t.reductions) / 100)) : f.baseInterne ?? 0;
+  const devisInitial = l.a.montant && l.a.duree !== 'essai' && l.e.formule === f.nom ? Math.round(l.a.montant / (l.a.duree === 12 ? 12 - tv.reductions.moisOfferts12 : l.a.duree) / (1 - tauxDuree(l.a.duree, tv.reductions) / 100)) : f.baseInterne ?? 0;
   const [devis, setDevis] = useState(String(devisInitial));
   const mensuel = f.mensuel ?? (Number(devis.replace(/\s/g, '')) || 0);
-  const offerts = duree === 12 ? t.reductions.moisOfferts12 : 0;
+  const offerts = duree === 12 ? tv.reductions.moisOfferts12 : 0;
   const aujourd = maintenant();
   aujourd.setHours(12, 0, 0, 0);
   const finActuelle = new Date(l.e.echeance);
   const debut = l.etat === 'essai' || finActuelle < aujourd ? aujourd : new Date(finActuelle.getTime() + 86400000);
   const fin = finPeriode(debut, duree); // décision 090 : les mois offerts font partie des 12 mois
-  const total = prixDuree(mensuel, duree, t.reductions);
+  const total = prixDuree(mensuel, duree, tv.reductions);
   const trop = f.max !== null && l.personnes > f.max;
   const essai = l.etat === 'essai';
   return (
     <Modal
-      title={essai ? 'Convertir l’essai en abonnement' : 'Renouveler l’abonnement'}
+      title={essai ? t('Convertir l’essai en abonnement') : t('Renouveler l’abonnement')}
       lead={`${l.e.nom} · formule ${l.e.formule} · ${essai ? `essai jusqu’au ${jj(l.e.echeance)}` : `échéance actuelle le ${jj(l.e.echeance)}`}`}
       onClose={onClose}
       width="max-w-2xl"
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={trop || mensuel < 1000} onClick={() => onValider({ formule: f.nom, duree, montant: total, debut: debut.toISOString(), fin: fin.toISOString(), offerts })}>{essai ? 'Convertir' : 'Renouveler'}</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={trop || mensuel < 1000} onClick={() => onValider({ formule: f.nom, duree, montant: total, debut: debut.toISOString(), fin: fin.toISOString(), offerts })}>{essai ? t('Convertir') : t('Renouveler')}</Button></>}
     >
       <fieldset>
-        <legend className="field-label">Durée</legend>
+        <legend className="field-label">{t('Durée')}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([1, 3, 6, 12] as const).map((m) => {
-            const taux = tauxDuree(m, t.reductions);
+            const taux = tauxDuree(m, tv.reductions);
             return (
               <label key={m} className={clsx('cursor-pointer rounded-xl px-2 py-3 text-center ring-1 ring-inset transition-colors', duree === m ? 'bg-brand-50 ring-2 ring-brand-700' : 'ring-papier-ligne hover:bg-papier')}>
                 <input type="radio" name="duree" className="sr-only" checked={duree === m} onChange={() => setDuree(m)} />
-                <span className="block text-[13px] font-semibold text-encre-doux">{m} mois</span>
-                <span className="mt-1 block font-display text-base font-extrabold chiffres">{fr(prixDuree(mensuel, m, t.reductions))}</span>
-                {taux > 0 && <span className="mt-0.5 block text-[11px] font-semibold text-valide-700">{m === 12 && t.reductions.moisOfferts12 ? `${t.reductions.moisOfferts12} offerts, ` : ''}−{taux} %</span>}
+                <span className="block text-[13px] font-semibold text-encre-doux">{m} {t('mois')}</span>
+                <span className="mt-1 block font-display text-base font-extrabold chiffres">{fr(prixDuree(mensuel, m, tv.reductions))}</span>
+                {taux > 0 && <span className="mt-0.5 block text-[11px] font-semibold text-valide-700">{m === 12 && tv.reductions.moisOfferts12 ? t('{moisOfferts12} offerts, ', { moisOfferts12: tv.reductions.moisOfferts12 }) : ''}−{taux} %</span>}
               </label>
             );
           })}
         </div>
       </fieldset>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Select label="Formule" value={f.nom} onChange={setFormule} options={actives.map((x) => x.nom)} />
+        <Select label={t('Formule')} value={f.nom} onChange={setFormule} options={actives.map((x) => x.nom)} />
         {f.mensuel === null && (
           <label className="block">
-            <span className="field-label">Devis : prix par mois (FCFA)</span>
+            <span className="field-label">{t('Devis : prix par mois (FCFA)')}</span>
             <input inputMode="numeric" className="field-input" value={devis} onChange={(e) => setDevis(e.target.value)} />
           </label>
         )}
       </div>
-      {trop && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{fr(l.personnes)} personnes : la formule {f.nom} est limitée à {fr(f.max!)}.</p>}
+      {trop && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{fr(l.personnes)} {t('personnes : la formule')} {t(f.nom)} {t('est limitée à')} {fr(f.max!)}.</p>}
       <dl className="mt-4 space-y-1.5 rounded-xl bg-papier p-4 text-sm">
-        <div className="flex justify-between gap-3"><dt className="text-encre-doux">Nouvelle période</dt><dd className="font-semibold chiffres">{jj(debut.toISOString())} → {jj(fin.toISOString())}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-encre-doux">Mois payés</dt><dd className="font-semibold">{duree - offerts}{offerts ? ` (sur ${duree}, ${offerts} offerts)` : ''}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-encre-doux">À payer</dt><dd className="font-display text-lg font-extrabold chiffres">{fr(total)} FCFA</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-encre-doux">{t('Nouvelle période')}</dt><dd className="font-semibold chiffres">{jj(debut.toISOString())} → {jj(fin.toISOString())}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-encre-doux">{t('Mois payés')}</dt><dd className="font-semibold">{duree - offerts}{offerts ? t(' (sur {duree}, {offerts} offerts)', { duree, offerts }) : ''}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-encre-doux">{t('À payer')}</dt><dd className="font-display text-lg font-extrabold chiffres">{fr(total)} {t('FCFA')}</dd></div>
       </dl>
-      <p className="mt-3 text-[12.5px] text-encre-doux">Enregistré « en attente de paiement ». Il devient actif quand le paiement est confirmé. Noté au journal.</p>
+      <p className="mt-3 text-[12.5px] text-encre-doux">{t('Enregistré « en attente de paiement ». Il devient actif quand le paiement est confirmé. Noté au journal.')}</p>
     </Modal>
   );
 }
 
 function ModalChanger({ l, onClose, onValider }: { l: Ligne; onClose: () => void; onValider: (formule: string, tout: boolean) => void }) {
-  const t = useMemo(() => lireTarifs(), []);
-  const autres = t.formules.filter((f) => f.active && f.nom !== l.e.formule);
+  const tv = useMemo(() => lireTarifs(), []);
+  const autres = tv.formules.filter((f) => f.active && f.nom !== l.e.formule);
   const [formule, setFormule] = useState(autres.find((f) => f.max === null || l.personnes <= f.max)?.nom ?? autres[0]?.nom ?? '');
   const [quand, setQuand] = useState<'maintenant' | 'echeance'>('maintenant');
   const f = autres.find((x) => x.nom === formule);
   const trop = !!f && f.max !== null && l.personnes > f.max;
   return (
     <Modal
-      title="Changer de formule"
+      title={t('Changer de formule')}
       lead={`${l.e.nom} · actuellement ${l.e.formule} · ${fr(l.personnes)} personnes`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!f || trop} onClick={() => onValider(formule, quand === 'maintenant')}>Changer</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={!f || trop} onClick={() => onValider(formule, quand === 'maintenant')}>{t('Changer')}</Button></>}
     >
-      {!autres.length ? <p className="text-sm text-encre-doux">Aucune autre formule active.</p> : (
+      {!autres.length ? <p className="text-sm text-encre-doux">{t('Aucune autre formule active.')}</p> : (
         <div className="grid gap-4">
-          <Select label="Nouvelle formule" value={formule} onChange={setFormule} options={autres.map((x) => x.nom)} />
-          {trop && <p role="alert" className="-mt-2 text-sm font-semibold text-stylo-700">{fr(l.personnes)} personnes : cette formule est limitée à {fr(f!.max!)}.</p>}
+          <Select label={t('Nouvelle formule')} value={formule} onChange={setFormule} options={autres.map((x) => x.nom)} />
+          {trop && <p role="alert" className="-mt-2 text-sm font-semibold text-stylo-700">{fr(l.personnes)} {t('personnes : cette formule est limitée à')} {fr(f!.max!)}.</p>}
           <fieldset>
-            <legend className="field-label">Quand ?</legend>
+            <legend className="field-label">{t('Quand ?')}</legend>
             {([['maintenant', 'Tout de suite', 'Les fonctions changent aujourd’hui ; le prix change au prochain renouvellement.'], ['echeance', `À l’échéance du ${jj(l.e.echeance)}`, 'La formule actuelle reste jusqu’à la fin de la période payée.']] as const).map(([v, titre, aide]) => (
               <label key={v} className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl p-3 ring-1 ring-inset ring-papier-ligne has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-700">
                 <input type="radio" name="quand" checked={quand === v} onChange={() => setQuand(v)} className="mt-0.5 size-4 accent-[rgb(var(--brand-700))]" />
-                <span><b className="block text-sm">{titre}</b><span className="text-[12.5px] text-encre-doux">{aide}</span></span>
+                <span><b className="block text-sm">{titre}</b><span className="text-[12.5px] text-encre-doux">{t(aide)}</span></span>
               </label>
             ))}
           </fieldset>
-          <p className="text-[12.5px] text-encre-doux">Aucune donnée n’est perdue en changeant de formule ; les fonctions non incluses sont seulement masquées. Noté au journal.</p>
+          <p className="text-[12.5px] text-encre-doux">{t('Aucune donnée n’est perdue en changeant de formule ; les fonctions non incluses sont seulement masquées. Noté au journal.')}</p>
         </div>
       )}
     </Modal>

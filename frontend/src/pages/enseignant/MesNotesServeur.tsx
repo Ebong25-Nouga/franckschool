@@ -10,6 +10,7 @@ import {
 import { type Periode } from '@/lib/structureServeur';
 import { cn } from '@/lib/utils';
 import { Champ, dateFr, Liste, Saisie } from '../secretariat/commun';
+import { t } from '@/lib/langue';
 
 /* « Mes notes » de l'enseignant en mode serveur (branchement du lot 4a/4b). */
 
@@ -19,11 +20,11 @@ const LIBELLE_TYPE: Record<TypeEvaluation, string> = { interrogation: 'Interroga
 
 export function OngletsSequences({ sequences, choisie, onChoisir }: { sequences: Periode[]; choisie: number | null; onChoisir: (id: number) => void }) {
   return (
-    <div role="tablist" aria-label="Séquence" className="mb-5 flex flex-wrap gap-2">
+    <div role="tablist" aria-label={t('Séquence')} className="mb-5 flex flex-wrap gap-2">
       {sequences.map((s) => (
         <button key={s.id} type="button" role="tab" aria-selected={choisie === s.id} onClick={() => onChoisir(s.id)}
           className={cn('min-h-10 cursor-pointer rounded-xl px-3.5 text-sm font-semibold ring-1 ring-inset transition-colors', choisie === s.id ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-encre ring-papier-ligne hover:bg-papier')}>
-          {s.libelle}
+          {t(s.libelle)}
         </button>
       ))}
     </div>
@@ -52,24 +53,24 @@ export function MesNotesServeur() {
   const fenetre = sequence?.dates_saisie ? ` Saisie du ${dateFr(sequence.dates_saisie.debut)} au ${dateFr(sequence.dates_saisie.fin)}.` : '';
   return (
     <>
-      <Titre titre="Mes notes" texte={`Créez vos évaluations, tapez les notes, puis envoyez-les à la direction.${fenetre}`} />
-      {sequences === null ? <p className="text-sm text-encre-doux">Chargement…</p> : sequences.length === 0 ? (
-        <EmptyState icon={Send} title="Pas d’année en cours" text="La direction doit d’abord ouvrir l’année scolaire et ses séquences." />
+      <Titre titre={t('Mes notes')} texte={t('Créez vos évaluations, tapez les notes, puis envoyez-les à la direction.{fenetre}', { fenetre })} />
+      {sequences === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : sequences.length === 0 ? (
+        <EmptyState icon={Send} title={t('Pas d’année en cours')} text="La direction doit d’abord ouvrir l’année scolaire et ses séquences." />
       ) : (
         <>
           <OngletsSequences sequences={sequences} choisie={choisie} onChoisir={setChoisie} />
-          {sequence && !sequence.saisie_ouverte && <p className="mb-4 text-sm text-stylo-700">La saisie de cette séquence est fermée : vous pouvez seulement lire vos notes.</p>}
-          {lignes === null ? <p className="text-sm text-encre-doux">Chargement…</p> : lignes.length === 0 ? (
-            <EmptyState icon={Send} title="Aucune matière" text="Aucune matière ne vous est confiée cette année." />
+          {sequence && !sequence.saisie_ouverte && <p className="mb-4 text-sm text-stylo-700">{t('La saisie de cette séquence est fermée : vous pouvez seulement lire vos notes.')}</p>}
+          {lignes === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : lignes.length === 0 ? (
+            <EmptyState icon={Send} title={t('Aucune matière')} text="Aucune matière ne vous est confiée cette année." />
           ) : (
             <Table caption="Mes relevés de notes" head={['Classe', 'Matière', 'État', 'Notes', '']}>
               {lignes.map((l) => (
                 <tr key={l.matiere.id}>
-                  <Td className="font-semibold">{l.classe.nom}</Td>
-                  <Td>{l.matiere.nom} <span className="text-encre-doux">· coef. {l.matiere.coefficient}</span></Td>
-                  <Td><Pill tone={ETATS_RELEVE[l.etat].ton}>{ETATS_RELEVE[l.etat].label}</Pill>{l.commentaire && <span className="mt-1 block text-xs text-stylo-700">{l.commentaire}</span>}</Td>
-                  <Td className="chiffres">{l.notes_envoyees} envoyées / {l.notes_attendues}</Td>
-                  <Td className="text-right"><Button size="sm" variant="secondary" onClick={() => setOuvert(l)}>Ouvrir</Button></Td>
+                  <Td className="font-semibold">{t(l.classe.nom)}</Td>
+                  <Td>{t(l.matiere.nom)} <span className="text-encre-doux">{t('· coef.')} {l.matiere.coefficient}</span></Td>
+                  <Td><Pill tone={ETATS_RELEVE[l.etat].ton}>{t(ETATS_RELEVE[l.etat].label)}</Pill>{l.commentaire && <span className="mt-1 block text-xs text-stylo-700">{t(l.commentaire)}</span>}</Td>
+                  <Td className="chiffres">{l.notes_envoyees} {t('envoyées /')} {l.notes_attendues}</Td>
+                  <Td className="text-right"><Button size="sm" variant="secondary" onClick={() => setOuvert(l)}>{t('Ouvrir')}</Button></Td>
                 </tr>
               ))}
             </Table>
@@ -112,35 +113,35 @@ function FicheReleve({ ligne, periode, onRetour }: { ligne: LigneReleve; periode
 
   return (
     <>
-      <button type="button" onClick={onRetour} className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-brand-700"><ArrowLeft className="size-4" aria-hidden />Mes notes</button>
-      <Titre titre={`${ligne.matiere.nom} · ${ligne.classe.nom}`} texte="Une note envoyée ne change plus. Une case vide veut dire : pas encore noté."
+      <button type="button" onClick={onRetour} className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-brand-700"><ArrowLeft className="size-4" aria-hidden />{t('Mes notes')}</button>
+      <Titre titre={`${ligne.matiere.nom} · ${ligne.classe.nom}`} texte={t('Une note envoyée ne change plus. Une case vide veut dire : pas encore noté.')}
         action={saisieOuverte && !envoye ? <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={Plus} disabled={occupe} onClick={() => setAjout(true)}>Ajouter une évaluation</Button>
-          <Button icon={Send} disabled={occupe || !evaluations?.length} onClick={() => agir(async () => (await soumettreReleve(ligne.matiere.id, sequenceId)).message, 'Envoi impossible.')}>Envoyer à la direction</Button>
+          <Button variant="secondary" icon={Plus} disabled={occupe} onClick={() => setAjout(true)}>{t('Ajouter une évaluation')}</Button>
+          <Button icon={Send} disabled={occupe || !evaluations?.length} onClick={() => agir(async () => (await soumettreReleve(ligne.matiere.id, sequenceId)).message, 'Envoi impossible.')}>{t('Envoyer à la direction')}</Button>
         </div> : undefined} />
-      {ligne.commentaire && <p className="mb-4 rounded-2xl bg-white px-4 py-3 text-sm text-stylo-700 shadow-feuille">Correction demandée : {ligne.commentaire}</p>}
-      {evaluations === null ? <p className="text-sm text-encre-doux">Chargement…</p> : evaluations.length === 0 ? (
-        <EmptyState icon={Plus} title="Aucune évaluation" text="Ajoutez une évaluation (devoir, interrogation…) pour taper les notes." />
+      {ligne.commentaire && <p className="mb-4 rounded-2xl bg-white px-4 py-3 text-sm text-stylo-700 shadow-feuille">{t('Correction demandée :')} {t(ligne.commentaire)}</p>}
+      {evaluations === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : evaluations.length === 0 ? (
+        <EmptyState icon={Plus} title={t('Aucune évaluation')} text="Ajoutez une évaluation (devoir, interrogation…) pour taper les notes." />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <ul className="space-y-2" aria-label="Évaluations">
+          <ul className="space-y-2" aria-label={t('Évaluations')}>
             {evaluations.map((e) => (
               <li key={e.id} className="flex items-stretch gap-2">
                 <button type="button" aria-pressed={ouverte === e.id} onClick={() => setOuverte(e.id)}
                   className={cn('flex-1 cursor-pointer rounded-2xl bg-white p-3 text-left shadow-feuille ring-1 ring-inset', ouverte === e.id ? 'ring-brand-700' : 'ring-transparent hover:ring-brand-300')}>
-                  <span className="block font-semibold">{e.libelle}</span>
-                  <span className="block text-sm text-encre-doux chiffres">{LIBELLE_TYPE[e.type]} · {dateFr(e.date_evaluation)} · sur {virgule(e.note_sur)}</span>
-                  <span className="block text-sm text-encre-doux">{e.notes_saisies ?? 0} notes</span>
+                  <span className="block font-semibold">{t(e.libelle)}</span>
+                  <span className="block text-sm text-encre-doux chiffres">{t(LIBELLE_TYPE[e.type])} · {dateFr(e.date_evaluation)} {t('· sur')} {virgule(e.note_sur)}</span>
+                  <span className="block text-sm text-encre-doux">{e.notes_saisies ?? 0} {t('notes')}</span>
                 </button>
                 {e.modifiable && saisieOuverte && (
-                  <button type="button" aria-label={`Supprimer ${e.libelle}`} disabled={occupe}
+                  <button type="button" aria-label={t('Supprimer {libelle}', { libelle: e.libelle })} disabled={occupe}
                     onClick={() => agir(async () => { await supprimerEvaluation(e.id); return 'Évaluation supprimée.'; }, 'Suppression impossible.')}
                     className="min-w-10 cursor-pointer rounded-xl text-encre-doux hover:text-stylo-700"><Trash2 className="mx-auto size-4" aria-hidden /></button>
                 )}
               </li>
             ))}
           </ul>
-          {ouverte !== null ? <FeuilleNotes key={`${ouverte}-${version}`} evaluationId={ouverte} lecture={!saisieOuverte} onEnregistre={() => setVersion((v) => v + 1)} /> : <p className="text-sm text-encre-doux">Choisissez une évaluation.</p>}
+          {ouverte !== null ? <FeuilleNotes key={`${ouverte}-${version}`} evaluationId={ouverte} lecture={!saisieOuverte} onEnregistre={() => setVersion((v) => v + 1)} /> : <p className="text-sm text-encre-doux">{t('Choisissez une évaluation.')}</p>}
         </div>
       )}
       {ajout && <NouvelleEvaluation matiereId={ligne.matiere.id} periode={periode} onClose={() => setAjout(false)} onCree={(id) => { setAjout(false); setOuverte(id); setVersion((v) => v + 1); }} />}
@@ -162,7 +163,7 @@ function NouvelleEvaluation({ matiereId, periode, onClose, onCree }: { matiereId
     setOccupe(true);
     try {
       const r = await creerEvaluation(matiereId, periode.id, { type: f.type, libelle: f.libelle.trim(), date_evaluation: f.date, note_sur: Number(f.sur), poids: Number(f.poids) });
-      toast('Évaluation ajoutée.');
+      toast(t('Évaluation ajoutée.'));
       onCree(r.data.id);
     } catch (e) {
       if (e instanceof ErreurApi) setErreurs(Object.fromEntries(Object.entries(e.champs).map(([k, v]) => [k, v[0]])));
@@ -171,13 +172,13 @@ function NouvelleEvaluation({ matiereId, periode, onClose, onCree }: { matiereId
   };
 
   return (
-    <Modal title="Ajouter une évaluation" onClose={() => !occupe && onClose()} footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Annuler</Button><Button disabled={!pret || occupe} onClick={creer}>Ajouter</Button></>}>
+    <Modal title={t('Ajouter une évaluation')} onClose={() => !occupe && onClose()} footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Annuler')}</Button><Button disabled={!pret || occupe} onClick={creer}>{t('Ajouter')}</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Champ label="Type"><Liste value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as TypeEvaluation })} options={TYPES_EVALUATION.map((t) => ({ value: t, label: LIBELLE_TYPE[t] }))} /></Champ>
-        <Champ label="Nom" erreur={erreurs.libelle}><Saisie value={f.libelle} maxLength={100} placeholder="Exemple : Devoir 1" onChange={(e) => setF({ ...f, libelle: e.target.value })} /></Champ>
-        <Champ label="Date" erreur={erreurs.date_evaluation ?? erreurs.sequence_id}><Saisie type="date" value={f.date} min={periode.date_debut} max={periode.date_fin} onChange={(e) => setF({ ...f, date: e.target.value })} /></Champ>
-        <Champ label="Noté sur" erreur={erreurs.note_sur}><Saisie type="number" min={1} max={100} value={f.sur} onChange={(e) => setF({ ...f, sur: e.target.value })} /></Champ>
-        <Champ label="Poids" aide="1 = normal, 2 = compte double." erreur={erreurs.poids}><Saisie type="number" min={0.25} max={10} step={0.25} value={f.poids} onChange={(e) => setF({ ...f, poids: e.target.value })} /></Champ>
+        <Champ label={t('Type')}><Liste value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as TypeEvaluation })} options={TYPES_EVALUATION.map((tv) => ({ value: tv, label: LIBELLE_TYPE[tv] }))} /></Champ>
+        <Champ label={t('Nom')} erreur={t(erreurs.libelle)}><Saisie value={f.libelle} maxLength={100} placeholder={t('Exemple : Devoir 1')} onChange={(e) => setF({ ...f, libelle: e.target.value })} /></Champ>
+        <Champ label={t('Date')} erreur={erreurs.date_evaluation ?? erreurs.sequence_id}><Saisie type="date" value={f.date} min={periode.date_debut} max={periode.date_fin} onChange={(e) => setF({ ...f, date: e.target.value })} /></Champ>
+        <Champ label={t('Noté sur')} erreur={erreurs.note_sur}><Saisie type="number" min={1} max={100} value={f.sur} onChange={(e) => setF({ ...f, sur: e.target.value })} /></Champ>
+        <Champ label={t('Poids')} aide={t('1 = normal, 2 = compte double.')} erreur={erreurs.poids}><Saisie type="number" min={0.25} max={10} step={0.25} value={f.poids} onChange={(e) => setF({ ...f, poids: e.target.value })} /></Champ>
       </div>
     </Modal>
   );
@@ -203,7 +204,7 @@ function FeuilleNotes({ evaluationId, lecture, onEnregistre }: { evaluationId: n
     return () => { actif = false; };
   }, [evaluationId, toast]);
 
-  if (!evaluation) return <p className="text-sm text-encre-doux">Chargement…</p>;
+  if (!evaluation) return <p className="text-sm text-encre-doux">{t('Chargement…')}</p>;
   const fausse = (v: string) => v.trim() !== '' && !(/^\d+([.,]\d{1,2})?$/.test(v.trim()) && lire(v) <= evaluation.note_sur);
   const invalide = eleves.some((e) => !e.envoyee && fausse(valeurs[e.inscription_id] ?? ''));
   const modifiable = !lecture && evaluation.modifiable;
@@ -217,31 +218,31 @@ function FeuilleNotes({ evaluationId, lecture, onEnregistre }: { evaluationId: n
         return v === '' ? { inscription_id: e.inscription_id, statut: 'aucune' as const, valeur: null } : { inscription_id: e.inscription_id, statut: 'saisie' as const, valeur: lire(v) };
       });
       remplir((await enregistrerNotes(evaluationId, notes)).data);
-      toast('Notes enregistrées. Pensez à les envoyer à la direction.');
+      toast(t('Notes enregistrées. Pensez à les envoyer à la direction.'));
       onEnregistre();
     } catch (e) { toast(erreur(e, 'Enregistrement impossible.')); } finally { setOccupe(false); }
   };
 
   return (
-    <section className="rounded-[22px] bg-white shadow-feuille" aria-label={`Notes : ${evaluation.libelle}`}>
+    <section className="rounded-[22px] bg-white shadow-feuille" aria-label={t('Notes : {libelle}', { libelle: evaluation.libelle })}>
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-papier-ligne px-5 py-4 sm:px-6">
-        <h2 className="font-display text-lg font-bold">{evaluation.libelle} <span className="text-sm font-normal text-encre-doux">· sur {virgule(evaluation.note_sur)} · poids {virgule(evaluation.poids)}</span></h2>
-        {evaluation.motif_rejet && <span className="text-sm text-stylo-700">À corriger : {evaluation.motif_rejet}</span>}
+        <h2 className="font-display text-lg font-bold">{t(evaluation.libelle)} <span className="text-sm font-normal text-encre-doux">{t('· sur')} {virgule(evaluation.note_sur)} {t('· poids')} {virgule(evaluation.poids)}</span></h2>
+        {evaluation.motif_rejet && <span className="text-sm text-stylo-700">{t('À corriger :')} {t(evaluation.motif_rejet)}</span>}
       </header>
-      {eleves.length === 0 ? <p className="p-6 text-sm text-encre-doux">Aucun élève dans cette classe.</p> : (
+      {eleves.length === 0 ? <p className="p-6 text-sm text-encre-doux">{t('Aucun élève dans cette classe.')}</p> : (
         <ul className="divide-y divide-papier-ligne">
           {eleves.map((e) => {
             const v = valeurs[e.inscription_id] ?? '';
             return (
               <li key={e.inscription_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 sm:px-6">
-                <span className="font-semibold">{e.eleve.nom} {e.eleve.prenom}</span>
+                <span className="font-semibold">{t(e.eleve.nom)} {t(e.eleve.prenom)}</span>
                 <span className="flex items-center gap-2">
                   {e.envoyee ? <span className="chiffres font-semibold">{virgule(e.valeur)}</span> : (
-                    <input inputMode="decimal" disabled={!modifiable} value={v} aria-label={`Note de ${e.eleve.nom} ${e.eleve.prenom}`} aria-invalid={fausse(v)}
+                    <input inputMode="decimal" disabled={!modifiable} value={v} aria-label={t('Note de {nom} {prenom}', { nom: e.eleve.nom, prenom: e.eleve.prenom })} aria-invalid={fausse(v)}
                       onChange={(x) => setValeurs((o) => ({ ...o, [e.inscription_id]: x.target.value }))} className="field-input w-24 text-right chiffres" />
                   )}
                   <span className="text-sm text-encre-doux">/ {virgule(evaluation.note_sur)}</span>
-                  {e.envoyee && <Pill tone="valide">Envoyée</Pill>}
+                  {e.envoyee && <Pill tone="valide">{t('Envoyée')}</Pill>}
                 </span>
               </li>
             );
@@ -250,8 +251,8 @@ function FeuilleNotes({ evaluationId, lecture, onEnregistre }: { evaluationId: n
       )}
       {modifiable && (
         <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-papier-ligne px-5 py-4 sm:px-6">
-          {invalide && <span className="text-sm text-stylo-700">Chaque note est un nombre entre 0 et {virgule(evaluation.note_sur)}, par exemple 12,5.</span>}
-          <Button disabled={occupe || invalide} onClick={enregistrer}>Enregistrer les notes</Button>
+          {invalide && <span className="text-sm text-stylo-700">{t('Chaque note est un nombre entre 0 et')} {virgule(evaluation.note_sur)}{t(', par exemple 12,5.')}</span>}
+          <Button disabled={occupe || invalide} onClick={enregistrer}>{t('Enregistrer les notes')}</Button>
         </footer>
       )}
     </section>

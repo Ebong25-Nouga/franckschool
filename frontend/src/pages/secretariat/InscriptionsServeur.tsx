@@ -10,6 +10,7 @@ import {
 import { anneeActive, chargerAnnees, chargerClasses, type AnneeServeur, type ClasseServeur } from '@/lib/structureServeur';
 import { ChampsFiche, type FicheForm } from './ElevesServeur';
 import { Champ, dateFr, Grille, Liste, Note, Saisie } from './commun';
+import { t } from '@/lib/langue';
 
 /* Page « Inscriptions » en mode serveur (branchement du lot 2b). */
 
@@ -37,11 +38,11 @@ export function InscriptionsServeur() {
 
   return (
     <>
-      <Titre titre="Inscriptions et réinscriptions" texte={annee ? `Année scolaire ${annee.libelle}. Inscrivez un nouvel élève ou réinscrivez un élève de l’année précédente.` : 'Aucune année scolaire active.'} />
-      {charge && !annee && <Note>Il faut d’abord une année scolaire active (page « Années scolaires », réservée à l’administration).</Note>}
+      <Titre titre={t('Inscriptions et réinscriptions')} texte={annee ? t('Année scolaire {libelle}. Inscrivez un nouvel élève ou réinscrivez un élève de l’année précédente.', { libelle: annee.libelle }) : t('Aucune année scolaire active.')} />
+      {charge && !annee && <Note>{t('Il faut d’abord une année scolaire active (page « Années scolaires », réservée à l’administration).')}</Note>}
       {annee && (
         <>
-          <div className="mb-5"><Segmented label="Onglet" value={onglet} onChange={setOnglet} options={[{ value: 'nouvelle', label: 'Nouvelle inscription' }, { value: 'reinscription', label: 'Réinscriptions' }, { value: 'liste', label: 'Inscrits' }]} /></div>
+          <div className="mb-5"><Segmented label={t('Onglet')} value={onglet} onChange={setOnglet} options={[{ value: 'nouvelle', label: 'Nouvelle inscription' }, { value: 'reinscription', label: 'Réinscriptions' }, { value: 'liste', label: 'Inscrits' }]} /></div>
           {onglet === 'nouvelle' && <NouvelleInscription annee={annee} classes={classes} onFait={() => setOnglet('liste')} />}
           {onglet === 'reinscription' && <Reinscriptions annee={annee} classes={classes} />}
           {onglet === 'liste' && <ListeInscrits classes={classes} />}
@@ -81,14 +82,14 @@ function NouvelleInscription({ annee, classes, onFait }: { annee: AnneeServeur; 
           tuteurs: parents.map((p, i) => ({ nom: p.nom.trim(), prenom: p.prenom.trim() || null, telephone: p.telephone.trim(), lien: p.lien, est_principal: i === 0, acces_espace_parent: true })),
         },
       });
-      toast(`${r.data.eleve.nom} ${r.data.eleve.prenom} est inscrit(e) en ${r.data.classe.nom}.`);
+      toast(t('{nom} {prenom} est inscrit(e) en {nom3}.', { nom: r.data.eleve.nom, prenom: r.data.eleve.prenom, nom3: r.data.classe.nom }));
       setFiche(ficheVide);
       setParents([parentVide]);
       onFait();
     } catch (e) {
       if (e instanceof ErreurApi && Object.keys(e.champs).length) {
         setChamps(e.champs);
-        toast(e.premier);
+        toast(t(e.premier));
       } else toast(erreur(e, 'L’inscription n’a pas été enregistrée.'));
     } finally {
       envoi.current = false;
@@ -99,33 +100,33 @@ function NouvelleInscription({ annee, classes, onFait }: { annee: AnneeServeur; 
   const parentErr = (i: number, k: string) => champs[`eleve.tuteurs.${i}.${k}`]?.[0];
   return (
     <section className="rounded-[22px] bg-white p-5 shadow-feuille sm:p-6">
-      <p className="field-label">L’élève</p>
+      <p className="field-label">{t('L’élève')}</p>
       <ChampsFiche f={fiche} setF={setFiche} err={err} />
-      <p className="field-label mt-6">Classe</p>
+      <p className="field-label mt-6">{t('Classe')}</p>
       <Grille>
-        <Champ label="Classe" erreur={champs.classe_id?.[0]}><Liste value={classeId} onChange={(e) => setClasseId(e.target.value)} options={[{ value: '', label: 'Choisir la classe' }, ...classes.map((c) => ({ value: String(c.id), label: `${c.nom} (${c.effectif}/${c.capacite})` }))]} /></Champ>
-        <Champ label="Statut"><Liste value={statutEleve} onChange={(e) => setStatutEleve(e.target.value)} options={[{ value: 'nouveau', label: 'Nouveau' }, { value: 'redoublant', label: 'Redoublant' }]} /></Champ>
+        <Champ label={t('Classe')} erreur={champs.classe_id?.[0]}><Liste value={classeId} onChange={(e) => setClasseId(e.target.value)} options={[{ value: '', label: 'Choisir la classe' }, ...classes.map((c) => ({ value: String(c.id), label: `${c.nom} (${c.effectif}/${c.capacite})` }))]} /></Champ>
+        <Champ label={t('Statut')}><Liste value={statutEleve} onChange={(e) => setStatutEleve(e.target.value)} options={[{ value: 'nouveau', label: 'Nouveau' }, { value: 'redoublant', label: 'Redoublant' }]} /></Champ>
       </Grille>
-      <p className="field-label mt-6">Parents et tuteurs</p>
+      <p className="field-label mt-6">{t('Parents et tuteurs')}</p>
       <div className="space-y-4">
         {parents.map((p, i) => (
           <div key={i} className="rounded-xl bg-papier p-4">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-semibold">{i === 0 ? 'Parent principal' : `Parent ${i + 1}`}</span>
-              {i > 0 && <IconButton icon={Trash2} label={`Retirer le parent ${i + 1}`} tone="stylo" onClick={() => setParents(parents.filter((_, j) => j !== i))} />}
+              <span className="text-sm font-semibold">{i === 0 ? t('Parent principal') : t('Parent {v1}', { v1: i + 1 })}</span>
+              {i > 0 && <IconButton icon={Trash2} label={t('Retirer le parent {v1}', { v1: i + 1 })} tone="stylo" onClick={() => setParents(parents.filter((_, j) => j !== i))} />}
             </div>
             <Grille>
-              <Champ label="Nom" erreur={parentErr(i, 'nom')}><Saisie value={p.nom} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, nom: e.target.value } : x)))} maxLength={100} /></Champ>
-              <Champ label="Prénom"><Saisie value={p.prenom} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, prenom: e.target.value } : x)))} maxLength={100} /></Champ>
-              <Champ label="Téléphone" erreur={parentErr(i, 'telephone')} aide="Exemple : 699 11 12 22"><Saisie inputMode="tel" value={p.telephone} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, telephone: e.target.value } : x)))} maxLength={30} /></Champ>
-              <Champ label="Lien avec l’élève"><Liste value={p.lien} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, lien: e.target.value as Lien } : x)))} options={LIENS} /></Champ>
+              <Champ label={t('Nom')} erreur={parentErr(i, 'nom')}><Saisie value={p.nom} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, nom: e.target.value } : x)))} maxLength={100} /></Champ>
+              <Champ label={t('Prénom')}><Saisie value={p.prenom} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, prenom: e.target.value } : x)))} maxLength={100} /></Champ>
+              <Champ label={t('Téléphone')} erreur={parentErr(i, 'telephone')} aide={t('Exemple : 699 11 12 22')}><Saisie inputMode="tel" value={p.telephone} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, telephone: e.target.value } : x)))} maxLength={30} /></Champ>
+              <Champ label={t('Lien avec l’élève')}><Liste value={p.lien} onChange={(e) => setParents(parents.map((x, j) => (j === i ? { ...x, lien: e.target.value as Lien } : x)))} options={LIENS} /></Champ>
             </Grille>
           </div>
         ))}
       </div>
-      {parents.length < 4 && <Button className="mt-3" size="sm" variant="secondary" icon={Plus} onClick={() => setParents([...parents, { ...parentVide, lien: 'mere' }])}>Ajouter un parent</Button>}
-      <p className="mt-3 text-[13px] text-encre-doux">Si le téléphone d’un parent est déjà connu de l’école, sa fiche est reprise : un parent garde un seul compte pour tous ses enfants.</p>
-      <div className="mt-6 flex justify-end"><Button icon={UserPlus} disabled={!pret || occupe} onClick={enregistrer}>Inscrire l’élève</Button></div>
+      {parents.length < 4 && <Button className="mt-3" size="sm" variant="secondary" icon={Plus} onClick={() => setParents([...parents, { ...parentVide, lien: 'mere' }])}>{t('Ajouter un parent')}</Button>}
+      <p className="mt-3 text-[13px] text-encre-doux">{t('Si le téléphone d’un parent est déjà connu de l’école, sa fiche est reprise : un parent garde un seul compte pour tous ses enfants.')}</p>
+      <div className="mt-6 flex justify-end"><Button icon={UserPlus} disabled={!pret || occupe} onClick={enregistrer}>{t('Inscrire l’élève')}</Button></div>
     </section>
   );
 }
@@ -150,7 +151,7 @@ function Reinscriptions({ annee, classes }: { annee: AnneeServeur; classes: Clas
     setOccupe(l.eleve.id);
     try {
       await inscrire({ annee_scolaire_id: annee.id, classe_id: Number(classe), eleve_id: l.eleve.id, statut_eleve: l.decision_fin_annee === 'redouble' ? 'redoublant' : 'ancien' });
-      toast(`${l.eleve.nom} ${l.eleve.prenom} est réinscrit(e).`);
+      toast(t('{nom} {prenom} est réinscrit(e).', { nom: l.eleve.nom, prenom: l.eleve.prenom }));
       setVersion((v) => v + 1);
     } catch (e) {
       toast(erreur(e, 'La réinscription n’a pas été enregistrée.'));
@@ -159,19 +160,19 @@ function Reinscriptions({ annee, classes }: { annee: AnneeServeur; classes: Clas
     }
   };
 
-  if (!liste) return <p className="text-sm text-encre-doux">Chargement…</p>;
-  if (!precedente) return <Note>Aucune année précédente : rien à réinscrire.</Note>;
+  if (!liste) return <p className="text-sm text-encre-doux">{t('Chargement…')}</p>;
+  if (!precedente) return <Note>{t('Aucune année précédente : rien à réinscrire.')}</Note>;
   return (
     <section className="rounded-[22px] bg-white shadow-feuille">
-      {liste.length === 0 ? <EmptyState icon={RotateCcw} title="Personne à réinscrire" text={`Aucun élève de l’année ${precedente}.`} /> : (
+      {liste.length === 0 ? <EmptyState icon={RotateCcw} title={t('Personne à réinscrire')} text={`Aucun élève de l’année ${precedente}.`} /> : (
         <Table caption={`Élèves de l’année ${precedente}`} head={['Élève', 'Ancienne classe', 'Décision', 'Nouvelle classe', { label: 'Action', sr: true }]} minWidth={820}>
           {liste.map((l) => (
             <tr key={l.eleve.id}>
-              <Td><p className="font-semibold">{l.eleve.nom} {l.eleve.prenom}</p><p className="font-mono text-xs text-encre-doux">{l.eleve.matricule ?? ''}</p></Td>
-              <Td>{l.ancienne_classe.nom}</Td>
+              <Td><p className="font-semibold">{t(l.eleve.nom)} {t(l.eleve.prenom)}</p><p className="font-mono text-xs text-encre-doux">{l.eleve.matricule ?? ''}</p></Td>
+              <Td>{t(l.ancienne_classe.nom)}</Td>
               <Td>{l.decision_fin_annee ?? '—'}</Td>
-              <Td>{l.deja_reinscrit ? <Pill tone="valide">Déjà réinscrit · {l.nouvelle_classe?.nom}</Pill> : <Liste aria-label={`Nouvelle classe de ${l.eleve.nom}`} value={choix[l.eleve.id] ?? ''} onChange={(e) => setChoix({ ...choix, [l.eleve.id]: e.target.value })} options={[{ value: '', label: 'Choisir' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} />}</Td>
-              <Td className="text-right">{!l.deja_reinscrit && <Button size="sm" disabled={!choix[l.eleve.id] || occupe !== null} onClick={() => reinscrire(l)}>Réinscrire</Button>}</Td>
+              <Td>{l.deja_reinscrit ? <Pill tone="valide">{t('Déjà réinscrit ·')} {l.nouvelle_classe?.nom}</Pill> : <Liste aria-label={t('Nouvelle classe de {nom}', { nom: l.eleve.nom })} value={choix[l.eleve.id] ?? ''} onChange={(e) => setChoix({ ...choix, [l.eleve.id]: e.target.value })} options={[{ value: '', label: 'Choisir' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} />}</Td>
+              <Td className="text-right">{!l.deja_reinscrit && <Button size="sm" disabled={!choix[l.eleve.id] || occupe !== null} onClick={() => reinscrire(l)}>{t('Réinscrire')}</Button>}</Td>
             </tr>
           ))}
         </Table>
@@ -195,12 +196,12 @@ function ListeInscrits({ classes }: { classes: ClasseServeur[] }) {
 
   useEffect(() => {
     let actif = true;
-    const t = setTimeout(() => {
+    const tv = setTimeout(() => {
       chargerInscriptions({ classe_id: classeId ? Number(classeId) : undefined, recherche: q.trim(), page, par_page: PAR_PAGE })
         .then((r) => { if (actif) { setListe(r.data); setTotal(r.meta.total); } })
         .catch((e: unknown) => actif && toast(erreur(e, 'Inscriptions indisponibles.')));
     }, 250);
-    return () => { actif = false; clearTimeout(t); };
+    return () => { actif = false; clearTimeout(tv); };
   }, [classeId, q, page, version, toast]);
 
   const annuler = async (i: InscriptionServeur) => {
@@ -208,7 +209,7 @@ function ListeInscrits({ classes }: { classes: ClasseServeur[] }) {
     occupe.current = true;
     try {
       await annulerDepart(i.id);
-      toast('Départ annulé.');
+      toast(t('Départ annulé.'));
       setVersion((v) => v + 1);
     } catch (e) {
       toast(erreur(e, 'Le départ n’a pas été annulé.'));
@@ -221,24 +222,24 @@ function ListeInscrits({ classes }: { classes: ClasseServeur[] }) {
   return (
     <section className="rounded-[22px] bg-white shadow-feuille">
       <div className="flex flex-col gap-4 p-5 sm:p-6 md:flex-row md:items-end md:justify-between">
-        <Champ label="Classe" className="w-56"><Liste value={classeId} onChange={(e) => { setClasseId(e.target.value); setPage(1); }} options={[{ value: '', label: 'Toutes les classes' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ>
-        <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} label="Rechercher" placeholder="Nom ou matricule" className="md:max-w-xs" />
+        <Champ label={t('Classe')} className="w-56"><Liste value={classeId} onChange={(e) => { setClasseId(e.target.value); setPage(1); }} options={[{ value: '', label: 'Toutes les classes' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ>
+        <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1); }} label={t('Rechercher')} placeholder={t('Nom ou matricule')} className="md:max-w-xs" />
       </div>
-      {liste.length === 0 ? <EmptyState icon={UserPlus} title="Aucun inscrit" text="Aucune inscription ne correspond." /> : (
+      {liste.length === 0 ? <EmptyState icon={UserPlus} title={t('Aucun inscrit')} text="Aucune inscription ne correspond." /> : (
         <Table caption="Inscriptions de l’année" head={['Élève', 'Classe', 'Inscrit le', 'Statut', { label: 'Actions', sr: true }]} minWidth={820}>
           {liste.map((i) => {
             const enCours = i.statut === 'active' || i.statut === 'en_attente';
             return (
               <tr key={i.id}>
-                <Td><p className="font-semibold">{i.eleve.nom} {i.eleve.prenom}</p><p className="font-mono text-xs text-encre-doux">{i.eleve.matricule ?? ''}</p></Td>
-                <Td>{i.classe.nom}</Td>
+                <Td><p className="font-semibold">{t(i.eleve.nom)} {t(i.eleve.prenom)}</p><p className="font-mono text-xs text-encre-doux">{i.eleve.matricule ?? ''}</p></Td>
+                <Td>{t(i.classe.nom)}</Td>
                 <Td>{dateFr(i.date_inscription)}<p className="text-xs text-encre-doux">{i.inscrit_par ?? ''}</p></Td>
-                <Td><Pill tone={STATUT[i.statut].ton}>{STATUT[i.statut].label}</Pill>{i.motif_sortie && <p className="text-xs text-encre-doux">{i.motif_sortie}</p>}</Td>
+                <Td><Pill tone={STATUT[i.statut].ton}>{t(STATUT[i.statut].label)}</Pill>{i.motif_sortie && <p className="text-xs text-encre-doux">{t(i.motif_sortie)}</p>}</Td>
                 <Td className="text-right">
                   <div className="flex justify-end">
-                    {enCours && <IconButton icon={ArrowRightLeft} label={`Changer ${i.eleve.nom} de classe`} onClick={() => setAction({ type: 'classe', i })} />}
-                    {enCours && <IconButton icon={LogOut} label={`Départ de ${i.eleve.nom}`} tone="stylo" onClick={() => setAction({ type: 'depart', i })} />}
-                    {['transferee', 'abandon', 'exclue'].includes(i.statut) && <IconButton icon={RotateCcw} label={`Annuler le départ de ${i.eleve.nom}`} onClick={() => annuler(i)} />}
+                    {enCours && <IconButton icon={ArrowRightLeft} label={t('Changer {nom} de classe', { nom: i.eleve.nom })} onClick={() => setAction({ type: 'classe', i })} />}
+                    {enCours && <IconButton icon={LogOut} label={t('Départ de {nom}', { nom: i.eleve.nom })} tone="stylo" onClick={() => setAction({ type: 'depart', i })} />}
+                    {['transferee', 'abandon', 'exclue'].includes(i.statut) && <IconButton icon={RotateCcw} label={t('Annuler le départ de {nom}', { nom: i.eleve.nom })} onClick={() => annuler(i)} />}
                   </div>
                 </Td>
               </tr>
@@ -248,14 +249,14 @@ function ListeInscrits({ classes }: { classes: ClasseServeur[] }) {
       )}
       {pages > 1 && (
         <div className="flex items-center justify-between gap-3 px-5 py-4 text-sm sm:px-6">
-          <span className="text-encre-doux">{total} inscriptions · page {page} sur {pages}</span>
+          <span className="text-encre-doux">{total} {t('inscriptions · page')} {page} {t('sur')} {pages}</span>
           <div className="flex gap-2">
-            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Précédente</Button>
-            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Suivante</Button>
+            <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{t('Précédente')}</Button>
+            <Button size="sm" variant="secondary" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>{t('Suivante')}</Button>
           </div>
         </div>
       )}
-      {action && <Parcours {...action} classes={classes} onClose={() => setAction(null)} onFait={(m) => { setAction(null); toast(m); setVersion((v) => v + 1); }} />}
+      {action && <Parcours {...action} classes={classes} onClose={() => setAction(null)} onFait={(m) => { setAction(null); toast(t(m)); setVersion((v) => v + 1); }} />}
     </section>
   );
 }
@@ -284,13 +285,13 @@ function Parcours({ type, i, classes, onClose, onFait }: { type: 'classe' | 'dep
     }
   };
   return (
-    <Modal title={type === 'classe' ? 'Changer de classe' : 'Départ de l’élève'} lead={`${i.eleve.nom} ${i.eleve.prenom} · ${i.classe.nom}`} onClose={() => !occupe && onClose()}
-      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Annuler</Button><Button variant={type === 'depart' ? 'danger' : 'primary'} disabled={!pret || occupe} onClick={valider}>Enregistrer</Button></>}>
+    <Modal title={type === 'classe' ? t('Changer de classe') : t('Départ de l’élève')} lead={`${i.eleve.nom} ${i.eleve.prenom} · ${i.classe.nom}`} onClose={() => !occupe && onClose()}
+      footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Annuler')}</Button><Button variant={type === 'depart' ? 'danger' : 'primary'} disabled={!pret || occupe} onClick={valider}>{t('Enregistrer')}</Button></>}>
       <Grille>
         {type === 'classe'
-          ? <Champ label="Nouvelle classe"><Liste value={classeId} onChange={(e) => setClasseId(e.target.value)} options={[{ value: '', label: 'Choisir' }, ...classes.filter((c) => c.id !== i.classe.id).map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ>
-          : <Champ label="Type de départ"><Liste value={depart} onChange={(e) => setDepart(e.target.value as typeof depart)} options={[{ value: 'transferee', label: 'Transfert vers une autre école' }, { value: 'abandon', label: 'Abandon' }, { value: 'exclue', label: 'Exclusion' }]} /></Champ>}
-        <Champ label="Motif" className="sm:col-span-2" erreur={motif && motif.trim().length < 5 && 'Au moins 5 caractères.'}><Saisie value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} placeholder="Exemple : déménagement à Douala" /></Champ>
+          ? <Champ label={t('Nouvelle classe')}><Liste value={classeId} onChange={(e) => setClasseId(e.target.value)} options={[{ value: '', label: 'Choisir' }, ...classes.filter((c) => c.id !== i.classe.id).map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ>
+          : <Champ label={t('Type de départ')}><Liste value={depart} onChange={(e) => setDepart(e.target.value as typeof depart)} options={[{ value: 'transferee', label: 'Transfert vers une autre école' }, { value: 'abandon', label: 'Abandon' }, { value: 'exclue', label: 'Exclusion' }]} /></Champ>}
+        <Champ label={t('Motif')} className="sm:col-span-2" erreur={motif && motif.trim().length < 5 && 'Au moins 5 caractères.'}><Saisie value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} placeholder={t('Exemple : déménagement à Douala')} /></Champ>
       </Grille>
     </Modal>
   );

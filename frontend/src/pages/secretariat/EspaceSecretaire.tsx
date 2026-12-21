@@ -167,7 +167,7 @@ function Navigation({ groupes, sombre, onNavigate }: { groupes: Groupe[]; sombre
                     <>
                       <it.icon className={cn('size-5 shrink-0 lg:size-[18px]', isActive ? 'text-brand-700' : sombre ? 'text-brand-300' : 'text-encre-doux')} strokeWidth={1.9} aria-hidden />
                       <span className="flex-1 truncate">{t(it.label)}</span>
-                      {it.badge ? <span className="grid min-w-5 place-items-center rounded-full bg-feutre px-1.5 text-[11px] font-bold leading-5 text-encre" aria-label={`${it.badge} à traiter`}>{it.badge}</span> : null}
+                      {it.badge ? <span className="grid min-w-5 place-items-center rounded-full bg-feutre px-1.5 text-[11px] font-bold leading-5 text-encre" aria-label={t('{badge} à traiter', { badge: it.badge })}>{it.badge}</span> : null}
                       {!sombre && <ChevronRight className="size-4 text-encre-pale" aria-hidden />}
                     </>
                   )}
@@ -217,7 +217,7 @@ function Entete({ config, onDeconnexion }: { config: ConfigEspace; onDeconnexion
       espace={t(config.court)}
       accueil={config.accueil}
       page={page}
-      placeholder={peut('eleves') ? 'Rechercher un élève, un matricule, un reçu…' : 'Rechercher une page…'}
+      placeholder={peut('eleves') ? t('Rechercher un élève, un matricule, un reçu…') : t('Rechercher une page…')}
       rechercher={rechercher}
       notifications={config.notifications}
       toutesNotifications={config.toutesNotifications}
@@ -277,18 +277,18 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
           </div>
         </div>
         <div className="mx-4 mb-4 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
-          <p className="truncate text-[13px] font-semibold text-white">{etat.parametres.nom}</p>
-          <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {ecole.annee} {t('· séquence 2')}</p>
+          <p className="truncate text-[13px] font-semibold text-white">{t(etat.parametres.nom)}</p>
+          <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {t(ecole.annee)} {t('· séquence 2')}</p>
         </div>
-        <nav aria-label={`Navigation : ${config.libelle}`} className="flex-1 overflow-y-auto px-3 pb-4">
+        <nav aria-label={t('Navigation : {libelle}', { libelle: config.libelle })} className="flex-1 overflow-y-auto px-3 pb-4">
           <Navigation groupes={config.groupes} sombre />
         </nav>
         <div className="border-t border-white/10 p-4">
           <div className="flex items-center gap-3">
             <Avatar name={session.nom} />
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-sm font-semibold text-white">{session.nom}</p>
-              <p className="truncate text-xs text-brand-300">{session.fonction}</p>
+              <p className="truncate text-sm font-semibold text-white">{t(session.nom)}</p>
+              <p className="truncate text-xs text-brand-300">{t(session.fonction)}</p>
             </div>
             <button onClick={sortir} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white" aria-label={t('Se déconnecter')} title={t('Se déconnecter')}>
               <LogOut className="size-[18px]" />
@@ -311,7 +311,7 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
             </span>
           </div>
           <ChoixLangue />
-          <NavLink to={config.liensCompte[0]?.to ?? config.accueil} className="grid size-11 place-items-center rounded-xl hover:bg-papier" aria-label={config.liensCompte[0]?.label ?? 'Mon compte'}>
+          <NavLink to={config.liensCompte[0]?.to ?? config.accueil} className="grid size-11 place-items-center rounded-xl hover:bg-papier" aria-label={t(config.liensCompte[0]?.label) ?? t('Mon compte')}>
             <Avatar name={session.nom} size="sm" />
           </NavLink>
         </div>
@@ -328,14 +328,14 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
                 <X className="size-5" />
               </button>
             </div>
-            <nav aria-label={`Navigation : ${config.libelle}`} className="flex-1 overflow-y-auto px-3 py-4">
+            <nav aria-label={t('Navigation : {libelle}', { libelle: config.libelle })} className="flex-1 overflow-y-auto px-3 py-4">
               <Navigation groupes={config.groupes} onNavigate={() => setMenu(false)} />
             </nav>
             <div className="flex items-center gap-3 border-t border-papier-ligne p-4">
               <Avatar name={session.nom} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-sm font-semibold">{session.nom}</p>
-                <p className="truncate text-xs text-encre-doux">{session.fonction}</p>
+                <p className="truncate text-sm font-semibold">{t(session.nom)}</p>
+                <p className="truncate text-xs text-encre-doux">{t(session.fonction)}</p>
               </div>
               <button onClick={sortir} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-stylo hover:bg-stylo-50">
                 <LogOut className="size-4" aria-hidden /> {t('Sortir')}
@@ -409,7 +409,7 @@ export function Garde({ droit, children }: { droit: string | string[]; children:
       </span>
       <h1 className="mt-5 font-display text-[28px] font-bold tracking-[-0.02em]">{t('Accès refusé')}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">
-        {t('Vous n’avez pas le droit «')} {nomDroit} {t('». Seul l’administrateur de l’établissement peut vous l’attribuer.')}
+        {t('Vous n’avez pas le droit «')} {t(nomDroit)} {t('». Seul l’administrateur de l’établissement peut vous l’attribuer.')}
       </p>
       <p className="mx-auto mt-4 flex max-w-sm items-center justify-center gap-2 text-[13px] text-encre-pale">
         <ShieldCheck className="size-4" aria-hidden /> {t('Cette tentative n’a rien modifié. Elle est notée dans le journal.')}

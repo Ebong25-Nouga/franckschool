@@ -10,6 +10,7 @@ import {
 } from '@/lib/presencesServeur';
 import { chargerClasses, type ClasseServeur } from '@/lib/structureServeur';
 import { Champ, dateFr, Grille, Liste, Note, Saisie } from './commun';
+import { t } from '@/lib/langue';
 
 /* Absences, justifications des parents et suivi des appels en mode serveur (branchement du lot 3b/3c). */
 
@@ -49,34 +50,34 @@ export function AbsencesServeur() {
   const recharger = () => setVersion((v) => v + 1);
   return (
     <>
-      <Titre titre="Absences et retards" texte="Les absences de l’appel arrivent ici. Ajoutez une absence signalée au secrétariat ou justifiez-la." action={<Button icon={Plus} onClick={() => setSaisie(true)}>Saisir une absence</Button>} />
-      <div className="mb-5"><Segmented label="Onglet" value={onglet} onChange={setOnglet} options={[{ value: 'liste', label: 'Absences et retards' }, { value: 'justifications', label: 'Justifications des parents' }]} /></div>
+      <Titre titre={t('Absences et retards')} texte={t('Les absences de l’appel arrivent ici. Ajoutez une absence signalée au secrétariat ou justifiez-la.')} action={<Button icon={Plus} onClick={() => setSaisie(true)}>{t('Saisir une absence')}</Button>} />
+      <div className="mb-5"><Segmented label={t('Onglet')} value={onglet} onChange={setOnglet} options={[{ value: 'liste', label: 'Absences et retards' }, { value: 'justifications', label: 'Justifications des parents' }]} /></div>
       {onglet === 'justifications' ? <Justifications onChange={recharger} /> : (
         <section className="rounded-[22px] bg-white shadow-feuille">
           <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-5">
-            <Champ label="Du"><Saisie type="date" value={f.du} onChange={(e) => setF({ ...f, du: e.target.value })} /></Champ>
-            <Champ label="Au"><Saisie type="date" value={f.au} onChange={(e) => setF({ ...f, au: e.target.value })} /></Champ>
-            <Champ label="Classe"><Liste value={f.classe} onChange={(e) => setF({ ...f, classe: e.target.value })} options={[{ value: '', label: 'Toutes' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ>
-            <Champ label="Type"><Liste value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} options={[{ value: '', label: 'Tous' }, { value: 'absence', label: 'Absences' }, { value: 'retard', label: 'Retards' }]} /></Champ>
-            <Champ label="Statut"><Liste value={f.statut} onChange={(e) => setF({ ...f, statut: e.target.value })} options={[{ value: '', label: 'Tous' }, ...Object.entries(STATUT).map(([value, s]) => ({ value, label: s.label }))]} /></Champ>
+            <Champ label={t('Du')}><Saisie type="date" value={f.du} onChange={(e) => setF({ ...f, du: e.target.value })} /></Champ>
+            <Champ label={t('Au')}><Saisie type="date" value={f.au} onChange={(e) => setF({ ...f, au: e.target.value })} /></Champ>
+            <Champ label={t('Classe')}><Liste value={f.classe} onChange={(e) => setF({ ...f, classe: e.target.value })} options={[{ value: '', label: 'Toutes' }, ...classes.map((c) => ({ value: String(c.id), label: c.nom }))]} /></Champ>
+            <Champ label={t('Type')}><Liste value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} options={[{ value: '', label: 'Tous' }, { value: 'absence', label: 'Absences' }, { value: 'retard', label: 'Retards' }]} /></Champ>
+            <Champ label={t('Statut')}><Liste value={f.statut} onChange={(e) => setF({ ...f, statut: e.target.value })} options={[{ value: '', label: 'Tous' }, ...Object.entries(STATUT).map(([value, s]) => ({ value, label: s.label }))]} /></Champ>
           </div>
-          {liste.length === 0 ? <EmptyState icon={CalendarCheck2} title="Aucune absence" text="Aucune absence ni retard sur cette période." /> : (
+          {liste.length === 0 ? <EmptyState icon={CalendarCheck2} title={t('Aucune absence')} text="Aucune absence ni retard sur cette période." /> : (
             <Table caption="Absences et retards" head={['Élève', 'Quand', 'Type', 'Statut', { label: 'Action', sr: true }]} minWidth={820}>
               {liste.map((a) => (
                 <tr key={a.id}>
-                  <Td><p className="font-semibold">{a.eleve.nom} {a.eleve.prenom}</p><p className="text-xs text-encre-doux">{a.classe.nom}</p></Td>
-                  <Td>{dateFr(a.date_absence)}<p className="text-xs text-encre-doux chiffres">{a.heure_debut ? `${a.heure_debut}${a.heure_fin ? ` – ${a.heure_fin}` : ''}` : 'Journée'}{a.matiere ? ` · ${a.matiere}` : ''}</p></Td>
-                  <Td>{a.type === 'retard' ? `Retard · ${a.duree_minutes} min` : 'Absence'}{a.depuis_appel && <p className="text-xs text-encre-doux">Depuis l’appel</p>}</Td>
-                  <Td><Pill tone={STATUT[a.statut].ton}>{STATUT[a.statut].label}</Pill>{a.motif && <p className="text-xs text-encre-doux">{a.motif}</p>}</Td>
-                  <Td className="text-right">{a.statut !== 'justifiee' && <Button size="sm" variant="secondary" onClick={() => setAJustifier(a)}>Justifier</Button>}</Td>
+                  <Td><p className="font-semibold">{t(a.eleve.nom)} {t(a.eleve.prenom)}</p><p className="text-xs text-encre-doux">{t(a.classe.nom)}</p></Td>
+                  <Td>{dateFr(a.date_absence)}<p className="text-xs text-encre-doux chiffres">{a.heure_debut ? `${a.heure_debut}${a.heure_fin ? ` – ${a.heure_fin}` : ''}` : t('Journée')}{a.matiere ? ` · ${a.matiere}` : ''}</p></Td>
+                  <Td>{a.type === 'retard' ? t('Retard · {duree_minutes} min', { duree_minutes: String(a.duree_minutes) }) : t('Absence')}{a.depuis_appel && <p className="text-xs text-encre-doux">{t('Depuis l’appel')}</p>}</Td>
+                  <Td><Pill tone={STATUT[a.statut].ton}>{t(STATUT[a.statut].label)}</Pill>{a.motif && <p className="text-xs text-encre-doux">{t(a.motif)}</p>}</Td>
+                  <Td className="text-right">{a.statut !== 'justifiee' && <Button size="sm" variant="secondary" onClick={() => setAJustifier(a)}>{t('Justifier')}</Button>}</Td>
                 </tr>
               ))}
             </Table>
           )}
         </section>
       )}
-      {saisie && <SaisieAbsence classes={classes} onClose={() => setSaisie(false)} onFait={(m) => { setSaisie(false); toast(m); recharger(); }} />}
-      {aJustifier && <Justifier a={aJustifier} onClose={() => setAJustifier(null)} onFait={(m) => { setAJustifier(null); toast(m); recharger(); }} />}
+      {saisie && <SaisieAbsence classes={classes} onClose={() => setSaisie(false)} onFait={(m) => { setSaisie(false); toast(t(m)); recharger(); }} />}
+      {aJustifier && <Justifier a={aJustifier} onClose={() => setAJustifier(null)} onFait={(m) => { setAJustifier(null); toast(t(m)); recharger(); }} />}
     </>
   );
 }
@@ -122,19 +123,19 @@ function SaisieAbsence({ classes, onClose, onFait }: { classes: ClasseServeur[];
     }
   };
   return (
-    <Modal title="Saisir une absence ou un retard" onClose={() => !occupe && onClose()} footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Annuler</Button><Button disabled={!pret || occupe} onClick={enregistrer}>Enregistrer</Button></>}>
+    <Modal title={t('Saisir une absence ou un retard')} onClose={() => !occupe && onClose()} footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Annuler')}</Button><Button disabled={!pret || occupe} onClick={enregistrer}>{t('Enregistrer')}</Button></>}>
       <Grille>
-        <Champ label="Classe"><Liste value={classe} onChange={(e) => setClasse(e.target.value)} options={classes.map((c) => ({ value: String(c.id), label: c.nom }))} /></Champ>
-        <Champ label="Élève"><Liste value={f.inscription} onChange={(e) => setF({ ...f, inscription: e.target.value })} options={eleves.length ? eleves.map((i) => ({ value: String(i.id), label: `${i.eleve.nom} ${i.eleve.prenom}` })) : [{ value: '', label: 'Aucun élève' }]} /></Champ>
-        <Champ label="Type"><Liste value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as 'absence' | 'retard' })} options={[{ value: 'absence', label: 'Absence' }, { value: 'retard', label: 'Retard' }]} /></Champ>
-        <Champ label="Date"><Saisie type="date" value={f.date} max={aujourdhui()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Champ>
-        <Champ label={f.type === 'retard' ? 'Heure d’arrivée prévue (facultatif)' : 'De (facultatif)'}><Saisie type="time" value={f.debut} onChange={(e) => setF({ ...f, debut: e.target.value })} /></Champ>
+        <Champ label={t('Classe')}><Liste value={classe} onChange={(e) => setClasse(e.target.value)} options={classes.map((c) => ({ value: String(c.id), label: c.nom }))} /></Champ>
+        <Champ label={t('Élève')}><Liste value={f.inscription} onChange={(e) => setF({ ...f, inscription: e.target.value })} options={eleves.length ? eleves.map((i) => ({ value: String(i.id), label: `${i.eleve.nom} ${i.eleve.prenom}` })) : [{ value: '', label: 'Aucun élève' }]} /></Champ>
+        <Champ label={t('Type')}><Liste value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as 'absence' | 'retard' })} options={[{ value: 'absence', label: 'Absence' }, { value: 'retard', label: 'Retard' }]} /></Champ>
+        <Champ label={t('Date')}><Saisie type="date" value={f.date} max={aujourdhui()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Champ>
+        <Champ label={f.type === 'retard' ? t('Heure d’arrivée prévue (facultatif)') : t('De (facultatif)')}><Saisie type="time" value={f.debut} onChange={(e) => setF({ ...f, debut: e.target.value })} /></Champ>
         {f.type === 'absence'
-          ? <Champ label="À (facultatif)"><Saisie type="time" value={f.fin} onChange={(e) => setF({ ...f, fin: e.target.value })} /></Champ>
-          : <Champ label="Retard (minutes)"><Saisie type="number" min={1} max={840} value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} /></Champ>}
-        <Champ label="Motif (facultatif)" className="sm:col-span-2"><Saisie value={f.motif} onChange={(e) => setF({ ...f, motif: e.target.value })} maxLength={500} placeholder="Exemple : rendez-vous médical" /></Champ>
+          ? <Champ label={t('À (facultatif)')}><Saisie type="time" value={f.fin} onChange={(e) => setF({ ...f, fin: e.target.value })} /></Champ>
+          : <Champ label={t('Retard (minutes)')}><Saisie type="number" min={1} max={840} value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value })} /></Champ>}
+        <Champ label={t('Motif (facultatif)')} className="sm:col-span-2"><Saisie value={f.motif} onChange={(e) => setF({ ...f, motif: e.target.value })} maxLength={500} placeholder={t('Exemple : rendez-vous médical')} /></Champ>
       </Grille>
-      <p className="mt-3 text-[13px] text-encre-doux">Sans heures, l’absence vaut pour la journée.</p>
+      <p className="mt-3 text-[13px] text-encre-doux">{t('Sans heures, l’absence vaut pour la journée.')}</p>
     </Modal>
   );
 }
@@ -159,8 +160,8 @@ function Justifier({ a, onClose, onFait }: { a: AbsenceServeur; onClose: () => v
     }
   };
   return (
-    <Modal title="Justifier" lead={`${a.eleve.nom} ${a.eleve.prenom} · ${dateFr(a.date_absence)}`} onClose={() => !occupe && onClose()} footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>Annuler</Button><Button variant="success" disabled={!motif.trim() || occupe} onClick={valider}>Justifier</Button></>}>
-      <Champ label="Motif"><Saisie value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} placeholder="Exemple : maladie, certificat apporté" /></Champ>
+    <Modal title={t('Justifier')} lead={`${a.eleve.nom} ${a.eleve.prenom} · ${dateFr(a.date_absence)}`} onClose={() => !occupe && onClose()} footer={<><Button variant="secondary" disabled={occupe} onClick={onClose}>{t('Annuler')}</Button><Button variant="success" disabled={!motif.trim() || occupe} onClick={valider}>{t('Justifier')}</Button></>}>
+      <Champ label={t('Motif')}><Saisie value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={500} placeholder={t('Exemple : maladie, certificat apporté')} /></Champ>
     </Modal>
   );
 }
@@ -184,7 +185,7 @@ function Justifications({ onChange }: { onChange: () => void }) {
     setOccupe(true);
     try {
       await action();
-      toast(message);
+      toast(t(message));
       setRefus(null);
       setMotif('');
       setVersion((v) => v + 1);
@@ -196,32 +197,32 @@ function Justifications({ onChange }: { onChange: () => void }) {
     }
   };
 
-  if (!liste) return <p className="text-sm text-encre-doux">Chargement…</p>;
-  if (liste.length === 0) return <section className="rounded-[22px] bg-white shadow-feuille"><EmptyState icon={Check} title="Rien à vérifier" text="Aucune justification de parent n’attend de réponse." /></section>;
+  if (!liste) return <p className="text-sm text-encre-doux">{t('Chargement…')}</p>;
+  if (liste.length === 0) return <section className="rounded-[22px] bg-white shadow-feuille"><EmptyState icon={Check} title={t('Rien à vérifier')} text="Aucune justification de parent n’attend de réponse." /></section>;
   return (
     <div className="space-y-3">
       {liste.map((j) => (
         <article key={j.id} className="rounded-2xl bg-white p-5 shadow-feuille">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-semibold">{j.absence.eleve.nom} {j.absence.eleve.prenom} · {j.absence.classe.nom}</p>
-              <p className="text-sm text-encre-doux">{j.absence.type === 'retard' ? 'Retard' : 'Absence'} du {dateFr(j.absence.date_absence)} · envoyé par {j.parent}</p>
-              <p className="mt-2 text-sm"><b>{j.libelle_motif}</b>{j.message ? ` — ${j.message}` : ''}</p>
+              <p className="font-semibold">{t(j.absence.eleve.nom)} {t(j.absence.eleve.prenom)} · {t(j.absence.classe.nom)}</p>
+              <p className="text-sm text-encre-doux">{j.absence.type === 'retard' ? t('Retard') : t('Absence')} {t('du')} {dateFr(j.absence.date_absence)} {t('· envoyé par')} {t(j.parent)}</p>
+              <p className="mt-2 text-sm"><b>{t(j.libelle_motif)}</b>{j.message ? ` — ${j.message}` : ''}</p>
               {j.piece_jointe && (
                 <button type="button" className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline" onClick={() => telechargerFichier(cheminPiece(j.id), j.piece_jointe!.nom, 'La pièce jointe').catch((e: unknown) => toast(erreur(e, 'Téléchargement impossible.')))}>
-                  <Paperclip className="size-4" aria-hidden />{j.piece_jointe.nom}
+                  <Paperclip className="size-4" aria-hidden />{t(j.piece_jointe.nom)}
                 </button>
               )}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" icon={X} disabled={occupe} onClick={() => { setRefus(j.id); setMotif(''); }}>Refuser</Button>
-              <Button size="sm" variant="success" icon={Check} disabled={occupe} onClick={() => agir(() => accepterJustification(j.id), 'Justification acceptée. Le parent est prévenu.')}>Accepter</Button>
+              <Button size="sm" variant="secondary" icon={X} disabled={occupe} onClick={() => { setRefus(j.id); setMotif(''); }}>{t('Refuser')}</Button>
+              <Button size="sm" variant="success" icon={Check} disabled={occupe} onClick={() => agir(() => accepterJustification(j.id), 'Justification acceptée. Le parent est prévenu.')}>{t('Accepter')}</Button>
             </div>
           </div>
           {refus === j.id && (
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-              <Champ label="Pourquoi refuser ?" className="flex-1"><Saisie value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={255} placeholder="Exemple : certificat illisible" /></Champ>
-              <Button variant="danger" disabled={!motif.trim() || occupe} onClick={() => agir(() => refuserJustification(j.id, motif.trim()), 'Justification refusée. Le parent est prévenu.')}>Confirmer le refus</Button>
+              <Champ label={t('Pourquoi refuser ?')} className="flex-1"><Saisie value={motif} onChange={(e) => setMotif(e.target.value)} maxLength={255} placeholder={t('Exemple : certificat illisible')} /></Champ>
+              <Button variant="danger" disabled={!motif.trim() || occupe} onClick={() => agir(() => refuserJustification(j.id, motif.trim()), 'Justification refusée. Le parent est prévenu.')}>{t('Confirmer le refus')}</Button>
             </div>
           )}
         </article>
@@ -248,27 +249,27 @@ export function SuiviAppelsServeur({ classe }: { classe?: string }) {
   const faits = liste?.filter((c) => c.appel).length ?? 0;
   return (
     <>
-      <Titre titre={classe ? `Appels de la ${classe}` : 'Appels des enseignants'} texte="Pour chaque cours du jour : l’appel est-il fait, et combien d’absents et de retards." />
+      <Titre titre={classe ? t('Appels de la {classe}', { classe }) : t('Appels des enseignants')} texte={t('Pour chaque cours du jour : l’appel est-il fait, et combien d’absents et de retards.')} />
       <div className="mb-4 flex flex-wrap items-end gap-4">
-        <Champ label="Jour" className="w-48"><Saisie type="date" value={date} max={aujourdhui()} onChange={(e) => setDate(e.target.value)} /></Champ>
-        {liste && <p className="pb-3 text-sm text-encre-doux"><b className="text-encre chiffres">{faits}</b> appel(s) fait(s) sur {liste.length} cours</p>}
+        <Champ label={t('Jour')} className="w-48"><Saisie type="date" value={date} max={aujourdhui()} onChange={(e) => setDate(e.target.value)} /></Champ>
+        {liste && <p className="pb-3 text-sm text-encre-doux"><b className="text-encre chiffres">{faits}</b> {t('appel(s) fait(s) sur')} {liste.length} {t('cours')}</p>}
       </div>
       <section className="rounded-[22px] bg-white shadow-feuille">
-        {!liste ? <p className="p-6 text-sm text-encre-doux">Chargement…</p> : liste.length === 0 ? <EmptyState icon={CalendarCheck2} title="Aucun cours ce jour-là" text="Rien n’est prévu dans les emplois du temps pour ce jour." /> : (
+        {!liste ? <p className="p-6 text-sm text-encre-doux">{t('Chargement…')}</p> : liste.length === 0 ? <EmptyState icon={CalendarCheck2} title={t('Aucun cours ce jour-là')} text="Rien n’est prévu dans les emplois du temps pour ce jour." /> : (
           <Table caption="Appels du jour" head={['Horaire', 'Classe', 'Matière', 'Enseignant', 'Appel']} minWidth={760}>
             {liste.map((c) => (
               <tr key={c.cours_id}>
-                <Td className="chiffres">{c.heure_debut} – {c.heure_fin}</Td>
-                <Td className="font-semibold">{c.classe}</Td>
-                <Td>{c.matiere}</Td>
-                <Td>{c.enseignant ?? <span className="text-encre-doux">Non désigné</span>}</Td>
-                <Td>{c.appel ? <Pill tone="valide">Fait · {c.appel.absents} abs. · {c.appel.retards} ret.</Pill> : <Pill tone="stylo">Pas fait</Pill>}</Td>
+                <Td className="chiffres">{t(c.heure_debut)} – {t(c.heure_fin)}</Td>
+                <Td className="font-semibold">{t(c.classe)}</Td>
+                <Td>{t(c.matiere)}</Td>
+                <Td>{c.enseignant ?? <span className="text-encre-doux">{t('Non désigné')}</span>}</Td>
+                <Td>{c.appel ? <Pill tone="valide">{t('Fait ·')} {c.appel.absents} {t('abs. ·')} {c.appel.retards} {t('ret.')}</Pill> : <Pill tone="stylo">{t('Pas fait')}</Pill>}</Td>
               </tr>
             ))}
           </Table>
         )}
       </section>
-      <div className="mt-4"><Note>Un appel oublié peut encore être fait par l’enseignant depuis son espace.</Note></div>
+      <div className="mt-4"><Note>{t('Un appel oublié peut encore être fait par l’enseignant depuis son espace.')}</Note></div>
     </>
   );
 }

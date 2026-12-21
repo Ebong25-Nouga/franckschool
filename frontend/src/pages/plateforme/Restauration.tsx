@@ -8,6 +8,7 @@ import {
   ECOLES, JOURS_ANNULATION, PORTEES, annulable, annulerRestauration, espace, etapesRestauration, lancerRestauration, lireSauvegardes, pertes, restaurationEnCours, tailleCopie,
   type Pertes, type Portee, type Restauration,
 } from '../../lib/sauvegardes';
+import { t } from '@/lib/langue';
 
 /**
  * Restauration d'une sauvegarde (cahier Super Admin, section 24 ; maquette validée le 03/12).
@@ -40,14 +41,14 @@ function Etapes({ n, verif }: { n: number; verif: boolean }) {
   return (
     <>
     <div className="mb-4 sm:hidden">
-      <p className="text-[13px] font-semibold text-encre">Étape {n + 1} sur 4 · <span className="text-brand-700">{noms[n]}</span></p>
-      <div className="mt-2 grid grid-cols-4 gap-1.5" aria-hidden>{noms.map((t, i) => <span key={t} className={clsx('h-1.5 rounded-full', i < n ? 'bg-valide' : i === n ? 'bg-brand-700' : 'bg-papier-ligne')} />)}</div>
+      <p className="text-[13px] font-semibold text-encre">{t('Étape')} {n + 1} {t('sur 4 ·')} <span className="text-brand-700">{t(noms[n])}</span></p>
+      <div className="mt-2 grid grid-cols-4 gap-1.5" aria-hidden>{noms.map((tv, i) => <span key={tv} className={clsx('h-1.5 rounded-full', i < n ? 'bg-valide' : i === n ? 'bg-brand-700' : 'bg-papier-ligne')} />)}</div>
     </div>
-    <ol className="mb-5 hidden grid-cols-4 gap-2 sm:grid" aria-label="Étapes">
-      {noms.map((t, i) => (
-        <li key={t} aria-current={i === n ? 'step' : undefined} className={clsx('flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold ring-1 ring-inset', i < n ? 'bg-white text-valide-700 ring-papier-ligne' : i === n ? 'bg-white text-encre ring-2 ring-brand-700' : 'bg-white/60 text-encre-pale ring-papier-ligne')}>
+    <ol className="mb-5 hidden grid-cols-4 gap-2 sm:grid" aria-label={t('Étapes')}>
+      {noms.map((tv, i) => (
+        <li key={tv} aria-current={i === n ? 'step' : undefined} className={clsx('flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold ring-1 ring-inset', i < n ? 'bg-white text-valide-700 ring-papier-ligne' : i === n ? 'bg-white text-encre ring-2 ring-brand-700' : 'bg-white/60 text-encre-pale ring-papier-ligne')}>
           <span className={clsx('grid size-[22px] shrink-0 place-items-center rounded-full text-[11.5px]', i < n ? 'bg-valide-50' : i === n ? 'bg-brand-700 text-white' : 'bg-papier-2')}>{i < n ? <Check className="size-3" aria-hidden /> : i + 1}</span>
-          <span className="truncate">{t}</span>
+          <span className="truncate">{t(tv)}</span>
         </li>
       ))}
     </ol>
@@ -58,7 +59,7 @@ function Etapes({ n, verif }: { n: number; verif: boolean }) {
 function Bloc({ n, titre, sous, visible, children }: { n: number; titre: string; sous?: ReactNode; visible: boolean; children: ReactNode }) {
   return (
     <Panel className={clsx('mb-4 p-4 sm:p-5', !visible && 'hidden lg:block')}>
-      <h2 className="text-[16px] font-semibold">{n}. {titre}</h2>
+      <h2 className="text-[16px] font-semibold">{n}. {t(titre)}</h2>
       {sous && <p className="mb-4 mt-0.5 text-[13px] text-encre-doux">{sous}</p>}
       {children}
     </Panel>
@@ -97,8 +98,8 @@ export function Restaurer() {
     setEssai(true);
     if (!pret) return;
     const r = lancerRestauration({ sauvegardeId: s.id, portee, ecole, motif: motif.trim(), prevenir });
-    if (typeof r === 'string') return setErreur(r);
-    toast(verif ? 'Test de restauration lancé.' : 'Restauration lancée. Une copie de sécurité est faite d’abord.');
+    if (typeof r === 'string') return setErreur(t(r));
+    toast(verif ? t('Test de restauration lancé.') : t('Restauration lancée. Une copie de sécurité est faite d’abord.'));
     navigate(`/plateforme/sauvegardes/restauration?id=${r.id}`, { replace: true });
   };
 
@@ -108,11 +109,11 @@ export function Restaurer() {
         ['Sauvegarde', `${s.id} · ${quandS(s.debut)}`],
         ['Restaurer', portee === 'ecole' ? ecole : PORTEES[portee]],
         ...(verif
-          ? [['Données réelles', <span className="text-valide-700">Non touchées</span>], ['Durée', '≈ 6 min']]
+          ? [['Données réelles', <span className="text-valide-700">{t('Non touchées')}</span>], ['Durée', '≈ 6 min']]
           : [
-              ['Retour en arrière de', <span className="text-orange">{p.heures} h de saisie</span>],
-              ...(portee === 'ecole' ? [['Autres écoles', <span className="text-valide-700">Non touchées</span>]] : []),
-              ['Copie de sécurité', <span className="text-valide-700">Faite juste avant</span>],
+              ['Retour en arrière de', <span className="text-orange">{p.heures} {t('h de saisie')}</span>],
+              ...(portee === 'ecole' ? [['Autres écoles', <span className="text-valide-700">{t('Non touchées')}</span>]] : []),
+              ['Copie de sécurité', <span className="text-valide-700">{t('Faite juste avant')}</span>],
               ['Pendant l’opération', portee === 'ecole' ? 'École en maintenance · ≈ 3 min' : 'Plateforme en maintenance · ≈ 9 min'],
             ]),
       ].map(([l, v], i) => (
@@ -126,20 +127,20 @@ export function Restaurer() {
 
   return (
     <div>
-      <nav className="mb-2 flex items-center gap-1.5 text-[13px] text-encre-doux" aria-label="Fil d’Ariane">
-        <Link to="/plateforme/sauvegardes" className="hover:text-encre hover:underline">Sauvegardes</Link><span aria-hidden>›</span><b className="text-brand-700">Restaurer {s.id}</b>
+      <nav className="mb-2 flex items-center gap-1.5 text-[13px] text-encre-doux" aria-label={t('Fil d’Ariane')}>
+        <Link to="/plateforme/sauvegardes" className="hover:text-encre hover:underline">{t('Sauvegardes')}</Link><span aria-hidden>›</span><b className="text-brand-700">{t('Restaurer')} {t(s.id)}</b>
       </nav>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[26px] font-bold leading-tight tracking-[-0.025em] sm:text-[32px]">Restaurer une sauvegarde</h1>
-          <p className="mt-1 text-[14px] text-encre-doux">{quandS(s.debut).replace(/^./, (c) => c.toUpperCase())} · {s.tailleMo} Mo · chiffrée · empreinte vérifiée ✓</p>
+          <h1 className="text-[26px] font-bold leading-tight tracking-[-0.025em] sm:text-[32px]">{t('Restaurer une sauvegarde')}</h1>
+          <p className="mt-1 text-[14px] text-encre-doux">{quandS(s.debut).replace(/^./, (c) => c.toUpperCase())} · {s.tailleMo} {t('Mo · chiffrée · empreinte vérifiée ✓')}</p>
         </div>
-        <Link to="/plateforme/sauvegardes" className="hidden min-h-11 items-center rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300 sm:inline-flex">Annuler</Link>
+        <Link to="/plateforme/sauvegardes" className="hidden min-h-11 items-center rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300 sm:inline-flex">{t('Annuler')}</Link>
       </div>
 
       {enCours && (
         <p className="mb-4 rounded-2xl bg-orange-50 px-4 py-3 text-sm text-orange">
-          Une restauration est déjà en cours ({enCours.id}). <Link to={`/plateforme/sauvegardes/restauration?id=${enCours.id}`} className="font-semibold underline">La suivre</Link>
+          {t('Une restauration est déjà en cours (')}{t(enCours.id)}). <Link to={`/plateforme/sauvegardes/restauration?id=${enCours.id}`} className="font-semibold underline">{t('La suivre')}</Link>
         </p>
       )}
 
@@ -147,16 +148,16 @@ export function Restaurer() {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
-          <Bloc n={1} titre={verif ? 'Que voulez-vous faire ?' : 'Que voulez-vous restaurer ?'} sous="Les sauvegardes contiennent toute la plateforme ; on peut n’en reprendre qu’une partie." visible={etape === 0}>
-            <div className="grid gap-2.5 md:grid-cols-3" role="radiogroup" aria-label="Portée">
+          <Bloc n={1} titre={verif ? t('Que voulez-vous faire ?') : t('Que voulez-vous restaurer ?')} sous="Les sauvegardes contiennent toute la plateforme ; on peut n’en reprendre qu’une partie." visible={etape === 0}>
+            <div className="grid gap-2.5 md:grid-cols-3" role="radiogroup" aria-label={t('Portée')}>
               {CHOIX.map((c) => (
                 <div key={c.p} role="radio" aria-checked={portee === c.p} tabIndex={0} onClick={() => setPortee(c.p)} onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && setPortee(c.p)} className={clsx('cursor-pointer rounded-2xl p-3.5 ring-inset transition-colors', portee === c.p ? 'bg-brand-50/70 ring-2 ring-brand-700' : 'ring-1 ring-papier-ligne hover:ring-brand-300')}>
                   <c.icon className={clsx('size-5', portee === c.p ? 'text-brand-700' : 'text-encre-pale')} aria-hidden />
-                  <b className="mt-1.5 block text-[14px]">{c.titre}</b>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{c.texte}</span>
+                  <b className="mt-1.5 block text-[14px]">{t(c.titre)}</b>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{t(c.texte)}</span>
                   {c.p === 'ecole' && portee === 'ecole' && (
-                    <select aria-label="École à restaurer" value={ecole} onClick={(e) => e.stopPropagation()} onChange={(e) => setEcole(e.target.value)} className="field-input mt-2.5 h-10 min-h-0 py-0 text-[13.5px]">
-                      {ECOLES.map((e) => <option key={e.nom}>{e.nom}</option>)}
+                    <select aria-label={t('École à restaurer')} value={ecole} onClick={(e) => e.stopPropagation()} onChange={(e) => setEcole(e.target.value)} className="field-input mt-2.5 h-10 min-h-0 py-0 text-[13.5px]">
+                      {ECOLES.map((e) => <option key={e.nom} value={e.nom}>{t(e.nom)}</option>)}
                     </select>
                   )}
                 </div>
@@ -164,58 +165,58 @@ export function Restaurer() {
             </div>
           </Bloc>
 
-          <Bloc n={2} titre={verif ? 'Ce qui sera fait' : 'Ce qui sera perdu'} visible={etape === 1}
-            sous={verif ? 'La sauvegarde est remise sur un serveur à part, puis 5 écoles sont ouvertes au hasard pour vérifier que tout s’affiche.' : <>Tout ce que {portee === 'ecole' ? ecole : 'les écoles ont'} {portee === 'ecole' ? 'a ' : ''}saisi depuis <b className="text-encre">{quandS(s.debut)}</b> sera effacé.</>}>
+          <Bloc n={2} titre={verif ? t('Ce qui sera fait') : t('Ce qui sera perdu')} visible={etape === 1}
+            sous={verif ? 'La sauvegarde est remise sur un serveur à part, puis 5 écoles sont ouvertes au hasard pour vérifier que tout s’affiche.' : <>{t('Tout ce que')} {portee === 'ecole' ? t(ecole) : t('les écoles ont')} {portee === 'ecole' ? 'a ' : ''}{t('saisi depuis')} <b className="text-encre">{quandS(s.debut)}</b> {t('sera effacé.')}</>}>
             {verif ? (
-              <p className="flex gap-2.5 rounded-2xl bg-valide-50 px-4 py-3 text-[13.5px] text-valide-700"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>Aucune donnée réelle n’est modifiée.</b> Les écoles continuent de travailler normalement pendant le test.</span></p>
+              <p className="flex gap-2.5 rounded-2xl bg-valide-50 px-4 py-3 text-[13.5px] text-valide-700"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden /><span><b>{t('Aucune donnée réelle n’est modifiée.')}</b> {t('Les écoles continuent de travailler normalement pendant le test.')}</span></p>
             ) : (
               <>
                 <Perdu p={p} />
                 <p className={clsx('mt-3 flex gap-2.5 rounded-2xl px-4 py-3 text-[13.5px]', copie > libre ? 'bg-stylo-50 text-stylo-700' : 'bg-valide-50 text-valide-700')}>
                   <LifeBuoy className="mt-0.5 size-4 shrink-0" aria-hidden />
                   {copie > libre ? (
-                    <span><b>Pas assez d’espace pour la copie de sécurité</b> ({copie} Mo nécessaires, {libre} Mo libres). <Link to="/plateforme/sauvegardes" className="font-semibold underline">Réduisez d’abord la conservation</Link>.</span>
+                    <span><b>{t('Pas assez d’espace pour la copie de sécurité')}</b> ({copie} {t('Mo nécessaires,')} {libre} {t('Mo libres).')} <Link to="/plateforme/sauvegardes" className="font-semibold underline">{t('Réduisez d’abord la conservation')}</Link>.</span>
                   ) : (
-                    <span><b>Copie de sécurité automatique.</b> Juste avant, l’état actuel {portee === 'ecole' ? 'de l’école' : 'de la plateforme'} est sauvegardé ({copie} Mo). Vous pourrez y revenir pendant {JOURS_ANNULATION} jours.</span>
+                    <span><b>{t('Copie de sécurité automatique.')}</b> {t('Juste avant, l’état actuel')} {portee === 'ecole' ? t('de l’école') : t('de la plateforme')} {t('est sauvegardé (')}{copie} {t('Mo). Vous pourrez y revenir pendant')} {JOURS_ANNULATION} {t('jours.')}</span>
                   )}
                 </p>
               </>
             )}
           </Bloc>
 
-          <Bloc n={3} titre="Confirmer" visible={etape === 2} sous={verif ? 'Noté au journal ; la date du test apparaît en haut de la page Sauvegardes.' : 'Action grave : notée au journal avec votre nom et votre adresse IP.'}>
+          <Bloc n={3} titre={t('Confirmer')} visible={etape === 2} sous={verif ? 'Noté au journal ; la date du test apparaît en haut de la page Sauvegardes.' : 'Action grave : notée au journal avec votre nom et votre adresse IP.'}>
             <div className="mb-4 rounded-2xl bg-papier/70 px-4 py-1 xl:hidden">{resume}</div>
             <label className="block">
-              <span className="field-label">Motif <span className="text-stylo">*</span></span>
-              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="field-input" placeholder={verif ? 'Ex. : Test mensuel' : 'Ex. : Notes du 3e B supprimées par erreur'} />
-              {essai && !okMotif && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Motif obligatoire (5 caractères minimum).</span>}
+              <span className="field-label">{t('Motif')} <span className="text-stylo">*</span></span>
+              <input value={motif} onChange={(e) => setMotif(e.target.value)} className="field-input" placeholder={verif ? t('Ex. : Test mensuel') : t('Ex. : Notes du 3e B supprimées par erreur')} />
+              {essai && !okMotif && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Motif obligatoire (5 caractères minimum).')}</span>}
             </label>
             <div className={clsx('mt-3 grid gap-3', !verif && 'sm:grid-cols-2')}>
               <label className="block">
-                <span className="field-label">Votre mot de passe <span className="text-stylo">*</span></span>
+                <span className="field-label">{t('Votre mot de passe')} <span className="text-stylo">*</span></span>
                 <input type="password" autoComplete="current-password" value={mdp} onChange={(e) => setMdp(e.target.value)} className="field-input" />
-                {essai && !okMdp && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Mot de passe obligatoire.</span>}
+                {essai && !okMdp && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Mot de passe obligatoire.')}</span>}
               </label>
               {!verif && (
                 <label className="block">
-                  <span className="field-label">Tapez <span className="font-mono tracking-wider text-stylo">{MOT}</span> <span className="text-stylo">*</span></span>
+                  <span className="field-label">{t('Tapez')} <span className="font-mono tracking-wider text-stylo">{t(MOT)}</span> <span className="text-stylo">*</span></span>
                   <input value={mot} onChange={(e) => setMot(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false} className="field-input font-mono tracking-wider" />
-                  {essai && !okMot && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Tapez exactement {MOT}.</span>}
+                  {essai && !okMot && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Tapez exactement')} {t(MOT)}.</span>}
                 </label>
               )}
             </div>
             {portee === 'ecole' && (
               <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-[13.5px]">
-                <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="size-4 accent-brand-700" /> Prévenir l’administrateur de l’école par e-mail
+                <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="size-4 accent-brand-700" /> {t('Prévenir l’administrateur de l’école par e-mail')}
               </label>
             )}
-            <p className="mt-2 text-[12.5px] text-encre-doux">Démonstration : tout mot de passe de 6 caractères ou plus est accepté.</p>
-            {erreur && <p role="alert" className="mt-3 rounded-xl bg-stylo-50 px-3.5 py-3 text-[13.5px] font-medium text-stylo-700">{erreur}</p>}
+            <p className="mt-2 text-[12.5px] text-encre-doux">{t('Démonstration : tout mot de passe de 6 caractères ou plus est accepté.')}</p>
+            {erreur && <p role="alert" className="mt-3 rounded-xl bg-stylo-50 px-3.5 py-3 text-[13.5px] font-medium text-stylo-700">{t(erreur)}</p>}
             <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="secondary" className="lg:hidden" onClick={() => setEtape(1)}>Retour</Button>
-              <Link to="/plateforme/sauvegardes" className="hidden min-h-11 items-center justify-center rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300 lg:inline-flex">Retour</Link>
+              <Button variant="secondary" className="lg:hidden" onClick={() => setEtape(1)}>{t('Retour')}</Button>
+              <Link to="/plateforme/sauvegardes" className="hidden min-h-11 items-center justify-center rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300 lg:inline-flex">{t('Retour')}</Link>
               <Button variant={verif ? 'primary' : 'danger'} size="lg" icon={verif ? FlaskConical : History} disabled={!!enCours || (!verif && copie > libre)} onClick={lancer} className={clsx('sm:min-h-11', !pret && 'opacity-60')}>
-                {verif ? 'Lancer le test' : <span className="truncate">Restaurer {portee === 'ecole' ? ecole : 'toute la plateforme'}</span>}
+                {verif ? t('Lancer le test') : <span className="truncate">{t('Restaurer')} {portee === 'ecole' ? t(ecole) : t('toute la plateforme')}</span>}
               </Button>
             </div>
           </Bloc>
@@ -223,16 +224,16 @@ export function Restaurer() {
           {/* Téléphone et tablette : une étape à la fois */}
           {etape < 2 && (
             <div className="flex gap-2 lg:hidden">
-              {etape > 0 ? <Button variant="secondary" icon={ChevronLeft} onClick={() => setEtape(etape - 1)}>Retour</Button> : <Link to="/plateforme/sauvegardes" className="inline-flex min-h-12 items-center rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne">Annuler</Link>}
-              <Button size="lg" className="flex-1" onClick={() => setEtape(etape + 1)}>Continuer</Button>
+              {etape > 0 ? <Button variant="secondary" icon={ChevronLeft} onClick={() => setEtape(etape - 1)}>{t('Retour')}</Button> : <Link to="/plateforme/sauvegardes" className="inline-flex min-h-12 items-center rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne">{t('Annuler')}</Link>}
+              <Button size="lg" className="flex-1" onClick={() => setEtape(etape + 1)}>{t('Continuer')}</Button>
             </div>
           )}
         </div>
 
-        <aside className="hidden xl:block" aria-label="Résumé">
+        <aside className="hidden xl:block" aria-label={t('Résumé')}>
           <Panel className="sticky top-24 p-5">
-            <h2 className="text-[15px] font-semibold">Résumé</h2>
-            <p className="mb-2 mt-0.5 text-[12.5px] text-encre-doux">Vérifiez avant de confirmer ({cible})</p>
+            <h2 className="text-[15px] font-semibold">{t('Résumé')}</h2>
+            <p className="mb-2 mt-0.5 text-[12.5px] text-encre-doux">{t('Vérifiez avant de confirmer (')}{t(cible)})</p>
             {resume}
           </Panel>
         </aside>
@@ -252,11 +253,11 @@ function Perdu({ p }: { p: Pertes }) {
   ];
   return (
     <div className="rounded-2xl bg-orange-50 px-4 py-3.5 text-[13.5px] text-[#6B3A00]">
-      <p className="flex items-center gap-2 font-bold"><AlertTriangle className="size-4 shrink-0" aria-hidden /> {p.heures} h de saisie seront annulées :</p>
+      <p className="flex items-center gap-2 font-bold"><AlertTriangle className="size-4 shrink-0" aria-hidden /> {p.heures} {t('h de saisie seront annulées :')}</p>
       <ul className="mt-2 grid gap-x-5 gap-y-1 sm:grid-cols-2">
-        {lignes.map(([n, t]) => <li key={t}><b className="chiffres text-[#4A2800]">{n}</b> {t}</li>)}
+        {lignes.map(([n, tv]) => <li key={tv}><b className="chiffres text-[#4A2800]">{n}</b> {t(tv)}</li>)}
       </ul>
-      {p.paiements > 0 && <p className="mt-2.5">Les reçus déjà remis aux parents restent valables : pensez à ressaisir ces paiements.</p>}
+      {p.paiements > 0 && <p className="mt-2.5">{t('Les reçus déjà remis aux parents restent valables : pensez à ressaisir ces paiements.')}</p>}
     </div>
   );
 }
@@ -284,15 +285,15 @@ export function SuiviRestauration() {
 
   return (
     <div>
-      <nav className="mb-2 flex items-center gap-1.5 text-[13px] text-encre-doux" aria-label="Fil d’Ariane">
-        <Link to="/plateforme/sauvegardes?onglet=restaurations" className="inline-flex items-center gap-1 hover:text-encre hover:underline"><ArrowLeft className="size-3.5" aria-hidden /> Restaurations</Link><span aria-hidden>›</span><b className="text-brand-700">{r.id}</b>
+      <nav className="mb-2 flex items-center gap-1.5 text-[13px] text-encre-doux" aria-label={t('Fil d’Ariane')}>
+        <Link to="/plateforme/sauvegardes?onglet=restaurations" className="inline-flex items-center gap-1 hover:text-encre hover:underline"><ArrowLeft className="size-3.5" aria-hidden /> {t('Restaurations')}</Link><span aria-hidden>›</span><b className="text-brand-700">{t(r.id)}</b>
       </nav>
-      <h1 className="mb-5 text-[26px] font-bold leading-tight tracking-[-0.025em] sm:text-[32px]">{verif ? 'Test de restauration' : 'Restauration'} {r.statut === 'en_cours' ? 'en cours…' : ''}</h1>
+      <h1 className="mb-5 text-[26px] font-bold leading-tight tracking-[-0.025em] sm:text-[32px]">{verif ? t('Test de restauration') : t('Restauration')} {r.statut === 'en_cours' ? t('en cours…') : ''}</h1>
 
       {r.statut === 'en_cours' && !verif && (
         <p className="mb-4 flex items-start gap-2.5 rounded-2xl bg-encre px-4 py-3 text-[13.5px] text-white">
           <Wrench className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span><b>{r.portee === 'ecole' ? `${r.ecole} est en maintenance` : 'La plateforme est en maintenance'}</b> pendant la restauration.{r.portee === 'ecole' ? ' Les autres écoles fonctionnent normalement.' : ' Les utilisateurs voient un message d’attente.'}</span>
+          <span><b>{r.portee === 'ecole' ? t('{ecole} est en maintenance', { ecole: String(r.ecole) }) : t('La plateforme est en maintenance')}</b> {t('pendant la restauration.')}{r.portee === 'ecole' ? t(' Les autres écoles fonctionnent normalement.') : t(' Les utilisateurs voient un message d’attente.')}</span>
         </p>
       )}
 
@@ -300,44 +301,44 @@ export function SuiviRestauration() {
         <Panel className="min-w-0 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-[16px] font-semibold">{r.statut === 'en_cours' ? 'Avancement' : r.annuleeLe ? 'Restauration annulée' : r.statut === 'reussie' ? (verif ? 'Test réussi' : 'Restauration réussie') : (verif ? 'Test échoué' : 'Restauration échouée')}</h2>
-              <p className="mt-0.5 text-[13px] text-encre-doux">{r.sauvegardeId} → {cible} · lancée {quandS(r.debut)} par {r.par}</p>
+              <h2 className="text-[16px] font-semibold">{r.statut === 'en_cours' ? t('Avancement') : r.annuleeLe ? t('Restauration annulée') : r.statut === 'reussie' ? (verif ? t('Test réussi') : t('Restauration réussie')) : (verif ? t('Test échoué') : t('Restauration échouée'))}</h2>
+              <p className="mt-0.5 text-[13px] text-encre-doux">{t(r.sauvegardeId)} → {cible} {t('· lancée')} {quandS(r.debut)} {t('par')} {t(r.par)}</p>
             </div>
-            {r.statut !== 'en_cours' && (r.annuleeLe ? <Etiquette ton="neutre" icon={Undo2}>Annulée</Etiquette> : r.statut === 'reussie' ? <Etiquette ton="valide" icon={Check}>Réussie</Etiquette> : <Etiquette ton="stylo" icon={X}>Échouée</Etiquette>)}
+            {r.statut !== 'en_cours' && (r.annuleeLe ? <Etiquette ton="neutre" icon={Undo2}>{t('Annulée')}</Etiquette> : r.statut === 'reussie' ? <Etiquette ton="valide" icon={Check}>{t('Réussie')}</Etiquette> : <Etiquette ton="stylo" icon={X}>{t('Échouée')}</Etiquette>)}
           </div>
-          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-papier-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Avancement">
+          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-papier-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('Avancement')}>
             <div className={clsx('h-full rounded-full transition-[width] duration-700', r.statut === 'echouee' ? 'bg-stylo' : r.statut === 'reussie' ? 'bg-valide' : 'bg-brand-700')} style={{ width: `${r.statut === 'echouee' ? Math.max(pct, 8) : pct}%` }} />
           </div>
-          <p className="mt-2 text-[13px] text-encre-doux">{r.statut === 'en_cours' ? `${pct} % · environ ${Math.max(1, Math.round(((etapes.length - r.etape) * (verif ? 72 : r.portee === 'ecole' ? 38 : 105)) / 60))} min restante${etapes.length - r.etape > 1 ? 's' : ''}` : r.fin ? `Terminée ${quandS(r.fin)}` : ''}</p>
+          <p className="mt-2 text-[13px] text-encre-doux">{r.statut === 'en_cours' ? t('{pct} % · environ {v2} min restante{v3}', { pct, v2: Math.max(1, Math.round(((etapes.length - r.etape) * (verif ? 72 : r.portee === 'ecole' ? 38 : 105)) / 60)), v3: etapes.length - r.etape > 1 ? 's' : '' }) : r.fin ? t('Terminée {v1}', { v1: quandS(r.fin) }) : ''}</p>
           <ol className="mt-3 space-y-0.5 text-[14px]">
-            {etapes.map((t, i) => {
+            {etapes.map((tv, i) => {
               const fait = i < r.etape || r.statut === 'reussie';
               const ici = i === r.etape && r.statut === 'en_cours';
               const ko = i === r.etape && r.statut === 'echouee';
               return (
-                <li key={t} className={clsx('flex items-start gap-2.5 py-1.5', fait ? 'text-encre' : ici ? 'font-semibold text-brand-700' : ko ? 'font-semibold text-stylo-700' : 'text-encre-pale')}>
+                <li key={tv} className={clsx('flex items-start gap-2.5 py-1.5', fait ? 'text-encre' : ici ? 'font-semibold text-brand-700' : ko ? 'font-semibold text-stylo-700' : 'text-encre-pale')}>
                   {fait ? <Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden /> : ici ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" aria-hidden /> : ko ? <X className="mt-0.5 size-4 shrink-0" aria-hidden /> : <Circle className="mt-0.5 size-4 shrink-0" aria-hidden />}
-                  <span>{t}{i === 0 && r.copieSecurite ? ` (${r.copieSecurite})` : ''}</span>
+                  <span>{t(tv)}{i === 0 && r.copieSecurite ? ` (${r.copieSecurite})` : ''}</span>
                 </li>
               );
             })}
           </ol>
-          {r.statut === 'echouee' && <p className="mt-3 rounded-xl bg-stylo-50 px-3.5 py-3 text-[13.5px] text-stylo-700"><b>{r.erreur}.</b> Rien n’a été modifié.{verif ? ' Faites une nouvelle sauvegarde puis refaites le test.' : ''}</p>}
-          {r.statut === 'en_cours' && <p className="mt-3 text-[12.5px] text-encre-pale">Vous pouvez quitter cette page : une notification vous préviendra à la fin.</p>}
+          {r.statut === 'echouee' && <p className="mt-3 rounded-xl bg-stylo-50 px-3.5 py-3 text-[13.5px] text-stylo-700"><b>{r.erreur}.</b> {t('Rien n’a été modifié.')}{verif ? t(' Faites une nouvelle sauvegarde puis refaites le test.') : ''}</p>}
+          {r.statut === 'en_cours' && <p className="mt-3 text-[12.5px] text-encre-pale">{t('Vous pouvez quitter cette page : une notification vous préviendra à la fin.')}</p>}
           {r.statut === 'reussie' && !r.annuleeLe && (
             <p className="mt-3 rounded-xl bg-valide-50 px-3.5 py-3 text-[13.5px] text-valide-700">
-              {verif ? 'La sauvegarde est lisible et complète : 5 écoles ont été ouvertes sans erreur. Prochain test dans 30 jours.' : `Les données sont revenues ${quandS(r.sauvegardeLe)}.${r.prevenir ? ' L’administrateur de l’école a été prévenu par e-mail.' : ''}`}
+              {verif ? t('La sauvegarde est lisible et complète : 5 écoles ont été ouvertes sans erreur. Prochain test dans 30 jours.') : t('Les données sont revenues {v1}.{v2}', { v1: quandS(r.sauvegardeLe), v2: r.prevenir ? ' L’administrateur de l’école a été prévenu par e-mail.' : '' })}
             </p>
           )}
-          {r.annuleeLe && <p className="mt-3 rounded-xl bg-papier px-3.5 py-3 text-[13.5px] text-encre-doux">Annulée {quandS(r.annuleeLe)} par {r.annuleePar} : retour à la copie de sécurité {r.copieSecurite}. Motif : {r.motifAnnulation}.</p>}
+          {r.annuleeLe && <p className="mt-3 rounded-xl bg-papier px-3.5 py-3 text-[13.5px] text-encre-doux">{t('Annulée')} {quandS(r.annuleeLe)} {t('par')} {r.annuleePar} {t(': retour à la copie de sécurité')} {r.copieSecurite}{t('. Motif :')} {r.motifAnnulation}.</p>}
           <div className="mt-4 flex flex-wrap gap-2">
-            {peutAnnuler && <Button variant="secondary" icon={Undo2} onClick={() => setAnnuler(true)}>Annuler cette restauration</Button>}
-            <Link to="/plateforme/sauvegardes?onglet=restaurations" className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300"><History className="size-4" aria-hidden /> Toutes les restaurations</Link>
+            {peutAnnuler && <Button variant="secondary" icon={Undo2} onClick={() => setAnnuler(true)}>{t('Annuler cette restauration')}</Button>}
+            <Link to="/plateforme/sauvegardes?onglet=restaurations" className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-white px-4 text-sm font-semibold ring-1 ring-inset ring-papier-ligne hover:ring-brand-300"><History className="size-4" aria-hidden /> {t('Toutes les restaurations')}</Link>
           </div>
         </Panel>
 
         <Panel className="p-4 sm:p-5">
-          <h2 className="text-[15px] font-semibold">Détails</h2>
+          <h2 className="text-[15px] font-semibold">{t('Détails')}</h2>
           <dl className="mt-2 text-[13px]">
             {([
               ['Numéro', r.id],
@@ -348,13 +349,13 @@ export function SuiviRestauration() {
               ...(r.copieSecurite ? [['Copie de sécurité', `${r.copieSecurite} · gardée ${JOURS_ANNULATION} jours`]] : []),
               ['Lancée par', r.par],
             ] as [string, string][]).map(([l, v], i) => (
-              <div key={l} className={clsx('flex justify-between gap-3 py-2', i && 'border-t border-papier-ligne/70')}><dt className="shrink-0 text-encre-doux">{l}</dt><dd className="min-w-0 text-right font-semibold">{v}</dd></div>
+              <div key={l} className={clsx('flex justify-between gap-3 py-2', i && 'border-t border-papier-ligne/70')}><dt className="shrink-0 text-encre-doux">{t(l)}</dt><dd className="min-w-0 text-right font-semibold">{t(v)}</dd></div>
             ))}
           </dl>
         </Panel>
       </div>
 
-      {annuler && <Annulation r={r} onClose={() => setAnnuler(false)} onOk={(motif) => { annulerRestauration(r.id, motif); setAnnuler(false); setEtat(lireSauvegardes()); toast(`${r.ecole ?? 'La plateforme'} est revenu${r.ecole ? '' : 'e'} à son état d’avant la restauration.`); }} />}
+      {annuler && <Annulation r={r} onClose={() => setAnnuler(false)} onOk={(motif) => { annulerRestauration(r.id, motif); setAnnuler(false); setEtat(lireSauvegardes()); toast(t('{v1} est revenu{v2} à son état d’avant la restauration.', { v1: r.ecole ?? 'La plateforme', v2: r.ecole ? '' : 'e' })); }} />}
     </div>
   );
 }
@@ -369,21 +370,21 @@ function Annulation({ r, onClose, onOk }: { r: Restauration; onClose: () => void
   const [essai, setEssai] = useState(false);
   return (
     <Modal
-      title="Annuler la restauration"
+      title={t('Annuler la restauration')}
       lead={`${r.ecole ?? 'La plateforme'} revient à son état d’avant ${quandS(r.debut)}, grâce à la copie de sécurité ${r.copieSecurite}.`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Fermer</Button><Button variant="danger" icon={Undo2} onClick={() => { setEssai(true); if (motif.trim().length >= 5 && mdp.length >= 6) onOk(motif.trim()); }}>Revenir en arrière</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Fermer')}</Button><Button variant="danger" icon={Undo2} onClick={() => { setEssai(true); if (motif.trim().length >= 5 && mdp.length >= 6) onOk(motif.trim()); }}>{t('Revenir en arrière')}</Button></>}
     >
-      <p className="mb-3 rounded-xl bg-orange-50 px-3.5 py-3 text-[13.5px] text-orange">Ce qui a été saisi depuis la restauration sera perdu.</p>
+      <p className="mb-3 rounded-xl bg-orange-50 px-3.5 py-3 text-[13.5px] text-orange">{t('Ce qui a été saisi depuis la restauration sera perdu.')}</p>
       <label className="block">
-        <span className="field-label">Motif <span className="text-stylo">*</span></span>
-        <input value={motif} onChange={(e) => setMotif(e.target.value)} className="field-input" placeholder="Ex. : Mauvaise sauvegarde choisie" />
-        {essai && motif.trim().length < 5 && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Motif obligatoire (5 caractères minimum).</span>}
+        <span className="field-label">{t('Motif')} <span className="text-stylo">*</span></span>
+        <input value={motif} onChange={(e) => setMotif(e.target.value)} className="field-input" placeholder={t('Ex. : Mauvaise sauvegarde choisie')} />
+        {essai && motif.trim().length < 5 && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Motif obligatoire (5 caractères minimum).')}</span>}
       </label>
       <label className="mt-3 block">
-        <span className="field-label">Votre mot de passe <span className="text-stylo">*</span></span>
+        <span className="field-label">{t('Votre mot de passe')} <span className="text-stylo">*</span></span>
         <input type="password" autoComplete="current-password" value={mdp} onChange={(e) => setMdp(e.target.value)} className="field-input" />
-        {essai && mdp.length < 6 && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">Mot de passe obligatoire.</span>}
+        {essai && mdp.length < 6 && <span className="mt-1 block text-[12.5px] font-medium text-stylo-700">{t('Mot de passe obligatoire.')}</span>}
       </label>
     </Modal>
   );

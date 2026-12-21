@@ -8,6 +8,7 @@ import { ecole } from '@/data/demo';
 import { dateHeureFr, montant, nombre, nomEleve, useDroit, chemin } from './commun';
 import { isoJour } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
+import { t } from '@/lib/langue';
 
 export default function Accueil() {
   const { session } = useAuth();
@@ -58,7 +59,7 @@ export default function Accueil() {
       <Titre
         kicker={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         titre={`${heure < 13 ? 'Bonjour' : 'Bonsoir'}, ${session?.nom.split(' ')[0]}`}
-        texte={`Secrétariat du ${ecole.nom}. Voici l’essentiel de la journée.`}
+        texte={t('Secrétariat du {nom}. Voici l’essentiel de la journée.', { nom: ecole.nom })}
       />
 
       {raccourcis.length > 0 && (
@@ -66,7 +67,7 @@ export default function Accueil() {
           {raccourcis.map((r) => (
             <Link key={r.to} to={r.to} className="group flex min-h-16 items-center gap-3 rounded-2xl bg-brand-700 px-4 py-3 text-white shadow-encre transition-colors hover:bg-brand-800">
               <r.icon className="size-5 shrink-0" aria-hidden />
-              <span className="flex-1 text-[14px] font-semibold leading-snug">{r.label}</span>
+              <span className="flex-1 text-[14px] font-semibold leading-snug">{t(r.label)}</span>
               <ArrowRight className="hidden size-4 transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden />
             </Link>
           ))}
@@ -74,23 +75,23 @@ export default function Accueil() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Chiffre label="Élèves inscrits" valeur={eleves.length.toLocaleString('fr-FR')} icone={GraduationCap} detail={`${parStatut('nouveau')} nouveaux · ${parStatut('ancien')} anciens · ${parStatut('redoublant')} redoublants`} />
-        <Chiffre label="Enseignants" valeur={String(visibles(etat.enseignants).filter((e) => e.actif).length)} icone={Users2} detail={`${visibles(etat.enseignants).filter((e) => e.contrat === 'Permanent').length} permanents`} />
-        <Chiffre label="Classes" valeur={String(visibles(etat.classes).length)} icone={BookMarked} detail={`Année ${ecole.annee}`} />
-        <Chiffre label="Absences du jour" valeur={String(absJour.length)} icone={CalendarCheck2} ton={absJour.length ? 'feutre' : 'encre'} detail={`${absJour.filter((a) => a.type === 'retard').length} retard(s)`} />
+        <Chiffre label={t('Élèves inscrits')} valeur={eleves.length.toLocaleString('fr-FR')} icone={GraduationCap} detail={`${parStatut('nouveau')} nouveaux · ${parStatut('ancien')} anciens · ${parStatut('redoublant')} redoublants`} />
+        <Chiffre label={t('Enseignants')} valeur={String(visibles(etat.enseignants).filter((e) => e.actif).length)} icone={Users2} detail={`${visibles(etat.enseignants).filter((e) => e.contrat === 'Permanent').length} permanents`} />
+        <Chiffre label={t('Classes')} valeur={String(visibles(etat.classes).length)} icone={BookMarked} detail={`Année ${ecole.annee}`} />
+        <Chiffre label={t('Absences du jour')} valeur={String(absJour.length)} icone={CalendarCheck2} ton={absJour.length ? 'feutre' : 'encre'} detail={`${absJour.filter((a) => a.type === 'retard').length} retard(s)`} />
         {peut('caisse') && (
           <>
-            <Chiffre label="Encaissé aujourd’hui" valeur={nombre(recettes((d) => d.startsWith(jour)))} unite="FCFA" icone={Wallet} ton="valide" detail={`${ops.filter((o) => o.type === 'recette' && o.date.startsWith(jour)).length} paiement(s)`} />
-            <Chiffre label="Encaissé ce mois" valeur={nombre(recettes((d) => d.startsWith(mois)))} unite="FCFA" icone={TrendingUp} />
-            <Chiffre label="Dépenses du mois" valeur={nombre(depensesMois)} unite="FCFA" icone={Receipt} ton="feutre" />
-            <Chiffre label="Reste à percevoir" valeur={nombre(reste)} unite="FCFA" icone={CircleAlert} ton="stylo" detail={`${impayes} élèves concernés`} />
+            <Chiffre label={t('Encaissé aujourd’hui')} valeur={nombre(recettes((d) => d.startsWith(jour)))} unite="FCFA" icone={Wallet} ton="valide" detail={`${ops.filter((o) => o.type === 'recette' && o.date.startsWith(jour)).length} paiement(s)`} />
+            <Chiffre label={t('Encaissé ce mois')} valeur={nombre(recettes((d) => d.startsWith(mois)))} unite="FCFA" icone={TrendingUp} />
+            <Chiffre label={t('Dépenses du mois')} valeur={nombre(depensesMois)} unite="FCFA" icone={Receipt} ton="feutre" />
+            <Chiffre label={t('Reste à percevoir')} valeur={nombre(reste)} unite="FCFA" icone={CircleAlert} ton="stylo" detail={`${impayes} élèves concernés`} />
           </>
         )}
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         {peut('caisse') ? (
-          <Bloc titre="Recettes des 7 derniers jours" icone={TrendingUp}>
+          <Bloc titre={t('Recettes des 7 derniers jours')} icone={TrendingUp}>
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={semaine} margin={{ left: -8, right: 4, top: 6 }}>
@@ -104,28 +105,28 @@ export default function Accueil() {
             </div>
           </Bloc>
         ) : (
-          <Bloc titre="Absences du jour" icone={CalendarCheck2}>
-            {absJour.length === 0 ? <p className="text-sm text-encre-doux">Aucune absence enregistrée aujourd’hui.</p> : (
+          <Bloc titre={t('Absences du jour')} icone={CalendarCheck2}>
+            {absJour.length === 0 ? <p className="text-sm text-encre-doux">{t('Aucune absence enregistrée aujourd’hui.')}</p> : (
               <ul className="divide-y divide-papier-ligne/70">
                 {absJour.map((a) => {
                   const e = etat.eleves.find((x) => x.id === a.eleveId);
-                  return <li key={a.id} className="py-2.5 text-sm"><b>{e && nomEleve(e)}</b> · {e?.classe} · {a.type === 'retard' ? `retard ${a.duree ?? ''}` : a.creneau}</li>;
+                  return <li key={a.id} className="py-2.5 text-sm"><b>{e && nomEleve(e)}</b> · {e?.classe} · {a.type === 'retard' ? t('retard {v1}', { v1: a.duree ?? '' }) : t(a.creneau)}</li>;
                 })}
               </ul>
             )}
           </Bloc>
         )}
 
-        <Bloc titre="À faire" icone={CircleAlert}>
+        <Bloc titre={t('À faire')} icone={CircleAlert}>
           {aFaire.length === 0 ? (
-            <p className="text-sm text-encre-doux">Rien en attente. Bon travail !</p>
+            <p className="text-sm text-encre-doux">{t('Rien en attente. Bon travail !')}</p>
           ) : (
             <ul className="space-y-2">
-              {aFaire.map((t) => (
-                <li key={t.to}>
-                  <Link to={t.to} className="flex min-h-12 items-center gap-3 rounded-xl bg-papier px-4 py-2.5 text-[14.5px] font-medium transition-colors hover:bg-brand-50">
+              {aFaire.map((tv) => (
+                <li key={tv.to}>
+                  <Link to={tv.to} className="flex min-h-12 items-center gap-3 rounded-xl bg-papier px-4 py-2.5 text-[14.5px] font-medium transition-colors hover:bg-brand-50">
                     <span className="size-2 shrink-0 rounded-full bg-feutre" aria-hidden />
-                    <span className="flex-1">{t.texte}</span>
+                    <span className="flex-1">{t(tv.texte)}</span>
                     <ArrowRight className="size-4 text-encre-pale" aria-hidden />
                   </Link>
                 </li>
@@ -133,22 +134,22 @@ export default function Accueil() {
             </ul>
           )}
           {peut('clotures') && clotureFaite && (
-            <p className="mt-4 flex items-center gap-2 text-[13px] font-medium text-valide"><Vault className="size-4" aria-hidden /> Caisse du jour clôturée.</p>
+            <p className="mt-4 flex items-center gap-2 text-[13px] font-medium text-valide"><Vault className="size-4" aria-hidden /> {t('Caisse du jour clôturée.')}</p>
           )}
         </Bloc>
       </div>
 
-      <Bloc titre="Mes dernières opérations" className="mt-6" action={<Link to={chemin('/activite')} className="text-sm font-semibold text-brand-700 hover:underline">Tout voir</Link>}>
+      <Bloc titre={t('Mes dernières opérations')} className="mt-6" action={<Link to={chemin('/activite')} className="text-sm font-semibold text-brand-700 hover:underline">{t('Tout voir')}</Link>}>
         {mesOperations.length === 0 ? (
-          <p className="text-sm text-encre-doux">Vous n’avez encore rien enregistré.</p>
+          <p className="text-sm text-encre-doux">{t('Vous n’avez encore rien enregistré.')}</p>
         ) : (
           <ul className="divide-y divide-papier-ligne/70">
             {mesOperations.map((j) => (
               <li key={j.id} className="flex items-start gap-3 py-3">
                 <Avatar name={j.utilisateur} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px]"><b>{j.operation}</b> · {j.module}</p>
-                  <p className="truncate text-[13px] text-encre-doux">{j.element}</p>
+                  <p className="text-[14.5px]"><b>{t(j.operation)}</b> · {t(j.module)}</p>
+                  <p className="truncate text-[13px] text-encre-doux">{t(j.element)}</p>
                 </div>
                 <span className="shrink-0 text-xs text-encre-pale">{dateHeureFr(j.quand)}</span>
               </li>

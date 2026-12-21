@@ -8,6 +8,6 @@ export const teintes: { nom: string; hex: string; rgb: Record<number, string> }[
 
 /** Applique la couleur de l'établissement à toute l'interface (variables CSS --brand-*). */
 export function appliquerTeinte(hex: string) {
-  const t = teintes.find((x) => x.hex.toLowerCase() === hex.toLowerCase()) ?? teintes[0];
-  Object.entries(t.rgb).forEach(([k, v]) => document.documentElement.style.setProperty(`--brand-${k}`, v));
+  const tv = teintes.find((x) => x.hex.toLowerCase() === hex.toLowerCase()) ?? teintes[0];
+  Object.entries(tv.rgb).forEach(([k, v]) => document.documentElement.style.setProperty(`--brand-${k}`, v));
 }

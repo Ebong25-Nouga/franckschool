@@ -13,6 +13,7 @@ import { api, ecole, ErreurApi, nouvelleCle } from '@/lib/api';
 import { BoutonRecu, type DossierServeur, Echeancier, fcfa, ListePaiements, type PaiementServeur } from '@/lib/caisseServeur';
 import { Champ, Grille, Liste, Saisie } from './commun';
 import { FraisLecture } from '../direction/FraisScolarite';
+import { t } from '@/lib/langue';
 
 interface EleveCaisse {
   inscription_id: number;
@@ -98,31 +99,31 @@ export function CaisseServeur() {
 
   return (
     <>
-      <Titre titre="Caisse" texte="Encaissez les paiements et téléchargez les reçus. Le serveur répartit l’argent sur les tranches, de la plus ancienne à la plus récente." action={<Button icon={Banknote} onClick={() => setEncaisser('choisir')}>Encaisser un paiement</Button>} />
-      <div className="mb-5"><Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'eleves', label: 'Élèves et paiements' }, { value: 'frais', label: 'Frais de l’année' }]} /></div>
+      <Titre titre={t('Caisse')} texte={t('Encaissez les paiements et téléchargez les reçus. Le serveur répartit l’argent sur les tranches, de la plus ancienne à la plus récente.')} action={<Button icon={Banknote} onClick={() => setEncaisser('choisir')}>{t('Encaisser un paiement')}</Button>} />
+      <div className="mb-5"><Segmented label={t('Vue')} value={onglet} onChange={setOnglet} options={[{ value: 'eleves', label: 'Élèves et paiements' }, { value: 'frais', label: 'Frais de l’année' }]} /></div>
       {onglet === 'frais' ? (
         <FraisLecture direction={session?.espace === 'admin'} />
       ) : (
         <section className="rounded-[22px] bg-white shadow-feuille">
-          <div className="p-5 sm:p-6"><SearchInput value={q} onChange={setQ} label="Rechercher" placeholder="Nom, prénom ou matricule" /></div>
+          <div className="p-5 sm:p-6"><SearchInput value={q} onChange={setQ} label={t('Rechercher')} placeholder={t('Nom, prénom ou matricule')} /></div>
           {erreur ? (
-            <p role="alert" className="px-6 pb-6 text-sm font-semibold text-stylo">{erreur}</p>
+            <p role="alert" className="px-6 pb-6 text-sm font-semibold text-stylo">{t(erreur)}</p>
           ) : chargement && eleves.length === 0 ? (
-            <p role="status" className="px-6 pb-6 text-sm text-encre-doux">Chargement…</p>
+            <p role="status" className="px-6 pb-6 text-sm text-encre-doux">{t('Chargement…')}</p>
           ) : eleves.length === 0 ? (
-            <EmptyState icon={Receipt} title="Aucun élève" text="Aucun élève inscrit ne correspond à cette recherche." />
+            <EmptyState icon={Receipt} title={t('Aucun élève')} text="Aucun élève inscrit ne correspond à cette recherche." />
           ) : (
             <Table caption="Élèves et paiements" head={['Élève', 'Classe', 'Payé', { label: 'Reste', align: 'right' }, { label: 'Actions', sr: true }]} minWidth={760}>
               {eleves.map((e) => (
                 <tr key={e.inscription_id}>
-                  <Td className="font-semibold">{nomComplet(e.eleve)}<span className="block text-xs font-normal text-encre-doux">{e.eleve.matricule}</span></Td>
-                  <Td>{e.classe.nom}</Td>
+                  <Td className="font-semibold">{nomComplet(e.eleve)}<span className="block text-xs font-normal text-encre-doux">{t(e.eleve.matricule)}</span></Td>
+                  <Td>{t(e.classe.nom)}</Td>
                   <Td className="chiffres">{fcfa(e.paye)}</Td>
                   <Td className={`whitespace-nowrap text-right font-semibold chiffres ${e.reste ? 'text-stylo' : 'text-valide'}`}>{libelleReste(e)}</Td>
                   <Td className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="quiet" icon={Eye} onClick={() => setVoir(e)} aria-label={`Voir les paiements de ${nomComplet(e.eleve)}`}>Voir</Button>
-                      {!!e.reste && <Button size="sm" variant="quiet" icon={Banknote} onClick={() => setEncaisser(e)} aria-label={`Encaisser pour ${nomComplet(e.eleve)}`}>Encaisser</Button>}
+                      <Button size="sm" variant="quiet" icon={Eye} onClick={() => setVoir(e)} aria-label={t('Voir les paiements de {v1}', { v1: nomComplet(e.eleve) })}>{t('Voir')}</Button>
+                      {!!e.reste && <Button size="sm" variant="quiet" icon={Banknote} onClick={() => setEncaisser(e)} aria-label={t('Encaisser pour {v1}', { v1: nomComplet(e.eleve) })}>{t('Encaisser')}</Button>}
                     </div>
                   </Td>
                 </tr>
@@ -140,10 +141,10 @@ export function CaisseServeur() {
 function DossierEleve({ eleve, onClose }: { eleve: EleveCaisse; onClose: () => void }) {
   const { dossier, erreur } = useDossier(eleve.inscription_id);
   return (
-    <Modal title={nomComplet(eleve.eleve)} lead={`${eleve.classe.nom} · ${eleve.eleve.matricule}`} onClose={onClose} width="max-w-2xl" footer={<Button variant="secondary" onClick={onClose}>Fermer</Button>}>
-      {erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{erreur}</p> : !dossier ? <p role="status" className="text-sm text-encre-doux">Chargement…</p> : (
+    <Modal title={nomComplet(eleve.eleve)} lead={`${eleve.classe.nom} · ${eleve.eleve.matricule}`} onClose={onClose} width="max-w-2xl" footer={<Button variant="secondary" onClick={onClose}>{t('Fermer')}</Button>}>
+      {erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{t(erreur)}</p> : !dossier ? <p role="status" className="text-sm text-encre-doux">{t('Chargement…')}</p> : (
         <div className="space-y-5">
-          {dossier.situation ? <Echeancier situation={dossier.situation} /> : <p className="text-sm text-encre-doux">Le prix de l’année n’est pas encore fixé pour ce niveau.</p>}
+          {dossier.situation ? <Echeancier situation={dossier.situation} /> : <p className="text-sm text-encre-doux">{t('Le prix de l’année n’est pas encore fixé pour ce niveau.')}</p>}
           <ListePaiements paiements={dossier.paiements} cheminRecu={cheminRecu} />
         </div>
       )}
@@ -156,14 +157,14 @@ function ChoisirEleveServeur({ onChoisir }: { onChoisir: (e: EleveCaisse) => voi
   const { eleves, chargement, erreur } = useElevesCaisse(q, 0);
   return (
     <div className="space-y-3">
-      <SearchInput value={q} onChange={setQ} label="Élève" placeholder="Nom, prénom ou matricule" />
-      {erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{erreur}</p> : chargement && eleves.length === 0 ? <p role="status" className="text-sm text-encre-doux">Chargement…</p> : (
+      <SearchInput value={q} onChange={setQ} label={t('Élève')} placeholder={t('Nom, prénom ou matricule')} />
+      {erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{t(erreur)}</p> : chargement && eleves.length === 0 ? <p role="status" className="text-sm text-encre-doux">{t('Chargement…')}</p> : (
         <ul className="max-h-64 divide-y divide-papier-2 overflow-y-auto rounded-xl border border-papier-2">
-          {eleves.length === 0 && <li className="p-3 text-sm text-encre-doux">Aucun élève trouvé.</li>}
+          {eleves.length === 0 && <li className="p-3 text-sm text-encre-doux">{t('Aucun élève trouvé.')}</li>}
           {eleves.map((e) => (
             <li key={e.inscription_id}>
               <button type="button" disabled={!e.reste} onClick={() => onChoisir(e)} className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-papier disabled:cursor-default disabled:opacity-60">
-                <span><b>{nomComplet(e.eleve)}</b><span className="block text-xs text-encre-doux">{e.classe.nom} · {e.eleve.matricule}</span></span>
+                <span><b>{nomComplet(e.eleve)}</b><span className="block text-xs text-encre-doux">{t(e.classe.nom)} · {t(e.eleve.matricule)}</span></span>
                 <span className={`chiffres text-[13px] font-semibold ${e.reste ? 'text-stylo' : 'text-valide'}`}>{libelleReste(e)}</span>
               </button>
             </li>
@@ -177,15 +178,15 @@ function ChoisirEleveServeur({ onChoisir }: { onChoisir: (e: EleveCaisse) => voi
 function RecuFait({ eleve, fait, onClose }: { eleve: EleveCaisse; fait: { paiement: PaiementServeur; reste: number }; onClose: () => void }) {
   const { paiement, reste } = fait;
   return (
-    <Modal title="Paiement enregistré" onClose={onClose} footer={<Button variant="secondary" onClick={onClose}>Fermer</Button>}>
+    <Modal title={t('Paiement enregistré')} onClose={onClose} footer={<Button variant="secondary" onClick={onClose}>{t('Fermer')}</Button>}>
       <div className="flex flex-col items-center text-center">
         <span className="grid size-14 place-items-center rounded-2xl bg-valide-50 text-valide"><CheckCircle2 className="size-7" aria-hidden /></span>
         <p className="mt-3 font-display text-[28px] font-extrabold chiffres">{fcfa(paiement.montant)}</p>
         <p className="text-encre-doux">{nomComplet(eleve.eleve)} · {paiement.repartition.map((r) => r.libelle).join(', ')}</p>
         <div className="mt-5 w-full space-y-2 rounded-xl bg-papier p-4 text-left text-sm">
-          <p className="flex justify-between"><span className="text-encre-doux">Reçu</span><b className="chiffres">{paiement.recu?.numero ?? '—'}</b></p>
-          <p className="flex justify-between"><span className="text-encre-doux">Mode</span><b>{paiement.mode}{paiement.reference ? ` · ${paiement.reference}` : ''}</b></p>
-          <p className="flex justify-between"><span className="text-encre-doux">Reste à payer</span><b className={reste ? 'text-stylo' : 'text-valide'}>{reste ? fcfa(reste) : 'Scolarité soldée'}</b></p>
+          <p className="flex justify-between"><span className="text-encre-doux">{t('Reçu')}</span><b className="chiffres">{paiement.recu?.numero ?? '—'}</b></p>
+          <p className="flex justify-between"><span className="text-encre-doux">{t('Mode')}</span><b>{t(paiement.mode)}{paiement.reference ? ` · ${paiement.reference}` : ''}</b></p>
+          <p className="flex justify-between"><span className="text-encre-doux">{t('Reste à payer')}</span><b className={reste ? 'text-stylo' : 'text-valide'}>{reste ? fcfa(reste) : t('Scolarité soldée')}</b></p>
         </div>
         {paiement.recu && <div className="mt-4"><BoutonRecu chemin={cheminRecu(paiement.recu.id)} numero={paiement.recu.numero} /></div>}
       </div>
@@ -258,35 +259,35 @@ function EncaissementServeur({ depart, onClose, onFait }: { depart: EleveCaisse 
 
   return (
     <Modal
-      title="Encaisser un paiement"
+      title={t('Encaisser un paiement')}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Banknote} disabled={!eleve || !dossier?.situation || envoi} onClick={envoyer}>{envoi ? 'Enregistrement…' : `Encaisser${n > 0 ? ` ${fcfa(n)}` : ''}`}</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button icon={Banknote} disabled={!eleve || !dossier?.situation || envoi} onClick={envoyer}>{envoi ? t('Enregistrement…') : t('Encaisser{v1}', { v1: n > 0 ? ` ${fcfa(n)}` : '' })}</Button></>}
     >
       <div className="space-y-4">
         {!eleve ? <ChoisirEleveServeur onChoisir={setEleve} /> : (
           <>
             <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-3 py-2.5 text-sm">
-              <span><b>{nomComplet(eleve.eleve)}</b><span className="block text-xs text-encre-doux">{eleve.classe.nom} · {eleve.eleve.matricule}</span></span>
-              {!depart && <button type="button" onClick={() => setEleve(null)} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Changer</button>}
+              <span><b>{nomComplet(eleve.eleve)}</b><span className="block text-xs text-encre-doux">{t(eleve.classe.nom)} · {t(eleve.eleve.matricule)}</span></span>
+              {!depart && <button type="button" onClick={() => setEleve(null)} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">{t('Changer')}</button>}
             </div>
-            {erreurDossier && <p role="alert" className="text-sm font-semibold text-stylo">{erreurDossier}</p>}
-            {dossier && !dossier.situation && <p className="text-sm text-stylo">Le prix de l’année n’est pas encore fixé pour ce niveau : l’administration doit d’abord le fixer.</p>}
+            {erreurDossier && <p role="alert" className="text-sm font-semibold text-stylo">{t(erreurDossier)}</p>}
+            {dossier && !dossier.situation && <p className="text-sm text-stylo">{t('Le prix de l’année n’est pas encore fixé pour ce niveau : l’administration doit d’abord le fixer.')}</p>}
             {dossier?.situation && <Echeancier situation={dossier.situation} />}
           </>
         )}
         {eleve && dossier?.situation && (
           <>
             <Grille>
-              <Champ label="Montant (FCFA)" erreur={champ('montant')}><Saisie inputMode="numeric" value={somme} onChange={(x) => setSomme(x.target.value.replace(/[^\d\s]/g, ''))} placeholder="50 000" /></Champ>
-              <Champ label="Mode de paiement" erreur={champ('mode')}><Liste value={mode} onChange={(x) => setMode(x.target.value)} options={modes.map((m) => ({ value: m.code, label: m.libelle }))} /></Champ>
-              {modeChoisi?.reference_obligatoire && <Champ label="Référence de la transaction" erreur={champ('reference_externe')} className="sm:col-span-2" aide="Le numéro reçu par SMS (MoMo, Orange Money) ou du virement."><Saisie value={reference} onChange={(x) => setReference(x.target.value)} placeholder="MP261127.0915.A12" /></Champ>}
-              <Champ label="Nom de la personne qui paie" erreur={champ('payeur_nom')}><Saisie value={payeur} onChange={(x) => setPayeur(x.target.value)} autoComplete="off" /></Champ>
-              <Champ label="Téléphone (facultatif)" erreur={champ('payeur_telephone')}><Saisie inputMode="tel" value={telephone} onChange={(x) => setTelephone(x.target.value)} placeholder="677 12 34 56" /></Champ>
+              <Champ label={t('Montant (FCFA)')} erreur={champ('montant')}><Saisie inputMode="numeric" value={somme} onChange={(x) => setSomme(x.target.value.replace(/[^\d\s]/g, ''))} placeholder="50 000" /></Champ>
+              <Champ label={t('Mode de paiement')} erreur={champ('mode')}><Liste value={mode} onChange={(x) => setMode(x.target.value)} options={modes.map((m) => ({ value: m.code, label: m.libelle }))} /></Champ>
+              {modeChoisi?.reference_obligatoire && <Champ label={t('Référence de la transaction')} erreur={champ('reference_externe')} className="sm:col-span-2" aide={t('Le numéro reçu par SMS (MoMo, Orange Money) ou du virement.')}><Saisie value={reference} onChange={(x) => setReference(x.target.value)} placeholder={t('MP261127.0915.A12')} /></Champ>}
+              <Champ label={t('Nom de la personne qui paie')} erreur={champ('payeur_nom')}><Saisie value={payeur} onChange={(x) => setPayeur(x.target.value)} autoComplete="off" /></Champ>
+              <Champ label={t('Téléphone (facultatif)')} erreur={champ('payeur_telephone')}><Saisie inputMode="tel" value={telephone} onChange={(x) => setTelephone(x.target.value)} placeholder="677 12 34 56" /></Champ>
             </Grille>
-            {reste > 0 && <button type="button" onClick={() => setSomme(String(reste))} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Payer tout le reste ({fcfa(reste)})</button>}
+            {reste > 0 && <button type="button" onClick={() => setSomme(String(reste))} className="cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">{t('Payer tout le reste (')}{fcfa(reste)})</button>}
           </>
         )}
-        {(erreur || champ('cle_idempotence')) && <p role="alert" className="rounded-xl bg-stylo-50 p-3 text-sm font-semibold text-stylo-700">{erreur || champ('cle_idempotence')}</p>}
+        {(erreur || champ('cle_idempotence')) && <p role="alert" className="rounded-xl bg-stylo-50 p-3 text-sm font-semibold text-stylo-700">{t(erreur) || champ('cle_idempotence')}</p>}
       </div>
     </Modal>
   );

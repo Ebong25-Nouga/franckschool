@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { api, ErreurApi } from './api';
 import type { Categorie, Evenement } from './journal';
 import type { EntreeJournal } from '../pages/secretariat/donnees';
+import { t } from '@/lib/langue';
 
 export interface LigneJournalServeur {
   id: number;
@@ -120,7 +121,7 @@ export function useJournalServeur(chemin: string, actif: boolean) {
           setTotal(nombre);
         }
       } catch (e) {
-        if (!annule) setErreur(e instanceof ErreurApi ? e.premier : 'Le journal n’a pas pu être chargé.');
+        if (!annule) setErreur(e instanceof ErreurApi ? t(e.premier) : t('Le journal n’a pas pu être chargé.'));
       } finally {
         if (!annule) setChargement(false);
       }

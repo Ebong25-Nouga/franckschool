@@ -42,8 +42,8 @@ export default function MotDePasseOublie({ depuisLien = false }: { depuisLien?: 
     e.preventDefault();
     setErreur('');
     const v = id.trim();
-    if (!v) return setErreur('Saisissez votre e-mail ou votre numéro de téléphone.');
-    if (!v.includes('@') && !estTelephone(v)) return setErreur('Ce n’est ni un e-mail, ni un numéro de téléphone. Exemple : nom@ecole.cm ou 677 12 45 90.');
+    if (!v) return setErreur(t('Saisissez votre e-mail ou votre numéro de téléphone.'));
+    if (!v.includes('@') && !estTelephone(v)) return setErreur(t('Ce n’est ni un e-mail, ni un numéro de téléphone. Exemple : nom@ecole.cm ou 677 12 45 90.'));
     setEnvoi(true);
     setTimeout(() => {
       setEnvoi(false);
@@ -115,8 +115,8 @@ function SaisieCode({ tel, onValide, onChanger }: { tel: string; onValide: () =>
 
   useEffect(() => {
     if (attente <= 0) return;
-    const t = setTimeout(() => setAttente(attente - 1), 1000);
-    return () => clearTimeout(t);
+    const tv = setTimeout(() => setAttente(attente - 1), 1000);
+    return () => clearTimeout(tv);
   }, [attente]);
 
   const verifier = (valeur: string) => {
@@ -128,7 +128,7 @@ function SaisieCode({ tel, onValide, onChanger }: { tel: string; onValide: () =>
       const n = essais + 1;
       setEssais(n);
       setCode('');
-      setErreur(n >= 5 ? 'Trop d’essais. Demandez un nouveau code.' : `Code incorrect. Il vous reste ${5 - n} essai${5 - n > 1 ? 's' : ''}.`);
+      setErreur(n >= 5 ? t('Trop d’essais. Demandez un nouveau code.') : t('Code incorrect. Il vous reste {v1} essai{v2}.', { v1: 5 - n, v2: 5 - n > 1 ? 's' : '' }));
     }, 450);
   };
 
@@ -187,7 +187,7 @@ function SaisieCode({ tel, onValide, onChanger }: { tel: string; onValide: () =>
           }}
           className="cursor-pointer font-semibold text-brand-700 hover:underline disabled:cursor-default disabled:text-encre-pale disabled:no-underline"
         >
-          {attente > 0 ? `Renvoyer le code dans ${attente} s` : t('Renvoyer le code')}
+          {attente > 0 ? t('Renvoyer le code dans {attente} s', { attente }) : t('Renvoyer le code')}
         </button>
       </div>
     </div>

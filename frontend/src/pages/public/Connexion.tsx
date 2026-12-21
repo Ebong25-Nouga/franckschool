@@ -28,7 +28,7 @@ export default function Connexion() {
       const s = await connexionServeur(ecole, email, mdp);
       nav(accueilParEspace[s.espace]);
     } catch (e) {
-      setErreur(e instanceof ErreurApi ? e.premier : 'Connexion impossible. Réessayez.');
+      setErreur(e instanceof ErreurApi ? t(e.premier) : t('Connexion impossible. Réessayez.'));
     } finally {
       setEnvoi(false);
     }
@@ -40,7 +40,7 @@ export default function Connexion() {
       const s = connexion(mail);
       setEnvoi(false);
       if (!s) {
-        setErreur('Identifiant ou mot de passe incorrect. Vérifiez votre saisie, ou cliquez sur « Mot de passe oublié ».');
+        setErreur(t('Identifiant ou mot de passe incorrect. Vérifiez votre saisie, ou cliquez sur « Mot de passe oublié ».'));
         return;
       }
       nav(accueilParEspace[s.espace]);
@@ -51,7 +51,7 @@ export default function Connexion() {
     e.preventDefault();
     setErreur('');
     if (!email.trim() || !mdp) {
-      setErreur('Saisissez votre e-mail ou téléphone, puis votre mot de passe.');
+      setErreur(t('Saisissez votre e-mail ou téléphone, puis votre mot de passe.'));
       return;
     }
     if (MODE_API) {

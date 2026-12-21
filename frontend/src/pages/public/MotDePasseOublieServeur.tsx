@@ -38,13 +38,13 @@ export function DemandeServeur() {
   const demander = async (e: FormEvent) => {
     e.preventDefault();
     setErreur('');
-    if (!ecole || !email.includes('@')) return setErreur('Saisissez le lien de votre école et votre e-mail.');
+    if (!ecole || !email.includes('@')) return setErreur(t('Saisissez le lien de votre école et votre e-mail.'));
     setEnvoi(true);
     try {
       const r = await api<{ message: string }>('/mot-de-passe-oublie', 'POST', { ecole, email: email.trim() });
       setEnvoye(r.message);
     } catch (x) {
-      setErreur(x instanceof ErreurApi ? x.premier : 'Envoi impossible. Réessayez.');
+      setErreur(x instanceof ErreurApi ? t(x.premier) : t('Envoi impossible. Réessayez.'));
     } finally {
       setEnvoi(false);
     }
@@ -107,15 +107,15 @@ export function ReinitialiserServeur() {
   const enregistrer = async (e: FormEvent) => {
     e.preventDefault();
     setErreur('');
-    if (!motDePasseSolide(mdp.un)) return setErreur(REGLE_PERSONNEL);
-    if (mdp.un !== mdp.deux) return setErreur('Les deux mots de passe ne sont pas identiques.');
+    if (!motDePasseSolide(mdp.un)) return setErreur(t(REGLE_PERSONNEL));
+    if (mdp.un !== mdp.deux) return setErreur(t('Les deux mots de passe ne sont pas identiques.'));
     setEnvoi(true);
     try {
       const r = await api<{ data: { lien_ecole: string } }>(`/reinitialiser/${encodeURIComponent(jeton)}`, 'POST', { mot_de_passe: mdp.un, mot_de_passe_confirmation: mdp.deux });
       setFini(r.data.lien_ecole);
     } catch (x) {
       if (x instanceof ErreurApi && x.statut === 410) setInvalide(x.premier);
-      else setErreur(x instanceof ErreurApi ? x.premier : 'Enregistrement impossible. Réessayez.');
+      else setErreur(x instanceof ErreurApi ? t(x.premier) : t('Enregistrement impossible. Réessayez.'));
     } finally {
       setEnvoi(false);
     }

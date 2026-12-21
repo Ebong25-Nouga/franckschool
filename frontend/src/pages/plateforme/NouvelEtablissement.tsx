@@ -12,6 +12,7 @@ import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { ajouterEtablissement, listeEtablissements } from './Etablissements';
 import { EnvoiLien, lienDemo } from './EnvoiLien';
+import { t } from '@/lib/langue';
 
 /*
  * Interface n° 3 du Super Administrateur : Création d'un établissement (cahier, section 4).
@@ -49,8 +50,8 @@ function Etape({ n, titre, texte, fait, children }: { n: number; titre: string; 
           {fait ? <Check className="size-4" strokeWidth={3} /> : n}
         </span>
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-bold tracking-[-0.01em]">{titre}</h2>
-          <p className="mt-0.5 text-[13.5px] text-encre-doux">{texte}</p>
+          <h2 className="font-display text-lg font-bold tracking-[-0.01em]">{t(titre)}</h2>
+          <p className="mt-0.5 text-[13.5px] text-encre-doux">{t(texte)}</p>
         </div>
       </div>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">{children}</div>
@@ -77,16 +78,16 @@ export default function NouvelEtablissement() {
   useEffect(() => {
     if (!MODE_API) return;
     chargerTarifs()
-      .then((t) => {
-        setTarifs(t);
-        setF((x) => (t.formules.some((y) => y.active && y.nom === x.formule) ? x : { ...x, formule: t.formules.find((y) => y.active)?.nom ?? '' }));
+      .then((tv) => {
+        setTarifs(tv);
+        setF((x) => (tv.formules.some((y) => y.active && y.nom === x.formule) ? x : { ...x, formule: tv.formules.find((y) => y.active)?.nom ?? '' }));
       })
-      .catch(() => toast('Formules indisponibles : rechargez la page.'));
+      .catch(() => toast(t('Formules indisponibles : rechargez la page.')));
   }, [toast]);
   const racine = useRef<HTMLFormElement>(null);
   const set = <K extends Champ>(k: K, v: Formulaire[K]) => setF((x) => ({ ...x, [k]: v }));
 
-  const tel = (t: string) => t.replace(/\D/g, '').length >= 9;
+  const tel = (tv: string) => tv.replace(/\D/g, '').length >= 9;
   const erreurs: Partial<Record<Champ, string>> = {
     nom: f.nom.trim().length < 3 ? 'Indiquez le nom de l’établissement.' : !MODE_API && listeEtablissements().some((e) => cle(e.nom) === cle(f.nom)) ? 'Un établissement porte déjà ce nom.' : '',
     ville: !f.ville.trim() ? 'Indiquez la ville.' : '',
@@ -109,10 +110,10 @@ export default function NouvelEtablissement() {
   fin.setDate(fin.getDate() + dureeEssai - 1);
   const prochainId = `ETB-${String(Math.max(0, ...listeEtablissements().map((e) => e.id)) + 1).padStart(4, '0')}`;
 
-  const err = (k: Champ) => (essaye && erreurs[k] ? <p id={`err-${k}`} className="mt-1 text-[12.5px] font-semibold text-stylo-700" role="alert">{erreurs[k]}</p> : null);
+  const err = (k: Champ) => (essaye && erreurs[k] ? <p id={`err-${k}`} className="mt-1 text-[12.5px] font-semibold text-stylo-700" role="alert">{t(erreurs[k])}</p> : null);
   const champ = (k: Champ, label: string, opts: { type?: string; aide?: string; plein?: boolean; placeholder?: string; auto?: string } = {}) => (
     <label className={clsx('block min-w-0', opts.plein && 'sm:col-span-2')}>
-      <span className="field-label">{label}</span>
+      <span className="field-label">{t(label)}</span>
       <input
         name={k}
         type={opts.type ?? 'text'}
@@ -124,7 +125,7 @@ export default function NouvelEtablissement() {
         aria-describedby={essaye && erreurs[k] ? `err-${k}` : undefined}
         className="field-input"
       />
-      {err(k) ?? (opts.aide && <p className="mt-1 text-[12.5px] text-encre-doux">{opts.aide}</p>)}
+      {err(k) ?? (opts.aide && <p className="mt-1 text-[12.5px] text-encre-doux">{t(opts.aide)}</p>)}
     </label>
   );
 
@@ -133,13 +134,13 @@ export default function NouvelEtablissement() {
     const premier = (Object.keys(erreurs) as Champ[]).find((k) => erreurs[k]);
     if (premier) {
       requestAnimationFrame(() => racine.current?.querySelector<HTMLElement>(`[name="${premier}"]`)?.focus());
-      toast('Il manque des informations : voyez les champs en rouge.');
+      toast(t('Il manque des informations : voyez les champs en rouge.'));
       return;
     }
     const adminComplet = `${f.adminPrenom.trim()} ${f.adminNom.trim()}`;
     if (MODE_API) {
       const plan = formules.find((x) => x.nom === f.formule)?.serveurId;
-      if (!plan) return toast('Formule inconnue du serveur : rechargez la page.');
+      if (!plan) return toast(t('Formule inconnue du serveur : rechargez la page.'));
       setEnvoi(true);
       try {
         const r = await ouvrirEcole({
@@ -150,7 +151,7 @@ export default function NouvelEtablissement() {
         setCree({ id: r.ecole.id, identifiant: r.ecole.identifiant, nom: r.ecole.nom, prenom: f.adminPrenom.trim(), admin: adminComplet, email: f.adminEmail.trim().toLowerCase(), telephone: f.adminTelephone.trim(), lien: r.lien, fin: jour(new Date(r.ecole.echeance)) });
         window.scrollTo({ top: 0 });
       } catch (e) {
-        toast(e instanceof ErreurApi ? e.premier : 'L’école n’a pas été créée. Réessayez.');
+        toast(e instanceof ErreurApi ? t(e.premier) : t('L’école n’a pas été créée. Réessayez.'));
       } finally {
         setEnvoi(false);
       }
@@ -179,18 +180,18 @@ export default function NouvelEtablissement() {
       <div className="mx-auto max-w-2xl">
         <Panel className="p-6 text-center sm:p-10">
           <CheckCircle2 className="mx-auto size-14 text-valide" aria-hidden />
-          <h1 className="mt-4 font-display text-2xl font-bold tracking-[-0.02em] sm:text-3xl">{cree.nom} est créé</h1>
-          <p className="mt-2 font-mono text-sm text-encre-doux">{cree.identifiant}</p>
+          <h1 className="mt-4 font-display text-2xl font-bold tracking-[-0.02em] sm:text-3xl">{t(cree.nom)} {t('est créé')}</h1>
+          <p className="mt-2 font-mono text-sm text-encre-doux">{t(cree.identifiant)}</p>
           <ul className="mx-auto mt-6 grid max-w-md gap-2.5 text-left text-[14.5px]">
-            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Espace isolé et prêt, en essai gratuit jusqu’au {cree.fin} inclus.</li>
-            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Compte de {cree.admin} ({cree.email}) créé « en attente d’activation ».</li>
-            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />Création notée au journal d’activités.</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t('Espace isolé et prêt, en essai gratuit jusqu’au')} {t(cree.fin)} {t('inclus.')}</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t('Compte de')} {t(cree.admin)} ({t(cree.email)}{t(') créé « en attente d’activation ».')}</li>
+            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-valide" aria-hidden />{t('Création notée au journal d’activités.')}</li>
           </ul>
           <div className="mx-auto mt-6 max-w-lg"><EnvoiLien lien={cree.lien} prenom={cree.prenom} ecole={cree.nom} telephone={cree.telephone} /></div>
-          <p className="mx-auto mt-4 max-w-md rounded-xl bg-brand-50 px-4 py-3 text-[13px] font-medium text-brand-700">Si le lien expire avant l’activation, créez-en un nouveau depuis « Administrateurs d’écoles ».</p>
+          <p className="mx-auto mt-4 max-w-md rounded-xl bg-brand-50 px-4 py-3 text-[13px] font-medium text-brand-700">{t('Si le lien expire avant l’activation, créez-en un nouveau depuis « Administrateurs d’écoles ».')}</p>
           <div className="mt-7 flex flex-col justify-center gap-2 sm:flex-row">
-            <Button onClick={() => navigate(`/plateforme/etablissements?fiche=${cree.id}`)}>Voir la fiche de l’école</Button>
-            <Button variant="secondary" onClick={() => navigate(`/plateforme/administrateurs?q=${encodeURIComponent(cree.nom)}`)}>Voir l’administrateur</Button>
+            <Button onClick={() => navigate(`/plateforme/etablissements?fiche=${cree.id}`)}>{t('Voir la fiche de l’école')}</Button>
+            <Button variant="secondary" onClick={() => navigate(`/plateforme/administrateurs?q=${encodeURIComponent(cree.nom)}`)}>{t('Voir l’administrateur')}</Button>
           </div>
         </Panel>
       </div>
@@ -199,52 +200,52 @@ export default function NouvelEtablissement() {
 
   const recap = (
     <Panel className="p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold">Ce qui va se passer</h2>
+      <h2 className="font-display text-lg font-bold">{t('Ce qui va se passer')}</h2>
       <ol className="mt-3 grid list-decimal gap-1.5 pl-5 text-[13.5px] leading-relaxed marker:font-semibold marker:text-encre-pale">
-        <li>L’espace <b>{prochainId}</b> est créé, vide et isolé des autres écoles.</li>
-        <li>L’<b>essai gratuit de {dureeEssai} jours</b> démarre (formule {f.formule}), jusqu’au <b>{jour(fin)}</b> inclus. Une seule fois par école.</li>
-        <li>Le compte de <b>{`${f.adminPrenom} ${f.adminNom}`.trim() || 'l’administrateur'}</b> est créé « en attente d’activation ».</li>
-        <li>Un <b>lien d’activation</b> valable <b>{DUREE_LIEN_HEURES} heures</b> s’affiche : vous l’envoyez par <b>WhatsApp</b> en un clic. L’administrateur choisit lui-même son mot de passe.</li>
-        <li>La création est notée au journal d’activités.</li>
+        <li>{t('L’espace')} <b>{t(prochainId)}</b> {t('est créé, vide et isolé des autres écoles.')}</li>
+        <li>{t('L’')}<b>{t('essai gratuit de')} {dureeEssai} {t('jours')}</b> {t('démarre (formule')} {t(f.formule)}{t('), jusqu’au')} <b>{jour(fin)}</b> {t('inclus. Une seule fois par école.')}</li>
+        <li>{t('Le compte de')} <b>{`${f.adminPrenom} ${f.adminNom}`.trim() || t('l’administrateur')}</b> {t('est créé « en attente d’activation ».')}</li>
+        <li>{t('Un')} <b>{t('lien d’activation')}</b> {t('valable')} <b>{DUREE_LIEN_HEURES} {t('heures')}</b> {t('s’affiche : vous l’envoyez par')} <b>{t('WhatsApp')}</b> {t('en un clic. L’administrateur choisit lui-même son mot de passe.')}</li>
+        <li>{t('La création est notée au journal d’activités.')}</li>
       </ol>
       <p className="mt-4 flex gap-2 rounded-xl bg-brand-50 px-3.5 py-3 text-[12.5px] font-semibold text-brand-700">
-        <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />Vous ne créez ni ne voyez aucun mot de passe. Personne ne le connaît à part l’administrateur.
+        <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />{t('Vous ne créez ni ne voyez aucun mot de passe. Personne ne le connaît à part l’administrateur.')}
       </p>
       <div className="mt-5 grid gap-2">
-        <Button type="submit" icon={Send} disabled={envoi}>{envoi ? 'Création…' : 'Créer l’école et le lien'}</Button>
-        <Button type="button" variant="secondary" onClick={() => navigate('/plateforme/etablissements')}>Annuler</Button>
+        <Button type="submit" icon={Send} disabled={envoi}>{envoi ? t('Création…') : t('Créer l’école et le lien')}</Button>
+        <Button type="button" variant="secondary" onClick={() => navigate('/plateforme/etablissements')}>{t('Annuler')}</Button>
       </div>
     </Panel>
   );
 
   return (
     <form ref={racine} noValidate onSubmit={(e) => { e.preventDefault(); void creer(); }}>
-      <Link to="/plateforme/etablissements" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft className="size-4" aria-hidden />Établissements</Link>
-      <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] sm:text-[34px]">Nouvel établissement</h1>
-      <p className="mt-2 max-w-3xl text-[15px] text-encre-doux">Pour une école qui n’est pas passée par une demande d’inscription (contrat signé sur place, par exemple).</p>
+      <Link to="/plateforme/etablissements" className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"><ArrowLeft className="size-4" aria-hidden />{t('Établissements')}</Link>
+      <h1 className="mt-1 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] sm:text-[34px]">{t('Nouvel établissement')}</h1>
+      <p className="mt-2 max-w-3xl text-[15px] text-encre-doux">{t('Pour une école qui n’est pas passée par une demande d’inscription (contrat signé sur place, par exemple).')}</p>
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_370px]">
         <div className="grid min-w-0 gap-4">
-          <Etape n={1} titre="L’école" texte="Identité et coordonnées. Le nom doit être unique sur la plateforme." fait={ecoleOk}>
+          <Etape n={1} titre={t('L’école')} texte={t('Identité et coordonnées. Le nom doit être unique sur la plateforme.')} fait={ecoleOk}>
             {champ('nom', 'Nom de l’établissement', { plein: true, placeholder: 'Collège Privé …' })}
             <label className="block min-w-0">
-              <span className="field-label">Type d’école</span>
+              <span className="field-label">{t('Type d’école')}</span>
               <select name="type" value={f.type} onChange={(e) => set('type', e.target.value)} className="field-input">
-                {TYPES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                {TYPES.map(([v, tv]) => <option key={v} value={v}>{t(tv)}</option>)}
               </select>
             </label>
             <label className="block min-w-0">
-              <span className="field-label">Sous-système</span>
+              <span className="field-label">{t('Sous-système')}</span>
               <select name="sousSysteme" value={f.sousSysteme} onChange={(e) => set('sousSysteme', e.target.value)} className="field-input">
-                {SOUS_SYSTEMES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                {SOUS_SYSTEMES.map(([v, tv]) => <option key={v} value={v}>{t(tv)}</option>)}
               </select>
             </label>
             {champ('ville', 'Ville')}
             <label className="block min-w-0">
-              <span className="field-label">Région</span>
+              <span className="field-label">{t('Région')}</span>
               <select name="region" value={f.region} onChange={(e) => set('region', e.target.value)} className="field-input" aria-invalid={essaye && !!erreurs.region}>
-                <option>Choisir</option>
-                {REGIONS.map((r) => <option key={r}>{r}</option>)}
+                <option value={'Choisir'}>{t('Choisir')}</option>
+                {REGIONS.map((r) => <option key={r} value={r}>{t(r)}</option>)}
               </select>
               {err('region')}
             </label>
@@ -253,17 +254,17 @@ export default function NouvelEtablissement() {
             {champ('email', 'E-mail de l’école', { type: 'email' })}
           </Etape>
 
-          <Etape n={2} titre="Formule et essai gratuit" texte={`L’école commence par un essai gratuit de ${dureeEssai} jours. Le paiement viendra ensuite (lot 8).`} fait={ok(['formule'])}>
+          <Etape n={2} titre={t('Formule et essai gratuit')} texte={t('L’école commence par un essai gratuit de {dureeEssai} jours. Le paiement viendra ensuite (lot 8).', { dureeEssai })} fait={ok(['formule'])}>
             <label className="block min-w-0 sm:col-span-2">
-              <span className="field-label">Formule</span>
+              <span className="field-label">{t('Formule')}</span>
               <select name="formule" value={f.formule} onChange={(e) => set('formule', e.target.value)} className="field-input">
-                {formules.map((x) => <option key={x.id}>{x.nom}</option>)}
+                {formules.map((x) => <option key={x.id} value={x.nom}>{t(x.nom)}</option>)}
               </select>
-              {formule && <p className="mt-1 text-[12.5px] text-encre-doux">{formule.mensuel ? `${fr(formule.mensuel)} FCFA / mois` : 'Sur devis'} · {formule.max ? `jusqu’à ${fr(formule.max)} élèves` : 'sans limite d’élèves'}</p>}
+              {formule && <p className="mt-1 text-[12.5px] text-encre-doux">{formule.mensuel ? t('{v1} FCFA / mois', { v1: fr(formule.mensuel) }) : t('Sur devis')} · {formule.max ? t('jusqu’à {v1} élèves', { v1: fr(formule.max) }) : t('sans limite d’élèves')}</p>}
             </label>
           </Etape>
 
-          <Etape n={3} titre="Administrateur de l’école" texte="La personne qui gérera l’école : secrétaires, enseignants, classes, frais." fait={adminOk}>
+          <Etape n={3} titre={t('Administrateur de l’école')} texte={t('La personne qui gérera l’école : secrétaires, enseignants, classes, frais.')} fait={adminOk}>
             {champ('adminPrenom', 'Prénom')}
             {champ('adminNom', 'Nom')}
             {champ('adminEmail', 'E-mail', { type: 'email', aide: 'Sert d’identifiant de connexion. Gardé pour les e-mails (plus tard).' })}

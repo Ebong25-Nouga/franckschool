@@ -176,15 +176,15 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
         <img src={logoFranck} alt="" className="size-10 rounded-xl shadow-[0_0_0_1px_rgb(255_255_255/0.12)]" />
         <div className="min-w-0 leading-tight">
           <p className="font-display text-[17px] font-extrabold tracking-[-0.01em] text-white">{t('Franck School')}</p>
-          <p className="truncate text-xs font-medium text-brand-300">{libelleEspace[s.espace]}</p>
+          <p className="truncate text-xs font-medium text-brand-300">{t(libelleEspace[s.espace])}</p>
         </div>
       </div>
 
       {s.espace !== 'super' && (
         <div className="relative mx-4 mb-5 rounded-xl bg-white/[0.06] px-3.5 py-3 ring-1 ring-inset ring-white/10">
-          <p className="truncate text-[13px] font-semibold text-white">{ecole.nom}</p>
+          <p className="truncate text-[13px] font-semibold text-white">{t(ecole.nom)}</p>
           <p className="mt-0.5 text-xs text-brand-300">
-            {t('Année')} {ecole.annee}{t(', séquence 2')}
+            {t('Année')} {t(ecole.annee)}{t(', séquence 2')}
           </p>
         </div>
       )}
@@ -212,7 +212,7 @@ function Sidebar({ s, onNavigate }: { s: Session; onNavigate?: () => void }) {
                         <it.icon className={clsx('size-[18px] shrink-0', isActive ? 'text-brand-700' : 'text-brand-300 group-hover:text-white')} strokeWidth={2} aria-hidden />
                         <span className="flex-1 truncate">{t(it.label)}</span>
                         {it.badge ? (
-                          <span className={clsx('grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5', it.urgent ? 'bg-stylo text-white' : 'bg-feutre text-encre')} aria-label={it.badge === '!' ? 'Dernière sauvegarde échouée' : `${it.badge} ${it.urgent ? 'non lues' : 'en attente'}`}>
+                          <span className={clsx('grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-5', it.urgent ? 'bg-stylo text-white' : 'bg-feutre text-encre')} aria-label={it.badge === '!' ? t('Dernière sauvegarde échouée') : `${it.badge} ${it.urgent ? 'non lues' : 'en attente'}`}>
                             {it.badge}
                           </span>
                         ) : null}
@@ -260,7 +260,7 @@ function Notifications() {
         onClick={() => setOuvert(!ouvert)}
         aria-expanded={ouvert}
         className="relative grid size-10 cursor-pointer place-items-center rounded-[10px] text-encre-doux transition-colors hover:bg-papier-2 hover:text-encre"
-        aria-label={`Notifications, ${nonLues} non lues`}
+        aria-label={t('Notifications, {nonLues} non lues', { nonLues })}
       >
         <Bell className="size-5" aria-hidden />
         {nonLues > 0 && <span className="absolute right-1.5 top-1.5 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{nonLues}</span>}
@@ -283,7 +283,7 @@ function Notifications() {
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-encre">{t(n.titre)}</span>
                       <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{t(n.texte)}</span>
-                      <span className="mt-1 block text-xs text-encre-pale">{n.quand}</span>
+                      <span className="mt-1 block text-xs text-encre-pale">{t(n.quand)}</span>
                     </span>
                   </button>
                 </li>
@@ -378,16 +378,16 @@ export default function AppShell() {
               <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label={t('Menu du compte : {nom}', { nom })} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-2 transition-colors hover:bg-papier-2">
                 <Avatar name={nom} photo={profil?.photo} />
                 <span className="hidden text-left leading-tight sm:block">
-                  <span className="block text-sm font-semibold text-encre">{nom}</span>
-                  <span className="block text-xs text-encre-doux">{session.fonction}</span>
+                  <span className="block text-sm font-semibold text-encre">{t(nom)}</span>
+                  <span className="block text-xs text-encre-doux">{t(session.fonction)}</span>
                 </span>
                 <ChevronDown className="hidden size-4 text-encre-pale sm:block" aria-hidden />
               </button>
               {menu && (
                 <div className="absolute right-0 top-12 z-40 w-60 animate-pop overflow-hidden rounded-xl bg-white p-1.5 shadow-leve">
                   <div className="px-3 py-2.5 sm:hidden">
-                    <p className="text-sm font-semibold">{nom}</p>
-                    <p className="text-xs text-encre-doux">{session.fonction}</p>
+                    <p className="text-sm font-semibold">{t(nom)}</p>
+                    <p className="text-xs text-encre-doux">{t(session.fonction)}</p>
                   </div>
                   {session.espace === 'super' && (
                     <Link to="/plateforme/compte" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-encre hover:bg-papier-2">

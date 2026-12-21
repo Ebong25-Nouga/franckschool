@@ -9,6 +9,7 @@ import {
   CYCLES, ENSEIGNEMENTS, SOUS_SYSTEMES, deplacer, ecrireCatalogue, erreurLibelle, estSecondaire, lireCatalogue, niveauxDe, seriesDe,
   type Catalogue, type Cycle, type Enseignement, type Niveau, type Serie, type SousSysteme,
 } from '../../lib/niveaux';
+import { t } from '@/lib/langue';
 
 /*
  * Super Admin : Niveaux et séries (décision 067).
@@ -37,9 +38,9 @@ export default function Niveaux() {
   const occupe = MODE_API && (serveur.donnees === null || envoiSur === serveur.donnees);
   const setC = (f: (x: Catalogue) => Catalogue) => {
     if (!MODE_API) return setLocal(f);
-    if (occupe) return toast('Patientez : la modification précédente est en cours d’enregistrement.');
+    if (occupe) return toast(t('Patientez : la modification précédente est en cours d’enregistrement.'));
     setEnvoiSur(serveur.donnees);
-    envoyerDifferences(c, f(c)).catch((e) => toast(e instanceof ErreurApi ? e.premier : 'Le changement n’a pas pu être enregistré.')).finally(serveur.recharger);
+    envoyerDifferences(c, f(c)).catch((e) => toast(e instanceof ErreurApi ? t(e.premier) : t('Le changement n’a pas pu être enregistré.'))).finally(serveur.recharger);
   };
   const journal = (action: string, detail: string) => { if (!MODE_API) noterJournal({ ecole: 'Plateforme', categorie: 'parametre', action, detail, sensible: true }); };
   const nomSection = SOUS_SYSTEMES.find((s) => s.value === section)?.label ?? section;
@@ -47,7 +48,7 @@ export default function Niveaux() {
   const basculerNiveau = (n: Niveau) => {
     setC((x) => ({ ...x, niveaux: x.niveaux.map((y) => (y.id === n.id ? { ...y, actif: !y.actif } : y)) }));
     journal(n.actif ? 'Niveau désactivé' : 'Niveau réactivé', `${n.libelle} · ${nomSection} · ${libelleEnseignement(n.enseignement)}`);
-    toast(n.actif ? `« ${n.libelle} » n’est plus proposé aux nouvelles classes.` : `« ${n.libelle} » est de nouveau proposé.`);
+    toast(n.actif ? t('« {libelle} » n’est plus proposé aux nouvelles classes.', { libelle: n.libelle }) : t('« {libelle} » est de nouveau proposé.', { libelle: n.libelle }));
   };
 
   return (
@@ -55,25 +56,25 @@ export default function Niveaux() {
       {!MODE_API && (
         <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Démonstration — les changements sont gardés dans ce navigateur ; en production, ils seront enregistrés sur le serveur.
+          {t('Démonstration — les changements sont gardés dans ce navigateur ; en production, ils seront enregistrés sur le serveur.')}
         </div>
       )}
-      {MODE_API && serveur.erreur && <p role="alert" className="mb-5 text-sm font-semibold text-stylo-700">{serveur.erreur}</p>}
+      {MODE_API && serveur.erreur && <p role="alert" className="mb-5 text-sm font-semibold text-stylo-700">{t(serveur.erreur)}</p>}
       <PageHeader
-        title="Niveaux et séries"
+        title={t('Niveaux et séries')}
         lead="Les classes que les écoles peuvent créer. Chaque école ne voit que sa section et son enseignement : un collège francophone voit 6e à Tle, une école bilingue voit les deux sections."
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Segmented
-          label="Section"
+          label={t('Section')}
           value={section}
           onChange={setSection}
           options={SOUS_SYSTEMES.map((s) => ({ ...s, count: c.niveaux.filter((n) => n.sousSysteme === s.value && n.actif).length }))}
         />
         <p className="flex items-center gap-2 text-[13px] text-encre-doux">
           <Info className="size-4 shrink-0 text-encre-pale" aria-hidden />
-          Aucune suppression : un niveau déjà utilisé par des classes se désactive.
+          {t('Aucune suppression : un niveau déjà utilisé par des classes se désactive.')}
         </p>
       </div>
 
@@ -85,68 +86,68 @@ export default function Niveaux() {
             <Panel key={en} className="flex flex-col overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-5 sm:px-6">
                 <div className="min-w-0">
-                  <h2 className="text-[17px] font-semibold">{label}</h2>
+                  <h2 className="text-[17px] font-semibold">{t(label)}</h2>
                   <p className="mt-0.5 text-[13px] text-encre-doux">
-                    {niveaux.filter((n) => n.actif).length} niveau{niveaux.filter((n) => n.actif).length > 1 ? 'x' : ''} proposé{niveaux.filter((n) => n.actif).length > 1 ? 's' : ''}
+                    {niveaux.filter((n) => n.actif).length} {t('niveau')}{niveaux.filter((n) => n.actif).length > 1 ? 'x' : ''} {t('proposé')}{niveaux.filter((n) => n.actif).length > 1 ? 's' : ''}
                   </p>
                 </div>
                 <Button variant="secondary" size="sm" icon={Plus} onClick={() => setEdition({ type: 'niveau', enseignement: en, niveau: null })}>
-                  Ajouter un niveau
+                  {t('Ajouter un niveau')}
                 </Button>
               </div>
 
-              <ol className="border-t border-papier-ligne/70" aria-label={`Niveaux ${label}, dans l’ordre`}>
+              <ol className="border-t border-papier-ligne/70" aria-label={t('Niveaux {label}, dans l’ordre', { label })}>
                 {niveaux.map((n, i) => {
                   const nouveauCycle = n.cycle && n.cycle !== niveaux[i - 1]?.cycle;
                   return (
                     <li key={n.id}>
                       {nouveauCycle && (
-                        <p className="bg-papier/60 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-encre-doux sm:px-6">{CYCLES[n.cycle as Cycle]}</p>
+                        <p className="bg-papier/60 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-encre-doux sm:px-6">{t(CYCLES[n.cycle as Cycle])}</p>
                       )}
                       <div className={clsx('flex items-center gap-2 border-b border-papier-ligne/60 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5', !n.actif && 'bg-papier/40')}>
                         <span className={clsx('hidden size-7 shrink-0 place-items-center min-[400px]:grid rounded-lg text-[12.5px] font-bold chiffres', n.actif ? 'bg-brand-50 text-brand-800' : 'bg-papier-2 text-encre-pale')}>
                           {i + 1}
                         </span>
-                        <span className={clsx('min-w-0 flex-1 break-words font-semibold leading-snug', !n.actif && 'text-encre-pale line-through decoration-encre-pale/50')}>{n.libelle}</span>
-                        {!n.actif && <Pill tone="neutre" dot={false}>Désactivé</Pill>}
+                        <span className={clsx('min-w-0 flex-1 break-words font-semibold leading-snug', !n.actif && 'text-encre-pale line-through decoration-encre-pale/50')}>{t(n.libelle)}</span>
+                        {!n.actif && <Pill tone="neutre" dot={false}>{t('Désactivé')}</Pill>}
                         <div className="flex shrink-0 items-center gap-0.5">
-                          <IconButton icon={ArrowUp} label={`Monter ${n.libelle}`} onClick={i === 0 ? undefined : () => setC((x) => deplacer(x, n.id, -1))} className={i === 0 ? 'invisible' : undefined} />
-                          <IconButton icon={ArrowDown} label={`Descendre ${n.libelle}`} onClick={i === niveaux.length - 1 ? undefined : () => setC((x) => deplacer(x, n.id, 1))} className={i === niveaux.length - 1 ? 'invisible' : undefined} />
-                          <IconButton icon={Pencil} label={`Renommer ${n.libelle}`} onClick={() => setEdition({ type: 'niveau', enseignement: en, niveau: n })} />
-                          <IconButton icon={n.actif ? EyeOff : Eye} label={n.actif ? `Désactiver ${n.libelle}` : `Réactiver ${n.libelle}`} onClick={() => basculerNiveau(n)} />
+                          <IconButton icon={ArrowUp} label={t('Monter {libelle}', { libelle: n.libelle })} onClick={i === 0 ? undefined : () => setC((x) => deplacer(x, n.id, -1))} className={i === 0 ? 'invisible' : undefined} />
+                          <IconButton icon={ArrowDown} label={t('Descendre {libelle}', { libelle: n.libelle })} onClick={i === niveaux.length - 1 ? undefined : () => setC((x) => deplacer(x, n.id, 1))} className={i === niveaux.length - 1 ? 'invisible' : undefined} />
+                          <IconButton icon={Pencil} label={t('Renommer {libelle}', { libelle: n.libelle })} onClick={() => setEdition({ type: 'niveau', enseignement: en, niveau: n })} />
+                          <IconButton icon={n.actif ? EyeOff : Eye} label={n.actif ? t('Désactiver {libelle}', { libelle: n.libelle }) : t('Réactiver {libelle}', { libelle: n.libelle })} onClick={() => basculerNiveau(n)} />
                         </div>
                       </div>
                     </li>
                   );
                 })}
-                {!niveaux.length && <li className="px-4 py-6 text-center text-[13.5px] text-encre-doux sm:px-6">Aucun niveau pour l’instant.</li>}
+                {!niveaux.length && <li className="px-4 py-6 text-center text-[13.5px] text-encre-doux sm:px-6">{t('Aucun niveau pour l’instant.')}</li>}
               </ol>
 
               {estSecondaire(en) && (
                 <div className="mt-auto px-4 py-4 sm:px-6">
                   <div className="mb-2.5 flex items-center justify-between gap-3">
-                    <p className="text-[13.5px] font-semibold">Séries</p>
+                    <p className="text-[13.5px] font-semibold">{t('Séries')}</p>
                     <button type="button" onClick={() => setEdition({ type: 'serie', enseignement: en, serie: null })} className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-brand-700 hover:bg-brand-50">
-                      <Plus className="size-3.5" aria-hidden />Ajouter une série
+                      <Plus className="size-3.5" aria-hidden />{t('Ajouter une série')}
                     </button>
                   </div>
-                  <ul className="flex flex-wrap gap-2" aria-label={`Séries ${label}`}>
+                  <ul className="flex flex-wrap gap-2" aria-label={t('Séries {label}', { label })}>
                     {series.map((s) => (
                       <li key={s.id}>
                         <button
                           type="button"
                           onClick={() => setEdition({ type: 'serie', enseignement: en, serie: s })}
-                          aria-label={`Modifier la série ${s.libelle}${s.actif ? '' : ' (désactivée)'}`}
+                          aria-label={t('Modifier la série {libelle}{v2}', { libelle: s.libelle, v2: s.actif ? '' : ' (désactivée)' })}
                           className={clsx(
                             'inline-flex min-h-9 cursor-pointer items-center rounded-[10px] px-3.5 text-[13.5px] font-semibold ring-1 ring-inset transition-colors',
                             s.actif ? 'bg-white text-encre ring-papier-ligne hover:ring-brand-300' : 'bg-papier text-encre-pale line-through ring-papier-ligne/60',
                           )}
                         >
-                          {s.libelle}
+                          {t(s.libelle)}
                         </button>
                       </li>
                     ))}
-                    {!series.length && <li className="text-[13px] text-encre-doux">Aucune série. Les écoles créeront leurs classes sans série.</li>}
+                    {!series.length && <li className="text-[13px] text-encre-doux">{t('Aucune série. Les écoles créeront leurs classes sans série.')}</li>}
                   </ul>
                 </div>
               )}
@@ -177,7 +178,7 @@ export default function Niveaux() {
               journal('Niveau ajouté', `${v.libelle} · ${nomSection} · ${libelleEnseignement(edition.enseignement)}`);
             }
             setEdition(null);
-            toast(avant ? 'Niveau enregistré.' : `« ${v.libelle} » ajouté à la fin de la liste.`);
+            toast(avant ? t('Niveau enregistré.') : t('« {libelle} » ajouté à la fin de la liste.', { libelle: v.libelle }));
           }}
         />
       )}
@@ -197,7 +198,7 @@ export default function Niveaux() {
               journal('Série ajoutée', `${v.libelle} · ${nomSection} · ${libelleEnseignement(edition.enseignement)}`);
             }
             setEdition(null);
-            toast(avant ? 'Série enregistrée.' : `Série « ${v.libelle} » ajoutée.`);
+            toast(avant ? t('Série enregistrée.') : t('Série « {libelle} » ajoutée.', { libelle: v.libelle }));
           }}
         />
       )}
@@ -241,9 +242,9 @@ async function envoyerDifferences(avant: Catalogue, apres: Catalogue): Promise<v
 function Champ({ label, children, note }: { label: string; children: ReactNode; note?: string }) {
   return (
     <label className="block min-w-0">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{t(label)}</span>
       {children}
-      {note && <span className="mt-1.5 block text-[12.5px] text-encre-doux">{note}</span>}
+      {note && <span className="mt-1.5 block text-[12.5px] text-encre-doux">{t(note)}</span>}
     </label>
   );
 }
@@ -252,7 +253,7 @@ function CaseActif({ actif, onChange, texte }: { actif: boolean; onChange: (v: b
   return (
     <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm">
       <input type="checkbox" checked={actif} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-[rgb(var(--brand-700))]" />
-      {texte}
+      {t(texte)}
     </label>
   );
 }
@@ -271,23 +272,23 @@ function ModalNiveau({ niveau, titreListe, avecCycle, existants, onClose, onVali
   const erreur = erreurLibelle(libelle, existants, niveau?.id);
   return (
     <Modal
-      title={niveau ? `Modifier « ${niveau.libelle} »` : 'Ajouter un niveau'}
+      title={niveau ? t('Modifier « {libelle} »', { libelle: niveau.libelle }) : t('Ajouter un niveau')}
       lead={niveau ? `${titreListe}. Les classes qui ont déjà ce niveau prennent le nouveau nom.` : `${titreListe}. Il sera placé à la fin ; rangez-le ensuite avec les flèches.`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ libelle: libelle.trim(), cycle: avecCycle ? cycle : null, actif })}>Enregistrer</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={!!erreur} onClick={() => onValider({ libelle: libelle.trim(), cycle: avecCycle ? cycle : null, actif })}>{t('Enregistrer')}</Button></>}
     >
       <div className={clsx('grid gap-4', avecCycle && 'sm:grid-cols-2')}>
-        <Champ label="Nom du niveau" note="Exemple : 4e, Form 1, CM2"><input className="field-input" value={libelle} maxLength={30} onChange={(e) => setLibelle(e.target.value)} autoFocus /></Champ>
+        <Champ label={t('Nom du niveau')} note="Exemple : 4e, Form 1, CM2"><input className="field-input" value={libelle} maxLength={30} onChange={(e) => setLibelle(e.target.value)} autoFocus /></Champ>
         {avecCycle && (
-          <Champ label="Cycle">
+          <Champ label={t('Cycle')}>
             <select className="field-input" value={cycle} onChange={(e) => setCycle(e.target.value as Cycle)}>
-              {(Object.keys(CYCLES) as Cycle[]).map((k) => <option key={k} value={k}>{CYCLES[k]}</option>)}
+              {(Object.keys(CYCLES) as Cycle[]).map((k) => <option key={k} value={k}>{t(CYCLES[k])}</option>)}
             </select>
           </Champ>
         )}
       </div>
-      <CaseActif actif={actif} onChange={setActif} texte="Proposé aux écoles pour leurs nouvelles classes" />
-      {libelle && erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <CaseActif actif={actif} onChange={setActif} texte={t('Proposé aux écoles pour leurs nouvelles classes')} />
+      {libelle && erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{t(erreur)}</p>}
     </Modal>
   );
 }
@@ -304,14 +305,14 @@ function ModalSerie({ serie, titreListe, existants, onClose, onValider }: {
   const erreur = erreurLibelle(libelle, existants, serie?.id);
   return (
     <Modal
-      title={serie ? `Modifier la série « ${serie.libelle} »` : 'Ajouter une série'}
+      title={serie ? t('Modifier la série « {libelle} »', { libelle: serie.libelle }) : t('Ajouter une série')}
       lead={`${titreListe}. Les écoles concernées la voient aussitôt en créant une classe.`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider({ libelle: libelle.trim(), actif })}>Enregistrer</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={!!erreur} onClick={() => onValider({ libelle: libelle.trim(), actif })}>{t('Enregistrer')}</Button></>}
     >
-      <Champ label="Nom de la série" note="Exemple : D, TI, Science, F4"><input className="field-input" value={libelle} maxLength={30} onChange={(e) => setLibelle(e.target.value)} autoFocus /></Champ>
-      <CaseActif actif={actif} onChange={setActif} texte="Proposée aux écoles pour leurs nouvelles classes" />
-      {libelle && erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <Champ label={t('Nom de la série')} note="Exemple : D, TI, Science, F4"><input className="field-input" value={libelle} maxLength={30} onChange={(e) => setLibelle(e.target.value)} autoFocus /></Champ>
+      <CaseActif actif={actif} onChange={setActif} texte={t('Proposée aux écoles pour leurs nouvelles classes')} />
+      {libelle && erreur && <p role="alert" className="mt-4 text-sm font-semibold text-stylo-700">{t(erreur)}</p>}
     </Modal>
   );
 }

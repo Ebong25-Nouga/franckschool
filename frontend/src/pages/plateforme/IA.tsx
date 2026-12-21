@@ -6,6 +6,7 @@ import { Button, Modal, PageHeader, Panel, PanelHead, Pill, Segmented, Select, T
 import { etablissements } from '../../data/demo';
 import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
+import { t } from '@/lib/langue';
 
 /*
  * Page « Intelligence artificielle » du Super Administrateur (décisions 041, 044 et 046).
@@ -210,19 +211,19 @@ export default function IA() {
     <>
       <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Démonstration — données fictives. Les chiffres réels viendront du serveur.
+        {t('Démonstration — données fictives. Les chiffres réels viendront du serveur.')}
       </div>
       <PageHeader
-        title="Intelligence artificielle"
+        title={t('Intelligence artificielle')}
         lead="Une seule IA (DeepSeek, crédit prépayé) pour toutes les écoles. Les secrétaires et vous l’utilisez ; vous réglez tout ici."
         actions={
           <span className={clsx('inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold', etat.actif ? 'bg-valide-50 text-valide-700' : 'bg-stylo-50 text-stylo-700')}>
             <span className={clsx('size-2 rounded-full', etat.actif ? 'bg-valide' : 'bg-stylo')} aria-hidden />
-            {etat.actif ? `Service actif · ${etat.modele}` : 'Service coupé pour toutes les écoles'}
+            {etat.actif ? t('Service actif · {modele}', { modele: etat.modele }) : t('Service coupé pour toutes les écoles')}
           </span>
         }
       />
-      <Segmented label="Sections de la page IA" value={onglet} onChange={setOnglet} options={ongletsListe.map((o) => ({ ...o }))} />
+      <Segmented label={t('Sections de la page IA')} value={onglet} onChange={setOnglet} options={ongletsListe.map((o) => ({ ...o }))} />
 
       <div className="mt-5">
         {onglet === 'vue' && <VueGenerale etat={etat} actions={actions} onEssai={() => setEssaiPour('choix')} onRecharge={() => setRecharge(true)} />}
@@ -235,10 +236,10 @@ export default function IA() {
             onNouvelleCle={() => setNouvelleCle(true)}
             onTester={() => {
               setEtat((e) => ({ ...e, cle: { ...e.cle, testeeLe: maintenant().toISOString() } }));
-              toast(`Connexion à DeepSeek réussie. Solde lu : ${dollars(etat.credit.solde)}.`);
+              toast(t('Connexion à DeepSeek réussie. Solde lu : {v1}.', { v1: dollars(etat.credit.solde) }));
             }}
             onCouper={() => setCouper(true)}
-            onRallumer={() => { setEtat((e) => noter({ ...e, actif: true }, 'IA réactivée', 'Toutes les écoles autorisées retrouvent l’IA')); toast('L’IA est de nouveau active.'); }}
+            onRallumer={() => { setEtat((e) => noter({ ...e, actif: true }, 'IA réactivée', 'Toutes les écoles autorisées retrouvent l’IA')); toast(t('L’IA est de nouveau active.')); }}
             onEnregistrer={(r) => {
               setEtat((e) => {
                 const changes: string[] = [];
@@ -250,7 +251,7 @@ export default function IA() {
                 const { alerteCredit, ...reste } = r;
                 return changes.length ? noter({ ...e, ...reste, credit: { ...e.credit, alerte: alerteCredit } }, 'Réglages modifiés', changes.join(' · ')) : e;
               });
-              toast('Réglages enregistrés. Le changement est noté au journal.');
+              toast(t('Réglages enregistrés. Le changement est noté au journal.'));
             }}
           />
         )}
@@ -264,7 +265,7 @@ export default function IA() {
           onValider={(a) => {
             setEtat((e) => noter({ ...e, acces: e.acces.map((x) => (x.ecoleId === a.ecoleId ? a : x)) }, 'Quota modifié', `${nomEcole(a.ecoleId)} · ${modif.quota} / ${modif.periode} → ${a.quota} / ${a.periode} · seuils ${fcfa(a.alerte)} · ${fcfa(a.ralenti)} FCFA`));
             setModif(null);
-            toast(`Quota de ${nomEcole(a.ecoleId)} mis à jour.`);
+            toast(t('Quota de {v1} mis à jour.', { v1: nomEcole(a.ecoleId) }));
           }}
         />
       )}
@@ -275,7 +276,7 @@ export default function IA() {
           onValider={(motif) => {
             setEtat((e) => noter({ ...e, acces: e.acces.filter((x) => x.ecoleId !== retrait.ecoleId) }, 'Essai retiré', `${nomEcole(retrait.ecoleId)} · ${motif}`));
             setRetrait(null);
-            toast(`L’essai de ${nomEcole(retrait.ecoleId)} est arrêté.`);
+            toast(t('L’essai de {v1} est arrêté.', { v1: nomEcole(retrait.ecoleId) }));
           }}
         />
       )}
@@ -298,7 +299,7 @@ export default function IA() {
               ),
             );
             setEssaiPour(null);
-            toast(`Essai donné à ${nomEcole(id)} jusqu’au ${jj(fin)}.`);
+            toast(t('Essai donné à {v1} jusqu’au {v2}.', { v1: nomEcole(id), v2: jj(fin) }));
           }}
         />
       )}
@@ -308,7 +309,7 @@ export default function IA() {
           onValider={(montant) => {
             setEtat((e) => noter({ ...e, credit: { ...e.credit, solde: e.credit.solde + montant, recharge: { montant, quand: maintenant().toISOString() } } }, 'Crédit rechargé', `${dollars(montant)} sur le compte DeepSeek`));
             setRecharge(false);
-            toast(`Recharge de ${dollars(montant)} notée.`);
+            toast(t('Recharge de {v1} notée.', { v1: dollars(montant) }));
           }}
         />
       )}
@@ -318,33 +319,33 @@ export default function IA() {
           onValider={(fin) => {
             setEtat((e) => noter({ ...e, cle: { fin, enregistreeLe: maintenant().toISOString() } }, 'Clé API remplacée', `Nouvelle clé se terminant par ${fin}`));
             setNouvelleCle(false);
-            toast('Nouvelle clé enregistrée sur le serveur. L’ancienne ne sert plus.');
+            toast(t('Nouvelle clé enregistrée sur le serveur. L’ancienne ne sert plus.'));
           }}
         />
       )}
       {couper && (
         <Modal
-          title="Couper l’IA pour toutes les écoles ?"
+          title={t('Couper l’IA pour toutes les écoles ?')}
           lead="À utiliser en cas d’incident. Les secrétaires ne pourront plus faire de demande jusqu’à la réactivation."
           onClose={() => setCouper(false)}
           footer={
             <>
-              <Button variant="secondary" onClick={() => setCouper(false)}>Annuler</Button>
+              <Button variant="secondary" onClick={() => setCouper(false)}>{t('Annuler')}</Button>
               <Button
                 variant="danger"
                 icon={Power}
                 onClick={() => {
                   setEtat((e) => noter({ ...e, actif: false }, 'IA coupée', 'Coupure générale, toutes les écoles'));
                   setCouper(false);
-                  toast('L’IA est coupée pour toutes les écoles.');
+                  toast(t('L’IA est coupée pour toutes les écoles.'));
                 }}
               >
-                Couper l’IA
+                {t('Couper l’IA')}
               </Button>
             </>
           }
         >
-          <p className="text-sm text-encre-doux">Les quotas et les essais sont conservés. Rien n’est supprimé.</p>
+          <p className="text-sm text-encre-doux">{t('Les quotas et les essais sont conservés. Rien n’est supprimé.')}</p>
         </Modal>
       )}
     </>
@@ -362,9 +363,9 @@ interface ActionsEcole {
 function Chiffre({ label, valeur, detail }: { label: string; valeur: string; detail: string }) {
   return (
     <Panel className="p-5">
-      <p className="text-[13.5px] font-medium text-encre-doux">{label}</p>
-      <p className="mt-2 font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] text-encre chiffres">{valeur}</p>
-      <p className="mt-2 text-[12.5px] text-encre-doux">{detail}</p>
+      <p className="text-[13.5px] font-medium text-encre-doux">{t(label)}</p>
+      <p className="mt-2 font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] text-encre chiffres">{t(valeur)}</p>
+      <p className="mt-2 text-[12.5px] text-encre-doux">{t(detail)}</p>
     </Panel>
   );
 }
@@ -386,21 +387,21 @@ function VueGenerale({ etat, actions, onEssai, onRecharge }: { etat: Etat; actio
   return (
     <>
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <Chiffre label="Écoles avec l’IA" valeur={String(etat.acces.length)} detail={`${nOffre} en Premium · ${nEssai} en essai`} />
-        <Chiffre label="Demandes aujourd’hui" valeur={String(utilise)} detail={`sur ${autorise} autorisées aux écoles`} />
+        <Chiffre label={t('Écoles avec l’IA')} valeur={String(etat.acces.length)} detail={`${nOffre} en Premium · ${nEssai} en essai`} />
+        <Chiffre label={t('Demandes aujourd’hui')} valeur={String(utilise)} detail={`sur ${autorise} autorisées aux écoles`} />
         <Panel className={clsx('p-5', bas && 'ring-2 ring-stylo')}>
-          <p className="flex items-center gap-1.5 text-[13.5px] font-medium text-encre-doux"><Wallet className="size-3.5" aria-hidden />Crédit DeepSeek restant</p>
+          <p className="flex items-center gap-1.5 text-[13.5px] font-medium text-encre-doux"><Wallet className="size-3.5" aria-hidden />{t('Crédit DeepSeek restant')}</p>
           <p className={clsx('mt-2 font-display text-[30px] font-extrabold leading-none tracking-[-0.03em] chiffres', bas ? 'text-stylo-700' : 'text-encre')}>{dollars(etat.credit.solde)}</p>
-          <p className="mt-2 text-[12.5px] text-encre-doux">≈ {fcfa(Math.round(etat.credit.solde * TAUX))} FCFA · ≈ {fcfa(Math.floor((etat.credit.solde * TAUX) / COUT_DEMANDE))} demandes</p>
-          <button onClick={onRecharge} className="mt-2 cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">Noter une recharge</button>
+          <p className="mt-2 text-[12.5px] text-encre-doux">≈ {fcfa(Math.round(etat.credit.solde * TAUX))} {t('FCFA · ≈')} {fcfa(Math.floor((etat.credit.solde * TAUX) / COUT_DEMANDE))} {t('demandes')}</p>
+          <button onClick={onRecharge} className="mt-2 cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">{t('Noter une recharge')}</button>
         </Panel>
-        <Chiffre label="Coût du mois (estimé)" valeur={fcfa(cout)} detail={`FCFA · ≈ ${dollars(cout / TAUX)} · payé par Franck School`} />
+        <Chiffre label={t('Coût du mois (estimé)')} valeur={fcfa(cout)} detail={`FCFA · ≈ ${dollars(cout / TAUX)} · payé par Franck School`} />
       </div>
       <TableauEcoles etat={etat} actions={actions} onEssai={onEssai} className="mt-5" />
       <div className="mt-5 grid gap-3.5 lg:grid-cols-[1.4fr_1fr]">
         <Panel>
-          <PanelHead title="Demandes par jour, toutes les écoles (30 jours)" hint="Les jours à zéro sont les dimanches. Les demandes annulées ne sont pas comptées." />
-          <div className="h-56 px-3 pb-5" role="img" aria-label="Demandes par jour sur 30 jours">
+          <PanelHead title={t('Demandes par jour, toutes les écoles (30 jours)')} hint="Les jours à zéro sont les dimanches. Les demandes annulées ne sont pas comptées." />
+          <div className="h-56 px-3 pb-5" role="img" aria-label={t('Demandes par jour sur 30 jours')}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={parJour} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="#E4E9F3" strokeDasharray="3 4" />
@@ -438,12 +439,12 @@ function Alertes({ etat }: { etat: Etat }) {
   const tons = { orange: 'bg-orange-50 text-orange', encre: 'bg-brand-50 text-brand-800', valide: 'bg-valide-50 text-valide-700', stylo: 'bg-stylo-50 text-stylo-700' };
   return (
     <Panel>
-      <PanelHead title="Alertes" />
+      <PanelHead title={t('Alertes')} />
       <ul className="space-y-2.5 px-5 pb-5 sm:px-6">
         {liste.map((a) => (
           <li key={a.t} className={clsx('rounded-xl px-3.5 py-3 text-[13.5px] font-semibold leading-snug', tons[a.ton])}>
-            {a.t}
-            {a.d && <span className="block font-medium opacity-90">{a.d}</span>}
+            {t(a.t)}
+            {a.d && <span className="block font-medium opacity-90">{t(a.d)}</span>}
           </li>
         ))}
       </ul>
@@ -456,7 +457,7 @@ function Alertes({ etat }: { etat: Etat }) {
 function Barre({ u, m }: { u: number; m: number }) {
   const p = m ? Math.min(100, Math.round((u / m) * 100)) : 0;
   return (
-    <div className="flex items-center gap-2.5" role="progressbar" aria-valuenow={u} aria-valuemin={0} aria-valuemax={m} aria-label={`${u} demandes utilisées sur ${m}`}>
+    <div className="flex items-center gap-2.5" role="progressbar" aria-valuenow={u} aria-valuemin={0} aria-valuemax={m} aria-label={t('{u} demandes utilisées sur {m}', { u, m })}>
       <div className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-papier-2">
         <div className={clsx('h-full rounded-full', p >= 70 ? 'bg-orange' : 'bg-brand-700')} style={{ width: `${Math.max(p, 2)}%` }} />
       </div>
@@ -474,9 +475,9 @@ function infoEcole(etat: Etat, id: number) {
 }
 
 function PastilleAcces({ a }: { a?: Acces }) {
-  if (!a) return <Pill tone="neutre" dot={false}>Pas d’IA</Pill>;
-  if (a.type === 'offre') return <Pill tone="encre" dot={false}>Inclus dans l’offre</Pill>;
-  return <Pill tone="orange" dot={false}>Essai jusqu’au {jj(new Date(a.finEssai!))}</Pill>;
+  if (!a) return <Pill tone="neutre" dot={false}>{t('Pas d’IA')}</Pill>;
+  if (a.type === 'offre') return <Pill tone="encre" dot={false}>{t('Inclus dans l’offre')}</Pill>;
+  return <Pill tone="orange" dot={false}>{t('Essai jusqu’au')} {jj(new Date(a.finEssai!))}</Pill>;
 }
 
 function LiensActions({ etat, id, actions }: { etat: Etat; id: number; actions: ActionsEcole }) {
@@ -485,12 +486,12 @@ function LiensActions({ etat, id, actions }: { etat: Etat; id: number; actions: 
   if (a)
     return (
       <span className="flex items-center gap-3 whitespace-nowrap">
-        <button className={lien} onClick={() => actions.modifier(a)} aria-label={`Modifier le quota de ${e.nom}`}>Modifier</button>
-        {a.type === 'essai' && <button className={clsx(lien, 'text-stylo-700')} onClick={() => actions.retirer(a)} aria-label={`Retirer l’essai de ${e.nom}`}>Retirer</button>}
+        <button className={lien} onClick={() => actions.modifier(a)} aria-label={t('Modifier le quota de {nom}', { nom: e.nom })}>{t('Modifier')}</button>
+        {a.type === 'essai' && <button className={clsx(lien, 'text-stylo-700')} onClick={() => actions.retirer(a)} aria-label={t('Retirer l’essai de {nom}', { nom: e.nom })}>{t('Retirer')}</button>}
       </span>
     );
-  if (peutEssai) return <button className={clsx(lien, 'whitespace-nowrap')} onClick={() => actions.essai(id)} aria-label={`Donner un essai à ${e.nom}`}>Donner un essai</button>;
-  return <span className="whitespace-nowrap text-[13px] text-encre-pale">{e.statut === 'suspendu' ? 'École suspendue' : dejaEssai ? 'Essai déjà utilisé' : '—'}</span>;
+  if (peutEssai) return <button className={clsx(lien, 'whitespace-nowrap')} onClick={() => actions.essai(id)} aria-label={t('Donner un essai à {nom}', { nom: e.nom })}>{t('Donner un essai')}</button>;
+  return <span className="whitespace-nowrap text-[13px] text-encre-pale">{e.statut === 'suspendu' ? t('École suspendue') : dejaEssai ? t('Essai déjà utilisé') : '—'}</span>;
 }
 
 function TableauEcoles({ etat, actions, onEssai, ids, className }: { etat: Etat; actions: ActionsEcole; onEssai: () => void; ids?: number[]; className?: string }) {
@@ -498,21 +499,21 @@ function TableauEcoles({ etat, actions, onEssai, ids, className }: { etat: Etat;
   return (
     <Panel className={clsx('overflow-hidden', className)}>
       <PanelHead
-        title="Écoles et quotas"
+        title={t('Écoles et quotas')}
         hint="Le quota est partagé entre les secrétaires de l’école. Il se recharge chaque jour à minuit."
-        action={<Button icon={Gift} onClick={onEssai}>Donner un essai</Button>}
+        action={<Button icon={Gift} onClick={onEssai}>{t('Donner un essai')}</Button>}
       />
       {/* Téléphone : cartes */}
       <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70 md:hidden">
         {liste.map(({ e, a }) => (
           <li key={e.id} className="px-5 py-4">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0"><p className="font-semibold">{e.nom}</p><p className="text-xs text-encre-doux">{e.abonnement}{e.statut === 'suspendu' ? ' · suspendue' : ''}</p></div>
+              <div className="min-w-0"><p className="font-semibold">{t(e.nom)}</p><p className="text-xs text-encre-doux">{t(e.abonnement)}{e.statut === 'suspendu' ? t(' · suspendue') : ''}</p></div>
               <PastilleAcces a={a} />
             </div>
-            {a && <div className="mt-3"><Barre u={a.utilise} m={a.quota} /><p className="mt-1 text-xs text-encre-doux">Quota : {a.quota} / {a.periode}</p></div>}
+            {a && <div className="mt-3"><Barre u={a.utilise} m={a.quota} /><p className="mt-1 text-xs text-encre-doux">{t('Quota :')} {a.quota} / {t(a.periode)}</p></div>}
             <div className="mt-2.5 flex items-center justify-between gap-3 text-[13px] text-encre-doux">
-              <span>Coût du mois : <b className="text-encre">{a ? `${fcfa(a.cout)} FCFA` : '—'}</b></span>
+              <span>{t('Coût du mois :')} <b className="text-encre">{a ? t('{v1} FCFA', { v1: fcfa(a.cout) }) : '—'}</b></span>
               <LiensActions etat={etat} id={e.id} actions={actions} />
             </div>
           </li>
@@ -523,12 +524,12 @@ function TableauEcoles({ etat, actions, onEssai, ids, className }: { etat: Etat;
         <Table caption="Écoles et quotas d’IA" head={['École', 'Offre', 'Accès', 'Quota', 'Utilisé', 'Coût du mois', 'Seuils (FCFA)', { label: 'Actions', sr: true }]} minWidth={980}>
           {liste.map(({ e, a }) => (
             <tr key={e.id} className="hover:bg-papier/60">
-              <Td className="min-w-[210px] font-semibold">{e.nom}</Td>
-              <Td className="text-encre-doux">{e.abonnement}{e.statut === 'suspendu' ? ' · suspendue' : ''}</Td>
+              <Td className="min-w-[210px] font-semibold">{t(e.nom)}</Td>
+              <Td className="text-encre-doux">{t(e.abonnement)}{e.statut === 'suspendu' ? t(' · suspendue') : ''}</Td>
               <Td><PastilleAcces a={a} /></Td>
               <Td className="whitespace-nowrap">{a ? `${a.quota} / ${a.periode}` : '—'}</Td>
               <Td className="min-w-[170px]">{a ? <Barre u={a.utilise} m={a.quota} /> : '—'}</Td>
-              <Td className="whitespace-nowrap chiffres">{a ? `${fcfa(a.cout)} FCFA` : '—'}</Td>
+              <Td className="whitespace-nowrap chiffres">{a ? t('{v1} FCFA', { v1: fcfa(a.cout) }) : '—'}</Td>
               <Td className="whitespace-nowrap text-encre-doux chiffres">{a ? `${fcfa(a.alerte)} · ${fcfa(a.ralenti)}` : '—'}</Td>
               <Td><LiensActions etat={etat} id={e.id} actions={actions} /></Td>
             </tr>
@@ -553,16 +554,16 @@ function Ecoles({ etat, actions, onEssai }: { etat: Etat; actions: ActionsEcole;
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="relative block w-full sm:w-72">
-          <span className="sr-only">Chercher une école</span>
+          <span className="sr-only">{t('Chercher une école')}</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher une école" className="field-input pl-10" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Chercher une école')} className="field-input pl-10" />
         </label>
-        <Segmented label="Filtrer les écoles" value={filtre} onChange={setFiltre} options={[{ value: 'toutes', label: 'Toutes' }, { value: 'avec', label: 'Avec l’IA' }, { value: 'essai', label: 'En essai' }, { value: 'sans', label: 'Sans IA' }]} />
+        <Segmented label={t('Filtrer les écoles')} value={filtre} onChange={setFiltre} options={[{ value: 'toutes', label: 'Toutes' }, { value: 'avec', label: 'Avec l’IA' }, { value: 'essai', label: 'En essai' }, { value: 'sans', label: 'Sans IA' }]} />
       </div>
       {ids.length ? (
         <TableauEcoles etat={etat} actions={actions} onEssai={onEssai} ids={ids} />
       ) : (
-        <Panel className="px-6 py-14 text-center text-sm text-encre-doux"><Building2 className="mx-auto mb-3 size-6" aria-hidden />Aucune école ne correspond.</Panel>
+        <Panel className="px-6 py-14 text-center text-sm text-encre-doux"><Building2 className="mx-auto mb-3 size-6" aria-hidden />{t('Aucune école ne correspond.')}</Panel>
       )}
     </>
   );
@@ -576,14 +577,14 @@ function Couts({ etat }: { etat: Etat }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-        <Chiffre label="Coût du mois (estimé)" valeur={fcfa(total)} detail={`FCFA · ≈ ${dollars(total / TAUX)}`} />
-        <Chiffre label="Demandes confirmées" valeur={String(confirmees)} detail="ce mois-ci, vous compris" />
-        <Chiffre label="Coût moyen d’une demande" valeur={`≈ ${fcfa(Math.max(1, Math.round(total / confirmees)))}`} detail="FCFA (modèle léger)" />
-        <Chiffre label="Mois dernier" valeur={fcfa(260)} detail="FCFA · octobre" />
+        <Chiffre label={t('Coût du mois (estimé)')} valeur={fcfa(total)} detail={`FCFA · ≈ ${dollars(total / TAUX)}`} />
+        <Chiffre label={t('Demandes confirmées')} valeur={String(confirmees)} detail="ce mois-ci, vous compris" />
+        <Chiffre label={t('Coût moyen d’une demande')} valeur={`≈ ${fcfa(Math.max(1, Math.round(total / confirmees)))}`} detail="FCFA (modèle léger)" />
+        <Chiffre label={t('Mois dernier')} valeur={fcfa(260)} detail="FCFA · octobre" />
       </div>
       <div className="mt-5 grid gap-3.5 lg:grid-cols-[1fr_1.2fr]">
         <Panel>
-          <PanelHead title="Coût par mois" hint="Ce que l’IA coûte à Franck School." />
+          <PanelHead title={t('Coût par mois')} hint="Ce que l’IA coûte à Franck School." />
           <div className="h-56 px-3 pb-5" role="img" aria-label={parMois.map((m) => `${m.mois} ${m.cout} FCFA`).join(', ')}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={parMois} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
@@ -597,7 +598,7 @@ function Couts({ etat }: { etat: Etat }) {
           </div>
         </Panel>
         <Panel>
-          <PanelHead title="Coût par école ce mois-ci" hint="La barre montre où en est l’école par rapport à son seuil d’alerte." />
+          <PanelHead title={t('Coût par école ce mois-ci')} hint="La barre montre où en est l’école par rapport à son seuil d’alerte." />
           <ul className="space-y-4 px-5 pb-5 sm:px-6">
             {etat.acces.map((a) => {
               const p = Math.min(100, Math.round((a.cout / a.alerte) * 100));
@@ -605,18 +606,18 @@ function Couts({ etat }: { etat: Etat }) {
                 <li key={a.ecoleId}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                     <b>{nomEcole(a.ecoleId)}</b>
-                    <span className="chiffres">{fcfa(a.cout)} FCFA</span>
+                    <span className="chiffres">{fcfa(a.cout)} {t('FCFA')}</span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-papier-2"><div className={clsx('h-full rounded-full', p >= 100 ? 'bg-stylo' : p >= 70 ? 'bg-orange' : 'bg-brand-700')} style={{ width: `${Math.max(p, 2)}%` }} /></div>
-                  <p className="mt-1 text-xs text-encre-doux">{p} % du seuil d’alerte ({fcfa(a.alerte)} FCFA) · ralentissement à {fcfa(a.ralenti)} FCFA</p>
+                  <p className="mt-1 text-xs text-encre-doux">{p} {t('% du seuil d’alerte (')}{fcfa(a.alerte)} {t('FCFA) · ralentissement à')} {fcfa(a.ralenti)} {t('FCFA')}</p>
                 </li>
               );
             })}
-            {!etat.acces.length && <li className="text-sm text-encre-doux">Aucune école n’utilise l’IA.</li>}
+            {!etat.acces.length && <li className="text-sm text-encre-doux">{t('Aucune école n’utilise l’IA.')}</li>}
             <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-papier-ligne/70 pt-3 text-sm">
-              <b>Votre assistant (Super Admin)</b>
-              <span className="chiffres">{fcfa(etat.plateforme.cout)} FCFA · {etat.plateforme.demandes} demandes</span>
-              <span className="w-full text-xs text-encre-doux">Hors quotas des écoles, payé sur le même crédit.</span>
+              <b>{t('Votre assistant (Super Admin)')}</b>
+              <span className="chiffres">{fcfa(etat.plateforme.cout)} {t('FCFA ·')} {etat.plateforme.demandes} {t('demandes')}</span>
+              <span className="w-full text-xs text-encre-doux">{t('Hors quotas des écoles, payé sur le même crédit.')}</span>
             </li>
           </ul>
         </Panel>
@@ -632,9 +633,9 @@ type ReglagesValeurs = Pick<Etat, 'modele' | 'defaut' | 'essai' | 'seuils'> & { 
 function Champ({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{t(label)}</span>
       {children}
-      {note && <span className="mt-1.5 block text-[12.5px] text-encre-doux">{note}</span>}
+      {note && <span className="mt-1.5 block text-[12.5px] text-encre-doux">{t(note)}</span>}
     </label>
   );
 }
@@ -656,39 +657,39 @@ function Reglages({ etat, onCouper, onRallumer, onEnregistrer, onRecharge, onNou
     <>
       <div className="grid gap-3.5 lg:grid-cols-2">
         <Panel className="p-5 sm:p-6 lg:col-span-2">
-          <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Plug className="size-4 text-brand-700" aria-hidden />Fournisseur : DeepSeek</h2>
+          <h2 className="flex items-center gap-2 text-[17px] font-semibold"><Plug className="size-4 text-brand-700" aria-hidden />{t('Fournisseur : DeepSeek')}</h2>
           <div className="mt-4 grid gap-3.5 md:grid-cols-2">
             <div className="rounded-xl bg-papier-2 p-4">
-              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-encre-doux"><KeyRound className="size-3.5" aria-hidden />Clé API</p>
-              <p className="mt-1.5 break-all font-mono text-[15px] font-semibold">sk-••••••••••••{etat.cle.fin}</p>
-              <p className="mt-1 text-[12.5px] text-encre-doux">Enregistrée sur le serveur le {date(etat.cle.enregistreeLe)}{etat.cle.testeeLe ? ` · testée le ${date(etat.cle.testeeLe)}` : ''}. Elle n’est jamais affichée en entier ni envoyée au navigateur.</p>
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-encre-doux"><KeyRound className="size-3.5" aria-hidden />{t('Clé API')}</p>
+              <p className="mt-1.5 break-all font-mono text-[15px] font-semibold">{t('sk-••••••••••••')}{t(etat.cle.fin)}</p>
+              <p className="mt-1 text-[12.5px] text-encre-doux">{t('Enregistrée sur le serveur le')} {date(etat.cle.enregistreeLe)}{etat.cle.testeeLe ? t(' · testée le {v1}', { v1: date(etat.cle.testeeLe) }) : ''}{t('. Elle n’est jamais affichée en entier ni envoyée au navigateur.')}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" disabled={test} onClick={() => { setTest(true); setTimeout(() => { setTest(false); onTester(); }, 900); }}>{test ? 'Test en cours…' : 'Tester la connexion'}</Button>
-                <Button size="sm" variant="secondary" onClick={onNouvelleCle}>Remplacer la clé</Button>
+                <Button size="sm" variant="secondary" disabled={test} onClick={() => { setTest(true); setTimeout(() => { setTest(false); onTester(); }, 900); }}>{test ? t('Test en cours…') : t('Tester la connexion')}</Button>
+                <Button size="sm" variant="secondary" onClick={onNouvelleCle}>{t('Remplacer la clé')}</Button>
               </div>
             </div>
             <div className="rounded-xl bg-papier-2 p-4">
-              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-encre-doux"><Wallet className="size-3.5" aria-hidden />Crédit prépayé</p>
-              <p className={clsx('mt-1.5 font-display text-2xl font-extrabold chiffres', etat.credit.solde < etat.credit.alerte ? 'text-stylo-700' : 'text-encre')}>{dollars(etat.credit.solde)} <span className="text-sm font-semibold text-encre-doux">≈ {fcfa(Math.round(etat.credit.solde * TAUX))} FCFA</span></p>
-              <p className="mt-1 text-[12.5px] text-encre-doux">Dernière recharge : {dollars(etat.credit.recharge.montant)} le {date(etat.credit.recharge.quand)}. La recharge se paie sur le site de DeepSeek ; en production, le serveur relit le solde tout seul.</p>
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-encre-doux"><Wallet className="size-3.5" aria-hidden />{t('Crédit prépayé')}</p>
+              <p className={clsx('mt-1.5 font-display text-2xl font-extrabold chiffres', etat.credit.solde < etat.credit.alerte ? 'text-stylo-700' : 'text-encre')}>{dollars(etat.credit.solde)} <span className="text-sm font-semibold text-encre-doux">≈ {fcfa(Math.round(etat.credit.solde * TAUX))} {t('FCFA')}</span></p>
+              <p className="mt-1 text-[12.5px] text-encre-doux">{t('Dernière recharge :')} {dollars(etat.credit.recharge.montant)} {t('le')} {date(etat.credit.recharge.quand)}{t('. La recharge se paie sur le site de DeepSeek ; en production, le serveur relit le solde tout seul.')}</p>
               <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-                <Champ label="Alerte quand le crédit passe sous ($)"><input type="number" min={0.5} step={0.5} className="field-input" value={r.alerteCredit} onChange={(e) => setR({ ...r, alerteCredit: Math.max(0, Number(e.target.value) || 0) })} /></Champ>
-                <Button size="sm" variant="secondary" className="mb-1" onClick={onRecharge}>Noter une recharge</Button>
+                <Champ label={t('Alerte quand le crédit passe sous ($)')}><input type="number" min={0.5} step={0.5} className="field-input" value={r.alerteCredit} onChange={(e) => setR({ ...r, alerteCredit: Math.max(0, Number(e.target.value) || 0) })} /></Champ>
+                <Button size="sm" variant="secondary" className="mb-1" onClick={onRecharge}>{t('Noter une recharge')}</Button>
               </div>
             </div>
           </div>
         </Panel>
         <Panel className="p-5 sm:p-6">
-          <h2 className="text-[17px] font-semibold">Service</h2>
+          <h2 className="text-[17px] font-semibold">{t('Service')}</h2>
           <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-papier-2 p-4">
             <div>
-              <p className="font-semibold">IA activée pour toute la plateforme</p>
-              <p className="mt-1 text-[13px] text-encre-doux">La couper arrête l’IA dans toutes les écoles (en cas d’incident).</p>
+              <p className="font-semibold">{t('IA activée pour toute la plateforme')}</p>
+              <p className="mt-1 text-[13px] text-encre-doux">{t('La couper arrête l’IA dans toutes les écoles (en cas d’incident).')}</p>
             </div>
             <button
               role="switch"
               aria-checked={etat.actif}
-              aria-label="IA activée pour toute la plateforme"
+              aria-label={t('IA activée pour toute la plateforme')}
               onClick={etat.actif ? onCouper : onRallumer}
               className={clsx('relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors', etat.actif ? 'bg-valide' : 'bg-encre-pale')}
             >
@@ -696,39 +697,39 @@ function Reglages({ etat, onCouper, onRallumer, onEnregistrer, onRecharge, onNou
             </button>
           </div>
           <div className="mt-4">
-            <Select label="Modèle utilisé" value={r.modele} onChange={(v) => setR({ ...r, modele: v })} options={MODELES} />
-            <p className="mt-1.5 text-[12.5px] text-encre-doux">Léger : ≈ 2 FCFA par demande. Pro : ≈ 6 FCFA, pour les demandes difficiles. Les prix de DeepSeek changent : vérifiez-les sur leur site. Le changement est noté au journal.</p>
+            <Select label={t('Modèle utilisé')} value={r.modele} onChange={(v) => setR({ ...r, modele: v })} options={MODELES} />
+            <p className="mt-1.5 text-[12.5px] text-encre-doux">{t('Léger : ≈ 2 FCFA par demande. Pro : ≈ 6 FCFA, pour les demandes difficiles. Les prix de DeepSeek changent : vérifiez-les sur leur site. Le changement est noté au journal.')}</p>
           </div>
         </Panel>
         <Panel className="p-5 sm:p-6">
-          <h2 className="text-[17px] font-semibold">Quota par défaut (offre Premium)</h2>
+          <h2 className="text-[17px] font-semibold">{t('Quota par défaut (offre Premium)')}</h2>
           <div className="mt-4 grid grid-cols-2 gap-3.5">
-            <Champ label="Nombre de demandes"><input type="number" min={1} className="field-input" value={r.defaut.quota} onChange={(e) => setR({ ...r, defaut: { ...r.defaut, quota: nombre(e.target.value) } })} /></Champ>
-            <Select label="Période" value={r.defaut.periode === 'jour' ? 'Par jour' : 'Par semaine'} onChange={(v) => setR({ ...r, defaut: { ...r.defaut, periode: v === 'Par jour' ? 'jour' : 'semaine' } })} options={['Par jour', 'Par semaine']} />
+            <Champ label={t('Nombre de demandes')}><input type="number" min={1} className="field-input" value={r.defaut.quota} onChange={(e) => setR({ ...r, defaut: { ...r.defaut, quota: nombre(e.target.value) } })} /></Champ>
+            <Select label={t('Période')} value={r.defaut.periode === 'jour' ? 'Par jour' : 'Par semaine'} onChange={(v) => setR({ ...r, defaut: { ...r.defaut, periode: v === 'Par jour' ? 'jour' : 'semaine' } })} options={['Par jour', 'Par semaine']} />
           </div>
-          <p className="mt-3 text-[13px] text-encre-doux">Partagé entre toutes les secrétaires de l’école. Modifiable école par école dans l’onglet Écoles.</p>
+          <p className="mt-3 text-[13px] text-encre-doux">{t('Partagé entre toutes les secrétaires de l’école. Modifiable école par école dans l’onglet Écoles.')}</p>
         </Panel>
         <Panel className="p-5 sm:p-6">
-          <h2 className="text-[17px] font-semibold">Essais gratuits (offres Essentiel et Établissement)</h2>
+          <h2 className="text-[17px] font-semibold">{t('Essais gratuits (offres Essentiel et Établissement)')}</h2>
           <div className="mt-4 grid grid-cols-2 gap-3.5">
-            <Champ label="Durée par défaut (jours)"><input type="number" min={1} className="field-input" value={r.essai.jours} onChange={(e) => setR({ ...r, essai: { ...r.essai, jours: nombre(e.target.value) } })} /></Champ>
-            <Champ label="Quota pendant l’essai (par jour)"><input type="number" min={1} className="field-input" value={r.essai.quota} onChange={(e) => setR({ ...r, essai: { ...r.essai, quota: nombre(e.target.value) } })} /></Champ>
+            <Champ label={t('Durée par défaut (jours)')}><input type="number" min={1} className="field-input" value={r.essai.jours} onChange={(e) => setR({ ...r, essai: { ...r.essai, jours: nombre(e.target.value) } })} /></Champ>
+            <Champ label={t('Quota pendant l’essai (par jour)')}><input type="number" min={1} className="field-input" value={r.essai.quota} onChange={(e) => setR({ ...r, essai: { ...r.essai, quota: nombre(e.target.value) } })} /></Champ>
           </div>
-          <p className="mt-3 text-[13px] text-encre-doux">Un essai par école. L’école est prévenue 3 jours avant la fin ; l’IA se coupe toute seule.</p>
+          <p className="mt-3 text-[13px] text-encre-doux">{t('Un essai par école. L’école est prévenue 3 jours avant la fin ; l’IA se coupe toute seule.')}</p>
         </Panel>
         <Panel className="p-5 sm:p-6">
-          <h2 className="text-[17px] font-semibold">Protection anti-abus (par défaut)</h2>
+          <h2 className="text-[17px] font-semibold">{t('Protection anti-abus (par défaut)')}</h2>
           <div className="mt-4 grid grid-cols-2 gap-3.5">
-            <Champ label="Alerte à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={r.seuils.alerte} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, alerte: nombre(e.target.value) } })} /></Champ>
-            <Champ label="Ralentissement à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={r.seuils.ralenti} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, ralenti: nombre(e.target.value) } })} /></Champ>
+            <Champ label={t('Alerte à (FCFA / mois)')}><input type="number" min={0} step={100} className="field-input" value={r.seuils.alerte} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, alerte: nombre(e.target.value) } })} /></Champ>
+            <Champ label={t('Ralentissement à (FCFA / mois)')}><input type="number" min={0} step={100} className="field-input" value={r.seuils.ralenti} onChange={(e) => setR({ ...r, seuils: { ...r.seuils, ralenti: nombre(e.target.value) } })} /></Champ>
           </div>
-          <p className="mt-3 text-[13px] text-encre-doux">Coût de l’IA pour une école dans le mois. Réglable école par école.</p>
+          <p className="mt-3 text-[13px] text-encre-doux">{t('Coût de l’IA pour une école dans le mois. Réglable école par école.')}</p>
         </Panel>
       </div>
-      {erreur && <p role="alert" className="mt-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm font-semibold text-stylo-700">{t(erreur)}</p>}
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" disabled={!change} onClick={() => setR(depart)}>Annuler</Button>
-        <Button disabled={!change || !!erreur} onClick={() => onEnregistrer(r)}>Enregistrer les réglages</Button>
+        <Button variant="secondary" disabled={!change} onClick={() => setR(depart)}>{t('Annuler')}</Button>
+        <Button disabled={!change || !!erreur} onClick={() => onEnregistrer(r)}>{t('Enregistrer les réglages')}</Button>
       </div>
     </>
   );
@@ -744,19 +745,19 @@ function Historique({ etat }: { etat: Etat }) {
   return (
     <Panel>
       <div className="flex flex-wrap items-end justify-between gap-3 p-5 sm:px-6">
-        <Segmented label="Type d’historique" value={vue} onChange={setVue} options={[{ value: 'demandes', label: 'Demandes des secrétaires' }, { value: 'reglages', label: 'Changements de réglages', count: etat.journal.length }]} />
-        {vue === 'demandes' && <Select label="École" hideLabel value={ecole} onChange={setEcole} options={ecoles} className="w-full sm:w-72" />}
+        <Segmented label={t('Type d’historique')} value={vue} onChange={setVue} options={[{ value: 'demandes', label: 'Demandes des secrétaires' }, { value: 'reglages', label: 'Changements de réglages', count: etat.journal.length }]} />
+        {vue === 'demandes' && <Select label={t('École')} hideLabel value={ecole} onChange={setEcole} options={ecoles} className="w-full sm:w-72" />}
       </div>
       {vue === 'demandes' ? (
         <Table caption="Demandes faites à l’IA aujourd’hui" head={['Heure', 'École', 'Secrétaire', 'Demande', 'Statut', { label: 'Coût', align: 'right' }]} minWidth={860}>
           {liste.map((d, i) => (
             <tr key={i}>
-              <Td className="font-mono text-xs text-encre-doux">{d[0]}</Td>
+              <Td className="font-mono text-xs text-encre-doux">{t(d[0])}</Td>
               <Td className="whitespace-nowrap font-semibold">{nomEcole(d[1])}</Td>
-              <Td className="whitespace-nowrap">{d[2]}</Td>
-              <Td className="text-encre-doux">{d[3]}</Td>
-              <Td><Pill tone={d[4] === 'Confirmée' ? 'valide' : 'neutre'}>{d[4]}</Pill></Td>
-              <Td className="whitespace-nowrap text-right chiffres">{d[5] ? `${fcfa(d[5])} FCFA` : '—'}</Td>
+              <Td className="whitespace-nowrap">{t(d[2])}</Td>
+              <Td className="text-encre-doux">{t(d[3])}</Td>
+              <Td><Pill tone={d[4] === 'Confirmée' ? 'valide' : 'neutre'}>{t(d[4])}</Pill></Td>
+              <Td className="whitespace-nowrap text-right chiffres">{d[5] ? t('{v1} FCFA', { v1: fcfa(d[5]) }) : '—'}</Td>
             </tr>
           ))}
         </Table>
@@ -764,15 +765,15 @@ function Historique({ etat }: { etat: Etat }) {
         <Table caption="Changements de réglages de l’IA" head={['Date', 'Auteur', 'Action', 'Détail']} minWidth={760}>
           {etat.journal.map((j, i) => (
             <tr key={i}>
-              <Td className="whitespace-nowrap font-mono text-xs text-encre-doux">{j.quand}</Td>
-              <Td className="whitespace-nowrap">{j.qui}</Td>
-              <Td><Pill tone={j.action.includes('coupée') || j.action.includes('retiré') ? 'stylo' : 'encre'} dot={false}>{j.action}</Pill></Td>
-              <Td className="text-encre-doux">{j.detail}</Td>
+              <Td className="whitespace-nowrap font-mono text-xs text-encre-doux">{t(j.quand)}</Td>
+              <Td className="whitespace-nowrap">{t(j.qui)}</Td>
+              <Td><Pill tone={j.action.includes('coupée') || j.action.includes('retiré') ? 'stylo' : 'encre'} dot={false}>{t(j.action)}</Pill></Td>
+              <Td className="text-encre-doux">{t(j.detail)}</Td>
             </tr>
           ))}
         </Table>
       )}
-      <p className="border-t border-papier-ligne/70 px-5 py-3 text-xs text-encre-doux sm:px-6">Une demande annulée par la secrétaire au moment de la confirmation n’est pas comptée dans le quota.</p>
+      <p className="border-t border-papier-ligne/70 px-5 py-3 text-xs text-encre-doux sm:px-6">{t('Une demande annulée par la secrétaire au moment de la confirmation n’est pas comptée dans le quota.')}</p>
     </Panel>
   );
 }
@@ -785,19 +786,19 @@ function ModalModifier({ acces, onClose, onValider }: { acces: Acces; onClose: (
   const erreur = a.quota < 1 ? 'Le quota doit être d’au moins 1 demande.' : a.ralenti <= a.alerte ? 'Le seuil de ralentissement doit être plus haut que le seuil d’alerte.' : '';
   return (
     <Modal
-      title={`Modifier l’IA · ${nomEcole(acces.ecoleId)}`}
+      title={t('Modifier l’IA · {v1}', { v1: nomEcole(acces.ecoleId) })}
       lead={acces.type === 'essai' ? `Essai jusqu’au ${jj(new Date(acces.finEssai!))}.` : 'IA incluse dans l’offre Premium.'}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!!erreur} onClick={() => onValider(a)}>Enregistrer</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={!!erreur} onClick={() => onValider(a)}>{t('Enregistrer')}</Button></>}
     >
       <div className="grid grid-cols-2 gap-3.5">
-        <Champ label="Nombre de demandes"><input type="number" min={1} className="field-input" value={a.quota} onChange={(e) => setA({ ...a, quota: nombre(e.target.value) })} /></Champ>
-        <Select label="Période" value={a.periode === 'jour' ? 'Par jour' : 'Par semaine'} onChange={(v) => setA({ ...a, periode: v === 'Par jour' ? 'jour' : 'semaine' })} options={['Par jour', 'Par semaine']} />
-        <Champ label="Alerte à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={a.alerte} onChange={(e) => setA({ ...a, alerte: nombre(e.target.value) })} /></Champ>
-        <Champ label="Ralentissement à (FCFA / mois)"><input type="number" min={0} step={100} className="field-input" value={a.ralenti} onChange={(e) => setA({ ...a, ralenti: nombre(e.target.value) })} /></Champ>
+        <Champ label={t('Nombre de demandes')}><input type="number" min={1} className="field-input" value={a.quota} onChange={(e) => setA({ ...a, quota: nombre(e.target.value) })} /></Champ>
+        <Select label={t('Période')} value={a.periode === 'jour' ? 'Par jour' : 'Par semaine'} onChange={(v) => setA({ ...a, periode: v === 'Par jour' ? 'jour' : 'semaine' })} options={['Par jour', 'Par semaine']} />
+        <Champ label={t('Alerte à (FCFA / mois)')}><input type="number" min={0} step={100} className="field-input" value={a.alerte} onChange={(e) => setA({ ...a, alerte: nombre(e.target.value) })} /></Champ>
+        <Champ label={t('Ralentissement à (FCFA / mois)')}><input type="number" min={0} step={100} className="field-input" value={a.ralenti} onChange={(e) => setA({ ...a, ralenti: nombre(e.target.value) })} /></Champ>
       </div>
-      <p className="mt-3 text-[13px] text-encre-doux">Le quota est partagé entre toutes les secrétaires de l’école. Le changement est noté au journal.</p>
-      {erreur && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{erreur}</p>}
+      <p className="mt-3 text-[13px] text-encre-doux">{t('Le quota est partagé entre toutes les secrétaires de l’école. Le changement est noté au journal.')}</p>
+      {erreur && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{t(erreur)}</p>}
     </Modal>
   );
 }
@@ -806,12 +807,12 @@ function ModalRetirer({ acces, onClose, onValider }: { acces: Acces; onClose: ()
   const [motif, setMotif] = useState('');
   return (
     <Modal
-      title={`Retirer l’essai de ${nomEcole(acces.ecoleId)} ?`}
+      title={t('Retirer l’essai de {v1} ?', { v1: nomEcole(acces.ecoleId) })}
       lead="Les secrétaires de l’école ne pourront plus utiliser l’IA. L’école ne pourra pas recevoir un nouvel essai."
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button variant="danger" disabled={!motif.trim()} onClick={() => onValider(motif.trim())}>Retirer l’essai</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button variant="danger" disabled={!motif.trim()} onClick={() => onValider(motif.trim())}>{t('Retirer l’essai')}</Button></>}
     >
-      <Champ label="Motif" note="Obligatoire. Noté au journal."><input className="field-input" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex. : utilisation abusive" /></Champ>
+      <Champ label={t('Motif')} note="Obligatoire. Noté au journal."><input className="field-input" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder={t('Ex. : utilisation abusive')} /></Champ>
     </Modal>
   );
 }
@@ -827,26 +828,26 @@ function ModalEssai({ etat, ecoleId, onClose, onValider }: { etat: Etat; ecoleId
   const ok = id !== null && jours >= 1 && quota >= 1 && motif.trim();
   return (
     <Modal
-      title="Donner un essai de l’IA"
+      title={t('Donner un essai de l’IA')}
       lead="Gratuit. L’IA se coupe toute seule à la fin de l’essai."
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Gift} disabled={!ok} onClick={() => id !== null && onValider(id, jours, quota, motif.trim())}>Donner l’essai</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button icon={Gift} disabled={!ok} onClick={() => id !== null && onValider(id, jours, quota, motif.trim())}>{t('Donner l’essai')}</Button></>}
     >
       {!possibles.length ? (
-        <p className="flex items-start gap-2 text-sm text-encre-doux"><Bot className="mt-0.5 size-4 shrink-0" aria-hidden />Aucune école ne peut recevoir d’essai : elles ont déjà l’IA, ont déjà eu un essai, sont en Premium ou sont suspendues.</p>
+        <p className="flex items-start gap-2 text-sm text-encre-doux"><Bot className="mt-0.5 size-4 shrink-0" aria-hidden />{t('Aucune école ne peut recevoir d’essai : elles ont déjà l’IA, ont déjà eu un essai, sont en Premium ou sont suspendues.')}</p>
       ) : (
         <div className="grid gap-4">
           <div>
-            <Select label="École" value={e?.nom ?? ''} onChange={(v) => setId(etablissements.find((x) => x.nom === v)?.id ?? null)} options={possibles.map((x) => x.nom)} />
-            {e && <p className="mt-1.5 text-[12.5px] text-encre-doux">Offre {e.abonnement} · aucun essai déjà donné</p>}
+            <Select label={t('École')} value={e?.nom ?? ''} onChange={(v) => setId(etablissements.find((x) => x.nom === v)?.id ?? null)} options={possibles.map((x) => x.nom)} />
+            {e && <p className="mt-1.5 text-[12.5px] text-encre-doux">{t('Offre')} {t(e.abonnement)} {t('· aucun essai déjà donné')}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3.5">
-            <Champ label="Durée (jours)" note={`Du ${jj(auj)} au ${jj(plusJours(auj, Math.max(jours, 1) - 1))}`}>
+            <Champ label={t('Durée (jours)')} note={`Du ${jj(auj)} au ${jj(plusJours(auj, Math.max(jours, 1) - 1))}`}>
               <input type="number" min={1} max={90} className="field-input" value={jours} onChange={(ev) => setJours(Math.max(0, Math.round(Number(ev.target.value) || 0)))} />
             </Champ>
-            <Champ label="Demandes par jour"><input type="number" min={1} className="field-input" value={quota} onChange={(ev) => setQuota(Math.max(0, Math.round(Number(ev.target.value) || 0)))} /></Champ>
+            <Champ label={t('Demandes par jour')}><input type="number" min={1} className="field-input" value={quota} onChange={(ev) => setQuota(Math.max(0, Math.round(Number(ev.target.value) || 0)))} /></Champ>
           </div>
-          <Champ label="Motif" note="Obligatoire. Noté au journal."><input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Ex. : démonstration commerciale" /></Champ>
+          <Champ label={t('Motif')} note="Obligatoire. Noté au journal."><input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder={t('Ex. : démonstration commerciale')} /></Champ>
         </div>
       )}
     </Modal>
@@ -859,15 +860,15 @@ function ModalRecharge({ onClose, onValider }: { onClose: () => void; onValider:
   const ok = n >= 1 && n <= 500;
   return (
     <Modal
-      title="Noter une recharge du crédit DeepSeek"
+      title={t('Noter une recharge du crédit DeepSeek')}
       lead="Le paiement se fait sur le site de DeepSeek (carte bancaire). Notez ici le montant ajouté."
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => onValider(n)}>Noter la recharge</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={!ok} onClick={() => onValider(n)}>{t('Noter la recharge')}</Button></>}
     >
-      <Champ label="Montant ajouté ($)" note={ok ? `≈ ${fcfa(Math.round(n * TAUX))} FCFA · ≈ ${fcfa(Math.floor((n * TAUX) / COUT_DEMANDE))} demandes au modèle léger` : 'Entre 1 et 500 $.'}>
+      <Champ label={t('Montant ajouté ($)')} note={ok ? `≈ ${fcfa(Math.round(n * TAUX))} FCFA · ≈ ${fcfa(Math.floor((n * TAUX) / COUT_DEMANDE))} demandes au modèle léger` : 'Entre 1 et 500 $.'}>
         <input inputMode="decimal" className="field-input" value={m} onChange={(e) => setM(e.target.value)} />
       </Champ>
-      <p className="mt-3 text-[13px] text-encre-doux">En production, le serveur lit le solde directement chez DeepSeek : cette étape disparaît. Noté au journal.</p>
+      <p className="mt-3 text-[13px] text-encre-doux">{t('En production, le serveur lit le solde directement chez DeepSeek : cette étape disparaît. Noté au journal.')}</p>
     </Modal>
   );
 }
@@ -877,15 +878,15 @@ function ModalCle({ onClose, onValider }: { onClose: () => void; onValider: (fin
   const ok = /^sk-[A-Za-z0-9]{16,}$/.test(cle.trim());
   return (
     <Modal
-      title="Remplacer la clé API DeepSeek"
+      title={t('Remplacer la clé API DeepSeek')}
       lead="La nouvelle clé est envoyée au serveur et chiffrée. Elle ne sera plus jamais affichée."
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={!ok} onClick={() => { const fin = cle.trim().slice(-4); setCle(''); onValider(fin); }}>Enregistrer la clé</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={!ok} onClick={() => { const fin = cle.trim().slice(-4); setCle(''); onValider(fin); }}>{t('Enregistrer la clé')}</Button></>}
     >
-      <Champ label="Nouvelle clé" note={cle && !ok ? 'Une clé DeepSeek commence par « sk- » suivi d’au moins 16 caractères.' : 'Créez-la sur le site de DeepSeek (API keys), puis collez-la ici.'}>
-        <input type="password" autoComplete="off" spellCheck={false} className="field-input font-mono" value={cle} onChange={(e) => setCle(e.target.value)} placeholder="sk-…" />
+      <Champ label={t('Nouvelle clé')} note={cle && !ok ? 'Une clé DeepSeek commence par « sk- » suivi d’au moins 16 caractères.' : 'Créez-la sur le site de DeepSeek (API keys), puis collez-la ici.'}>
+        <input type="password" autoComplete="off" spellCheck={false} className="field-input font-mono" value={cle} onChange={(e) => setCle(e.target.value)} placeholder={t('sk-…')} />
       </Champ>
-      <p className="mt-3 text-[13px] text-encre-doux">Démonstration : la clé n’est ni envoyée ni enregistrée, seuls ses 4 derniers caractères sont gardés. Le remplacement est noté au journal.</p>
+      <p className="mt-3 text-[13px] text-encre-doux">{t('Démonstration : la clé n’est ni envoyée ni enregistrée, seuls ses 4 derniers caractères sont gardés. Le remplacement est noté au journal.')}</p>
     </Modal>
   );
 }

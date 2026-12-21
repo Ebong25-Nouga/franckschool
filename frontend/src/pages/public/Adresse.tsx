@@ -50,7 +50,7 @@ export default function Adresse() {
       <h1 className="mt-5 font-display text-[30px] font-bold leading-tight tracking-[-0.03em]">{valeur.type === 'introuvable' ? t('École introuvable') : t('Page indisponible')}</h1>
       <p className="mt-2 text-encre-doux">
         {valeur.type === 'introuvable'
-          ? `Le lien « franckschool.cm/${lien} » ne correspond à aucun établissement. Vérifiez le lien reçu, ou demandez-le au secrétariat.`
+          ? t('Le lien « franckschool.cm/{lien} » ne correspond à aucun établissement. Vérifiez le lien reçu, ou demandez-le au secrétariat.', { lien })
           : t(valeur.texte)}
       </p>
       <Link to="/connexion" className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-[10px] bg-brand-700 px-5 font-semibold text-white hover:bg-brand-800">{t('Connexion générale')} <ArrowRight className="size-4" aria-hidden /></Link>

@@ -14,6 +14,7 @@ import { demarrerRenouvellement, type Duree, DUREES, type PrixParDuree, renouvel
 import { fcfa } from '@/lib/caisseServeur';
 import { adresseSure } from '@/lib/paiementEnLigneServeur';
 import { cn } from '@/lib/utils';
+import { t } from '@/lib/langue';
 
 export const message = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
 const dateLongue = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -33,21 +34,21 @@ export function ChoixFormule({
   return (
     <div className="space-y-5">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Formule</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('Formule')}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {formules.map((f) => (
             <label key={f.id} className={cn('flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500', f.id === planId ? 'border-brand-600 bg-brand-50' : 'border-papier-ligne hover:border-brand-300')}>
               <input type="radio" name="formule" className="accent-brand-700" checked={f.id === planId} onChange={() => onPlan(f.id)} />
               <span className="min-w-0">
-                <span className="block font-semibold">{f.nom}</span>
-                <span className="block whitespace-nowrap text-[13px] text-encre-doux chiffres">{fcfa(f.prix[1])} / mois</span>
+                <span className="block font-semibold">{t(f.nom)}</span>
+                <span className="block whitespace-nowrap text-[13px] text-encre-doux chiffres">{fcfa(f.prix[1])} {t('/ mois')}</span>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Durée</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('Durée')}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {DUREES.map((d) => (
             <label key={d} className={cn('flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-3 text-sm font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500', d === duree ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-papier-ligne hover:border-brand-300')}>
@@ -59,7 +60,7 @@ export function ChoixFormule({
       </fieldset>
       {choisie && (
         <p className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-papier px-4 py-3">
-          <span className="text-sm text-encre-doux">{choisie.nom} · {libelleDuree(duree)}</span>
+          <span className="text-sm text-encre-doux">{t(choisie.nom)} · {libelleDuree(duree)}</span>
           <span className="font-display text-2xl font-extrabold tracking-[-0.03em] chiffres" aria-live="polite">{fcfa(choisie.prix[duree])}</span>
         </p>
       )}
@@ -70,7 +71,7 @@ export function ChoixFormule({
 /** Redemande l'état au serveur toutes les 4 s, 2 minutes au plus, tant que le paiement attend. */
 const INTERVALLE = 4000;
 const ESSAIS_MAX = 30;
-export function useSuivi<T>(reference: string, valide: boolean, lire: (r: string) => Promise<T>, attend: (t: T) => boolean) {
+export function useSuivi<T>(reference: string, valide: boolean, lire: (r: string) => Promise<T>, attend: (tv: T) => boolean) {
   const [etat, setEtat] = useState<T | null>(null);
   const [erreur, setErreur] = useState('');
   const [fini, setFini] = useState(false);
@@ -86,11 +87,11 @@ export function useSuivi<T>(reference: string, valide: boolean, lire: (r: string
     };
     const tour = () => {
       lire(reference)
-        .then((t) => {
+        .then((tv) => {
           if (!actif) return;
-          setEtat(t);
+          setEtat(tv);
           setErreur('');
-          suite(attend(t));
+          suite(attend(tv));
         })
         .catch((e: unknown) => {
           if (!actif) return;
@@ -143,32 +144,32 @@ export function AbonnementEnLigne() {
 
   const ab = donnees?.abonnement;
   let corps;
-  if (!MODE_API) corps = <p className="text-sm text-encre-doux">Cette page sert au vrai paiement, avec le serveur de Franck School.</p>;
-  else if (!donnees) corps = erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{erreur}</p> : <p role="status" className="text-sm text-encre-doux">Chargement…</p>;
-  else if (!donnees.disponible) corps = <p role="status" className="text-sm text-encre-doux">Le paiement en ligne des abonnements n’est pas encore ouvert. Contactez Franck School pour payer autrement.</p>;
-  else if (donnees.formules.length === 0) corps = <p role="status" className="text-sm text-encre-doux">Aucune formule n’est en vente en ligne pour l’instant. Contactez Franck School.</p>;
+  if (!MODE_API) corps = <p className="text-sm text-encre-doux">{t('Cette page sert au vrai paiement, avec le serveur de Franck School.')}</p>;
+  else if (!donnees) corps = erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{t(erreur)}</p> : <p role="status" className="text-sm text-encre-doux">{t('Chargement…')}</p>;
+  else if (!donnees.disponible) corps = <p role="status" className="text-sm text-encre-doux">{t('Le paiement en ligne des abonnements n’est pas encore ouvert. Contactez Franck School pour payer autrement.')}</p>;
+  else if (donnees.formules.length === 0) corps = <p role="status" className="text-sm text-encre-doux">{t('Aucune formule n’est en vente en ligne pour l’instant. Contactez Franck School.')}</p>;
   else
     corps = (
       <div className="space-y-5">
         <ChoixFormule formules={donnees.formules} planId={planId} duree={duree} onPlan={setPlanId} onDuree={setDuree} />
-        {erreur && <p role="alert" className="text-sm font-semibold text-stylo">{erreur}</p>}
-        <Button icon={CreditCard} disabled={envoi || planId === null} onClick={payer}>{envoi ? 'Ouverture du paiement…' : 'Payer en ligne'}</Button>
+        {erreur && <p role="alert" className="text-sm font-semibold text-stylo">{t(erreur)}</p>}
+        <Button icon={CreditCard} disabled={envoi || planId === null} onClick={payer}>{envoi ? t('Ouverture du paiement…') : t('Payer en ligne')}</Button>
       </div>
     );
 
   return (
     <>
-      <Titre titre="Abonnement" texte="Renouvelez l’abonnement de l’école et payez en ligne (MTN Mobile Money ou Orange Money)." />
+      <Titre titre={t('Abonnement')} texte={t('Renouvelez l’abonnement de l’école et payez en ligne (MTN Mobile Money ou Orange Money).')} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Bloc titre="Renouveler en ligne" icone={CreditCard}>{corps}</Bloc>
-        <Bloc titre="Abonnement actuel">
+        <Bloc titre={t('Renouveler en ligne')} icone={CreditCard}>{corps}</Bloc>
+        <Bloc titre={t('Abonnement actuel')}>
           {ab ? (
             <p className="text-sm">
-              {ab.est_essai ? 'Essai gratuit' : 'Abonnement'} jusqu’au <b>{dateLongue(ab.date_fin)}</b>.
-              <span className="mt-2 block text-encre-doux">La nouvelle période commence le lendemain de cette date : aucun jour n’est perdu.</span>
+              {ab.est_essai ? t('Essai gratuit') : t('Abonnement')} {t('jusqu’au')} <b>{dateLongue(ab.date_fin)}</b>.
+              <span className="mt-2 block text-encre-doux">{t('La nouvelle période commence le lendemain de cette date : aucun jour n’est perdu.')}</span>
             </p>
           ) : (
-            <p className="text-sm text-encre-doux">{donnees ? 'Aucune période en cours : la nouvelle commencera le jour du paiement.' : '…'}</p>
+            <p className="text-sm text-encre-doux">{donnees ? t('Aucune période en cours : la nouvelle commencera le jour du paiement.') : '…'}</p>
           )}
         </Bloc>
       </div>
@@ -189,50 +190,50 @@ function SuiviAbonnement({ reference }: { reference: string }) {
   const { etat, erreur, fini } = useSuivi<SuiviRenouvellement>(reference, valide, suivreRenouvellement, (p) => p.statut === 'en_attente');
 
   let contenu;
-  if (!MODE_API) contenu = <p className="text-sm text-encre-doux">Cette page sert au vrai paiement, avec le serveur de Franck School.</p>;
-  else if (!valide) contenu = <p role="alert" className="text-sm font-semibold text-stylo">Ce lien de paiement est incomplet.</p>;
-  else if (!etat) contenu = erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{erreur}</p> : <p role="status" className="text-sm text-encre-doux">Lecture de l’état du paiement…</p>;
+  if (!MODE_API) contenu = <p className="text-sm text-encre-doux">{t('Cette page sert au vrai paiement, avec le serveur de Franck School.')}</p>;
+  else if (!valide) contenu = <p role="alert" className="text-sm font-semibold text-stylo">{t('Ce lien de paiement est incomplet.')}</p>;
+  else if (!etat) contenu = erreur ? <p role="alert" className="text-sm font-semibold text-stylo">{t(erreur)}</p> : <p role="status" className="text-sm text-encre-doux">{t('Lecture de l’état du paiement…')}</p>;
   else if (etat.statut === 'confirme')
     contenu = (
       <div role="status">
-        <p className="flex items-center gap-2 text-lg font-bold text-valide"><CheckCircle2 className="size-6" aria-hidden /> Abonnement renouvelé</p>
+        <p className="flex items-center gap-2 text-lg font-bold text-valide"><CheckCircle2 className="size-6" aria-hidden /> {t('Abonnement renouvelé')}</p>
         <p className="mt-2 text-sm text-encre-doux">
-          {fcfa(etat.montant)} payés pour {libelleDuree(etat.duree_mois)}.{etat.numero ? ` Paiement n° ${etat.numero}.` : ''}
-          {etat.date_fin && <> L’école est abonnée jusqu’au <b className="text-encre">{dateLongue(etat.date_fin)}</b>.</>}
+          {fcfa(etat.montant)} {t('payés pour')} {libelleDuree(etat.duree_mois)}.{etat.numero ? t(' Paiement n° {numero}.', { numero: etat.numero }) : ''}
+          {etat.date_fin && <> {t('L’école est abonnée jusqu’au')} <b className="text-encre">{dateLongue(etat.date_fin)}</b>.</>}
         </p>
       </div>
     );
   else if (etat.statut === 'echoue')
     contenu = (
       <div role="alert">
-        <p className="flex items-center gap-2 text-lg font-bold text-stylo"><XCircle className="size-6" aria-hidden /> Paiement non abouti</p>
-        <p className="mt-2 text-sm text-encre-doux">Si de l’argent a quand même été pris, l’abonnement sera prolongé dès que Nelsius le confirme. Vous pouvez réessayer.</p>
+        <p className="flex items-center gap-2 text-lg font-bold text-stylo"><XCircle className="size-6" aria-hidden /> {t('Paiement non abouti')}</p>
+        <p className="mt-2 text-sm text-encre-doux">{t('Si de l’argent a quand même été pris, l’abonnement sera prolongé dès que Nelsius le confirme. Vous pouvez réessayer.')}</p>
       </div>
     );
   else if (etat.statut !== 'en_attente')
     contenu = (
       <div role="status">
-        <p className="flex items-center gap-2 text-lg font-bold"><Clock className="size-6" aria-hidden /> Paiement reçu, traité par Franck School</p>
-        <p className="mt-2 text-sm text-encre-doux">Franck School s’occupe de ce paiement. En cas de question, contactez Franck School avec la référence ci-dessus.</p>
+        <p className="flex items-center gap-2 text-lg font-bold"><Clock className="size-6" aria-hidden /> {t('Paiement reçu, traité par Franck School')}</p>
+        <p className="mt-2 text-sm text-encre-doux">{t('Franck School s’occupe de ce paiement. En cas de question, contactez Franck School avec la référence ci-dessus.')}</p>
       </div>
     );
   else
     contenu = (
       <div role="status">
-        <p className="flex items-center gap-2 text-lg font-bold"><Clock className="size-6" aria-hidden /> Paiement en cours…</p>
+        <p className="flex items-center gap-2 text-lg font-bold"><Clock className="size-6" aria-hidden /> {t('Paiement en cours…')}</p>
         <p className="mt-2 text-sm text-encre-doux">
-          {fini ? 'Toujours pas de réponse. Revenez dans quelques minutes : l’abonnement sera prolongé dès que Nelsius confirme.' : 'Validez le paiement sur votre téléphone (code secret MTN ou Orange). Cette page se met à jour toute seule.'}
+          {fini ? t('Toujours pas de réponse. Revenez dans quelques minutes : l’abonnement sera prolongé dès que Nelsius confirme.') : t('Validez le paiement sur votre téléphone (code secret MTN ou Orange). Cette page se met à jour toute seule.')}
         </p>
       </div>
     );
 
   return (
     <>
-      <Titre titre="Paiement de l’abonnement" texte={etat ? `Référence ${etat.reference}` : undefined} />
+      <Titre titre={t('Paiement de l’abonnement')} texte={etat ? t('Référence {reference}', { reference: etat.reference }) : undefined} />
       <section className="max-w-xl rounded-[22px] bg-white p-6 shadow-feuille">
         {contenu}
-        {erreur && etat && <p role="alert" className="mt-3 text-[13px] font-semibold text-stylo">{erreur}</p>}
-        <Link to="/direction/abonnement" className="mt-6 inline-flex min-h-10 items-center rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Retour à l’abonnement</Link>
+        {erreur && etat && <p role="alert" className="mt-3 text-[13px] font-semibold text-stylo">{t(erreur)}</p>}
+        <Link to="/direction/abonnement" className="mt-6 inline-flex min-h-10 items-center rounded-[10px] bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">{t('Retour à l’abonnement')}</Link>
       </section>
     </>
   );

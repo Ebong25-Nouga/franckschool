@@ -201,7 +201,7 @@ export function ApercuParent() {
         <div key={l} className="flex items-center gap-3 rounded-xl bg-papier p-3">
           <span className="grid size-8 place-items-center rounded-lg bg-valide-50 text-valide"><Check className="size-4" aria-hidden /></span>
           <span className="flex-1 font-medium">{t(l)}</span>
-          <span className="font-semibold chiffres">{m} FCFA</span>
+          <span className="font-semibold chiffres">{t(m)} {t('FCFA')}</span>
         </div>
       ))}
     </div>

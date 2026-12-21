@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button, PageHeader, Panel, Segmented, Select, useToast } from '../../components/kit';
 import { listeEtablissements } from './Etablissements';
+import { t } from '@/lib/langue';
 
 /*
  * Interface n° 9 du Super Administrateur : Statistiques et rapports globaux (cahier, section 3).
@@ -105,51 +106,51 @@ export default function Statistiques() {
       ['Établissement', 'Identifiant', 'Région', 'Formule', 'Statut', 'Élèves', 'Recouvrement (%)', 'Notes saisies (%)', 'Connexions 7 j', 'Coût IA du mois (FCFA)'],
       ...ecoles.map((e) => [e.nom, e.identifiant, e.region, e.formule, e.statut, e.eleves, e.recouvrement, notesSaisies[e.id] ?? '', e.connexions7j, coutIA[e.id] ?? 0]),
     ]);
-    toast('Fichier CSV préparé.');
+    toast(t('Fichier CSV préparé.'));
   };
-  const pdf = (titre: string) => toast(`Démonstration : « ${titre} » en PDF sera généré par le serveur.`);
+  const pdf = (titre: string) => toast(t('Démonstration : « {titre} » en PDF sera généré par le serveur.', { titre }));
 
   return (
     <>
       <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Démonstration — données fictives. Les chiffres réels viendront du serveur.
+        {t('Démonstration — données fictives. Les chiffres réels viendront du serveur.')}
       </div>
       <PageHeader
-        title="Statistiques et rapports"
+        title={t('Statistiques et rapports')}
         lead="Toute l’activité de la plateforme, filtrée par période. Exportable en PDF ou CSV."
         actions={
           <>
-            <Button variant="secondary" icon={Download} onClick={exporterCsv}>Exporter CSV</Button>
-            <Button icon={FileText} onClick={() => pdf('Statistiques de la plateforme')}>Exporter PDF</Button>
+            <Button variant="secondary" icon={Download} onClick={exporterCsv}>{t('Exporter CSV')}</Button>
+            <Button icon={FileText} onClick={() => pdf('Statistiques de la plateforme')}>{t('Exporter PDF')}</Button>
           </>
         }
       />
 
       {/* Filtres */}
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center">
-        <Segmented label="Période" value={periode} onChange={setPeriode} options={PERIODES} />
+        <Segmented label={t('Période')} value={periode} onChange={setPeriode} options={PERIODES} />
         <div className="grid gap-3 sm:grid-cols-2 xl:flex">
-          <Select label="Région" hideLabel value={region} onChange={setRegion} options={regions} className="xl:w-52" />
-          <Select label="Formule" hideLabel value={formule} onChange={setFormule} options={['Toutes les formules', 'Essentiel', 'Établissement', 'Premium']} className="xl:w-52" />
+          <Select label={t('Région')} hideLabel value={region} onChange={setRegion} options={regions} className="xl:w-52" />
+          <Select label={t('Formule')} hideLabel value={formule} onChange={setFormule} options={['Toutes les formules', 'Essentiel', 'Établissement', 'Premium']} className="xl:w-52" />
         </div>
-        <p className="text-[13px] font-medium text-encre-doux xl:ml-auto">{PERIODE_LIBELLE[periode]}</p>
+        <p className="text-[13px] font-medium text-encre-doux xl:ml-auto">{t(PERIODE_LIBELLE[periode])}</p>
       </div>
 
       {/* Chiffres clés */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Kpi label={rev.titre} valeur={fr(rev.valeur)} unite="FCFA" detail={<span className="text-encre-doux">{rev.evol}</span>} className="col-span-2 md:col-span-1" />
-        <Kpi label="Établissements actifs" valeur={String(actifs)} unite={`sur ${ecoles.length}`} detail={<span className="text-valide-700">{expires ? `${expires} expiré${expires > 1 ? 's' : ''}` : 'Aucun expiré'}</span>} />
-        <Kpi label="Personnes gérées" valeur={fr(personnes)} detail={<span className="text-encre-doux">{fr(eleves)} élèves</span>} />
-        <Kpi label="Renouvellements" valeur={ecoles.length ? String(Math.round((actifs / ecoles.length) * 100)) : '0'} unite="%" detail={<span className="text-encre-doux">{actifs} sur {ecoles.length} écoles</span>} />
-        <Kpi label="Paiements en attente" valeur="2" detail={<span className="font-semibold text-orange">75 000 FCFA à vérifier</span>} />
+        <Kpi label={t(rev.titre)} valeur={fr(rev.valeur)} unite="FCFA" detail={<span className="text-encre-doux">{t(rev.evol)}</span>} className="col-span-2 md:col-span-1" />
+        <Kpi label={t('Établissements actifs')} valeur={String(actifs)} unite={`sur ${ecoles.length}`} detail={<span className="text-valide-700">{expires ? t('{expires} expiré{v2}', { expires, v2: expires > 1 ? 's' : '' }) : t('Aucun expiré')}</span>} />
+        <Kpi label={t('Personnes gérées')} valeur={fr(personnes)} detail={<span className="text-encre-doux">{fr(eleves)} {t('élèves')}</span>} />
+        <Kpi label={t('Renouvellements')} valeur={ecoles.length ? String(Math.round((actifs / ecoles.length) * 100)) : '0'} unite="%" detail={<span className="text-encre-doux">{actifs} {t('sur')} {ecoles.length} {t('écoles')}</span>} />
+        <Kpi label={t('Paiements en attente')} valeur="2" detail={<span className="font-semibold text-orange">{t('75 000 FCFA à vérifier')}</span>} />
       </div>
 
       {/* Évolutions */}
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Panel className="min-w-0 p-5 sm:p-6">
-          <Titre t="Revenus et écoles abonnées (12 mois)" s="Barres : revenus en FCFA · ligne : nombre d’écoles abonnées" />
-          <div className="mt-4 h-64 sm:h-72" role="img" aria-label={`Revenus de décembre à novembre : ${evolution.map((m) => `${m.mois} ${fr(m.revenus)} FCFA`).join(', ')}`}>
+          <Titre tv="Revenus et écoles abonnées (12 mois)" s="Barres : revenus en FCFA · ligne : nombre d’écoles abonnées" />
+          <div className="mt-4 h-64 sm:h-72" role="img" aria-label={t('Revenus de décembre à novembre : {v1}', { v1: evolution.map((m) => `${m.mois} ${fr(m.revenus)} FCFA`).join(', ') })}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={evolution} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="#E4E9F3" strokeDasharray="3 4" />
@@ -165,7 +166,7 @@ export default function Statistiques() {
           </div>
         </Panel>
         <Panel className="min-w-0 p-5 sm:p-6">
-          <Titre t="Nouvelles écoles" s="Demandes reçues et acceptées, 6 derniers mois" />
+          <Titre tv="Nouvelles écoles" s="Demandes reçues et acceptées, 6 derniers mois" />
           <div className="mt-4 h-56" role="img" aria-label={inscriptions.map((m) => `${m.mois} : ${m.recues} reçues, ${m.acceptees} acceptées`).join(', ')}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={inscriptions} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
@@ -179,25 +180,25 @@ export default function Statistiques() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-3 text-[13px] text-encre-doux">Taux d’acceptation : <b className="text-encre">53 %</b> · délai moyen de traitement : <b className="text-encre">2,4 jours</b></p>
+          <p className="mt-3 text-[13px] text-encre-doux">{t('Taux d’acceptation :')} <b className="text-encre">53 %</b> {t('· délai moyen de traitement :')} <b className="text-encre">{t('2,4 jours')}</b></p>
         </Panel>
       </div>
 
       {/* Répartitions */}
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Panel className="p-5 sm:p-6">
-          <Titre t="Personnes par rôle" s={filtre ? 'Selon les filtres choisis' : undefined} />
+          <Titre tv="Personnes par rôle" s={filtre ? 'Selon les filtres choisis' : undefined} />
           <Barres lignes={[{ label: 'Élèves', valeur: eleves }, { label: 'Parents', valeur: parents }, { label: 'Enseignants', valeur: enseignants }, { label: 'Secrétaires', valeur: secretaires }, { label: 'Administrateurs', valeur: admins }]} />
         </Panel>
         <Panel className="p-5 sm:p-6">
-          <Titre t="Élèves par région" />
+          <Titre tv="Élèves par région" />
           {parRegion.length ? <Barres lignes={parRegion} /> : <Vide />}
         </Panel>
         <Panel className="p-5 sm:p-6 md:col-span-2 xl:col-span-1">
-          <Titre t="Écoles par formule" />
+          <Titre tv="Écoles par formule" />
           <Barres lignes={parFormule} />
           <p className="mt-4 border-t border-papier-ligne/70 pt-3.5 text-[13px] text-encre-doux">
-            Abonnements : <b className="text-encre">{actifs} actifs</b> · <b className="text-orange">{echeance} à échéance sous 30 j</b> · <b className="text-stylo-700">{expires} expiré{expires > 1 ? 's' : ''}</b>
+            {t('Abonnements :')} <b className="text-encre">{actifs} {t('actifs')}</b> · <b className="text-orange">{echeance} {t('à échéance sous 30 j')}</b> · <b className="text-stylo-700">{expires} {t('expiré')}{expires > 1 ? 's' : ''}</b>
           </p>
         </Panel>
       </div>
@@ -205,18 +206,18 @@ export default function Statistiques() {
       {/* Usage et rapports */}
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <Panel className="p-5 sm:p-6">
-          <Titre t="Utilisation des fonctionnalités" s="Moyenne de toutes les écoles, ce mois-ci" />
+          <Titre tv="Utilisation des fonctionnalités" s="Moyenne de toutes les écoles, ce mois-ci" />
           <Barres lignes={usage.map((u) => ({ label: u.label, valeur: u.valeur, max: 100, suffixe: ' %', ton: u.faible ? 'bg-orange' : undefined }))} />
         </Panel>
         <Panel className="p-5 sm:p-6">
-          <Titre t="Rapports prêts" s={`Pour la période : ${PERIODE_LIBELLE[periode]}`} />
+          <Titre tv="Rapports prêts" s={`Pour la période : ${PERIODE_LIBELLE[periode]}`} />
           <ul className="mt-3 space-y-2.5">
             {RAPPORTS.map((r) => (
               <li key={r.titre} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 ring-1 ring-inset ring-papier-ligne">
-                <div className="min-w-0"><p className="font-semibold">{r.titre}</p><p className="text-[12.5px] text-encre-doux">{r.detail}</p></div>
+                <div className="min-w-0"><p className="font-semibold">{t(r.titre)}</p><p className="text-[12.5px] text-encre-doux">{t(r.detail)}</p></div>
                 <div className="flex shrink-0 gap-3 text-[13px] font-semibold text-brand-700">
-                  <button className="cursor-pointer hover:underline" onClick={() => pdf(r.titre)} aria-label={`${r.titre} en PDF`}>PDF</button>
-                  <button className="cursor-pointer hover:underline" onClick={exporterCsv} aria-label={`${r.titre} en CSV`}>CSV</button>
+                  <button className="cursor-pointer hover:underline" onClick={() => pdf(r.titre)} aria-label={t('{titre} en PDF', { titre: r.titre })}>{t('PDF')}</button>
+                  <button className="cursor-pointer hover:underline" onClick={exporterCsv} aria-label={t('{titre} en CSV', { titre: r.titre })}>{t('CSV')}</button>
                 </div>
               </li>
             ))}
@@ -226,7 +227,7 @@ export default function Statistiques() {
 
       {/* Comparaison */}
       <Panel className="mt-4 overflow-hidden">
-        <div className="p-5 sm:px-6"><Titre t="Comparaison des établissements" s="Classés par nombre d’élèves · touchez une école pour voir sa fiche" /></div>
+        <div className="p-5 sm:px-6"><Titre tv="Comparaison des établissements" s="Classés par nombre d’élèves · touchez une école pour voir sa fiche" /></div>
         {!ecoles.length ? (
           <div className="border-t border-papier-ligne/70 p-6"><Vide /></div>
         ) : (
@@ -236,11 +237,11 @@ export default function Statistiques() {
                 <li key={e.id}>
                   <button onClick={() => nav(`/plateforme/etablissements?fiche=${e.id}`)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-4 text-left hover:bg-papier/60">
                     <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><b>{i + 1}. {e.nom}</b><span className="text-xs text-encre-doux">{e.formule}</span></p>
+                      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5"><b>{i + 1}. {t(e.nom)}</b><span className="text-xs text-encre-doux">{t(e.formule)}</span></p>
                       <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-encre-doux">
-                        <span>Élèves<b className="block text-sm text-encre chiffres">{fr(e.eleves)}</b></span>
-                        <span>Recouvrement<b className="block text-sm text-encre chiffres">{e.recouvrement} %</b></span>
-                        <span>Connexions 7 j<b className="block text-sm text-encre chiffres">{fr(e.connexions7j)}</b></span>
+                        <span>{t('Élèves')}<b className="block text-sm text-encre chiffres">{fr(e.eleves)}</b></span>
+                        <span>{t('Recouvrement')}<b className="block text-sm text-encre chiffres">{e.recouvrement} %</b></span>
+                        <span>{t('Connexions 7 j')}<b className="block text-sm text-encre chiffres">{fr(e.connexions7j)}</b></span>
                       </div>
                     </div>
                     <ChevronRight className="size-4 shrink-0 text-encre-pale" aria-hidden />
@@ -250,21 +251,21 @@ export default function Statistiques() {
             </ul>
             <div className="relative hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[900px] text-left text-sm">
-                <caption className="sr-only">Comparaison des établissements</caption>
+                <caption className="sr-only">{t('Comparaison des établissements')}</caption>
                 <thead><tr className="border-y border-papier-ligne/80 bg-papier/60 text-xs text-encre-doux">
-                  {['#', 'Établissement', 'Formule', 'Élèves', 'Recouvrement', 'Notes saisies', 'Connexions 7 j', 'Coût IA du mois'].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-5 py-2.5 font-semibold first:pl-6 last:pr-6">{h}</th>)}
+                  {['#', 'Établissement', 'Formule', 'Élèves', 'Recouvrement', 'Notes saisies', 'Connexions 7 j', 'Coût IA du mois'].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-5 py-2.5 font-semibold first:pl-6 last:pr-6">{t(h)}</th>)}
                 </tr></thead>
                 <tbody className="divide-y divide-papier-ligne/70">
                   {ecoles.map((e, i) => (
                     <tr key={e.id} onClick={() => nav(`/plateforme/etablissements?fiche=${e.id}`)} className="cursor-pointer hover:bg-papier/60">
                       <td className="px-5 py-3.5 pl-6 text-encre-pale">{i + 1}</td>
-                      <td className="px-5 py-3.5 font-semibold"><button className="cursor-pointer text-left hover:underline" onClick={(ev) => { ev.stopPropagation(); nav(`/plateforme/etablissements?fiche=${e.id}`); }}>{e.nom}</button></td>
-                      <td className="px-5 py-3.5 text-encre-doux">{e.formule}</td>
+                      <td className="px-5 py-3.5 font-semibold"><button className="cursor-pointer text-left hover:underline" onClick={(ev) => { ev.stopPropagation(); nav(`/plateforme/etablissements?fiche=${e.id}`); }}>{t(e.nom)}</button></td>
+                      <td className="px-5 py-3.5 text-encre-doux">{t(e.formule)}</td>
                       <td className="px-5 py-3.5 chiffres">{fr(e.eleves)}</td>
                       <td className="px-5 py-3.5 chiffres">{e.recouvrement} %</td>
                       <td className="px-5 py-3.5 chiffres">{notesSaisies[e.id] !== undefined ? `${notesSaisies[e.id]} %` : '—'}</td>
                       <td className="px-5 py-3.5 chiffres">{fr(e.connexions7j)}</td>
-                      <td className="px-5 py-3.5 pr-6 text-encre-doux chiffres">{coutIA[e.id] ? `${fr(coutIA[e.id])} FCFA` : '—'}</td>
+                      <td className="px-5 py-3.5 pr-6 text-encre-doux chiffres">{coutIA[e.id] ? t('{v1} FCFA', { v1: fr(coutIA[e.id]) }) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -280,21 +281,21 @@ export default function Statistiques() {
 export function Kpi({ label, valeur, unite, detail, className }: { label: string; valeur: string; unite?: string; detail: ReactNode; className?: string }) {
   return (
     <Panel className={clsx('min-w-0 p-4 sm:p-5', className)}>
-      <p className="text-[13px] font-medium text-encre-doux">{label}</p>
+      <p className="text-[13px] font-medium text-encre-doux">{t(label)}</p>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 font-display font-extrabold leading-none tracking-[-0.03em] text-encre chiffres">
-        <span className="text-[26px] sm:text-[30px]">{valeur}</span>
-        {unite && <span className="text-[13px] font-semibold tracking-normal text-encre-doux">{unite}</span>}
+        <span className="text-[26px] sm:text-[30px]">{t(valeur)}</span>
+        {unite && <span className="text-[13px] font-semibold tracking-normal text-encre-doux">{t(unite)}</span>}
       </p>
       <p className="mt-2 text-[12.5px] font-medium leading-snug">{detail}</p>
     </Panel>
   );
 }
 
-export function Titre({ t, s }: { t: string; s?: string }) {
+export function Titre({ tv, s }: { tv: string; s?: string }) {
   return (
     <>
-      <h2 className="text-[17px] font-semibold leading-tight">{t}</h2>
-      {s && <p className="mt-1 text-[13px] text-encre-doux">{s}</p>}
+      <h2 className="text-[17px] font-semibold leading-tight">{t(tv)}</h2>
+      {s && <p className="mt-1 text-[13px] text-encre-doux">{t(s)}</p>}
     </>
   );
 }
@@ -305,7 +306,7 @@ export function Barres({ lignes }: { lignes: { label: string; valeur: number; ma
     <ul className="mt-2">
       {lignes.map((l) => (
         <li key={l.label} className="mt-3">
-          <div className="flex justify-between gap-3 text-[13.5px]"><span className="min-w-0">{l.label}</span><b className="chiffres">{fr(l.valeur)}{l.suffixe ?? ''}</b></div>
+          <div className="flex justify-between gap-3 text-[13.5px]"><span className="min-w-0">{t(l.label)}</span><b className="chiffres">{fr(l.valeur)}{l.suffixe ?? ''}</b></div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-papier-2">
             <div className={clsx('h-full rounded-full', l.ton ?? 'bg-brand-700')} style={{ width: `${Math.max(l.valeur ? 2 : 0, ((l.valeur) / (l.max ?? max)) * 100)}%` }} />
           </div>
@@ -316,5 +317,5 @@ export function Barres({ lignes }: { lignes: { label: string; valeur: number; ma
 }
 
 function Vide() {
-  return <p className="mt-3 text-sm text-encre-doux">Aucune école ne correspond aux filtres.</p>;
+  return <p className="mt-3 text-sm text-encre-doux">{t('Aucune école ne correspond aux filtres.')}</p>;
 }

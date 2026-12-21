@@ -6,6 +6,7 @@ import { api, ecole, ErreurApi } from '@/lib/api';
 import { entete, html, imprimer } from '@/lib/imprimer';
 import { AttenteServeur, useServeur } from '@/lib/serveur';
 import { Champ, dateFr, dateHeureFr, Liste, ModalMotif, montant, Note, Saisie, Zone } from './commun';
+import { t } from '@/lib/langue';
 
 /* Lot 9e-4 : documents et annonces en mode serveur. Le serveur donne le numéro
  * (CS-2026-0001) et les données ; l'écran met en page et ouvre l'impression. */
@@ -69,23 +70,23 @@ function ChoisirEleveServeur({ choisi, onChange }: { choisi: EleveTrouve | null;
   if (choisi) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3">
-        <span className="min-w-0"><span className="block truncate font-semibold">{choisi.nom} {choisi.prenom}</span><span className="block text-[13px] text-encre-doux">{choisi.matricule} · {choisi.classe}</span></span>
-        <Button size="sm" variant="secondary" onClick={() => onChange(null)}>Changer</Button>
+        <span className="min-w-0"><span className="block truncate font-semibold">{t(choisi.nom)} {t(choisi.prenom)}</span><span className="block text-[13px] text-encre-doux">{t(choisi.matricule)} · {choisi.classe}</span></span>
+        <Button size="sm" variant="secondary" onClick={() => onChange(null)}>{t('Changer')}</Button>
       </div>
     );
   }
   return (
     <div>
-      <Champ label="Élève" erreur={erreur}><Saisie value={texte} onChange={(e) => setTexte(e.target.value)} placeholder="Nom, prénom ou matricule" /></Champ>
+      <Champ label={t('Élève')} erreur={erreur}><Saisie value={texte} onChange={(e) => setTexte(e.target.value)} placeholder={t('Nom, prénom ou matricule')} /></Champ>
       <ul className="mt-2 max-h-64 divide-y divide-papier-ligne/70 overflow-y-auto">
         {trouves.map((e) => (
           <li key={e.inscription_id}>
             <button type="button" onClick={() => onChange(e)} className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-2 text-left hover:bg-papier">
-              <span className="truncate font-semibold">{e.nom} {e.prenom}</span><span className="shrink-0 text-[13px] text-encre-doux">{e.classe}</span>
+              <span className="truncate font-semibold">{t(e.nom)} {t(e.prenom)}</span><span className="shrink-0 text-[13px] text-encre-doux">{e.classe}</span>
             </button>
           </li>
         ))}
-        {trouves.length === 0 && !erreur && <li className="px-2 py-3 text-sm text-encre-doux">Aucun élève trouvé.</li>}
+        {trouves.length === 0 && !erreur && <li className="px-2 py-3 text-sm text-encre-doux">{t('Aucun élève trouvé.')}</li>}
       </ul>
     </div>
   );
@@ -95,7 +96,7 @@ export function DocumentsServeur() {
   const lecture = useServeur<Historique>(ecole('/documents'));
   return (
     <>
-      <Titre titre="Documents administratifs" texte="Certificats, attestations et listes imprimables. Chaque document reçoit un numéro unique et reste dans l’historique." />
+      <Titre titre={t('Documents administratifs')} texte={t('Certificats, attestations et listes imprimables. Chaque document reçoit un numéro unique et reste dans l’historique.')} />
       <AttenteServeur {...lecture}>{(h) => <VueDocuments historique={h} recharger={lecture.recharger} />}</AttenteServeur>
     </>
   );
@@ -117,7 +118,7 @@ function VueDocuments({ historique, recharger }: { historique: Historique; recha
       const corpsRequete = pourClasse ? { type, classe_id: Number(classeId) } : { type, inscription_id: eleve!.inscription_id };
       const r = await api<{ data: DocumentServeur }>(ecole('/documents'), 'POST', corpsRequete);
       imprimer(`${r.data.type} ${r.data.numero}`, corps(r.data), r.data.ecole.nom);
-      toast(`${r.data.type} n° ${r.data.numero} prêt à imprimer.`);
+      toast(t('{type} n° {numero} prêt à imprimer.', { type: r.data.type, numero: r.data.numero }));
       recharger();
     } catch (e) {
       toast(message(e, 'Le document n’a pas pu être préparé.'));
@@ -128,29 +129,29 @@ function VueDocuments({ historique, recharger }: { historique: Historique; recha
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr]">
-      <Bloc titre="Nouveau document" icone={FileText}>
+      <Bloc titre={t('Nouveau document')} icone={FileText}>
         <div className="grid gap-2">
           {TYPES.map((d) => (
             <button key={d.code} type="button" aria-pressed={d.code === type} onClick={() => setType(d.code)} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-4 text-left text-[14.5px] font-semibold ring-1 ring-inset ${d.code === type ? 'bg-brand-50 text-brand-900 ring-brand-300' : 'ring-papier-ligne hover:bg-papier'}`}>
-              <FileText className="size-4 text-brand-700" aria-hidden />{d.libelle}
+              <FileText className="size-4 text-brand-700" aria-hidden />{t(d.libelle)}
             </button>
           ))}
         </div>
         <div className="mt-5">
           {pourClasse
-            ? <Champ label="Classe"><Liste value={classeId} onChange={(x) => setClasseId(x.target.value)} options={historique.classes.map((c) => ({ value: String(c.id), label: c.nom }))} /></Champ>
+            ? <Champ label={t('Classe')}><Liste value={classeId} onChange={(x) => setClasseId(x.target.value)} options={historique.classes.map((c) => ({ value: String(c.id), label: c.nom }))} /></Champ>
             : <ChoisirEleveServeur choisi={eleve} onChange={setEleve} />}
         </div>
-        <Button className="mt-5 w-full" icon={Printer} disabled={!pret || envoi} onClick={generer}>Générer et imprimer</Button>
-        <p className="mt-3 text-[13px] text-encre-doux">Dans la fenêtre d’impression, choisissez « Enregistrer en PDF » pour obtenir un fichier.</p>
+        <Button className="mt-5 w-full" icon={Printer} disabled={!pret || envoi} onClick={generer}>{t('Générer et imprimer')}</Button>
+        <p className="mt-3 text-[13px] text-encre-doux">{t('Dans la fenêtre d’impression, choisissez « Enregistrer en PDF » pour obtenir un fichier.')}</p>
       </Bloc>
-      <Bloc titre="Historique des documents">
-        {historique.documents.length === 0 ? <p className="text-sm text-encre-doux">Aucun document généré.</p> : (
+      <Bloc titre={t('Historique des documents')}>
+        {historique.documents.length === 0 ? <p className="text-sm text-encre-doux">{t('Aucun document généré.')}</p> : (
           <ul className="divide-y divide-papier-ligne/70">
             {historique.documents.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 py-3">
-                <span className="min-w-0"><span className="block truncate font-semibold">{d.type}</span><span className="block truncate text-[13px] text-encre-doux">{d.cible} · {dateHeureFr(d.date)}{d.auteur ? ` · ${d.auteur}` : ''}</span></span>
-                <span className="shrink-0 font-mono text-[13px] font-semibold">{d.numero}</span>
+                <span className="min-w-0"><span className="block truncate font-semibold">{t(d.type)}</span><span className="block truncate text-[13px] text-encre-doux">{t(d.cible)} · {dateHeureFr(d.date)}{d.auteur ? ` · ${d.auteur}` : ''}</span></span>
+                <span className="shrink-0 font-mono text-[13px] font-semibold">{t(d.numero)}</span>
               </li>
             ))}
           </ul>
@@ -175,7 +176,7 @@ export function AnnoncesServeur({ sansTitre = false }: { sansTitre?: boolean }) 
   const lecture = useServeur<Annonces>(ecole('/annonces'));
   return (
     <>
-      {!sansTitre && <Titre titre="Annonces" texte="Publiez une annonce : chaque destinataire la reçoit dans ses notifications (et par e-mail ou téléphone selon ses choix)." />}
+      {!sansTitre && <Titre titre={t('Annonces')} texte={t('Publiez une annonce : chaque destinataire la reçoit dans ses notifications (et par e-mail ou téléphone selon ses choix).')} />}
       <AttenteServeur {...lecture}>{(d) => <VueAnnonces donnees={d} recharger={lecture.recharger} />}</AttenteServeur>
     </>
   );
@@ -200,7 +201,7 @@ function VueAnnonces({ donnees, recharger }: { donnees: Annonces; recharger: () 
         destinataires: classe ? 'parents_classe' : groupe, ...(classe ? { classe_id: Number(classe) } : {}),
         titre: f.titre.trim(), message: f.message.trim(),
       });
-      toast(`Annonce publiée : ${r.data.nombre_destinataires} personne(s) prévenue(s).`);
+      toast(t('Annonce publiée : {nombre_destinataires} personne(s) prévenue(s).', { nombre_destinataires: r.data.nombre_destinataires }));
       setF({ titre: '', message: '', destinataires: f.destinataires });
       setEssai(false);
       recharger();
@@ -214,7 +215,7 @@ function VueAnnonces({ donnees, recharger }: { donnees: Annonces; recharger: () 
   const retirer = async (a: AnnonceServeur, motif: string) => {
     try {
       await api(ecole(`/annonces/${a.id}/retirer`), 'POST', { motif });
-      toast('Annonce retirée.');
+      toast(t('Annonce retirée.'));
       setARetirer(null);
       recharger();
     } catch (e) {
@@ -224,29 +225,29 @@ function VueAnnonces({ donnees, recharger }: { donnees: Annonces; recharger: () 
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr]">
-      <Bloc titre="Nouvelle annonce" icone={Megaphone}>
+      <Bloc titre={t('Nouvelle annonce')} icone={Megaphone}>
         <div className="space-y-4">
-          <Champ label="Destinataires"><Liste value={f.destinataires} onChange={(e) => setF({ ...f, destinataires: e.target.value })} options={options} /></Champ>
-          <Champ label="Titre" erreur={essai && f.titre.trim().length < 3 && 'Donnez un titre.'}><Saisie value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} maxLength={80} /></Champ>
-          <Champ label="Message" erreur={essai && f.message.trim().length < 10 && 'Écrivez le message (10 caractères au moins).'} aide={`${f.message.length} / 600 caractères`}><Zone rows={5} value={f.message} maxLength={600} onChange={(e) => setF({ ...f, message: e.target.value })} /></Champ>
-          <Button className="w-full" icon={Send} disabled={envoi} onClick={publier}>Publier</Button>
+          <Champ label={t('Destinataires')}><Liste value={f.destinataires} onChange={(e) => setF({ ...f, destinataires: e.target.value })} options={options} /></Champ>
+          <Champ label={t('Titre')} erreur={essai && f.titre.trim().length < 3 && 'Donnez un titre.'}><Saisie value={f.titre} onChange={(e) => setF({ ...f, titre: e.target.value })} maxLength={80} /></Champ>
+          <Champ label={t('Message')} erreur={essai && f.message.trim().length < 10 && 'Écrivez le message (10 caractères au moins).'} aide={t('{length} / 600 caractères', { length: f.message.length })}><Zone rows={5} value={f.message} maxLength={600} onChange={(e) => setF({ ...f, message: e.target.value })} /></Champ>
+          <Button className="w-full" icon={Send} disabled={envoi} onClick={publier}>{t('Publier')}</Button>
         </div>
       </Bloc>
-      <Bloc titre="Annonces publiées">
-        {donnees.annonces.length === 0 ? <EmptyState icon={Megaphone} title="Aucune annonce" text="Les annonces publiées apparaîtront ici." /> : (
+      <Bloc titre={t('Annonces publiées')}>
+        {donnees.annonces.length === 0 ? <EmptyState icon={Megaphone} title={t('Aucune annonce')} text="Les annonces publiées apparaîtront ici." /> : (
           <ul className="space-y-3">
             {donnees.annonces.map((a) => (
               <li key={a.id} className={`rounded-2xl bg-papier p-4 ${a.retiree ? 'opacity-70' : ''}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap gap-1.5"><Pill tone="encre">{a.destinataires}</Pill>{a.retiree && <Pill tone="feutre">Retirée</Pill>}</div>
-                    <p className="mt-2 font-display text-[17px] font-bold">{a.titre}</p>
+                    <div className="flex flex-wrap gap-1.5"><Pill tone="encre">{t(a.destinataires)}</Pill>{a.retiree && <Pill tone="feutre">{t('Retirée')}</Pill>}</div>
+                    <p className="mt-2 font-display text-[17px] font-bold">{t(a.titre)}</p>
                   </div>
-                  {!a.retiree && <Button size="sm" variant="secondary" icon={Undo2} onClick={() => setARetirer(a)}>Retirer</Button>}
+                  {!a.retiree && <Button size="sm" variant="secondary" icon={Undo2} onClick={() => setARetirer(a)}>{t('Retirer')}</Button>}
                 </div>
-                <p className="mt-1 whitespace-pre-line text-[14.5px] leading-relaxed">{a.message}</p>
-                {a.retiree && a.motif_retrait && <div className="mt-2"><Note ton="feutre">Retirée : {a.motif_retrait}</Note></div>}
-                <p className="mt-3 flex items-center gap-2 text-xs text-encre-doux"><Avatar name={a.auteur} size="sm" />{a.auteur} · {dateHeureFr(a.date)} · {a.nombre_destinataires} destinataire(s)</p>
+                <p className="mt-1 whitespace-pre-line text-[14.5px] leading-relaxed">{t(a.message)}</p>
+                {a.retiree && a.motif_retrait && <div className="mt-2"><Note ton="feutre">{t('Retirée :')} {t(a.motif_retrait)}</Note></div>}
+                <p className="mt-3 flex items-center gap-2 text-xs text-encre-doux"><Avatar name={a.auteur} size="sm" />{t(a.auteur)} · {dateHeureFr(a.date)} · {a.nombre_destinataires} {t('destinataire(s)')}</p>
               </li>
             ))}
           </ul>
@@ -254,8 +255,8 @@ function VueAnnonces({ donnees, recharger }: { donnees: Annonces; recharger: () 
       </Bloc>
       {aRetirer && (
         <ModalMotif
-          titre="Retirer l’annonce"
-          texte={`« ${aRetirer.titre} » ne sera plus affichée comme active. Les personnes déjà prévenues gardent leur notification.`}
+          titre={t('Retirer l’annonce')}
+          texte={t('« {titre} » ne sera plus affichée comme active. Les personnes déjà prévenues gardent leur notification.', { titre: aRetirer.titre })}
           bouton="Retirer"
           danger
           rappel="L’annonce reste visible ici, avec le motif."

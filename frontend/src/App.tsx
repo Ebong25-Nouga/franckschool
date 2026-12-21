@@ -77,10 +77,11 @@ import Activation from './pages/public/Activation';
 import ConfirmationMotDePasse from './components/ConfirmationMotDePasse';
 import MonCompteServeur from './components/MonCompteServeur';
 import { useLangue } from './lib/langue';
+import { t } from '@/lib/langue';
 
 function Protege({ espaces, children }: { espaces: Espace[]; children: ReactNode }) {
   const { session, pret } = useAuth();
-  if (!pret) return <p className="grid min-h-dvh place-items-center text-encre-doux" role="status">Chargement…</p>;
+  if (!pret) return <p className="grid min-h-dvh place-items-center text-encre-doux" role="status">{t('Chargement…')}</p>;
   if (!session) return <Navigate to="/connexion" replace />;
   if (!espaces.includes(session.espace)) return <Navigate to={accueilParEspace[session.espace]} replace />;
   return children;

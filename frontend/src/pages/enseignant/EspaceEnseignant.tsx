@@ -80,7 +80,7 @@ function ListeLiens({ liens, sombre, onNavigate }: { liens: Lien[]; sombre?: boo
               <>
                 <it.icon className={cn('size-5 shrink-0', sombre ? (isActive ? 'text-brand-700' : 'text-brand-300') : isActive ? 'text-brand-700' : 'text-encre-doux')} strokeWidth={1.9} aria-hidden />
                 <span className="flex-1 truncate">{t(it.label)}</span>
-                {it.badge ? <span className="grid min-w-5 place-items-center rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${it.badge} à traiter`}>{it.badge}</span> : null}
+                {it.badge ? <span className="grid min-w-5 place-items-center rounded-full bg-stylo px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={t('{badge} à traiter', { badge: it.badge })}>{it.badge}</span> : null}
                 {!sombre && <ChevronRight className="size-4 text-encre-pale" aria-hidden />}
               </>
             )}
@@ -164,7 +164,7 @@ function Espace() {
     titulaire && (
       <div className="mt-5">
         <p className={cn('mb-1.5 flex items-center gap-1.5 px-3.5 text-xs font-semibold', sombre ? 'text-feutre' : 'text-feutre-700')}>
-          <Star className="size-3.5" aria-hidden /> {t('Ma classe principale ·')} {titulaire}
+          <Star className="size-3.5" aria-hidden /> {t('Ma classe principale ·')} {t(titulaire)}
         </p>
         <ListeLiens liens={classePrincipale} sombre={sombre} onNavigate={() => setMenu(false)} />
       </div>
@@ -183,8 +183,8 @@ function Espace() {
             </div>
           </div>
           <div className="mx-4 mb-4 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
-            <p className="truncate text-[13px] font-semibold text-white">{nomEcole}</p>
-            {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {ecole.annee} {t('· séquence 2')}</p>}
+            <p className="truncate text-[13px] font-semibold text-white">{t(nomEcole)}</p>
+            {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {t(ecole.annee)} {t('· séquence 2')}</p>}
           </div>
           <nav aria-label={t('Navigation de l’espace enseignant')} className="flex-1 overflow-y-auto px-3 pb-4">
             <ListeLiens liens={communs} sombre />
@@ -194,8 +194,8 @@ function Espace() {
             <div className="flex items-center gap-3">
               <Avatar name={nomComplet} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-sm font-semibold text-white">{nomComplet}</p>
-                <p className="truncate text-xs text-brand-300">{titulaire ? `Titulaire de la ${titulaire}` : 'Professeur'}</p>
+                <p className="truncate text-sm font-semibold text-white">{t(nomComplet)}</p>
+                <p className="truncate text-xs text-brand-300">{titulaire ? t('Titulaire de la {titulaire}', { titulaire }) : t('Professeur')}</p>
               </div>
               <button onClick={sortir} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white" aria-label={t('Se déconnecter')} title={t('Se déconnecter')}>
                 <LogOut className="size-[18px]" />
@@ -215,7 +215,7 @@ function Espace() {
               <span className="truncate max-[419px]:hidden font-display text-[17px] font-extrabold tracking-[-0.01em]">{t('Franck School')}</span>
             </div>
             <ChoixLangue />
-            <NavLink to="/enseignant/notifications" className="relative grid size-11 place-items-center rounded-xl text-encre hover:bg-papier" aria-label={`Notifications, ${nonLues} non lues`}>
+            <NavLink to="/enseignant/notifications" className="relative grid size-11 place-items-center rounded-xl text-encre hover:bg-papier" aria-label={t('Notifications, {nonLues} non lues', { nonLues })}>
               <Bell className="size-[22px]" />
               {nonLues > 0 && <span className="absolute right-2 top-2 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{nonLues}</span>}
             </NavLink>
@@ -239,7 +239,7 @@ function Espace() {
               </div>
               <div className="flex items-center justify-between px-5 pb-2 pt-5">
                 <h2 id="menu-titre" className="font-display text-lg font-bold">{t('Navigation')}</h2>
-                <span className="rounded-full bg-papier-2 px-2.5 py-1 text-xs font-semibold text-encre-doux">{titulaire ? 'Titulaire' : 'Enseignant'}</span>
+                <span className="rounded-full bg-papier-2 px-2.5 py-1 text-xs font-semibold text-encre-doux">{titulaire ? t('Titulaire') : t('Enseignant')}</span>
               </div>
               <nav aria-label={t('Navigation de l’espace enseignant')} className="flex-1 overflow-y-auto px-3 pb-4">
                 <ListeLiens liens={communs} onNavigate={() => setMenu(false)} />
@@ -248,8 +248,8 @@ function Espace() {
               <div className="flex items-center gap-3 border-t border-papier-ligne p-4">
                 <Avatar name={nomComplet} />
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-sm font-semibold">{nomComplet}</p>
-                  <p className="text-xs text-encre-doux">{MODE_API ? 'Enseignant' : profil.specialite}</p>
+                  <p className="truncate text-sm font-semibold">{t(nomComplet)}</p>
+                  <p className="text-xs text-encre-doux">{MODE_API ? t('Enseignant') : t(profil.specialite)}</p>
                 </div>
                 <button onClick={sortir} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-stylo hover:bg-stylo-50">
                   <LogOut className="size-4" aria-hidden /> {t('Sortir')}

@@ -38,7 +38,7 @@ export default function VerificationConnexion() {
     } catch (e) {
       // Lien expiré ou déjà utilisé : fin. Réseau : on peut réessayer (rien n'a été validé).
       if (e instanceof ErreurApi && e.statut === 410) setFin({ ok: false, texte: e.premier });
-      else setErreur(e instanceof ErreurApi ? e.premier : 'Envoi impossible. Réessayez.');
+      else setErreur(e instanceof ErreurApi ? t(e.premier) : t('Envoi impossible. Réessayez.'));
     } finally {
       setEnvoi(false);
     }
@@ -76,7 +76,7 @@ export default function VerificationConnexion() {
           )}
           <div className="mt-4 grid grid-cols-3 gap-3">
             {demande.choix.map((n) => (
-              <button key={n} type="button" disabled={envoi} aria-label={`Choisir le nombre ${n}`} onClick={() => void repondre({ nombre: n })} className="min-h-20 cursor-pointer rounded-2xl bg-white font-display text-[36px] font-bold ring-1 ring-inset ring-papier-ligne transition-colors hover:bg-brand-50 hover:ring-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60">
+              <button key={n} type="button" disabled={envoi} aria-label={t('Choisir le nombre {n}', { n })} onClick={() => void repondre({ nombre: n })} className="min-h-20 cursor-pointer rounded-2xl bg-white font-display text-[36px] font-bold ring-1 ring-inset ring-papier-ligne transition-colors hover:bg-brand-50 hover:ring-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-60">
                 {n}
               </button>
             ))}

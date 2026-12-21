@@ -8,6 +8,7 @@ import { maintenant } from '../../lib/horloge';
 import { noterJournal } from '../../lib/journal';
 import { ErreurApi, MODE_API, telechargerFichier } from '../../lib/api';
 import { changerLienEcole, changerStatutEcole, chargerEtablissements, chargerFiche, modifierEcole } from '../../lib/etablissementsServeur';
+import { t } from '@/lib/langue';
 
 /*
  * Interface n° 4 du Super Administrateur : Gestion des établissements (cahier, section 4).
@@ -167,7 +168,7 @@ export default function Etablissements() {
     if (!MODE_API) return;
     chargerEtablissements()
       .then(setEcoles)
-      .catch((e: unknown) => toast(e instanceof ErreurApi ? e.premier : 'Liste des écoles indisponible.'))
+      .catch((e: unknown) => toast(e instanceof ErreurApi ? t(e.premier) : t('Liste des écoles indisponible.')))
       .finally(() => setChargement(false));
   }, [toast]);
 
@@ -193,10 +194,10 @@ export default function Etablissements() {
     enCours.current = true;
     try {
       remplacer(await action());
-      toast(ok);
+      toast(t(ok));
       return true;
     } catch (e) {
-      toast(e instanceof ErreurApi ? e.premier : 'Le changement n’a pas été enregistré.');
+      toast(e instanceof ErreurApi ? t(e.premier) : t('Le changement n’a pas été enregistré.'));
       return false;
     } finally {
       enCours.current = false;
@@ -213,48 +214,48 @@ export default function Etablissements() {
   const archiveEnCours = useRef(false);
   const archive = async (e: Ecole) => {
     if (!MODE_API) {
-      toast('Démonstration : l’archive (.zip avec les fichiers Excel) se télécharge avec le serveur.');
+      toast(t('Démonstration : l’archive (.zip avec les fichiers Excel) se télécharge avec le serveur.'));
       return;
     }
     if (archiveEnCours.current) return; // un seul .zip à la fois (double clic)
     archiveEnCours.current = true;
-    toast('Préparation de l’archive… cela peut prendre quelques secondes.');
+    toast(t('Préparation de l’archive… cela peut prendre quelques secondes.'));
     try {
       await telechargerFichier(`/plateforme/etablissements/${e.id}/archive`, `archive-${e.identifiant}.zip`, 'L’archive');
     } catch (err: unknown) {
-      toast(err instanceof ErreurApi ? err.premier : 'L’archive n’a pas pu être téléchargée.');
+      toast(err instanceof ErreurApi ? t(err.premier) : t('L’archive n’a pas pu être téléchargée.'));
     } finally {
       archiveEnCours.current = false;
     }
   };
 
-  const t = q.trim().toLowerCase();
+  const tv = q.trim().toLowerCase();
   const liste = ecoles
     .filter((e) => filtre === 'tous' || (filtre === 'echeance' ? aEcheance(e) : e.statut === filtre))
     .filter((e) => formule === 'Toutes les formules' || e.formule === formule)
-    .filter((e) => !t || [e.nom, e.identifiant, e.ville, e.region].some((x) => x.toLowerCase().includes(t)));
+    .filter((e) => !tv || [e.nom, e.identifiant, e.ville, e.region].some((x) => x.toLowerCase().includes(tv)));
   const compte = (s: Statut) => ecoles.filter((e) => e.statut === s).length;
   const fiche = ecoles.find((e) => e.id === ouverte) ?? null;
 
   return (
     <>
       <PageHeader
-        title="Gestion des établissements"
+        title={t('Gestion des établissements')}
         lead="Les données de chaque école restent isolées. Suspendre bloque l’accès, mais ne supprime jamais les données."
-        actions={<Button icon={Plus} onClick={() => navigate('/plateforme/etablissements/nouveau')}>Nouvel établissement</Button>}
+        actions={<Button icon={Plus} onClick={() => navigate('/plateforme/etablissements/nouveau')}>{t('Nouvel établissement')}</Button>}
       />
       <Panel>
         <div className="flex flex-col gap-3 p-5 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <label className="relative block w-full sm:w-80">
-              <span className="sr-only">Chercher un établissement</span>
+              <span className="sr-only">{t('Chercher un établissement')}</span>
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, identifiant, ville ou région" className="field-input pl-10" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Nom, identifiant, ville ou région')} className="field-input pl-10" />
             </label>
-            <Select label="Formule" hideLabel value={formule} onChange={setFormule} options={['Toutes les formules', 'Essentiel', 'Établissement', 'Premium']} className="w-full sm:w-56" />
+            <Select label={t('Formule')} hideLabel value={formule} onChange={setFormule} options={['Toutes les formules', 'Essentiel', 'Établissement', 'Premium']} className="w-full sm:w-56" />
           </div>
           <Segmented
-            label="Statut"
+            label={t('Statut')}
             value={filtre}
             onChange={setFiltre}
             options={[
@@ -270,9 +271,9 @@ export default function Etablissements() {
           />
         </div>
         {chargement ? (
-          <p className="border-t border-papier-ligne/70 px-6 py-8 text-sm text-encre-doux">Chargement des écoles…</p>
+          <p className="border-t border-papier-ligne/70 px-6 py-8 text-sm text-encre-doux">{t('Chargement des écoles…')}</p>
         ) : !liste.length ? (
-          <EmptyState icon={Building2} title="Aucun établissement" text="Aucun établissement ne correspond à la recherche ou au filtre." />
+          <EmptyState icon={Building2} title={t('Aucun établissement')} text="Aucun établissement ne correspond à la recherche ou au filtre." />
         ) : (
           <>
             <ul className="divide-y divide-papier-ligne/70 border-t border-papier-ligne/70 md:hidden">
@@ -281,9 +282,9 @@ export default function Etablissements() {
                   <button onClick={() => setOuverte(e.id)} className="flex w-full cursor-pointer items-center gap-3 px-5 py-4 text-left hover:bg-papier/60">
                     <Pastille e={e} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold">{e.nom}</p>
-                      <p className="text-xs text-encre-doux">{e.identifiant} · {e.ville} · {e.formule}</p>
-                      <div className="mt-1.5"><Pill tone={statuts[e.statut].ton}>{statuts[e.statut].label}</Pill></div>
+                      <p className="font-semibold">{t(e.nom)}</p>
+                      <p className="text-xs text-encre-doux">{t(e.identifiant)} · {t(e.ville)} · {t(e.formule)}</p>
+                      <div className="mt-1.5"><Pill tone={statuts[e.statut].ton}>{t(statuts[e.statut].label)}</Pill></div>
                     </div>
                     <ChevronRight className="size-4 shrink-0 text-encre-pale" aria-hidden />
                   </button>
@@ -297,16 +298,16 @@ export default function Etablissements() {
                     <Td>
                       <div className="flex min-w-[230px] items-center gap-3">
                         <Pastille e={e} />
-                        <div><p className="font-semibold">{e.nom}</p><p className="font-mono text-xs text-encre-doux">{e.identifiant}</p></div>
+                        <div><p className="font-semibold">{t(e.nom)}</p><p className="font-mono text-xs text-encre-doux">{t(e.identifiant)}</p></div>
                       </div>
                     </Td>
-                    <Td>{e.ville}<span className="block text-xs text-encre-doux">{e.region}</span></Td>
-                    <Td>{e.formule}</Td>
+                    <Td>{t(e.ville)}<span className="block text-xs text-encre-doux">{t(e.region)}</span></Td>
+                    <Td>{t(e.formule)}</Td>
                     <Td className="whitespace-nowrap chiffres"><Personnes e={e} /></Td>
-                    <Td><Pill tone={statuts[e.statut].ton}>{statuts[e.statut].label}</Pill></Td>
+                    <Td><Pill tone={statuts[e.statut].ton}>{t(statuts[e.statut].label)}</Pill></Td>
                     <Td className={clsx('whitespace-nowrap chiffres', new Date(e.echeance) < maintenant() && 'font-semibold text-stylo-700')}>{date(e.echeance)}</Td>
                     <Td className="text-right">
-                      <button onClick={(ev) => { ev.stopPropagation(); setOuverte(e.id); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={`Voir la fiche de ${e.nom}`}>Voir la fiche</button>
+                      <button onClick={(ev) => { ev.stopPropagation(); setOuverte(e.id); }} className="cursor-pointer whitespace-nowrap font-semibold text-brand-700 hover:underline" aria-label={t('Voir la fiche de {nom}', { nom: e.nom })}>{t('Voir la fiche')}</button>
                     </Td>
                   </tr>
                 ))}
@@ -339,7 +340,7 @@ export default function Etablissements() {
             const champs = (['nom', 'adresse', 'ville', 'telephone', 'email', 'responsable'] as const).filter((k) => n[k] !== edition[k]);
             if (champs.length) maj(edition.id, () => n, `Informations modifiées · ${champs.map((k) => libelles[k]).join(', ')} · ${motif}`);
             setEdition(null);
-            toast(champs.length ? 'Informations enregistrées. Le changement est noté au journal.' : 'Aucun changement.');
+            toast(champs.length ? t('Informations enregistrées. Le changement est noté au journal.') : t('Aucun changement.'));
           }}
         />
       )}
@@ -354,7 +355,7 @@ export default function Etablissements() {
             }
             maj(suspension.id, (e) => ({ ...e, statut: 'suspendu', motifSuspension: motif }), `Établissement suspendu · ${motif}`);
             setSuspension(null);
-            toast(`${suspension.nom} est suspendu. Ses données sont conservées.`);
+            toast(t('{nom} est suspendu. Ses données sont conservées.', { nom: suspension.nom }));
           }}
         />
       )}
@@ -380,7 +381,7 @@ export default function Etablissements() {
             }
             maj(reactivation.id, (e) => ({ ...e, statut: 'actif', motifSuspension: undefined }), `Établissement réactivé · ${motif}`);
             setReactivation(null);
-            toast(`${reactivation.nom} est réactivé.`);
+            toast(t('{nom} est réactivé.', { nom: reactivation.nom }));
           }}
         />
       )}
@@ -398,7 +399,7 @@ function Personnes({ e }: { e: Ecole }) {
   return (
     <span className={clsx(lim && n > lim && 'font-semibold text-stylo-700')}>
       {n.toLocaleString('fr-FR')}
-      <span className="text-encre-doux"> / {lim ? lim.toLocaleString('fr-FR') : 'sans limite'}</span>
+      <span className="text-encre-doux"> / {lim ? lim.toLocaleString('fr-FR') : t('sans limite')}</span>
     </span>
   );
 }
@@ -406,42 +407,42 @@ function Personnes({ e }: { e: Ecole }) {
 function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive, onLien }: { e: Ecole; onClose: () => void; onModifier: () => void; onSuspendre: () => void; onReactiver: () => void; onArchive: () => void; onLien: () => void }) {
   const [onglet, setOnglet] = useState<'fiche' | 'utilisation' | 'historique'>('fiche');
   return (
-    <Drawer onClose={onClose} label={`Fiche de ${e.nom}`}>
+    <Drawer onClose={onClose} label={t('Fiche de {nom}', { nom: e.nom })}>
       <div className="relative bg-brand-950 px-6 pb-6 pt-5 text-white seyes">
         <div className="flex justify-end">
-          <button onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10" aria-label="Fermer la fiche" autoFocus>
+          <button onClick={onClose} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10" aria-label={t('Fermer la fiche')} autoFocus>
             <X className="size-5" />
           </button>
         </div>
         <div className="flex items-center gap-4">
           <span className="grid size-14 shrink-0 place-items-center rounded-2xl text-white ring-4 ring-white/10" style={{ background: e.couleur }}><Building2 className="size-7" aria-hidden /></span>
           <div className="min-w-0">
-            <h2 className="font-display text-xl font-bold leading-tight tracking-[-0.02em]">{e.nom}</h2>
-            <p className="mt-0.5 font-mono text-sm text-brand-200">{e.identifiant}{e.lien && <> · /{e.lien}</>}</p>
-            <div className="mt-2"><Pill tone={statuts[e.statut].ton}>{statuts[e.statut].label}</Pill></div>
+            <h2 className="font-display text-xl font-bold leading-tight tracking-[-0.02em]">{t(e.nom)}</h2>
+            <p className="mt-0.5 font-mono text-sm text-brand-200">{t(e.identifiant)}{e.lien && <> · /{t(e.lien)}</>}</p>
+            <div className="mt-2"><Pill tone={statuts[e.statut].ton}>{t(statuts[e.statut].label)}</Pill></div>
           </div>
         </div>
       </div>
       <div className="border-b border-papier-ligne/70 px-6 py-4">
-        <Segmented label="Sections de la fiche" value={onglet} onChange={setOnglet} options={[{ value: 'fiche', label: 'Fiche' }, { value: 'utilisation', label: 'Utilisation' }, { value: 'historique', label: 'Historique', count: e.evenements.length }]} />
+        <Segmented label={t('Sections de la fiche')} value={onglet} onChange={setOnglet} options={[{ value: 'fiche', label: 'Fiche' }, { value: 'utilisation', label: 'Utilisation' }, { value: 'historique', label: 'Historique', count: e.evenements.length }]} />
       </div>
       <div className="flex-1 overflow-y-auto px-6 py-6 text-sm">
         {e.statut === 'suspendu' && (
           <p className="mb-5 flex items-start gap-2 rounded-xl bg-stylo-50 px-3.5 py-3 font-semibold text-stylo-700">
             <ShieldOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>Accès bloqué. Motif : {e.motifSuspension}<span className="block font-medium">Les données de l’école sont conservées.</span></span>
+            <span>{t('Accès bloqué. Motif :')} {e.motifSuspension}<span className="block font-medium">{t('Les données de l’école sont conservées.')}</span></span>
           </p>
         )}
         {e.statut === 'grace' && (
           <p className="mb-5 flex items-start gap-2 rounded-xl bg-orange-50 px-3.5 py-3 font-semibold text-orange">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>Abonnement terminé le {date(e.echeance)}. Jours en plus : tout marche jusqu’au {date(e.finAcces ?? e.echeance)}, avec le bandeau « Abonnement à payer ».</span>
+            <span>{t('Abonnement terminé le')} {date(e.echeance)}{t('. Jours en plus : tout marche jusqu’au')} {date(e.finAcces ?? e.echeance)}{t(', avec le bandeau « Abonnement à payer ».')}</span>
           </p>
         )}
         {e.statut === 'expire' && (
           <p className="mb-5 flex items-start gap-2 rounded-xl bg-orange-50 px-3.5 py-3 font-semibold text-orange">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <span>Abonnement expiré le {date(e.echeance)}. Accès bloqué jusqu’au renouvellement ; les données sont conservées.</span>
+            <span>{t('Abonnement expiré le')} {date(e.echeance)}{t('. Accès bloqué jusqu’au renouvellement ; les données sont conservées.')}</span>
           </p>
         )}
         {onglet === 'fiche' && (
@@ -459,14 +460,14 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive, on
               ))}
             </dl>
             <Link to={`/plateforme/administrateurs?q=${encodeURIComponent(e.nom)}`} className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-papier px-4 py-2.5 font-semibold text-brand-700 hover:bg-brand-50">
-              Comptes administrateurs de l’école <ChevronRight className="size-4" aria-hidden />
+              {t('Comptes administrateurs de l’école')} <ChevronRight className="size-4" aria-hidden />
             </Link>
             <div>
-              <h3 className="text-[13px] font-semibold text-encre-doux">Coordonnées</h3>
+              <h3 className="text-[13px] font-semibold text-encre-doux">{t('Coordonnées')}</h3>
               <ul className="mt-2 space-y-2 rounded-xl bg-papier p-3.5">
                 <li className="flex items-center gap-2.5"><MapPin className="size-4 shrink-0 text-encre-pale" aria-hidden />{[e.adresse, e.ville].filter(Boolean).join(', ')}</li>
-                <li className="flex items-center gap-2.5"><Phone className="size-4 shrink-0 text-encre-pale" aria-hidden />{e.telephone}</li>
-                <li className="flex items-center gap-2.5 break-all"><Mail className="size-4 shrink-0 text-encre-pale" aria-hidden />{e.email}</li>
+                <li className="flex items-center gap-2.5"><Phone className="size-4 shrink-0 text-encre-pale" aria-hidden />{t(e.telephone)}</li>
+                <li className="flex items-center gap-2.5 break-all"><Mail className="size-4 shrink-0 text-encre-pale" aria-hidden />{t(e.email)}</li>
               </ul>
             </div>
           </div>
@@ -480,32 +481,32 @@ function Fiche({ e, onClose, onModifier, onSuspendre, onReactiver, onArchive, on
                 ['Connexions sur 7 jours', e.connexions7j.toLocaleString('fr-FR')],
                 ['Formule', e.formule],
               ].map(([k, v]) => (
-                <div key={k} className="rounded-xl bg-papier p-3.5"><p className="text-[12.5px] text-encre-doux">{k}</p><p className="mt-1 font-display text-xl font-bold chiffres">{v}</p></div>
+                <div key={k} className="rounded-xl bg-papier p-3.5"><p className="text-[12.5px] text-encre-doux">{t(k)}</p><p className="mt-1 font-display text-xl font-bold chiffres">{t(v)}</p></div>
               ))}
             </div>
-            <div><p className="mb-1.5 text-encre-doux">Recouvrement des frais de scolarité</p><Gauge value={e.recouvrement} label={`Recouvrement ${e.nom}`} /></div>
-            <p className="text-[12.5px] text-encre-doux">Démonstration : les chiffres réels viendront du serveur.</p>
+            <div><p className="mb-1.5 text-encre-doux">{t('Recouvrement des frais de scolarité')}</p><Gauge value={e.recouvrement} label={t('Recouvrement {nom}', { nom: e.nom })} /></div>
+            <p className="text-[12.5px] text-encre-doux">{t('Démonstration : les chiffres réels viendront du serveur.')}</p>
           </div>
         )}
         {onglet === 'historique' && (
           <ol className="space-y-3">
             {e.evenements.map((ev, i) => (
               <li key={i} className="border-l-2 border-brand-200 pl-3.5">
-                <p className="font-mono text-xs text-encre-doux">{ev.quand}</p>
-                <p className="mt-0.5 font-medium">{ev.texte}</p>
+                <p className="font-mono text-xs text-encre-doux">{t(ev.quand)}</p>
+                <p className="mt-0.5 font-medium">{t(ev.texte)}</p>
               </li>
             ))}
           </ol>
         )}
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-papier-ligne/70 bg-papier/60 px-6 py-4">
-        <Button variant="secondary" icon={Download} onClick={onArchive}>Télécharger l’archive</Button>
-        <Button variant="secondary" icon={Pencil} onClick={onModifier}>Modifier les informations</Button>
-        {e.lien && <Button variant="secondary" icon={Link2} onClick={onLien}>Changer le lien</Button>}
+        <Button variant="secondary" icon={Download} onClick={onArchive}>{t('Télécharger l’archive')}</Button>
+        <Button variant="secondary" icon={Pencil} onClick={onModifier}>{t('Modifier les informations')}</Button>
+        {e.lien && <Button variant="secondary" icon={Link2} onClick={onLien}>{t('Changer le lien')}</Button>}
         {e.statut === 'suspendu' ? (
-          <Button variant="success" icon={Play} onClick={onReactiver}>Réactiver</Button>
+          <Button variant="success" icon={Play} onClick={onReactiver}>{t('Réactiver')}</Button>
         ) : e.statut !== 'cloture' && e.statut !== 'expire' ? (
-          <Button variant="danger" icon={ShieldOff} onClick={onSuspendre}>Suspendre</Button>
+          <Button variant="danger" icon={ShieldOff} onClick={onSuspendre}>{t('Suspendre')}</Button>
         ) : null}
       </div>
     </Drawer>
@@ -521,16 +522,16 @@ function ModalEdition({ e, onClose, onValider }: { e: Ecole; onClose: () => void
   const emailKo = !!n.email.trim() && !/^\S+@\S+\.\S+$/.test(n.email.trim());
   const champ = (k: keyof typeof libelles, label: string, type = 'text') => (
     <label className="block min-w-0">
-      <span className="field-label">{label}</span>
+      <span className="field-label">{t(label)}</span>
       <input type={type} className="field-input" value={n[k]} onChange={(ev) => setN({ ...n, [k]: ev.target.value })} />
     </label>
   );
   return (
     <Modal
-      title="Modifier les informations"
+      title={t('Modifier les informations')}
       lead={`${e.nom} · ${e.identifiant}. L’identifiant, la formule et le statut ne se changent pas ici.`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button disabled={vide || emailKo || motif.trim().length < 5} onClick={() => onValider({ ...n, nom: n.nom.trim(), email: n.email.trim() }, motif.trim())}>Enregistrer</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button disabled={vide || emailKo || motif.trim().length < 5} onClick={() => onValider({ ...n, nom: n.nom.trim(), email: n.email.trim() }, motif.trim())}>{t('Enregistrer')}</Button></>}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">{champ('nom', 'Nom de l’établissement')}</div>
@@ -540,13 +541,13 @@ function ModalEdition({ e, onClose, onValider }: { e: Ecole; onClose: () => void
         {champ('ville', 'Ville')}
         <div className="sm:col-span-2">{champ('email', 'E-mail', 'email')}</div>
         <label className="block sm:col-span-2">
-          <span className="field-label">Motif du changement</span>
-          <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder="Ex. : nouveau numéro de l’école" />
-          <span className="mt-1.5 block text-[12.5px] text-encre-doux">Obligatoire (5 caractères au moins). Noté au journal.</span>
+          <span className="field-label">{t('Motif du changement')}</span>
+          <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder={t('Ex. : nouveau numéro de l’école')} />
+          <span className="mt-1.5 block text-[12.5px] text-encre-doux">{t('Obligatoire (5 caractères au moins). Noté au journal.')}</span>
         </label>
       </div>
-      {(vide || emailKo) && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{vide ? 'Le nom, le responsable, le téléphone et la ville sont obligatoires.' : 'L’adresse e-mail n’est pas valide.'}</p>}
-      <p className="mt-3 text-[13px] text-encre-doux">Le changement est noté dans l’historique de l’établissement.</p>
+      {(vide || emailKo) && <p role="alert" className="mt-3 text-sm font-semibold text-stylo-700">{vide ? t('Le nom, le responsable, le téléphone et la ville sont obligatoires.') : t('L’adresse e-mail n’est pas valide.')}</p>}
+      <p className="mt-3 text-[13px] text-encre-doux">{t('Le changement est noté dans l’historique de l’établissement.')}</p>
     </Modal>
   );
 }
@@ -556,19 +557,19 @@ function ModalSuspension({ e, reactiver = false, onClose, onValider }: { e: Ecol
   const pret = motif.trim().length >= 5;
   return (
     <Modal
-      title={reactiver ? `Réactiver ${e.nom} ?` : `Suspendre ${e.nom} ?`}
+      title={reactiver ? t('Réactiver {nom} ?', { nom: e.nom }) : t('Suspendre {nom} ?', { nom: e.nom })}
       lead={reactiver
         ? 'Tout le monde dans l’école pourra de nouveau se connecter. Les données sont intactes.'
         : 'Plus personne de l’école ne pourra se connecter (admin, secrétaires, enseignants, parents). Les données ne sont jamais supprimées.'}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button>{reactiver
-        ? <Button variant="success" icon={Play} disabled={!pret} onClick={() => onValider(motif.trim())}>Réactiver</Button>
-        : <Button variant="danger" icon={ShieldOff} disabled={!pret} onClick={() => onValider(motif.trim())}>Suspendre</Button>}</>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button>{reactiver
+        ? <Button variant="success" icon={Play} disabled={!pret} onClick={() => onValider(motif.trim())}>{t('Réactiver')}</Button>
+        : <Button variant="danger" icon={ShieldOff} disabled={!pret} onClick={() => onValider(motif.trim())}>{t('Suspendre')}</Button>}</>}
     >
       <label className="block">
-        <span className="field-label">Motif</span>
-        <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder={reactiver ? 'Ex. : paiement reçu' : 'Ex. : abonnement impayé'} />
-        <span className="mt-1.5 block text-[12.5px] text-encre-doux">Obligatoire (5 caractères au moins). Noté dans l’historique de l’établissement.</span>
+        <span className="field-label">{t('Motif')}</span>
+        <input className="field-input" value={motif} onChange={(ev) => setMotif(ev.target.value)} placeholder={reactiver ? t('Ex. : paiement reçu') : t('Ex. : abonnement impayé')} />
+        <span className="mt-1.5 block text-[12.5px] text-encre-doux">{t('Obligatoire (5 caractères au moins). Noté dans l’historique de l’établissement.')}</span>
       </label>
     </Modal>
   );
@@ -581,16 +582,16 @@ function ModalLien({ e, onClose, onValider }: { e: Ecole; onClose: () => void; o
   const valide = !propre || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(propre);
   return (
     <Modal
-      title="Changer le lien de l’école"
+      title={t('Changer le lien de l’école')}
       lead={`Lien actuel : /${e.lien}. Dès l’enregistrement, l’ancien lien ne marche plus.`}
       onClose={onClose}
-      footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button icon={Link2} disabled={!valide} onClick={() => onValider(propre || null)}>Enregistrer le nouveau lien</Button></>}
+      footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button icon={Link2} disabled={!valide} onClick={() => onValider(propre || null)}>{t('Enregistrer le nouveau lien')}</Button></>}
     >
       <label className="block">
-        <span className="field-label">Nouveau lien (facultatif)</span>
-        <input className="field-input" value={lien} onChange={(ev) => setLien(ev.target.value)} placeholder="Ex. : lycee-etoiles-douala" maxLength={60} />
+        <span className="field-label">{t('Nouveau lien (facultatif)')}</span>
+        <input className="field-input" value={lien} onChange={(ev) => setLien(ev.target.value)} placeholder={t('Ex. : lycee-etoiles-douala')} maxLength={60} />
         <span className="mt-1.5 block text-[12.5px] text-encre-doux">
-          {valide ? 'Laissez vide : un nouveau lien avec un petit code est créé (utile si l’ancien a circulé). Lettres sans accents, chiffres et tirets.' : 'Seulement des lettres sans accents, des chiffres et des tirets (ex. : lycee-etoiles).'}
+          {valide ? t('Laissez vide : un nouveau lien avec un petit code est créé (utile si l’ancien a circulé). Lettres sans accents, chiffres et tirets.') : t('Seulement des lettres sans accents, des chiffres et des tirets (ex. : lycee-etoiles).')}
         </span>
       </label>
     </Modal>

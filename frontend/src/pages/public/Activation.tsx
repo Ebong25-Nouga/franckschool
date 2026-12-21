@@ -67,7 +67,7 @@ function Formulaire({ jeton, infos, onFini }: { jeton: string; infos: InfosActiv
     try {
       onFini(await activerCompte(jeton, mdp, confirm));
     } catch (err) {
-      setErreur(err instanceof ErreurApi ? err.premier : 'Le mot de passe n’a pas été enregistré. Réessayez.');
+      setErreur(err instanceof ErreurApi ? t(err.premier) : t('Le mot de passe n’a pas été enregistré. Réessayez.'));
     } finally {
       setEnvoi(false);
     }

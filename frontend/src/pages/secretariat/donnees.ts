@@ -413,15 +413,15 @@ export interface FraisNiveau {
 export const NIVEAUX_FRAIS = ['6ème', '5ème', '4ème', '3ème', '2nde', '1ère', 'Tle'];
 /** « 4ème A » → « 4ème » */
 export const niveauDe = (classe: string) => classe.split(' ')[0];
-export const sommeTranches = (t: TrancheFrais[]) => t.reduce((s, x) => s + x.montant, 0);
+export const sommeTranches = (tv: TrancheFrais[]) => tv.reduce((s, x) => s + x.montant, 0);
 export const fraisDeClasse = (frais: FraisNiveau[], classe: string) => frais.find((f) => f.niveau === niveauDe(classe));
 /** Range l'argent payé tranche par tranche, la plus ancienne d'abord. */
 export function repartir(tranches: TrancheFrais[], paye: number) {
   let reste = Math.max(0, paye);
-  return tranches.map((t) => {
-    const part = Math.min(t.montant, reste);
+  return tranches.map((tv) => {
+    const part = Math.min(tv.montant, reste);
     reste -= part;
-    return { ...t, paye: part };
+    return { ...tv, paye: part };
   });
 }
 export interface Connexion {
@@ -779,10 +779,10 @@ export function etatInitial(): Etat {
       const appelsSem = appels.filter((x) => x.classe === '4ème A' && x.date >= isoJour(lun) && x.date <= isoJour(ven));
       const sig = appelsSem.flatMap((x) => x.signales.filter((s) => s.eleveId === 1));
       // Minutes réelles de chaque cours (les heures sont libres)
-      const absMin = appelsSem.filter((x) => x.signales.some((s) => s.eleveId === 1 && s.statut === 'absent')).reduce((t, x) => t + dureePlage(x.plage), 0);
+      const absMin = appelsSem.filter((x) => x.signales.some((s) => s.eleveId === 1 && s.statut === 'absent')).reduce((tv, x) => tv + dureePlage(x.plage), 0);
       const ret = sig.filter((s) => s.statut === 'retard');
-      const prevuesMin = appelsSem.reduce((t, x) => t + dureePlage(x.plage), 0);
-      const minRet = ret.reduce((t, s) => t + (s.minutes ?? 0), 0);
+      const prevuesMin = appelsSem.reduce((tv, x) => tv + dureePlage(x.plage), 0);
+      const minRet = ret.reduce((tv, s) => tv + (s.minutes ?? 0), 0);
       const presMin = prevuesMin - absMin - minRet;
       const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
       ven.setHours(18, 0, 0, 0);

@@ -9,6 +9,7 @@ import { noterJournal } from '@/lib/journal';
 import { demandesEnCours } from './Demandes';
 import { listeEtablissements } from './Etablissements';
 import { COUT_DEMANDE, compterDemandePlateforme, creditIA, usageIA } from './IA';
+import { t } from '@/lib/langue';
 
 /*
  * Assistant IA du Super Administrateur (décision 048).
@@ -47,7 +48,7 @@ function exemples(): Conversation[] {
 }
 
 function preparer(texte: string, fichiers: Fichier[]): Preparation {
-  const t = texte.toLowerCase();
+  const tv = texte.toLowerCase();
   const ecoles = listeEtablissements();
   const auj = maintenant();
   const joursAvant = (iso: string) => Math.ceil((new Date(iso).getTime() - auj.getTime()) / 86400000);
@@ -67,7 +68,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
     .filter((e) => ['actif', 'essai', 'expire'].includes(e.statut) && joursAvant(e.echeance) <= 30)
     .sort((a, b) => a.echeance.localeCompare(b.echeance));
 
-  if (/rédige|redige|écris|ecris|message|relance|courriel|mail/.test(t)) {
+  if (/rédige|redige|écris|ecris|message|relance|courriel|mail/.test(tv)) {
     const e = aEcheance[0];
     return {
       plan: ['Rédiger un brouillon de message', e ? `Pour ${e.nom}, dont l’échéance est le ${jour(e.echeance)}` : 'Sans données personnelles'],
@@ -82,7 +83,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
     };
   }
 
-  if (/échéance|echeance|expir|renouvel|abonnement|grâce|grace/.test(t)) {
+  if (/échéance|echeance|expir|renouvel|abonnement|grâce|grace/.test(tv)) {
     return {
       plan: ['Lire les échéances de toutes les écoles', 'Garder celles des 30 prochains jours et celles déjà échues'],
       reponse: {
@@ -96,7 +97,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
     };
   }
 
-  if (/revenu|rapporte|chiffre d|gagn|mensuel|argent|encaiss/.test(t)) {
+  if (/revenu|rapporte|chiffre d|gagn|mensuel|argent|encaiss/.test(tv)) {
     const tarifs = lireTarifs();
     const payantes = ecoles.filter((e) => e.statut === 'actif').map((e) => {
       const f = tarifs.formules.find((x) => x.nom === e.formule);
@@ -117,7 +118,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
     };
   }
 
-  if (/demande|inscription|attente|nouvelle école/.test(t)) {
+  if (/demande|inscription|attente|nouvelle école/.test(tv)) {
     const l = demandesEnCours();
     return {
       plan: ['Lire les demandes d’inscription nouvelles ou en examen'],
@@ -130,7 +131,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
     };
   }
 
-  if (/\bia\b|intelligence|crédit|credit|deepseek|quota|coût|cout/.test(t)) {
+  if (/\bia\b|intelligence|crédit|credit|deepseek|quota|coût|cout/.test(tv)) {
     const u = usageIA();
     const c = creditIA();
     return {
@@ -146,7 +147,7 @@ function preparer(texte: string, fichiers: Fichier[]): Preparation {
     };
   }
 
-  if (/sécurité|securite|2fa|double|administrateur|suspendu|compte|mot de passe/.test(t)) {
+  if (/sécurité|securite|2fa|double|administrateur|suspendu|compte|mot de passe/.test(tv)) {
     const admins = lireAdministrateurs();
     const nom = (id: number) => ecoles.find((e) => e.id === id)?.nom ?? '—';
     const lignes = [
@@ -193,8 +194,8 @@ export default function AssistantPlateforme() {
         suggestions={SUGGESTIONS}
         preparer={preparer}
         bloque={bloque}
-        compteur={<span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', bas ? 'bg-stylo-50 text-stylo-700' : 'bg-brand-50 text-brand-800')} title="Crédit DeepSeek restant pour toute la plateforme"><span className="hidden sm:inline">Crédit </span>{dollars(ia.solde)}</span>}
-        cout={<>Coût estimé : <b className="text-encre">≈ {COUT_DEMANDE} FCFA</b>, pris sur le crédit DeepSeek ({dollars(ia.solde)}). Hors quotas des écoles.</>}
+        compteur={<span className={clsx('shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold chiffres', bas ? 'bg-stylo-50 text-stylo-700' : 'bg-brand-50 text-brand-800')} title={t('Crédit DeepSeek restant pour toute la plateforme')}><span className="hidden sm:inline">{t('Crédit')} </span>{dollars(ia.solde)}</span>}
+        cout={<>{t('Coût estimé :')} <b className="text-encre">≈ {COUT_DEMANDE} {t('FCFA')}</b>{t(', pris sur le crédit DeepSeek (')}{dollars(ia.solde)}{t('). Hors quotas des écoles.')}</>}
         onConfirmer={(texte, fichiers) => {
           compterDemandePlateforme(COUT_DEMANDE);
           setIa(creditIA());

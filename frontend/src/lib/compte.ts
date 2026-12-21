@@ -121,8 +121,8 @@ export function masquerEmail(e: string) {
   const [u, dom] = e.split('@');
   return `${u.slice(0, 1)}${'•'.repeat(Math.max(3, Math.min(6, u.length - 1)))}@${dom}`;
 }
-export function masquerTel(t: string) {
-  const ch = t.replace(/\D/g, '');
+export function masquerTel(tv: string) {
+  const ch = tv.replace(/\D/g, '');
   return `+${ch.slice(0, 3)} ${ch.slice(3, 4)} •• •• ${ch.slice(-4, -2)} ${ch.slice(-2)}`;
 }
 export const connexionsRecentes = (c: Compte) => {
@@ -194,9 +194,9 @@ export function deconnecterAutres() {
 export function nouveauxCodes(): string[] {
   const c = lireCompte();
   const alea = () => {
-    const t = new Uint32Array(1);
-    crypto.getRandomValues(t);
-    return String(t[0] % 100000000).padStart(8, '0');
+    const tv = new Uint32Array(1);
+    crypto.getRandomValues(tv);
+    return String(tv[0] % 100000000).padStart(8, '0');
   };
   const codes = Array.from({ length: CODES_TOTAL }, () => alea()).map((x) => `${x.slice(0, 4)}-${x.slice(4)}`);
   c.double = { ...c.double, codesRestants: CODES_TOTAL, codesCreesLe: maintenant().toISOString() };

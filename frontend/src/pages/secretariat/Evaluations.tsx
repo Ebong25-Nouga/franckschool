@@ -12,6 +12,7 @@ import type { EleveS, Matiere, StatutReleve } from './donnees';
 import { aujourdhui, useSecretariat, visibles } from './store';
 import { MODE_API } from '@/lib/api';
 import { NotesBulletinsServeur } from './NotesServeur';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Notes et bulletins (décision du 28/11/2026)
@@ -110,7 +111,7 @@ function NotesBulletinsDemo({ direction = false }: { direction?: boolean }) {
     const prof = l.m.prof || 'l’enseignant';
     if (l.aRelancer.length) l.aRelancer.forEach((r) => r && modifier('releves', r.id, { relance: aujourdhui() }, { operation: 'Relance', module: 'Notes', element: `${prof} : ${l.m.nom}, ${c.nom}, séquence ${r.sequence}`, apres: `${r.notes}/${r.attendu} notes saisies` }));
     else journaliser({ operation: 'Relance', module: 'Notes', element: `${prof} : ${l.m.nom}, ${c.nom}, ${periode.label}` });
-    toast(`${prof} est relancé(e) par notification.`);
+    toast(t('{prof} est relancé(e) par notification.', { prof }));
   };
 
   /** Données d'un élève pour le bulletin trimestriel ; la mise en page vient du « Modèle de bulletin ». */
@@ -155,39 +156,39 @@ function NotesBulletinsDemo({ direction = false }: { direction?: boolean }) {
   return (
     <>
       {direction ? (
-        <Titre titre="Résultats et bulletins" texte="Les moyennes, rangs et mentions sont calculés automatiquement. Dès qu’une classe est entièrement validée, ses bulletins sont générés : vous les consultez, puis vous les publiez aux parents." />
+        <Titre titre={t('Résultats et bulletins')} texte={t('Les moyennes, rangs et mentions sont calculés automatiquement. Dès qu’une classe est entièrement validée, ses bulletins sont générés : vous les consultez, puis vous les publiez aux parents.')} />
       ) : (
-        <Titre titre="Notes et bulletins" texte="Suivez la saisie des notes de chaque classe et relancez les enseignants en retard. Les bulletins se génèrent tout seuls dès que la classe est entièrement validée." />
+        <Titre titre={t('Notes et bulletins')} texte={t('Suivez la saisie des notes de chaque classe et relancez les enseignants en retard. Les bulletins se génèrent tout seuls dès que la classe est entièrement validée.')} />
       )}
       {!direction && <DatesSaisieNotes className="mb-6" />}
 
-      <div role="tablist" aria-label="Période" className="mb-5 inline-flex max-w-full flex-wrap gap-0.5 rounded-[11px] bg-papier-2 p-1">
+      <div role="tablist" aria-label={t('Période')} className="mb-5 inline-flex max-w-full flex-wrap gap-0.5 rounded-[11px] bg-papier-2 p-1">
         {PERIODES.map((p) => (
           <button key={p.label} role="tab" aria-selected={p === periode} onClick={() => (setPeriode(p), setOuverte(null))} className={cn('min-h-9 cursor-pointer rounded-lg px-3 text-[13px] font-semibold transition-colors', p === periode ? 'bg-white text-encre shadow-feuille' : 'text-encre-doux hover:text-encre')}>
-            {p.label}
+            {t(p.label)}
           </button>
         ))}
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Chiffre label="Classes en attente de notes" valeur={String(compteurs.attente)} icone={BellRing} ton="feutre" />
-        <Chiffre label={direction ? 'Bulletins générés, à publier' : 'Bulletins générés, à publier par la direction'} valeur={String(compteurs.generes)} icone={FileBadge2} />
-        <Chiffre label="Publiés aux parents" valeur={String(compteurs.publies)} icone={Send} ton="valide" />
+        <Chiffre label={t('Classes en attente de notes')} valeur={String(compteurs.attente)} icone={BellRing} ton="feutre" />
+        <Chiffre label={direction ? t('Bulletins générés, à publier') : t('Bulletins générés, à publier par la direction')} valeur={String(compteurs.generes)} icone={FileBadge2} />
+        <Chiffre label={t('Publiés aux parents')} valeur={String(compteurs.publies)} icone={Send} ton="valide" />
       </div>
 
-      {futur && <div className="mb-5"><Note>Cette période n’a pas encore commencé : aucune note n’est saisie.</Note></div>}
+      {futur && <div className="mb-5"><Note>{t('Cette période n’a pas encore commencé : aucune note n’est saisie.')}</Note></div>}
 
       <section className="rounded-[22px] bg-white shadow-feuille">
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[960px] text-left text-sm">
-            <caption className="sr-only">État des notes et des bulletins par classe, {periode.label}</caption>
+            <caption className="sr-only">{t('État des notes et des bulletins par classe,')} {t(periode.label)}</caption>
             <thead>
               <tr className="border-b border-papier-ligne/80 bg-papier/60 text-xs font-semibold text-encre-doux">
-                <th scope="col" className="px-5 py-2.5 pl-6">Classe</th>
-                <th scope="col" className="w-60 px-5 py-2.5">Notes validées</th>
-                <th scope="col" className="px-5 py-2.5">Moyenne générale de la classe</th>
-                <th scope="col" className="px-5 py-2.5">État</th>
-                <th scope="col" className="px-5 py-2.5 pr-6 text-right">Action</th>
+                <th scope="col" className="px-5 py-2.5 pl-6">{t('Classe')}</th>
+                <th scope="col" className="w-60 px-5 py-2.5">{t('Notes validées')}</th>
+                <th scope="col" className="px-5 py-2.5">{t('Moyenne générale de la classe')}</th>
+                <th scope="col" className="px-5 py-2.5">{t('État')}</th>
+                <th scope="col" className="px-5 py-2.5 pr-6 text-right">{t('Action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-papier-ligne/70">
@@ -200,30 +201,30 @@ function NotesBulletinsDemo({ direction = false }: { direction?: boolean }) {
                       <td className="px-5 py-3.5 pl-6">
                         <button className="flex cursor-pointer items-center gap-1.5 text-[15px] font-bold" aria-expanded={ouvert}>
                           {ouvert ? <ChevronDown className="size-4 text-brand-700" aria-hidden /> : <ChevronRight className="size-4 text-encre-pale" aria-hidden />}
-                          {c.nom}
+                          {t(c.nom)}
                         </button>
                       </td>
                       <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Notes validées en ${c.nom}`}>
+                        <div className="flex items-center gap-2.5" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t('Notes validées en {nom}', { nom: c.nom })}>
                           <div className="h-[6px] flex-1 overflow-hidden rounded-full bg-papier-2"><div className={cn('h-full rounded-full', pct >= 100 ? 'bg-valide' : pct >= 50 ? 'bg-brand-600' : 'bg-orange')} style={{ width: `${Math.max(pct, 3)}%` }} /></div>
                           <span className="w-10 text-right text-xs font-bold chiffres">{pct} %</span>
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
-                        {c.moyGenerale === null ? <span className="text-encre-pale">—</span> : c.pret ? <Grade value={Math.round(c.moyGenerale * 100) / 100} size="sm" /> : <span className="text-[13px] text-encre-doux">Provisoire : <span className="chiffres">{note(c.moyGenerale)}</span></span>}
+                        {c.moyGenerale === null ? <span className="text-encre-pale">—</span> : c.pret ? <Grade value={Math.round(c.moyGenerale * 100) / 100} size="sm" /> : <span className="text-[13px] text-encre-doux">{t('Provisoire :')} <span className="chiffres">{note(c.moyGenerale)}</span></span>}
                       </td>
                       <td className="px-5 py-3.5">
                         {c.bulletin ? (
-                          <Pill tone={c.bulletin.statut === 'publie' ? 'valide' : 'encre'}>{c.bulletin.statut === 'publie' ? 'Publiés aux parents' : direction ? 'Générés · à publier' : 'Générés · à publier par la direction'}</Pill>
+                          <Pill tone={c.bulletin.statut === 'publie' ? 'valide' : 'encre'}>{c.bulletin.statut === 'publie' ? t('Publiés aux parents') : direction ? t('Générés · à publier') : t('Générés · à publier par la direction')}</Pill>
                         ) : (
-                          <Pill tone="feutre">{c.enAttente} matière{c.enAttente > 1 ? 's' : ''} en attente</Pill>
+                          <Pill tone="feutre">{c.enAttente} {t('matière')}{c.enAttente > 1 ? 's' : ''} {t('en attente')}</Pill>
                         )}
                       </td>
                       <td className="px-5 py-3.5 pr-6 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-2">
-                          {c.bulletin && peut('bulletins') && <Button size="sm" variant="secondary" icon={Printer} onClick={() => imprimerClasse(c)}>Imprimer</Button>}
-                          {direction && c.bulletin?.statut === 'genere' && <Button size="sm" icon={Send} onClick={() => setPublier(c.nom)}>Publier aux parents</Button>}
-                          {!c.pret && <Button size="sm" variant="secondary" onClick={() => setOuverte(ouvert ? null : c.nom)}>{ouvert ? 'Masquer le détail' : 'Voir le détail'}</Button>}
+                          {c.bulletin && peut('bulletins') && <Button size="sm" variant="secondary" icon={Printer} onClick={() => imprimerClasse(c)}>{t('Imprimer')}</Button>}
+                          {direction && c.bulletin?.statut === 'genere' && <Button size="sm" icon={Send} onClick={() => setPublier(c.nom)}>{t('Publier aux parents')}</Button>}
+                          {!c.pret && <Button size="sm" variant="secondary" onClick={() => setOuverte(ouvert ? null : c.nom)}>{ouvert ? t('Masquer le détail') : t('Voir le détail')}</Button>}
                         </div>
                       </td>
                     </tr>
@@ -242,11 +243,11 @@ function NotesBulletinsDemo({ direction = false }: { direction?: boolean }) {
         </div>
       </section>
       {publier && (
-        <Modal title={`Publier les bulletins de la ${publier}`} lead={`${periode.label}. Les parents les verront dans leur espace, rubrique « Notes et bulletins ».`} onClose={() => setPublier(null)} footer={<><Button variant="secondary" onClick={() => setPublier(null)}>Annuler</Button><Button icon={Send} onClick={() => { etatBulletins(publier, periode.label, 'publie'); toast(`Bulletins de la ${publier} publiés aux parents.`); setPublier(null); }}>Publier</Button></>}>
-          <Note ton="feutre">Une fois publiés, les bulletins ne se modifient plus. Une erreur de note se corrige par une demande de correction à l’enseignant ; une nouvelle version sera alors générée.</Note>
+        <Modal title={t('Publier les bulletins de la {publier}', { publier })} lead={`${periode.label}. Les parents les verront dans leur espace, rubrique « Notes et bulletins ».`} onClose={() => setPublier(null)} footer={<><Button variant="secondary" onClick={() => setPublier(null)}>{t('Annuler')}</Button><Button icon={Send} onClick={() => { etatBulletins(publier, periode.label, 'publie'); toast(t('Bulletins de la {publier} publiés aux parents.', { publier })); setPublier(null); }}>{t('Publier')}</Button></>}>
+          <Note ton="feutre">{t('Une fois publiés, les bulletins ne se modifient plus. Une erreur de note se corrige par une demande de correction à l’enseignant ; une nouvelle version sera alors générée.')}</Note>
         </Modal>
       )}
-      <p className="mt-4 text-[13px] text-encre-doux">Les bulletins sont calculés et générés automatiquement par Franck School dès que l’administrateur a validé toutes les notes de la classe pour la période. La publication aux parents est faite par la direction.</p>
+      <p className="mt-4 text-[13px] text-encre-doux">{t('Les bulletins sont calculés et générés automatiquement par Franck School dès que l’administrateur a validé toutes les notes de la classe pour la période. La publication aux parents est faite par la direction.')}</p>
 
     </>
   );
@@ -264,11 +265,11 @@ function Detail({ c, periode, peutRelancer, onRelancer, onBulletin }: {
   return (
     <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-papier-ligne">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-papier-ligne/70 px-4 py-3">
-        <p className="text-sm font-bold">{c.nom} · {periode.label}{c.pret && c.classement.length > 0 && <span className="ml-2 font-normal text-encre-doux">· moyenne la plus haute {note(c.classement[0].moyenne)} · la plus basse {note(c.classement[c.classement.length - 1].moyenne)}</span>}</p>
+        <p className="text-sm font-bold">{t(c.nom)} · {t(periode.label)}{c.pret && c.classement.length > 0 && <span className="ml-2 font-normal text-encre-doux">{t('· moyenne la plus haute')} {note(c.classement[0].moyenne)} {t('· la plus basse')} {note(c.classement[c.classement.length - 1].moyenne)}</span>}</p>
         {c.pret && (
           <div className="inline-flex rounded-lg bg-papier-2 p-0.5">
             {(['matieres', 'classement'] as const).map((v) => (
-              <button key={v} onClick={() => setVue(v)} className={cn('min-h-8 cursor-pointer rounded-md px-3 text-[13px] font-semibold', vue === v ? 'bg-white shadow-feuille' : 'text-encre-doux')}>{v === 'matieres' ? 'Par matière' : 'Classement des élèves'}</button>
+              <button key={v} onClick={() => setVue(v)} className={cn('min-h-8 cursor-pointer rounded-md px-3 text-[13px] font-semibold', vue === v ? 'bg-white shadow-feuille' : 'text-encre-doux')}>{v === 'matieres' ? t('Par matière') : t('Classement des élèves')}</button>
             ))}
           </div>
         )}
@@ -277,44 +278,44 @@ function Detail({ c, periode, peutRelancer, onRelancer, onBulletin }: {
         <table className="w-full text-[13.5px]">
           <thead>
             <tr className="bg-papier/60 text-left text-xs font-semibold text-encre-doux">
-              <th className="px-4 py-2.5">Matière</th><th className="px-4 py-2.5">Enseignant</th><th className="px-4 py-2.5">Évaluations</th><th className="px-4 py-2.5">Moyenne de la classe dans la matière</th><th className="px-4 py-2.5">État</th><th className="px-4 py-2.5"><span className="sr-only">Action</span></th>
+              <th className="px-4 py-2.5">{t('Matière')}</th><th className="px-4 py-2.5">{t('Enseignant')}</th><th className="px-4 py-2.5">{t('Évaluations')}</th><th className="px-4 py-2.5">{t('Moyenne de la classe dans la matière')}</th><th className="px-4 py-2.5">{t('État')}</th><th className="px-4 py-2.5"><span className="sr-only">{t('Action')}</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-papier-ligne/70">
             {c.lignes.map((l) => (
               <tr key={l.m.id}>
                 <td className="px-4 py-3 font-semibold">
-                  {l.m.nom} <span className="font-normal text-encre-pale">· coef {l.m.coef}</span>
-                  {l.zerosAuto.length > 0 && <p className="mt-0.5 text-xs font-normal text-stylo">0 automatique : {l.zerosAuto.map(nomEleve).join(', ')}</p>}
+                  {t(l.m.nom)} <span className="font-normal text-encre-pale">{t('· coef')} {l.m.coef}</span>
+                  {l.zerosAuto.length > 0 && <p className="mt-0.5 text-xs font-normal text-stylo">{t('0 automatique :')} {l.zerosAuto.map(nomEleve).join(', ')}</p>}
                 </td>
-                <td className="px-4 py-3">{l.m.prof || <span className="text-stylo">À attribuer</span>}</td>
+                <td className="px-4 py-3">{t(l.m.prof) || <span className="text-stylo">{t('À attribuer')}</span>}</td>
                 <td className="px-4 py-3 text-encre-doux">{l.evaluations.length ? l.evaluations.join(' + ') : '—'}</td>
                 <td className="px-4 py-3">{l.statut === 'validee' || l.statut === 'soumise' ? <Grade value={Math.round(c.moyMatiere(l.m) * 100) / 100} size="sm" /> : <span className="text-encre-pale">—</span>}</td>
-                <td className="px-4 py-3"><Pill tone={tonStatut[l.statut]}>{libStatut[l.statut]}{l.statut === 'brouillon' ? ` · ${l.envoyees}/${l.attendu} envoyées` : ''}</Pill></td>
+                <td className="px-4 py-3"><Pill tone={tonStatut[l.statut]}>{t(libStatut[l.statut])}{l.statut === 'brouillon' ? t(' · {envoyees}/{attendu} envoyées', { envoyees: l.envoyees, attendu: l.attendu }) : ''}</Pill></td>
                 <td className="px-4 py-3 text-right">
-                  {l.statut === 'soumise' && <span className="text-xs text-encre-doux">Chez l’administrateur</span>}
-                  {(l.statut === 'brouillon' || l.statut === 'non_commencee' || l.statut === 'correction') && peutRelancer && (l.relance ? <span className="text-xs text-encre-doux">Relancé le {dateFr(l.relance)}</span> : <Button size="sm" variant="secondary" icon={BellRing} onClick={() => onRelancer(l)}>Relancer</Button>)}
+                  {l.statut === 'soumise' && <span className="text-xs text-encre-doux">{t('Chez l’administrateur')}</span>}
+                  {(l.statut === 'brouillon' || l.statut === 'non_commencee' || l.statut === 'correction') && peutRelancer && (l.relance ? <span className="text-xs text-encre-doux">{t('Relancé le')} {dateFr(l.relance)}</span> : <Button size="sm" variant="secondary" icon={BellRing} onClick={() => onRelancer(l)}>{t('Relancer')}</Button>)}
                 </td>
               </tr>
             ))}
-            {c.lignes.length === 0 && <tr><td colSpan={6} className="px-4 py-6 text-center text-encre-doux">Cette classe n’a pas encore de matière.</td></tr>}
+            {c.lignes.length === 0 && <tr><td colSpan={6} className="px-4 py-6 text-center text-encre-doux">{t('Cette classe n’a pas encore de matière.')}</td></tr>}
           </tbody>
         </table>
       ) : (
         <table className="w-full text-[13.5px]">
           <thead>
             <tr className="bg-papier/60 text-left text-xs font-semibold text-encre-doux">
-              <th className="px-4 py-2.5 text-center">Rang</th><th className="px-4 py-2.5">Élève</th><th className="px-4 py-2.5">Moyenne</th><th className="px-4 py-2.5">Mention</th><th className="px-4 py-2.5"><span className="sr-only">Bulletin</span></th>
+              <th className="px-4 py-2.5 text-center">{t('Rang')}</th><th className="px-4 py-2.5">{t('Élève')}</th><th className="px-4 py-2.5">{t('Moyenne')}</th><th className="px-4 py-2.5">{t('Mention')}</th><th className="px-4 py-2.5"><span className="sr-only">{t('Bulletin')}</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-papier-ligne/70">
             {c.classement.map((l) => (
               <tr key={l.e.id}>
                 <td className="px-4 py-3 text-center font-display text-[16px] font-bold chiffres">{l.rang}</td>
-                <td className="px-4 py-3 font-semibold">{nomEleve(l.e)} <span className="font-normal text-encre-pale">· {l.e.matricule}</span></td>
+                <td className="px-4 py-3 font-semibold">{nomEleve(l.e)} <span className="font-normal text-encre-pale">· {t(l.e.matricule)}</span></td>
                 <td className="px-4 py-3"><Grade value={Math.round(l.moyenne * 100) / 100} size="sm" /></td>
                 <td className="px-4 py-3">{appreciation(l.moyenne)}</td>
-                <td className="px-4 py-3 text-right">{c.bulletin ? <Button size="sm" variant="quiet" icon={Printer} onClick={() => onBulletin(l)}>Bulletin</Button> : <span className="text-xs text-encre-pale">Générez d’abord les bulletins</span>}</td>
+                <td className="px-4 py-3 text-right">{c.bulletin ? <Button size="sm" variant="quiet" icon={Printer} onClick={() => onBulletin(l)}>{t('Bulletin')}</Button> : <span className="text-xs text-encre-pale">{t('Générez d’abord les bulletins')}</span>}</td>
               </tr>
             ))}
           </tbody>

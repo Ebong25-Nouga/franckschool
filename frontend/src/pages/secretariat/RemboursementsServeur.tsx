@@ -11,6 +11,7 @@ import { Button, EmptyState, Modal, Pill, SearchInput, Table, Td, useToast } fro
 import { api, ecole, ErreurApi } from '@/lib/api';
 import { fcfa } from '@/lib/caisseServeur';
 import { Champ, dateHeureFr, Liste, Saisie, useDroit, Zone } from './commun';
+import { t } from '@/lib/langue';
 
 type Statut = 'en_attente' | 'approuvee' | 'refusee' | 'executee';
 
@@ -88,33 +89,33 @@ export function RemboursementsServeur() {
 
   return (
     <>
-      <Titre titre="Remboursements" texte="La secrétaire fait la demande, l’administration décide, puis la caisse remet l’argent approuvé." action={peutDemander ? <Button icon={Plus} onClick={() => setNouvelle(true)}>Nouvelle demande</Button> : undefined} />
+      <Titre titre={t('Remboursements')} texte={t('La secrétaire fait la demande, l’administration décide, puis la caisse remet l’argent approuvé.')} action={peutDemander ? <Button icon={Plus} onClick={() => setNouvelle(true)}>{t('Nouvelle demande')}</Button> : undefined} />
       <ol className="mb-6 grid gap-3 sm:grid-cols-3">
-        {[['1', 'Demande', 'Avec un motif'], ['2', 'Décision', 'L’administration approuve ou refuse'], ['3', 'Exécution', 'La caisse remet l’argent']].map(([n, t, x]) => (
-          <li key={n} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-feuille"><span className="grid size-9 place-items-center rounded-xl bg-brand-700 font-bold text-white">{n}</span><span><b className="block text-sm">{t}</b><span className="text-[13px] text-encre-doux">{x}</span></span></li>
+        {[['1', 'Demande', 'Avec un motif'], ['2', 'Décision', 'L’administration approuve ou refuse'], ['3', 'Exécution', 'La caisse remet l’argent']].map(([n, tv, x]) => (
+          <li key={n} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-feuille"><span className="grid size-9 place-items-center rounded-xl bg-brand-700 font-bold text-white">{t(n)}</span><span><b className="block text-sm">{t(tv)}</b><span className="text-[13px] text-encre-doux">{t(x)}</span></span></li>
         ))}
       </ol>
-      {erreur && <p role="alert" className="mb-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{erreur}</p>}
+      {erreur && <p role="alert" className="mb-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{t(erreur)}</p>}
       <section className="rounded-[22px] bg-white shadow-feuille">
-        {demandes === null ? <p role="status" className="p-6 text-sm text-encre-doux">{erreur ? '—' : 'Chargement…'}</p> : demandes.length === 0 ? <EmptyState icon={Undo2} title="Aucune demande" text="Aucune demande de remboursement pour le moment." /> : (
+        {demandes === null ? <p role="status" className="p-6 text-sm text-encre-doux">{erreur ? '—' : t('Chargement…')}</p> : demandes.length === 0 ? <EmptyState icon={Undo2} title={t('Aucune demande')} text="Aucune demande de remboursement pour le moment." /> : (
           <Table caption="Demandes de remboursement" head={['Élève', 'Montant', 'Motif et décision', 'Demande', 'Statut', { label: 'Action', sr: true }]} minWidth={940}>
             {demandes.map((d) => (
               <tr key={d.id}>
-                <Td className="font-semibold">{d.eleve}<p className="text-xs font-normal text-encre-doux">{d.classe} · paiement {d.paiement.transaction} ({fcfa(d.paiement.montant)})</p></Td>
+                <Td className="font-semibold">{t(d.eleve)}<p className="text-xs font-normal text-encre-doux">{t(d.classe)} {t('· paiement')} {t(d.paiement.transaction)} ({fcfa(d.paiement.montant)})</p></Td>
                 <Td className="whitespace-nowrap font-semibold chiffres">{fcfa(d.montant)}</Td>
                 <Td className="max-w-72">
-                  <p className="line-clamp-2">{d.motif}</p>
-                  {d.decision?.commentaire && <p className="mt-1 text-xs text-encre-doux">{d.decision.par ?? 'Administration'} : « {d.decision.commentaire} »</p>}
+                  <p className="line-clamp-2">{t(d.motif)}</p>
+                  {d.decision?.commentaire && <p className="mt-1 text-xs text-encre-doux">{d.decision.par ?? t('Administration')} : « {t(d.decision.commentaire)} »</p>}
                   {d.execution && <p className="mt-1 text-xs text-valide">{d.execution.transaction} · {d.execution.mode}{d.execution.reference ? ` (${d.execution.reference})` : ''}</p>}
                 </Td>
-                <Td className="text-[13px]">{dateHeureFr(d.date)}<p className="text-encre-doux">{d.demandee_par}</p></Td>
-                <Td><Pill tone={tons[d.statut]}>{libelles[d.statut]}</Pill></Td>
+                <Td className="text-[13px]">{dateHeureFr(d.date)}<p className="text-encre-doux">{t(d.demandee_par)}</p></Td>
+                <Td><Pill tone={tons[d.statut]}>{t(libelles[d.statut])}</Pill></Td>
                 <Td className="text-right">
-                  {peutDemander && d.statut === 'approuvee' && <Button size="sm" icon={Wallet} onClick={() => setExecuter(d)}>Exécuter</Button>}
+                  {peutDemander && d.statut === 'approuvee' && <Button size="sm" icon={Wallet} onClick={() => setExecuter(d)}>{t('Exécuter')}</Button>}
                   {peutDecider && d.statut === 'en_attente' && (
                     <div className="flex justify-end gap-2">
-                      <Button size="sm" variant="secondary" onClick={() => setDecider({ d, approuver: false })}>Refuser</Button>
-                      <Button size="sm" onClick={() => setDecider({ d, approuver: true })}>Approuver</Button>
+                      <Button size="sm" variant="secondary" onClick={() => setDecider({ d, approuver: false })}>{t('Refuser')}</Button>
+                      <Button size="sm" onClick={() => setDecider({ d, approuver: true })}>{t('Approuver')}</Button>
                     </div>
                   )}
                 </Td>
@@ -123,9 +124,9 @@ export function RemboursementsServeur() {
           </Table>
         )}
       </section>
-      {nouvelle && <NouvelleDemande onClose={() => setNouvelle(false)} onFaite={() => (toast('Demande envoyée à l’administration.'), relire())} />}
-      {decider && <Decision {...decider} onClose={() => setDecider(null)} onFaite={(texte) => (toast(texte), relire())} />}
-      {executer && <Execution demande={executer} onClose={() => setExecuter(null)} onFaite={(numero) => (toast(numero ? `Remboursement ${numero} enregistré.` : 'Remboursement enregistré.'), relire())} />}
+      {nouvelle && <NouvelleDemande onClose={() => setNouvelle(false)} onFaite={() => (toast(t('Demande envoyée à l’administration.')), relire())} />}
+      {decider && <Decision {...decider} onClose={() => setDecider(null)} onFaite={(texte) => (toast(t(texte)), relire())} />}
+      {executer && <Execution demande={executer} onClose={() => setExecuter(null)} onFaite={(numero) => (toast(numero ? t('Remboursement {numero} enregistré.', { numero }) : t('Remboursement enregistré.')), relire())} />}
     </>
   );
 }
@@ -166,8 +167,8 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
     if (eleve) return;
     let annule = false;
     const minuteur = setTimeout(() => {
-      const t = q.trim();
-      api<{ data: EleveTrouve[] }>(ecole(`/caisse/eleves?tous=1${t ? `&recherche=${encodeURIComponent(t)}` : ''}`))
+      const tv = q.trim();
+      api<{ data: EleveTrouve[] }>(ecole(`/caisse/eleves?tous=1${tv ? `&recherche=${encodeURIComponent(tv)}` : ''}`))
         .then((r) => {
           if (annule) return;
           setEleves(r.data);
@@ -229,29 +230,29 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
       if (e instanceof ErreurApi) {
         setChamps(e.champs);
         const autres = Object.entries(e.champs).filter(([k]) => !(k in erreurs));
-        setErreur(autres.length ? autres[0][1][0] : Object.keys(e.champs).length ? '' : e.premier);
-      } else setErreur('La demande n’a pas pu être envoyée.');
+        setErreur(autres.length ? t(autres[0][1][0]) : Object.keys(e.champs).length ? '' : t(e.premier));
+      } else setErreur(t('La demande n’a pas pu être envoyée.'));
     }
   });
 
   return (
-    <Modal title="Demander un remboursement" lead="La demande sera envoyée à l’administration pour décision." onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => void envoyer()} disabled={envoi}>{envoi ? 'Envoi…' : 'Envoyer la demande'}</Button></>}>
+    <Modal title={t('Demander un remboursement')} lead="La demande sera envoyée à l’administration pour décision." onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button onClick={() => void envoyer()} disabled={envoi}>{envoi ? t('Envoi…') : t('Envoyer la demande')}</Button></>}>
       <div className="space-y-4">
-        {erreur && <p role="alert" className="rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{erreur}</p>}
+        {erreur && <p role="alert" className="rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{t(erreur)}</p>}
         {eleve ? (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-papier px-4 py-3 text-sm">
-            <span><b>{nomComplet(eleve.eleve)}</b><span className="block text-xs text-encre-doux">{eleve.classe.nom} · {eleve.eleve.matricule}</span></span>
-            <Button size="sm" variant="secondary" onClick={() => (setEleve(null), setPaiements(null), setPaiementId(''))}>Changer</Button>
+            <span><b>{nomComplet(eleve.eleve)}</b><span className="block text-xs text-encre-doux">{t(eleve.classe.nom)} · {t(eleve.eleve.matricule)}</span></span>
+            <Button size="sm" variant="secondary" onClick={() => (setEleve(null), setPaiements(null), setPaiementId(''))}>{t('Changer')}</Button>
           </div>
         ) : (
           <div className="space-y-3">
-            <SearchInput value={q} onChange={setQ} label="Élève" placeholder="Nom, prénom ou matricule" />
+            <SearchInput value={q} onChange={setQ} label={t('Élève')} placeholder={t('Nom, prénom ou matricule')} />
             <ul className="max-h-56 divide-y divide-papier-2 overflow-y-auto rounded-xl border border-papier-2">
-              {eleves.length === 0 && <li className="p-3 text-sm text-encre-doux">Aucun élève trouvé.</li>}
+              {eleves.length === 0 && <li className="p-3 text-sm text-encre-doux">{t('Aucun élève trouvé.')}</li>}
               {eleves.map((e) => (
                 <li key={e.inscription_id}>
                   <button type="button" onClick={() => setEleve(e)} className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-papier">
-                    <span><b>{nomComplet(e.eleve)}</b><span className="block text-xs text-encre-doux">{e.classe.nom} · {e.eleve.matricule}</span></span>
+                    <span><b>{nomComplet(e.eleve)}</b><span className="block text-xs text-encre-doux">{t(e.classe.nom)} · {t(e.eleve.matricule)}</span></span>
                   </button>
                 </li>
               ))}
@@ -259,13 +260,13 @@ function NouvelleDemande({ onClose, onFaite }: { onClose: () => void; onFaite: (
             {err('eleve') && <p className="text-[13px] font-medium text-stylo">{err('eleve')}</p>}
           </div>
         )}
-        {eleve && (liste === null ? <p role="status" className="text-sm text-encre-doux">{echecPaiements ? 'Paiements non chargés : cliquez sur « Changer » puis choisissez à nouveau l’élève.' : 'Chargement des paiements…'}</p> : (
-          <Champ label="Paiement concerné" erreur={err('paiement_id')}>
+        {eleve && (liste === null ? <p role="status" className="text-sm text-encre-doux">{echecPaiements ? t('Paiements non chargés : cliquez sur « Changer » puis choisissez à nouveau l’élève.') : t('Chargement des paiements…')}</p> : (
+          <Champ label={t('Paiement concerné')} erreur={err('paiement_id')}>
             <Liste value={paiementId} onChange={(x) => (setPaiementId(x.target.value), setChamps({}))} options={possibles.length ? possibles.map((x) => ({ value: String(x.id), label: `${x.transaction} · payé ${fcfa(x.montant)} · ${x.mode} · ${x.date.slice(0, 10).split('-').reverse().join('/')} · on peut rendre ${fcfa(x.remboursable)}` })) : [{ value: '', label: 'Aucun paiement remboursable' }]} />
           </Champ>
         ))}
-        <Champ label="Montant à rendre (FCFA)" erreur={err('montant')} aide={p ? `Au plus ${fcfa(p.remboursable)}.` : undefined}><Saisie inputMode="numeric" value={somme} onChange={(x) => (setSomme(x.target.value.replace(/[^\d\s]/g, '')), setChamps({}))} /></Champ>
-        <Champ label="Motif" erreur={err('motif')}><Zone value={motif} onChange={(x) => (setMotif(x.target.value), setChamps({}))} placeholder="Exemple : départ de l’élève en cours d’année" /></Champ>
+        <Champ label={t('Montant à rendre (FCFA)')} erreur={err('montant')} aide={p ? t('Au plus {v1}.', { v1: fcfa(p.remboursable) }) : undefined}><Saisie inputMode="numeric" value={somme} onChange={(x) => (setSomme(x.target.value.replace(/[^\d\s]/g, '')), setChamps({}))} /></Champ>
+        <Champ label={t('Motif')} erreur={err('motif')}><Zone value={motif} onChange={(x) => (setMotif(x.target.value), setChamps({}))} placeholder={t('Exemple : départ de l’élève en cours d’année')} /></Champ>
       </div>
     </Modal>
   );
@@ -292,10 +293,10 @@ function Decision({ d, approuver, onClose, onFaite }: { d: Demande; approuver: b
   });
 
   return (
-    <Modal title={approuver ? 'Approuver le remboursement' : 'Refuser le remboursement'} lead={`${fcfa(d.montant)} pour ${d.eleve} — motif : ${d.motif}`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button variant={approuver ? 'primary' : 'danger'} onClick={() => void valider()} disabled={envoi}>{envoi ? 'Envoi…' : approuver ? 'Approuver' : 'Refuser'}</Button></>}>
-      {erreur && <p role="alert" className="mb-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{erreur}</p>}
-      <Champ label="Commentaire (obligatoire)" erreur={essai && !ok && 'Écrivez un commentaire (3 caractères au moins).'} aide="Le commentaire est enregistré dans le journal avec votre nom.">
-        <Zone value={commentaire} onChange={(e) => setCommentaire(e.target.value)} placeholder={approuver ? 'Exemple : accord du directeur' : 'Exemple : frais non remboursables après le 1er trimestre'} />
+    <Modal title={approuver ? t('Approuver le remboursement') : t('Refuser le remboursement')} lead={`${fcfa(d.montant)} pour ${d.eleve} — motif : ${d.motif}`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button variant={approuver ? 'primary' : 'danger'} onClick={() => void valider()} disabled={envoi}>{envoi ? t('Envoi…') : approuver ? t('Approuver') : t('Refuser')}</Button></>}>
+      {erreur && <p role="alert" className="mb-4 rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{t(erreur)}</p>}
+      <Champ label={t('Commentaire (obligatoire)')} erreur={essai && !ok && 'Écrivez un commentaire (3 caractères au moins).'} aide={t('Le commentaire est enregistré dans le journal avec votre nom.')}>
+        <Zone value={commentaire} onChange={(e) => setCommentaire(e.target.value)} placeholder={approuver ? t('Exemple : accord du directeur') : t('Exemple : frais non remboursables après le 1er trimestre')} />
       </Champ>
     </Modal>
   );
@@ -343,22 +344,22 @@ function Execution({ demande, onClose, onFaite }: { demande: Demande; onClose: (
     } catch (e) {
       if (e instanceof ErreurApi) {
         setChamps(e.champs);
-        setErreur(e.champs.reference_externe && choisi.reference_obligatoire ? '' : e.premier);
-      } else setErreur('Le remboursement n’a pas pu être enregistré.');
+        setErreur(e.champs.reference_externe && choisi.reference_obligatoire ? '' : t(e.premier));
+      } else setErreur(t('Le remboursement n’a pas pu être enregistré.'));
     }
   });
 
   return (
-    <Modal title="Remettre l’argent" lead={`${fcfa(demande.montant)} à remettre pour ${demande.eleve}.`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>Annuler</Button><Button onClick={() => void confirmer()} disabled={envoi || !choisi}>{envoi ? 'Envoi…' : 'Confirmer la remise'}</Button></>}>
+    <Modal title={t('Remettre l’argent')} lead={`${fcfa(demande.montant)} à remettre pour ${demande.eleve}.`} onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button onClick={() => void confirmer()} disabled={envoi || !choisi}>{envoi ? t('Envoi…') : t('Confirmer la remise')}</Button></>}>
       <div className="space-y-4">
-        {erreur && <p role="alert" className="rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{erreur}</p>}
-        <Champ label="Mode de remise"><Liste value={mode} onChange={(e) => setMode(e.target.value)} options={modes.map((m) => ({ value: m.code, label: m.libelle }))} /></Champ>
+        {erreur && <p role="alert" className="rounded-xl bg-stylo-50 px-4 py-3 text-sm text-stylo">{t(erreur)}</p>}
+        <Champ label={t('Mode de remise')}><Liste value={mode} onChange={(e) => setMode(e.target.value)} options={modes.map((m) => ({ value: m.code, label: m.libelle }))} /></Champ>
         {choisi?.reference_obligatoire && (
-          <Champ label="Référence de l’opération" erreur={(essai && manqueReference && 'La référence est obligatoire.') || champs.reference_externe?.[0]}>
-            <Saisie value={reference} onChange={(e) => (setReference(e.target.value), setChamps({}))} placeholder="Exemple : MP2610.1234" />
+          <Champ label={t('Référence de l’opération')} erreur={(essai && manqueReference && 'La référence est obligatoire.') || champs.reference_externe?.[0]}>
+            <Saisie value={reference} onChange={(e) => (setReference(e.target.value), setChamps({}))} placeholder={t('Exemple : MP2610.1234')} />
           </Champ>
         )}
-        {demande.decision && <p className="text-sm text-encre-doux">Approuvé par {demande.decision.par ?? 'l’administration'} : « {demande.decision.commentaire} »</p>}
+        {demande.decision && <p className="text-sm text-encre-doux">{t('Approuvé par')} {demande.decision.par ?? t('l’administration')} : « {demande.decision.commentaire} »</p>}
       </div>
     </Modal>
   );

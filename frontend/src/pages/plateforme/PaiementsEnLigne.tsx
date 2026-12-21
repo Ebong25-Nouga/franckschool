@@ -11,21 +11,22 @@ import { Button, EmptyState, Modal, PageHeader, Panel, PanelHead, Pill, Table, T
 import { ErreurApi } from '../../lib/api';
 import { changerPauseEcole, changerPauseToutes, ecolesEnLigne, type EcoleEnLigne } from '../../lib/paiementEnLigneServeur';
 import { Note } from '../secretariat/commun';
+import { t } from '@/lib/langue';
 
 const erreur = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
 const depuis = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function Etat({ e }: { e: EcoleEnLigne }) {
-  if (e.bloque) return <Pill tone="stylo">En pause</Pill>;
-  if (!e.configure) return <Pill tone="neutre">Pas de clés</Pill>;
-  return <Pill tone="valide">Ouvert aux parents</Pill>;
+  if (e.bloque) return <Pill tone="stylo">{t('En pause')}</Pill>;
+  if (!e.configure) return <Pill tone="neutre">{t('Pas de clés')}</Pill>;
+  return <Pill tone="valide">{t('Ouvert aux parents')}</Pill>;
 }
 
 function Compteur({ nombre, texte, couleur }: { nombre: number; texte: string; couleur: string }) {
   return (
     <li className="rounded-xl2 bg-white px-5 py-4 shadow-feuille">
       <span className={`block text-2xl font-bold ${couleur}`}>{nombre}</span>
-      <span className="text-sm text-encre-doux">{texte}</span>
+      <span className="text-sm text-encre-doux">{t(texte)}</span>
     </li>
   );
 }
@@ -52,7 +53,7 @@ export default function PaiementsEnLigne() {
     try {
       const maj = await changerPauseEcole(e.id, !e.bloque);
       setEcoles((l) => l?.map((x) => (x.id === maj.id ? maj : x)) ?? l);
-      toast(maj.bloque ? `Paiement en ligne de ${maj.nom} mis en pause.` : `Paiement en ligne de ${maj.nom} repris.`);
+      toast(maj.bloque ? t('Paiement en ligne de {nom} mis en pause.', { nom: maj.nom }) : t('Paiement en ligne de {nom} repris.', { nom: maj.nom }));
     } catch (err: unknown) {
       toast(erreur(err, 'Le changement a échoué.'));
     } finally {
@@ -66,7 +67,7 @@ export default function PaiementsEnLigne() {
     setEnvoi('tout');
     try {
       const { changees } = await changerPauseToutes(bloquer);
-      toast(changees === 0 ? 'Rien à changer.' : `${changees} école(s) ${bloquer ? 'mise(s) en pause' : 'reprise(s)'}.`);
+      toast(changees === 0 ? t('Rien à changer.') : t('{changees} école(s) {v2}.', { changees, v2: bloquer ? 'mise(s) en pause' : 'reprise(s)' }));
       // Recharge avant de rendre la main : une liste ancienne ne peut pas écraser un clic suivant.
       await ecolesEnLigne().then(
         (l) => { setEcoles(l); setProbleme(''); },
@@ -88,60 +89,60 @@ export default function PaiementsEnLigne() {
     <>
       <PageHeader
         kicker="Plateforme"
-        title="Paiement en ligne des écoles"
+        title={t('Paiement en ligne des écoles')}
         lead="Chaque école colle ses clés Nelsius dans ses Paramètres. Ici, vous pouvez mettre en pause une école, ou toutes, le temps d’un travail. Les clés ne sont jamais effacées."
         actions={
           <>
-            <Button variant="danger" icon={Pause} disabled={!ecoles || envoi !== null || enPause === ecoles.length} onClick={() => setConfirmer('bloquer')}>Tout mettre en pause</Button>
-            <Button variant="secondary" icon={Play} disabled={!ecoles || envoi !== null || enPause === 0} onClick={() => setConfirmer('debloquer')}>Tout reprendre</Button>
+            <Button variant="danger" icon={Pause} disabled={!ecoles || envoi !== null || enPause === ecoles.length} onClick={() => setConfirmer('bloquer')}>{t('Tout mettre en pause')}</Button>
+            <Button variant="secondary" icon={Play} disabled={!ecoles || envoi !== null || enPause === 0} onClick={() => setConfirmer('debloquer')}>{t('Tout reprendre')}</Button>
           </>
         }
       />
 
       {ecoles && (
-        <ul className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Résumé">
-          <Compteur nombre={ouvertes} texte="ouverte(s) aux parents" couleur="text-valide-700" />
-          <Compteur nombre={enPause} texte="en pause" couleur="text-stylo-700" />
-          <Compteur nombre={sansCles} texte="sans clés (paiement au secrétariat)" couleur="text-encre-doux" />
+        <ul className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label={t('Résumé')}>
+          <Compteur nombre={ouvertes} texte={t('ouverte(s) aux parents')} couleur="text-valide-700" />
+          <Compteur nombre={enPause} texte={t('en pause')} couleur="text-stylo-700" />
+          <Compteur nombre={sansCles} texte={t('sans clés (paiement au secrétariat)')} couleur="text-encre-doux" />
         </ul>
       )}
 
       <Panel>
-        <PanelHead title="Écoles" hint={ecoles ? `${ecoles.length} au total` : undefined} />
+        <PanelHead title={t('Écoles')} hint={ecoles ? `${ecoles.length} au total` : undefined} />
         {probleme && (
           <div role="alert" className="mx-6 mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-stylo-50 px-4 py-3 text-sm font-semibold text-stylo-700">
-            {probleme}
-            <Button size="sm" variant="ghost" onClick={() => setVersion((v) => v + 1)}>Réessayer</Button>
+            {t(probleme)}
+            <Button size="sm" variant="ghost" onClick={() => setVersion((v) => v + 1)}>{t('Réessayer')}</Button>
           </div>
         )}
         {!ecoles ? (
           !probleme && 
-<p role="status" className="px-6 pb-6 text-sm text-encre-doux">Chargement…</p>
+<p role="status" className="px-6 pb-6 text-sm text-encre-doux">{t('Chargement…')}</p>
         ) : ecoles.length === 0 ? (
-          <EmptyState icon={CreditCard} title="Aucune école" text="Aucune école n’est encore ouverte sur la plateforme." />
+          <EmptyState icon={CreditCard} title={t('Aucune école')} text="Aucune école n’est encore ouverte sur la plateforme." />
         ) : (
           <Table caption="Paiement en ligne par école" head={['École', 'Clés Nelsius', 'État', { label: 'Action', align: 'right' }]} minWidth={640}>
             {ecoles.map((e) => (
               <tr key={e.id} className="border-t border-papier-ligne">
-                <Td className="font-semibold">{e.nom}</Td>
+                <Td className="font-semibold">{t(e.nom)}</Td>
                 <Td>
                   {e.configure ? (
                     <span className="flex flex-wrap items-center gap-2">
-                      <Pill tone={e.mode === 'test' ? 'feutre' : 'encre'} dot={false}>{e.mode === 'test' ? 'Test' : 'Réel'}</Pill>
+                      <Pill tone={e.mode === 'test' ? 'feutre' : 'encre'} dot={false}>{e.mode === 'test' ? t('Test') : t('Réel')}</Pill>
                       <span className="text-encre-doux">…{e.fin_cle}</span>
                     </span>
                   ) : (
-                    <span className="text-encre-doux">Pas encore collées</span>
+                    <span className="text-encre-doux">{t('Pas encore collées')}</span>
                   )}
                 </Td>
                 <Td>
                   <Etat e={e} />
-                  {e.bloque && e.bloque_a && <span className="mt-1 block text-xs text-encre-doux">Depuis le {depuis(e.bloque_a)}</span>}
+                  {e.bloque && e.bloque_a && <span className="mt-1 block text-xs text-encre-doux">{t('Depuis le')} {depuis(e.bloque_a)}</span>}
                 </Td>
                 <Td>
                   <div className="flex justify-end">
-                    <Button size="sm" variant={e.bloque ? 'primary' : 'ghost'} icon={e.bloque ? Play : Pause} disabled={envoi !== null} onClick={() => void changerEcole(e)} aria-label={`${e.bloque ? 'Reprendre' : 'Mettre en pause'} le paiement en ligne de ${e.nom}`}>
-                      {e.bloque ? 'Reprendre' : 'Mettre en pause'}
+                    <Button size="sm" variant={e.bloque ? 'primary' : 'ghost'} icon={e.bloque ? Play : Pause} disabled={envoi !== null} onClick={() => void changerEcole(e)} aria-label={t('{v1} le paiement en ligne de {nom}', { v1: e.bloque ? 'Reprendre' : 'Mettre en pause', nom: e.nom })}>
+                      {e.bloque ? t('Reprendre') : t('Mettre en pause')}
                     </Button>
                   </div>
                 </Td>
@@ -153,27 +154,27 @@ export default function PaiementsEnLigne() {
 
       <div className="mt-6">
         <Note>
-          Pendant une pause, les parents voient « en pause, payez au secrétariat » et l’école voit « En pause par Franck School » : elle peut changer ses clés mais pas lever la pause. Un paiement commencé avant la pause est quand même enregistré, avec son reçu. Chaque pause et chaque reprise est notée dans le journal.
+          {t('Pendant une pause, les parents voient « en pause, payez au secrétariat » et l’école voit « En pause par Franck School » : elle peut changer ses clés mais pas lever la pause. Un paiement commencé avant la pause est quand même enregistré, avec son reçu. Chaque pause et chaque reprise est notée dans le journal.')}
         </Note>
       </div>
 
       {confirmer && (
         <Modal
-          title={confirmer === 'bloquer' ? 'Mettre en pause toutes les écoles ?' : 'Reprendre toutes les écoles ?'}
+          title={confirmer === 'bloquer' ? t('Mettre en pause toutes les écoles ?') : t('Reprendre toutes les écoles ?')}
           lead={confirmer === 'bloquer'
             ? 'Plus aucun parent ne pourra lancer un paiement en ligne, dans aucune école. Les clés restent enregistrées.'
             : 'Toutes les écoles en pause repartent, même celles mises en pause une par une. Celles qui ont des clés seront de nouveau ouvertes aux parents.'}
           onClose={() => setConfirmer(null)}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setConfirmer(null)}>Annuler</Button>
+              <Button variant="ghost" onClick={() => setConfirmer(null)}>{t('Annuler')}</Button>
               <Button variant={confirmer === 'bloquer' ? 'danger' : 'primary'} icon={confirmer === 'bloquer' ? Pause : Play} disabled={envoi !== null} onClick={() => void changerToutes()}>
-                {confirmer === 'bloquer' ? 'Tout mettre en pause' : 'Tout reprendre'}
+                {confirmer === 'bloquer' ? t('Tout mettre en pause') : t('Tout reprendre')}
               </Button>
             </>
           }
         >
-          <p className="text-sm text-encre-doux">Les paiements déjà faits et les reçus ne changent pas.</p>
+          <p className="text-sm text-encre-doux">{t('Les paiements déjà faits et les reçus ne changent pas.')}</p>
         </Modal>
       )}
     </>

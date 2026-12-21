@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Modal, PageHeader, Panel, PanelHead, Pill, Table, Td, useToast } from './kit';
 import { api, ErreurApi } from '../lib/api';
 import { useAuth, type Espace, type ProfilServeur } from '../auth';
+import { t } from '@/lib/langue';
 
 /**
  * « Mon compte » en mode serveur (lot 9d) : profil, mot de passe, dernières connexions,
@@ -71,21 +72,21 @@ export default function MonCompteServeur() {
 
   const changer = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.actuel || !form.mot_de_passe) return setErreur('Remplissez les trois champs.');
-    if (form.mot_de_passe !== form.mot_de_passe_confirmation) return setErreur('Les deux nouveaux ne sont pas identiques.');
+    if (!form.actuel || !form.mot_de_passe) return setErreur(t('Remplissez les trois champs.'));
+    if (form.mot_de_passe !== form.mot_de_passe_confirmation) return setErreur(t('Les deux nouveaux ne sont pas identiques.'));
     setEnvoi(true);
     setErreur('');
     try {
       const r = await api<{ message: string }>('/compte/mot-de-passe', 'PUT', form);
       setForm({ actuel: '', mot_de_passe: '', mot_de_passe_confirmation: '' });
-      toast(r.message);
+      toast(t(r.message));
       charger();
     } catch (x) {
       if (x instanceof ErreurApi && x.statut === 401) {
         window.location.assign(`${import.meta.env.BASE_URL}connexion`);
         return;
       }
-      setErreur(x instanceof ErreurApi ? x.premier : 'Changement impossible. Réessayez.');
+      setErreur(x instanceof ErreurApi ? t(x.premier) : t('Changement impossible. Réessayez.'));
     } finally {
       setEnvoi(false);
     }
@@ -98,7 +99,7 @@ export default function MonCompteServeur() {
       setCodes(r.data.codes);
       charger();
     } catch (x) {
-      toast(x instanceof ErreurApi ? x.premier : 'Action impossible. Réessayez.');
+      toast(x instanceof ErreurApi ? t(x.premier) : t('Action impossible. Réessayez.'));
     } finally {
       setRecreation(false);
     }
@@ -106,7 +107,7 @@ export default function MonCompteServeur() {
 
   const champ = (id: keyof typeof form, label: string, auto: string) => (
     <div>
-      <label htmlFor={`mdp-${id}`} className="field-label">{label}</label>
+      <label htmlFor={`mdp-${id}`} className="field-label">{t(label)}</label>
       <input
         id={`mdp-${id}`}
         type="password"
@@ -124,52 +125,52 @@ export default function MonCompteServeur() {
     return (
       <p role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-4 text-sm text-stylo-700">
         <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span className="flex-1">{erreurChargement}</span>
-        <Button size="sm" variant="secondary" onClick={() => charger()}>Réessayer</Button>
+        <span className="flex-1">{t(erreurChargement)}</span>
+        <Button size="sm" variant="secondary" onClick={() => charger()}>{t('Réessayer')}</Button>
       </p>
     );
   }
-  if (!compte) return <p className="flex items-center gap-2 p-6 text-sm text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> Chargement du compte…</p>;
+  if (!compte) return <p className="flex items-center gap-2 p-6 text-sm text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> {t('Chargement du compte…')}</p>;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Mon compte" lead="Vos informations, votre mot de passe et les dernières connexions à votre compte." />
+      <PageHeader title={t('Mon compte')} lead="Vos informations, votre mot de passe et les dernières connexions à votre compte." />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel>
-          <PanelHead title="Mes informations" />
+          <PanelHead title={t('Mes informations')} />
           <dl className="grid gap-3 p-5 text-sm sm:grid-cols-[10rem_1fr]">
-            <dt className="text-encre-doux">Nom</dt>
-            <dd className="font-medium">{compte.nom}</dd>
-            {compte.email && (<><dt className="text-encre-doux">E-mail</dt><dd>{compte.email}</dd></>)}
-            {compte.telephone && (<><dt className="text-encre-doux">Téléphone</dt><dd>{compte.telephone}</dd></>)}
-            {compte.ecole && (<><dt className="text-encre-doux">Établissement</dt><dd>{compte.ecole.nom}</dd></>)}
-            {!parent && (<><dt className="text-encre-doux">Mot de passe changé le</dt><dd>{date(compte.mot_de_passe_change_le)}</dd></>)}
-            <dt className="text-encre-doux">Autres appareils</dt>
-            <dd>{compte.autres_appareils === 0 ? 'Aucun autre appareil connecté' : `${compte.autres_appareils} autre(s) appareil(s) connecté(s)`}</dd>
+            <dt className="text-encre-doux">{t('Nom')}</dt>
+            <dd className="font-medium">{t(compte.nom)}</dd>
+            {compte.email && (<><dt className="text-encre-doux">{t('E-mail')}</dt><dd>{t(compte.email)}</dd></>)}
+            {compte.telephone && (<><dt className="text-encre-doux">{t('Téléphone')}</dt><dd>{t(compte.telephone)}</dd></>)}
+            {compte.ecole && (<><dt className="text-encre-doux">{t('Établissement')}</dt><dd>{t(compte.ecole.nom)}</dd></>)}
+            {!parent && (<><dt className="text-encre-doux">{t('Mot de passe changé le')}</dt><dd>{date(compte.mot_de_passe_change_le)}</dd></>)}
+            <dt className="text-encre-doux">{t('Autres appareils')}</dt>
+            <dd>{compte.autres_appareils === 0 ? t('Aucun autre appareil connecté') : t('{autres_appareils} autre(s) appareil(s) connecté(s)', { autres_appareils: compte.autres_appareils })}</dd>
           </dl>
         </Panel>
 
         <Panel>
-          <PanelHead title={parent ? 'Mon code' : 'Changer mon mot de passe'} icon={KeyRound} hint={parent ? undefined : REGLE[espace]} />
+          <PanelHead title={parent ? t('Mon code') : t('Changer mon mot de passe')} icon={KeyRound} hint={parent ? undefined : REGLE[espace]} />
           {parent ? (
             // Décision 106 : le code du parent est donné par le secrétariat, qui peut le revoir ou en donner un nouveau.
             <p className="p-5 text-sm leading-relaxed text-encre-doux">
-              Votre code de 6 chiffres vous a été remis par le secrétariat de l’école. Il ne change pas. Si vous l’oubliez, ou si quelqu’un d’autre l’a vu, demandez au secrétariat : il peut vous le redonner ou vous en donner un nouveau.
+              {t('Votre code de 6 chiffres vous a été remis par le secrétariat de l’école. Il ne change pas. Si vous l’oubliez, ou si quelqu’un d’autre l’a vu, demandez au secrétariat : il peut vous le redonner ou vous en donner un nouveau.')}
             </p>
           ) : (
           <form onSubmit={changer} className="space-y-4 p-5" noValidate>
             {erreur && (
               <p role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {erreur}
+                {t(erreur)}
               </p>
             )}
             {champ('actuel', parent ? 'Code actuel' : 'Mot de passe actuel', 'current-password')}
             {champ('mot_de_passe', parent ? 'Nouveau code' : 'Nouveau mot de passe', 'new-password')}
             {champ('mot_de_passe_confirmation', 'Retapez le nouveau', 'new-password')}
-            <p className="text-xs text-encre-doux">Après le changement, vos autres appareils seront déconnectés.</p>
-            <Button type="submit" icon={envoi ? Loader2 : KeyRound} disabled={envoi}>{envoi ? 'Enregistrement…' : 'Changer'}</Button>
+            <p className="text-xs text-encre-doux">{t('Après le changement, vos autres appareils seront déconnectés.')}</p>
+            <Button type="submit" icon={envoi ? Loader2 : KeyRound} disabled={envoi}>{envoi ? t('Enregistrement…') : t('Changer')}</Button>
           </form>
           )}
         </Panel>
@@ -178,18 +179,18 @@ export default function MonCompteServeur() {
       {compte.codes_secours_restants !== null && (
         <Panel>
           <PanelHead
-            title="Codes de secours"
+            title={t('Codes de secours')}
             icon={ShieldCheck}
             hint={`Il vous reste ${compte.codes_secours_restants} code(s). Chaque code sert une seule fois si vous ne recevez pas l’e-mail.`}
-            action={<Button variant="secondary" size="sm" onClick={recreerCodes} disabled={recreation} icon={recreation ? Loader2 : undefined}>Recréer les codes</Button>}
+            action={<Button variant="secondary" size="sm" onClick={recreerCodes} disabled={recreation} icon={recreation ? Loader2 : undefined}>{t('Recréer les codes')}</Button>}
           />
         </Panel>
       )}
 
       <Panel>
-        <PanelHead title="Dernières connexions" hint={parent ? 'Si une ligne ne vient pas de vous, demandez tout de suite un nouveau code au secrétariat.' : 'Si une ligne ne vient pas de vous, changez votre mot de passe tout de suite.'} />
+        <PanelHead title={t('Dernières connexions')} hint={parent ? 'Si une ligne ne vient pas de vous, demandez tout de suite un nouveau code au secrétariat.' : 'Si une ligne ne vient pas de vous, changez votre mot de passe tout de suite.'} />
         {compte.connexions.length === 0 ? (
-          <p className="p-5 text-sm text-encre-doux">Aucune connexion enregistrée pour le moment.</p>
+          <p className="p-5 text-sm text-encre-doux">{t('Aucune connexion enregistrée pour le moment.')}</p>
         ) : (
           <Table caption="Dernières connexions au compte" head={['Date', 'Résultat', 'Appareil', 'Adresse IP']} minWidth={600}>
             {compte.connexions.map((c, i) => {
@@ -197,7 +198,7 @@ export default function MonCompteServeur() {
               return (
                 <tr key={`${i}-${c.le}`}>
                   <Td>{date(c.le)}</Td>
-                  <Td><Pill tone={r.tone}>{r.label}</Pill></Td>
+                  <Td><Pill tone={r.tone}>{t(r.label)}</Pill></Td>
                   <Td className="max-w-[16rem] truncate">{c.appareil ?? '—'}</Td>
                   <Td>{c.ip ?? '—'}</Td>
                 </tr>
@@ -208,11 +209,11 @@ export default function MonCompteServeur() {
       </Panel>
 
       {codes && (
-        <Modal title="Vos nouveaux codes de secours" lead="Notez-les sur papier maintenant : ils ne seront plus jamais affichés. Les anciens ne marchent plus." onClose={() => setCodes(null)} width="max-w-md">
+        <Modal title={t('Vos nouveaux codes de secours')} lead="Notez-les sur papier maintenant : ils ne seront plus jamais affichés. Les anciens ne marchent plus." onClose={() => setCodes(null)} width="max-w-md">
           <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
-            {codes.map((c) => <li key={c} className="rounded-lg bg-papier-2 px-3 py-2 text-center">{c}</li>)}
+            {codes.map((c) => <li key={c} className="rounded-lg bg-papier-2 px-3 py-2 text-center">{t(c)}</li>)}
           </ul>
-          <div className="mt-5 flex justify-end"><Button onClick={() => setCodes(null)}>J’ai noté les codes</Button></div>
+          <div className="mt-5 flex justify-end"><Button onClick={() => setCodes(null)}>{t('J’ai noté les codes')}</Button></div>
         </Modal>
       )}
     </div>

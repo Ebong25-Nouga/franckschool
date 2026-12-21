@@ -50,7 +50,7 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
       await action();
     } catch (e) {
       if (e instanceof ErreurApi && e.statut === 410) recommencer();
-      setErreur(e instanceof ErreurApi ? e.premier : 'Connexion impossible. Réessayez.');
+      setErreur(e instanceof ErreurApi ? t(e.premier) : t('Connexion impossible. Réessayez.'));
     } finally {
       setEnvoi(false);
     }
@@ -58,8 +58,8 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
 
   const connexionParent = (ev: FormEvent) => {
     ev.preventDefault();
-    if (!/^(\+?237)?6\d{8}$/.test(tel.replace(/[\s.-]/g, ''))) return setErreur('Saisissez le numéro enregistré par l’école (6XX XX XX XX).');
-    if (!/^\d{6}$/.test(secret)) return setErreur('Le code a 6 chiffres.');
+    if (!/^(\+?237)?6\d{8}$/.test(tel.replace(/[\s.-]/g, ''))) return setErreur(t('Saisissez le numéro enregistré par l’école (6XX XX XX XX).'));
+    if (!/^\d{6}$/.test(secret)) return setErreur(t('Le code a 6 chiffres.'));
     void envoyer(async () => {
       const r = await api<{ data: ProfilServeur }>('/connexion-parent', 'POST', { ecole: lien, telephone: tel, code: secret });
       entrer(r.data);
@@ -68,7 +68,7 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
 
   const connexionPersonnel = (ev: FormEvent) => {
     ev.preventDefault();
-    if (!email.trim() || !secret) return setErreur('Saisissez votre e-mail et votre mot de passe.');
+    if (!email.trim() || !secret) return setErreur(t('Saisissez votre e-mail et votre mot de passe.'));
     void envoyer(async () => {
       const r = await api<{ data: ProfilServeur | { code_requis: true; email: string } }>('/connexion', 'POST', { ecole: lien, email: email.trim(), mot_de_passe: secret });
       if ('code_requis' in r.data) {
@@ -83,7 +83,7 @@ export default function ConnexionEcoleServeur({ lien, nom }: { lien: string; nom
 
   const entrerAvecCode = (ev: FormEvent) => {
     ev.preventDefault();
-    if (!/^\d{6}$/.test(codeEmail)) return setErreur('Le code a 6 chiffres.');
+    if (!/^\d{6}$/.test(codeEmail)) return setErreur(t('Le code a 6 chiffres.'));
     void envoyer(async () => {
       const r = await api<{ data: ProfilServeur }>('/connexion/code', 'POST', { code: codeEmail });
       entrer(r.data);

@@ -210,7 +210,7 @@ export function Select({ label, value, onChange, options, hideLabel, className }
       <span className={hideLabel ? 'sr-only' : 'field-label'}>{t(label)}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="field-input">
         {options.map((o) => (
-          <option key={o}>{t(o)}</option>
+          <option key={o} value={o}>{t(o)}</option>
         ))}
       </select>
     </label>
@@ -441,7 +441,7 @@ export function SequenceRail({ dark = false, compact = false }: { dark?: boolean
               .map((s) => (
                 <div
                   key={s.n}
-                  title={`Séquence ${s.n} : ${s.debut} au ${s.fin}`}
+                  title={t('Séquence {n} : {debut} au {fin}', { n: s.n, debut: s.debut, fin: s.fin })}
                   className={clsx(
                     'relative overflow-hidden rounded-md',
                     compact ? 'h-1.5' : 'px-2.5 py-2',

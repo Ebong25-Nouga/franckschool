@@ -5,6 +5,7 @@ import { Button, PageHeader, Panel, useToast } from '../../components/kit';
 import { etablissements } from '../../data/demo';
 import { api, ErreurApi, lireFichier, MODE_API } from '../../lib/api';
 import { useServeur } from '../../lib/serveur';
+import { t } from '@/lib/langue';
 
 /*
  * Super Admin : Bulletins des écoles (décision 081).
@@ -67,8 +68,8 @@ export default function BulletinsEcoles() {
 
   const choisir = (f: File | undefined) => {
     if (!f) return;
-    if (!TYPES.includes(f.type)) return toast('Le bulletin doit être un PDF, une image PNG ou une image JPG.');
-    if (f.size > TAILLE_MAX) return toast('Le bulletin ne doit pas dépasser 10 Mo.');
+    if (!TYPES.includes(f.type)) return toast(t('Le bulletin doit être un PDF, une image PNG ou une image JPG.'));
+    if (f.size > TAILLE_MAX) return toast(t('Le bulletin ne doit pas dépasser 10 Mo.'));
     // La forme réelle d'une image est lue quand elle s'affiche (onLoad) : A4 en attendant.
     setFichier({ nom: f.name, type: f.type, url: URL.createObjectURL(f), rapport: RAPPORT_A4 });
     if (MODE_API) void envoyer(f);
@@ -106,7 +107,7 @@ export default function BulletinsEcoles() {
     try {
       const r = await api<{ data: ModeleApi }>(`/plateforme/bulletins-ecoles/modeles/${modele.id}/valider`, 'POST');
       setModele(r.data);
-      toast(`Bulletin validé : l’école « ${nomEcole} » utilise maintenant la version ${r.data.version}.`);
+      toast(t('Bulletin validé : l’école « {nomEcole} » utilise maintenant la version {version}.', { nomEcole: String(nomEcole), version: r.data.version }));
       serveur.recharger();
     } catch (x) {
       setErreur(messageErreur(x));
@@ -136,40 +137,40 @@ export default function BulletinsEcoles() {
       {!MODE_API && (
         <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-feutre-50 px-4 py-2.5 text-[13.5px] font-semibold text-feutre-700">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Démonstration — le fichier reste dans ce navigateur. Le rendu est préparé par le serveur : il s’affiche quand le serveur est branché.
+          {t('Démonstration — le fichier reste dans ce navigateur. Le rendu est préparé par le serveur : il s’affiche quand le serveur est branché.')}
         </div>
       )}
-      <PageHeader title="Bulletins des écoles" lead="Importez le bulletin d’une école. Après validation, il remplace le bulletin de cette école seulement." />
+      <PageHeader title={t('Bulletins des écoles')} lead="Importez le bulletin d’une école. Après validation, il remplace le bulletin de cette école seulement." />
 
-      <label htmlFor={idEcole} className="field-label">École</label>
+      <label htmlFor={idEcole} className="field-label">{t('École')}</label>
       <select id={idEcole} value={ecole} onChange={(e) => changerEcole(e.target.value)} disabled={envoi} className="field-input mb-6 max-w-md">
-        <option value="">Choisir une école…</option>
+        <option value="">{t('Choisir une école…')}</option>
         {ecoles.map((e) => (
-          <option key={e.id} value={e.id}>{e.nom}{e.version_validee ? ` (version ${e.version_validee} en service)` : ''}</option>
+          <option key={e.id} value={e.id}>{t(e.nom)}{e.version_validee ? t(' (version {version_validee} en service)', { version_validee: e.version_validee }) : ''}</option>
         ))}
       </select>
-      {serveur.erreur && <p role="alert" className="-mt-4 mb-6 text-[13px] text-stylo-700">{serveur.erreur}</p>}
+      {serveur.erreur && <p role="alert" className="-mt-4 mb-6 text-[13px] text-stylo-700">{t(serveur.erreur)}</p>}
 
       <div className="grid gap-5 md:grid-cols-2">
         <Panel className="p-4 sm:p-5">
-          <EnTete numero={1} titre="Importer" action={fichier && (
-            <Button id={idChanger} variant="secondary" size="sm" icon={RefreshCw} disabled={envoi} onClick={() => champ.current?.click()}>Changer</Button>
+          <EnTete numero={1} titre={t('Importer')} action={fichier && (
+            <Button id={idChanger} variant="secondary" size="sm" icon={RefreshCw} disabled={envoi} onClick={() => champ.current?.click()}>{t('Changer')}</Button>
           )} />
           <div style={{ aspectRatio: rapport }} className="w-full overflow-hidden rounded-lg">
             {fichier ? (
               fichier.type === 'application/pdf'
-                ? <iframe title={`Bulletin importé : ${fichier.nom}`} src={fichier.url} referrerPolicy="no-referrer" className="size-full border border-papier-ligne bg-white" />
+                ? <iframe title={t('Bulletin importé : {nom}', { nom: fichier.nom })} src={fichier.url} referrerPolicy="no-referrer" className="size-full border border-papier-ligne bg-white" />
                 : (
                   <img
                     src={fichier.url}
-                    alt={`Bulletin importé : ${fichier.nom}`}
+                    alt={t('Bulletin importé : {nom}', { nom: fichier.nom })}
                     onLoad={(e) => {
                       const r = borner(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight);
                       setFichier((f) => (f && f.url === fichier.url ? { ...f, rapport: r } : f));
                     }}
                     onError={() => {
                       setFichier((f) => (f && f.url === fichier.url ? null : f));
-                      toast('Cette image n’a pas pu être ouverte.');
+                      toast(t('Cette image n’a pas pu être ouverte.'));
                     }}
                     className="size-full border border-papier-ligne bg-white object-contain"
                   />
@@ -177,7 +178,7 @@ export default function BulletinsEcoles() {
             ) : (
               <div
                 role="group"
-                aria-label="Zone de dépôt du bulletin"
+                aria-label={t('Zone de dépôt du bulletin')}
                 onDragOver={(e) => { e.preventDefault(); if (ecole) setSurvol(true); }}
                 onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSurvol(false); }}
                 onDrop={deposer}
@@ -188,10 +189,10 @@ export default function BulletinsEcoles() {
                 )}
               >
                 <FileUp className="size-9 text-brand-500" aria-hidden />
-                <p className="font-semibold">Déposez le bulletin ici</p>
-                <p className="text-[13px] text-encre-doux">PDF, PNG ou JPG · 10 Mo au plus</p>
-                <Button size="sm" onClick={() => champ.current?.click()} disabled={!ecole}>Choisir un fichier</Button>
-                {!ecole && <p className="text-[13px] text-encre-doux">Choisissez d’abord une école.</p>}
+                <p className="font-semibold">{t('Déposez le bulletin ici')}</p>
+                <p className="text-[13px] text-encre-doux">{t('PDF, PNG ou JPG · 10 Mo au plus')}</p>
+                <Button size="sm" onClick={() => champ.current?.click()} disabled={!ecole}>{t('Choisir un fichier')}</Button>
+                {!ecole && <p className="text-[13px] text-encre-doux">{t('Choisissez d’abord une école.')}</p>}
               </div>
             )}
           </div>
@@ -203,21 +204,21 @@ export default function BulletinsEcoles() {
             onChange={(e) => { choisir(e.target.files?.[0]); e.target.value = ''; }}
           />
           <p role="status" className="mt-2 truncate text-[13px] text-encre-doux">
-            {fichier ? `Bulletin chargé : ${fichier.nom}` : ''}
+            {fichier ? t('Bulletin chargé : {nom}', { nom: fichier.nom }) : ''}
           </p>
         </Panel>
 
         <Panel className="p-4 sm:p-5">
-          <EnTete numero={2} titre="Rendu du serveur" />
+          <EnTete numero={2} titre={t('Rendu du serveur')} />
           {MODE_API ? (
             <div style={{ aspectRatio: rapport }} className="w-full overflow-hidden rounded-lg">
               {rendu ? (
-                <img src={rendu} alt={`Rendu du serveur, version ${modele?.version ?? ''}`} className="size-full border border-papier-ligne bg-white object-contain" />
+                <img src={rendu} alt={t('Rendu du serveur, version {v1}', { v1: modele?.version ?? '' })} className="size-full border border-papier-ligne bg-white object-contain" />
               ) : (
                 <div className="flex size-full flex-col items-center justify-center gap-3 rounded-lg border border-papier-ligne bg-papier px-6 text-center">
                   <ServerCog className="size-9 text-encre-pale" aria-hidden />
                   <p role="status" className="max-w-xs text-[13px] text-encre-doux">
-                    {envoi ? 'Le serveur lit le bulletin… (quelques secondes)' : erreur ? '' : modele ? 'Le serveur n’a pas pu préparer de rendu pour ce fichier.' : 'Le bulletin préparé par le serveur s’affichera ici.'}
+                    {envoi ? t('Le serveur lit le bulletin… (quelques secondes)') : erreur ? '' : modele ? t('Le serveur n’a pas pu préparer de rendu pour ce fichier.') : t('Le bulletin préparé par le serveur s’affichera ici.')}
                   </p>
                 </div>
               )}
@@ -227,27 +228,27 @@ export default function BulletinsEcoles() {
             <ServerCog className="size-9 text-encre-pale" aria-hidden />
             {fichier ? (
               <>
-                <p className="font-semibold">Pas de serveur dans la démonstration</p>
+                <p className="font-semibold">{t('Pas de serveur dans la démonstration')}</p>
                 <p className="max-w-xs text-[13px] text-encre-doux">
-                  Avec le serveur, le bulletin importé apparaît ici, rempli avec un élève d’exemple aux places trouvées (nom, classe, notes, moyenne, rang).
+                  {t('Avec le serveur, le bulletin importé apparaît ici, rempli avec un élève d’exemple aux places trouvées (nom, classe, notes, moyenne, rang).')}
                 </p>
               </>
             ) : (
-              <p className="max-w-xs text-[13px] text-encre-doux">Le bulletin préparé par le serveur s’affichera ici.</p>
+              <p className="max-w-xs text-[13px] text-encre-doux">{t('Le bulletin préparé par le serveur s’affichera ici.')}</p>
             )}
           </div>
           )}
           {modele && modele.manquants.length > 0 && (
-            <p className="mt-2 text-[13px] text-feutre-700">Places non trouvées : {modele.manquants.join(', ')}.</p>
+            <p className="mt-2 text-[13px] text-feutre-700">{t('Places non trouvées :')} {modele.manquants.join(', ')}.</p>
           )}
-          {erreur && <p role="alert" className="mt-2 text-[13px] text-stylo-700">{erreur}</p>}
+          {erreur && <p role="alert" className="mt-2 text-[13px] text-stylo-700">{t(erreur)}</p>}
         </Panel>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         <p id={idAide} className="text-[13px] text-encre-doux">
-          {nomEcole ? `Après validation, seule l’école « ${nomEcole} » reçoit ce bulletin.` : 'Choisissez une école et importez son bulletin.'}
-          {MODE_API ? (modele?.statut === 'valide' ? ' Ce bulletin est validé.' : '') : ' Disponible quand le serveur est branché.'}
+          {nomEcole ? t('Après validation, seule l’école « {nomEcole} » reçoit ce bulletin.', { nomEcole }) : t('Choisissez une école et importez son bulletin.')}
+          {MODE_API ? (modele?.statut === 'valide' ? t(' Ce bulletin est validé.') : '') : t(' Disponible quand le serveur est branché.')}
         </p>
         <Button
           icon={Check}
@@ -256,7 +257,7 @@ export default function BulletinsEcoles() {
           aria-describedby={idAide}
           className="bg-valide text-white"
         >
-          Valider
+          {t('Valider')}
         </Button>
       </div>
     </>
@@ -268,7 +269,7 @@ function EnTete({ numero, titre, action }: { numero: number; titre: string; acti
     <div className="mb-3 flex items-center justify-between gap-3">
       <h2 className="flex items-center gap-2.5 text-[17px] font-semibold">
         <span className="grid size-7 place-items-center rounded-full bg-brand-600 text-[13px] text-white">{numero}</span>
-        {titre}
+        {t(titre)}
       </h2>
       {action}
     </div>

@@ -9,6 +9,7 @@ import { useJournalServeur, versEntreeJournal } from '@/lib/journalServeur';
 import { dateHeureFr, Liste, ModalMotif, nomEleve, Note, Pagination } from '../secretariat/commun';
 import type { EntreeJournal, Etat } from '../secretariat/donnees';
 import { useSecretariat } from '../secretariat/store';
+import { t } from '@/lib/langue';
 
 /* =========================================================
  * Éléments masqués ou supprimés (toutes les listes de l'école)
@@ -67,14 +68,14 @@ export default function Historique() {
   if (MODE_API) {
     return (
       <>
-        <Titre titre="Historique des activités" texte={texte} />
+        <Titre titre={t('Historique des activités')} texte={t(texte)} />
         {serveur.chargement ? (
-          <p className="rounded-[22px] bg-white p-6 text-sm text-encre-doux shadow-feuille" role="status">Chargement du journal…</p>
+          <p className="rounded-[22px] bg-white p-6 text-sm text-encre-doux shadow-feuille" role="status">{t('Chargement du journal…')}</p>
         ) : serveur.erreur ? (
-          <p className="rounded-[22px] bg-white p-6 text-sm font-semibold text-stylo shadow-feuille" role="alert">{serveur.erreur}</p>
+          <p className="rounded-[22px] bg-white p-6 text-sm font-semibold text-stylo shadow-feuille" role="alert">{t(serveur.erreur)}</p>
         ) : (
           <>
-            {serveur.tronque && <p className="mb-4 text-[13px] text-encre-doux">{serveur.tronque}</p>}
+            {serveur.tronque && <p className="mb-4 text-[13px] text-encre-doux">{t(serveur.tronque)}</p>}
             <Journal entrees={entrees} />
           </>
         )}
@@ -83,9 +84,9 @@ export default function Historique() {
   }
   return (
     <>
-      <Titre titre="Historique des activités" texte={texte} />
+      <Titre titre={t('Historique des activités')} texte={t(texte)} />
       <div className="mb-5">
-        <Segmented label="Vue" value={onglet} onChange={setOnglet} options={[{ value: 'journal', label: 'Journal', count: entrees.length }, { value: 'retires', label: 'Éléments masqués ou supprimés', count: retires.length }]} />
+        <Segmented label={t('Vue')} value={onglet} onChange={setOnglet} options={[{ value: 'journal', label: 'Journal', count: entrees.length }, { value: 'retires', label: 'Éléments masqués ou supprimés', count: retires.length }]} />
       </div>
       {onglet === 'journal' ? <Journal entrees={entrees} /> : <Retires liste={retires} />}
     </>
@@ -103,14 +104,14 @@ function Journal({ entrees }: { entrees: EntreeJournal[] }) {
   const uniques = (f: (j: EntreeJournal) => string) => [...new Set(entrees.map(f))].sort();
   const limite = { 'Toute la période': '', 'Aujourd’hui': 0, '7 derniers jours': 6, '30 derniers jours': 29 }[depuis];
   const dateMin = typeof limite === 'number' ? new Date(Date.now() - limite * 864e5).toISOString().slice(0, 10) : '';
-  const t = q.trim().toLowerCase();
+  const tv = q.trim().toLowerCase();
   const liste = entrees
     .filter((j) => qui === 'Tout le monde' || j.utilisateur === qui)
     .filter((j) => role === 'Tous les rôles' || j.role === role)
     .filter((j) => module === 'Tous les modules' || j.module === module)
     .filter((j) => operation === 'Toutes les opérations' || j.operation === operation)
     .filter((j) => !dateMin || j.quand.slice(0, 10) >= dateMin)
-    .filter((j) => !t || `${j.element} ${j.motif ?? ''} ${j.avant ?? ''} ${j.apres ?? ''}`.toLowerCase().includes(t))
+    .filter((j) => !tv || `${j.element} ${j.motif ?? ''} ${j.avant ?? ''} ${j.apres ?? ''}`.toLowerCase().includes(tv))
     .sort((a, b) => b.quand.localeCompare(a.quand) || b.id - a.id);
   const raz = () => setPage(1);
   const exporter = () =>
@@ -118,27 +119,27 @@ function Journal({ entrees }: { entrees: EntreeJournal[] }) {
   return (
     <section className="rounded-[22px] bg-white shadow-feuille">
       <div className="grid gap-3 p-5 sm:p-6 md:grid-cols-3">
-        <SearchInput value={q} onChange={(v) => (setQ(v), raz())} label="Rechercher" placeholder="Rechercher un élément, un motif…" className="md:col-span-3" />
-        <Liste aria-label="Utilisateur" value={qui} onChange={(e) => (setQui(e.target.value), raz())} options={['Tout le monde', ...uniques((j) => j.utilisateur)]} />
-        <Liste aria-label="Rôle" value={role} onChange={(e) => (setRole(e.target.value), raz())} options={['Tous les rôles', ...uniques((j) => j.role)]} />
-        <Liste aria-label="Module" value={module} onChange={(e) => (setModule(e.target.value), raz())} options={['Tous les modules', ...uniques((j) => j.module)]} />
-        <Liste aria-label="Opération" value={operation} onChange={(e) => (setOperation(e.target.value), raz())} options={['Toutes les opérations', ...uniques((j) => j.operation)]} />
-        <Liste aria-label="Période" value={depuis} onChange={(e) => (setDepuis(e.target.value), raz())} options={['Toute la période', 'Aujourd’hui', '7 derniers jours', '30 derniers jours']} />
+        <SearchInput value={q} onChange={(v) => (setQ(v), raz())} label={t('Rechercher')} placeholder={t('Rechercher un élément, un motif…')} className="md:col-span-3" />
+        <Liste aria-label={t('Utilisateur')} value={qui} onChange={(e) => (setQui(e.target.value), raz())} options={['Tout le monde', ...uniques((j) => j.utilisateur)]} />
+        <Liste aria-label={t('Rôle')} value={role} onChange={(e) => (setRole(e.target.value), raz())} options={['Tous les rôles', ...uniques((j) => j.role)]} />
+        <Liste aria-label={t('Module')} value={module} onChange={(e) => (setModule(e.target.value), raz())} options={['Tous les modules', ...uniques((j) => j.module)]} />
+        <Liste aria-label={t('Opération')} value={operation} onChange={(e) => (setOperation(e.target.value), raz())} options={['Toutes les opérations', ...uniques((j) => j.operation)]} />
+        <Liste aria-label={t('Période')} value={depuis} onChange={(e) => (setDepuis(e.target.value), raz())} options={['Toute la période', 'Aujourd’hui', '7 derniers jours', '30 derniers jours']} />
       </div>
       <div className="flex items-center justify-between gap-3 px-5 pb-3 sm:px-6">
-        <p className="text-sm text-encre-doux">{liste.length} opération(s)</p>
-        <Button size="sm" variant="secondary" icon={Download} onClick={exporter}>Exporter (Excel)</Button>
+        <p className="text-sm text-encre-doux">{liste.length} {t('opération(s)')}</p>
+        <Button size="sm" variant="secondary" icon={Download} onClick={exporter}>{t('Exporter (Excel)')}</Button>
       </div>
-      {liste.length === 0 ? <EmptyState icon={History} title="Aucune opération" text="Rien ne correspond à ces critères." /> : (
+      {liste.length === 0 ? <EmptyState icon={History} title={t('Aucune opération')} text="Rien ne correspond à ces critères." /> : (
         <>
           <Table caption="Journal de l’établissement" head={['Date et heure', 'Qui', 'Opération', 'Élément', 'Avant → après', 'Motif']} minWidth={1080}>
             {liste.slice((page - 1) * 15, page * 15).map((j) => (
               <tr key={j.id}>
                 <Td className="whitespace-nowrap text-[13px] chiffres">{dateHeureFr(j.quand)}</Td>
-                <Td><div className="flex items-center gap-2.5"><Avatar name={j.utilisateur} size="sm" /><span><span className="block text-sm font-semibold">{j.utilisateur}</span><span className="block text-xs text-encre-doux">{j.role}</span></span></div></Td>
-                <Td><p className={`font-semibold ${['Suppression', 'Accès refusé', 'Annulation'].includes(j.operation) ? 'text-stylo' : ''}`}>{j.operation}</p><p className="text-xs text-encre-doux">{j.module}</p></Td>
-                <Td className="max-w-72 text-[13.5px]">{j.element}</Td>
-                <Td className="max-w-72 text-[13px] text-encre-doux">{j.avant || j.apres ? <>{j.avant && <span className="line-through">{j.avant}</span>}{j.avant && j.apres && ' → '}{j.apres}</> : '—'}</Td>
+                <Td><div className="flex items-center gap-2.5"><Avatar name={j.utilisateur} size="sm" /><span><span className="block text-sm font-semibold">{t(j.utilisateur)}</span><span className="block text-xs text-encre-doux">{t(j.role)}</span></span></div></Td>
+                <Td><p className={`font-semibold ${['Suppression', 'Accès refusé', 'Annulation'].includes(j.operation) ? 'text-stylo' : ''}`}>{t(j.operation)}</p><p className="text-xs text-encre-doux">{t(j.module)}</p></Td>
+                <Td className="max-w-72 text-[13.5px]">{t(j.element)}</Td>
+                <Td className="max-w-72 text-[13px] text-encre-doux">{j.avant || j.apres ? <>{j.avant && <span className="line-through">{t(j.avant)}</span>}{j.avant && j.apres && ' → '}{j.apres}</> : '—'}</Td>
                 <Td className="max-w-56 text-[13px]">{j.motif ?? '—'}</Td>
               </tr>
             ))}
@@ -159,32 +160,32 @@ function Retires({ liste }: { liste: Retire[] }) {
   return (
     <section className="rounded-[22px] bg-white shadow-feuille">
       <div className="flex flex-col gap-4 p-5 sm:p-6">
-        <Note>Rien n’est effacé de la base de données : un élément masqué ou supprimé par une secrétaire reste ici, avec l’auteur, la date et le motif. Vous pouvez le restaurer.</Note>
-        <Segmented label="Filtre" value={filtre} onChange={setFiltre} options={[{ value: 'tous', label: 'Tous', count: liste.length }, { value: 'masque', label: 'Masqués', count: liste.filter((r) => r.etat === 'masque').length }, { value: 'supprime', label: 'Supprimés', count: liste.filter((r) => r.etat === 'supprime').length }]} />
+        <Note>{t('Rien n’est effacé de la base de données : un élément masqué ou supprimé par une secrétaire reste ici, avec l’auteur, la date et le motif. Vous pouvez le restaurer.')}</Note>
+        <Segmented label={t('Filtre')} value={filtre} onChange={setFiltre} options={[{ value: 'tous', label: 'Tous', count: liste.length }, { value: 'masque', label: 'Masqués', count: liste.filter((r) => r.etat === 'masque').length }, { value: 'supprime', label: 'Supprimés', count: liste.filter((r) => r.etat === 'supprime').length }]} />
       </div>
-      {l.length === 0 ? <EmptyState icon={Trash2} title="Rien à restaurer" text="Aucun élément masqué ou supprimé." /> : (
+      {l.length === 0 ? <EmptyState icon={Trash2} title={t('Rien à restaurer')} text="Aucun élément masqué ou supprimé." /> : (
         <Table caption="Éléments retirés" head={['Élément', 'État', 'Par', 'Le', 'Motif', { label: 'Action', sr: true }]} minWidth={900}>
           {l.map((r) => (
             <tr key={r.cle + r.id}>
-              <Td><p className="text-xs text-encre-doux">{r.type}</p><p className="font-semibold">{r.libelle}</p></Td>
-              <Td><Pill tone={r.etat === 'masque' ? 'neutre' : 'stylo'}>{r.etat === 'masque' ? 'Masqué' : 'Supprimé'}</Pill></Td>
-              <Td>{r.par}</Td>
+              <Td><p className="text-xs text-encre-doux">{t(r.type)}</p><p className="font-semibold">{t(r.libelle)}</p></Td>
+              <Td><Pill tone={r.etat === 'masque' ? 'neutre' : 'stylo'}>{r.etat === 'masque' ? t('Masqué') : t('Supprimé')}</Pill></Td>
+              <Td>{t(r.par)}</Td>
               <Td className="whitespace-nowrap text-[13px] chiffres">{r.le ? dateHeureFr(r.le) : '—'}</Td>
-              <Td className="max-w-64 text-[13px]">« {r.motif} »</Td>
-              <Td className="text-right"><Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => setChoisi(r)}>Restaurer</Button></Td>
+              <Td className="max-w-64 text-[13px]">« {t(r.motif)} »</Td>
+              <Td className="text-right"><Button size="sm" variant="secondary" icon={RotateCcw} onClick={() => setChoisi(r)}>{t('Restaurer')}</Button></Td>
             </tr>
           ))}
         </Table>
       )}
       {choisi && (
         <ModalMotif
-          titre={`Restaurer : ${choisi.libelle}`}
-          texte={`${choisi.type} ${choisi.etat === 'masque' ? 'masqué' : 'supprimé'} par ${choisi.par}. Il réapparaîtra dans les listes de l’établissement.`}
+          titre={t('Restaurer : {libelle}', { libelle: choisi.libelle })}
+          texte={t('{type} {v2} par {par}. Il réapparaîtra dans les listes de l’établissement.', { type: choisi.type, v2: choisi.etat === 'masque' ? 'masqué' : 'supprimé', par: choisi.par })}
           bouton="Restaurer"
           rappel="La restauration est notée dans le journal avec votre motif."
           onValider={(motif) => {
             restaurer(choisi.cle, choisi.id, motif, { module: choisi.type, element: choisi.libelle });
-            toast(`${choisi.type} restauré(e).`);
+            toast(t('{type} restauré(e).', { type: choisi.type }));
           }}
           onClose={() => setChoisi(null)}
         />

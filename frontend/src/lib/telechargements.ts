@@ -45,12 +45,12 @@ const ETAPE_DEMO_MS = 1400;
 
 const hache = (n: number) => {
   let x = (n * 2246822519) >>> 0;
-  let t = '';
+  let tv = '';
   for (let i = 0; i < 8; i++) {
     x = (Math.imul(x, 1103515245) + 12345) >>> 0;
-    t += ((x >>> 16) % 16).toString(16);
+    tv += ((x >>> 16) % 16).toString(16);
   }
-  return `${t.slice(0, 4)}…${t.slice(4)}`;
+  return `${tv.slice(0, 4)}…${tv.slice(4)}`;
 };
 
 function exemples(): Telechargement[] {
@@ -96,19 +96,19 @@ function ecrire(liste: Telechargement[]) {
 /** Liste à jour : un lien dont le délai est passé devient « expiré ». */
 export function lireTelechargements(): Telechargement[] {
   const now = maintenant().getTime();
-  return lire().map((t) => (t.statut === 'pret' && t.expireLe && new Date(t.expireLe).getTime() <= now ? { ...t, statut: 'expire' as const } : t));
+  return lire().map((tv) => (tv.statut === 'pret' && tv.expireLe && new Date(tv.expireLe).getTime() <= now ? { ...tv, statut: 'expire' as const } : tv));
 }
-export const telechargementsDe = (sauvegardeId: string) => lireTelechargements().filter((t) => t.sauvegardeId === sauvegardeId).sort((a, b) => b.demandeLe.localeCompare(a.demandeLe));
-export const lienEnCours = (sauvegardeId: string) => telechargementsDe(sauvegardeId).find((t) => t.statut === 'preparation' || t.statut === 'pret');
-export const lireTelechargement = (id: string) => lireTelechargements().find((t) => t.id === id);
-export const secondesRestantes = (t: Telechargement) => (t.expireLe ? Math.max(0, Math.ceil((new Date(t.expireLe).getTime() - maintenant().getTime()) / 1000)) : 0);
+export const telechargementsDe = (sauvegardeId: string) => lireTelechargements().filter((tv) => tv.sauvegardeId === sauvegardeId).sort((a, b) => b.demandeLe.localeCompare(a.demandeLe));
+export const lienEnCours = (sauvegardeId: string) => telechargementsDe(sauvegardeId).find((tv) => tv.statut === 'preparation' || tv.statut === 'pret');
+export const lireTelechargement = (id: string) => lireTelechargements().find((tv) => tv.id === id);
+export const secondesRestantes = (tv: Telechargement) => (tv.expireLe ? Math.max(0, Math.ceil((new Date(tv.expireLe).getTime() - maintenant().getTime()) / 1000)) : 0);
 export const masquerIp = (ip: string) => ip.split('.').slice(0, 3).join('.') + '.xx';
-export const nomFichier = (t: Pick<Telechargement, 'sauvegardeId' | 'portee' | 'ecole'>) =>
-  `franckschool-${t.sauvegardeId}${t.portee === 'ecole' && t.ecole ? `-${t.ecole.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}` : ''}.zip`;
+export const nomFichier = (tv: Pick<Telechargement, 'sauvegardeId' | 'portee' | 'ecole'>) =>
+  `franckschool-${tv.sauvegardeId}${tv.portee === 'ecole' && tv.ecole ? `-${tv.ecole.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}` : ''}.zip`;
 
 /** Taille de la copie d'une école : sa part de la sauvegarde, selon son nombre d'élèves. */
 export function tailleEcole(s: Sauvegarde, ecole: string) {
-  const total = ECOLES.reduce((t, e) => t + e.eleves, 0);
+  const total = ECOLES.reduce((tv, e) => tv + e.eleves, 0);
   const e = ECOLES.find((x) => x.nom === ecole);
   return Math.max(4, Math.round(((s.tailleMo ?? 0) * (e?.eleves ?? 500)) / total));
 }
@@ -136,35 +136,35 @@ export function demander(d: Demande): Telechargement | Erreurs {
   const s = lireSauvegardes().liste.find((x) => x.id === d.sauvegardeId);
   if (!s || s.statut !== 'reussie' || s.effaceeLe) return { general: 'Cette sauvegarde n’est plus disponible.' };
   const liste = lireTelechargements();
-  if (liste.some((t) => t.sauvegardeId === s.id && (t.statut === 'preparation' || t.statut === 'pret'))) return { general: 'Un lien est déjà actif pour cette sauvegarde : utilisez-le ou annulez-le d’abord.' };
-  const max = Math.max(0, ...liste.map((t) => Number(t.id.slice(4)) || 0));
+  if (liste.some((tv) => tv.sauvegardeId === s.id && (tv.statut === 'preparation' || tv.statut === 'pret'))) return { general: 'Un lien est déjà actif pour cette sauvegarde : utilisez-le ou annulez-le d’abord.' };
+  const max = Math.max(0, ...liste.map((tv) => Number(tv.id.slice(4)) || 0));
   const now = maintenant();
   const ecole = d.portee === 'ecole' ? d.ecole : undefined;
   const base: Telechargement = {
     id: `TEL-${String(max + 1).padStart(4, '0')}`, sauvegardeId: s.id, portee: d.portee, ecole, motif: d.motif.trim(), par: MOI,
     demandeLe: now.toISOString(), adresseIp: MON_IP, tailleMo: ecole ? tailleEcole(s, ecole) : s.tailleMo ?? 0, etape: 0, statut: 'preparation',
   };
-  const t: Telechargement = d.portee === 'tout' ? pret(base, now) : base;
-  ecrire([...liste, t]);
+  const tv: Telechargement = d.portee === 'tout' ? pret(base, now) : base;
+  ecrire([...liste, tv]);
   noterJournal({
     ecole: ecole ?? 'Toute la plateforme', categorie: 'parametre', sensible: true, action: 'Téléchargement de sauvegarde demandé',
-    detail: `${t.id} · ${s.id} · ${ecole ?? 'Toute la plateforme'} · ${t.motif}`,
-    infos: [['Sauvegarde', s.id], ['Contenu', ecole ? `Une école : ${ecole}` : 'Toute la plateforme'], ['Motif', t.motif], ['Adresse', masquerIp(MON_IP)], ['Validité du lien', `${MINUTES_LIEN} minutes, un seul usage`]],
+    detail: `${tv.id} · ${s.id} · ${ecole ?? 'Toute la plateforme'} · ${tv.motif}`,
+    infos: [['Sauvegarde', s.id], ['Contenu', ecole ? `Une école : ${ecole}` : 'Toute la plateforme'], ['Motif', tv.motif], ['Adresse', masquerIp(MON_IP)], ['Validité du lien', `${MINUTES_LIEN} minutes, un seul usage`]],
   });
-  if (d.portee === 'ecole') setTimeout(() => avancer(t.id), ETAPE_DEMO_MS);
-  return t;
+  if (d.portee === 'ecole') setTimeout(() => avancer(tv.id), ETAPE_DEMO_MS);
+  return tv;
 }
 
-function pret(t: Telechargement, quand: Date): Telechargement {
-  return { ...t, etape: ETAPES_ECOLE.length, statut: 'pret', pretLe: quand.toISOString(), expireLe: new Date(quand.getTime() + MINUTES_LIEN * 60000).toISOString(), empreinte: hache(Number(t.id.slice(4)) + 7) };
+function pret(tv: Telechargement, quand: Date): Telechargement {
+  return { ...tv, etape: ETAPES_ECOLE.length, statut: 'pret', pretLe: quand.toISOString(), expireLe: new Date(quand.getTime() + MINUTES_LIEN * 60000).toISOString(), empreinte: hache(Number(tv.id.slice(4)) + 7) };
 }
 
 function avancer(id: string) {
   const liste = lireTelechargements();
-  const t = liste.find((x) => x.id === id);
-  if (!t || t.statut !== 'preparation') return;
-  const fini = t.etape + 1 >= ETAPES_ECOLE.length;
-  const maj = fini ? pret(t, maintenant()) : { ...t, etape: t.etape + 1 };
+  const tv = liste.find((x) => x.id === id);
+  if (!tv || tv.statut !== 'preparation') return;
+  const fini = tv.etape + 1 >= ETAPES_ECOLE.length;
+  const maj = fini ? pret(tv, maintenant()) : { ...tv, etape: tv.etape + 1 };
   ecrire(liste.map((x) => (x.id === id ? maj : x)));
   if (!fini) {
     setTimeout(() => avancer(id), ETAPE_DEMO_MS);
@@ -183,40 +183,40 @@ function avancer(id: string) {
 /** Le lien est utilisé : il ne marchera plus. Renvoie un message si ce n'est plus possible. */
 export function utiliser(id: string, ip = MON_IP): string | Telechargement {
   const liste = lireTelechargements();
-  const t = liste.find((x) => x.id === id);
-  if (!t || t.statut !== 'pret') return t?.statut === 'expire' ? 'Le lien a expiré. Faites une nouvelle demande.' : 'Ce lien n’est plus valable.';
-  if (ip !== t.adresseIp) return 'Ce lien ne marche que depuis l’appareil qui l’a demandé.';
-  const maj: Telechargement = { ...t, statut: 'utilise', utiliseLe: maintenant().toISOString() };
+  const tv = liste.find((x) => x.id === id);
+  if (!tv || tv.statut !== 'pret') return tv?.statut === 'expire' ? 'Le lien a expiré. Faites une nouvelle demande.' : 'Ce lien n’est plus valable.';
+  if (ip !== tv.adresseIp) return 'Ce lien ne marche que depuis l’appareil qui l’a demandé.';
+  const maj: Telechargement = { ...tv, statut: 'utilise', utiliseLe: maintenant().toISOString() };
   ecrire(liste.map((x) => (x.id === id ? maj : x)));
-  noterJournal({ ecole: t.ecole ?? 'Toute la plateforme', categorie: 'parametre', sensible: true, action: 'Sauvegarde téléchargée', detail: `${t.id} · ${t.sauvegardeId} · ${t.ecole ?? 'Toute la plateforme'} · ${t.tailleMo} Mo` });
+  noterJournal({ ecole: tv.ecole ?? 'Toute la plateforme', categorie: 'parametre', sensible: true, action: 'Sauvegarde téléchargée', detail: `${tv.id} · ${tv.sauvegardeId} · ${tv.ecole ?? 'Toute la plateforme'} · ${tv.tailleMo} Mo` });
   return maj;
 }
 
 export function annuler(id: string) {
   const liste = lireTelechargements();
-  const t = liste.find((x) => x.id === id);
-  if (!t || (t.statut !== 'pret' && t.statut !== 'preparation')) return;
+  const tv = liste.find((x) => x.id === id);
+  if (!tv || (tv.statut !== 'pret' && tv.statut !== 'preparation')) return;
   ecrire(liste.map((x) => (x.id === id ? { ...x, statut: 'annule' as const, annuleLe: maintenant().toISOString() } : x)));
-  noterJournal({ ecole: t.ecole ?? 'Toute la plateforme', categorie: 'parametre', sensible: false, action: 'Lien de téléchargement annulé', detail: `${t.id} · ${t.sauvegardeId} · fichier temporaire effacé` });
+  noterJournal({ ecole: tv.ecole ?? 'Toute la plateforme', categorie: 'parametre', sensible: false, action: 'Lien de téléchargement annulé', detail: `${tv.id} · ${tv.sauvegardeId} · fichier temporaire effacé` });
 }
 
 /**
  * Démonstration : le vrai fichier (ZIP chiffré de plusieurs centaines de Mo) est servi par le serveur.
  * Ici, on remet un petit fichier texte qui décrit ce que contiendrait l'archive.
  */
-export function fichierDemo(t: Telechargement): { nom: string; contenu: string } {
+export function fichierDemo(tv: Telechargement): { nom: string; contenu: string } {
   return {
-    nom: nomFichier(t).replace(/\.zip$/, '-demonstration.txt'),
+    nom: nomFichier(tv).replace(/\.zip$/, '-demonstration.txt'),
     contenu: [
       'FRANCK SCHOOL : fichier de démonstration',
       '',
-      `En production, ce lien télécharge ${nomFichier(t)} (${t.tailleMo} Mo),`,
+      `En production, ce lien télécharge ${nomFichier(tv)} (${tv.tailleMo} Mo),`,
       'une archive ZIP chiffrée (AES-256) qui ne s’ouvre qu’avec le mot de passe choisi lors de la demande.',
       '',
-      `Sauvegarde : ${t.sauvegardeId}`,
-      `Contenu : ${t.ecole ? `données de ${t.ecole}` : 'toute la plateforme'}`,
-      `Demandé par : ${t.par}, motif : ${t.motif}`,
-      `Empreinte SHA-256 : ${t.empreinte ?? ''}`,
+      `Sauvegarde : ${tv.sauvegardeId}`,
+      `Contenu : ${tv.ecole ? `données de ${tv.ecole}` : 'toute la plateforme'}`,
+      `Demandé par : ${tv.par}, motif : ${tv.motif}`,
+      `Empreinte SHA-256 : ${tv.empreinte ?? ''}`,
       '',
       'Contient des données personnelles d’élèves mineurs : à garder sur un support chiffré.',
     ].join('\r\n'),

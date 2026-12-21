@@ -78,17 +78,17 @@ export default function EnteteBureau(p: Props) {
         <nav aria-label={t('Fil d’Ariane')} className="flex min-w-0 items-center gap-2 text-sm text-encre-doux">
           <Link to={p.accueil} className="flex shrink-0 items-center gap-2 rounded-lg py-1 hover:text-encre">
             <Home className="size-4 text-encre-pale" aria-hidden />
-            {p.espace}
+            {t(p.espace)}
           </Link>
           {p.page && (
             <>
               <ChevronRight className="size-3.5 shrink-0 text-encre-pale" aria-hidden />
-              <span className="truncate font-semibold text-encre" aria-current="page">{p.page}</span>
+              <span className="truncate font-semibold text-encre" aria-current="page">{t(p.page)}</span>
             </>
           )}
         </nav>
         <div className="flex-1" />
-        <Recherche placeholder={p.placeholder} rechercher={p.rechercher} />
+        <Recherche placeholder={t(p.placeholder)} rechercher={p.rechercher} />
         <span className="h-7 w-px bg-papier-ligne" aria-hidden />
         <ChoixLangue />
         <Cloche notifications={p.notifications} toutes={p.toutesNotifications} />
@@ -156,7 +156,7 @@ function Recherche({ placeholder, rechercher }: { placeholder: string; recherche
             }
             if (e.key === 'Enter' && res[actif]) aller(res[actif]);
           }}
-          placeholder={placeholder}
+          placeholder={t(placeholder)}
           className="h-[42px] w-full truncate rounded-[11px] border border-transparent bg-white pl-10 pr-16 text-sm shadow-feuille placeholder:text-encre-pale focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/[0.12]"
         />
         {!q && <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md border border-papier-ligne bg-papier px-1.5 text-[11px] font-semibold text-encre-pale">{t('Ctrl K')}</kbd>}
@@ -171,7 +171,7 @@ function Recherche({ placeholder, rechercher }: { placeholder: string; recherche
                 const titre = r.groupe !== groupe ? (groupe = r.groupe) : null;
                 return (
                   <li key={r.id} role="option" aria-selected={i === actif}>
-                    {titre && <p className="px-3 pb-1 pt-2.5 text-xs font-semibold text-encre-pale">{titre}</p>}
+                    {titre && <p className="px-3 pb-1 pt-2.5 text-xs font-semibold text-encre-pale">{t(titre)}</p>}
                     <button
                       type="button"
                       onMouseEnter={() => setActif(i)}
@@ -205,7 +205,7 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
   // Mode serveur : les vrais messages de la personne (lot 6) ; sinon ceux de la démonstration.
   const serveur = useClocheServeur(MODE_API);
   const toast = useToast();
-  const echec = () => toast('La cloche n’a pas pu être mise à jour. Réessayez.');
+  const echec = () => toast(t('La cloche n’a pas pu être mise à jour. Réessayez.'));
   const notifications: NotificationEntete[] = MODE_API
     ? serveur.liste.map((n) => ({ id: n.id, titre: n.titre, texte: n.texte, quand: quandNotification(n.le), to: n.lien ?? undefined }))
     : demo;
@@ -218,7 +218,7 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
       <button
         onClick={() => setOuvert(!ouvert)}
         aria-expanded={ouvert}
-        aria-label={`Notifications, ${nonLues} non lues`}
+        aria-label={t('Notifications, {nonLues} non lues', { nonLues })}
         className="relative grid size-11 cursor-pointer place-items-center rounded-[11px] text-encre-doux transition-colors hover:bg-white hover:text-encre"
       >
         <Bell className="size-5" aria-hidden />
@@ -252,7 +252,7 @@ function Cloche({ notifications: demo, toutes }: { notifications: NotificationEn
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-encre">{t(n.titre)}</span>
                         <span className="mt-0.5 block text-[13px] leading-snug text-encre-doux">{t(n.texte)}</span>
-                        {n.quand && <span className="mt-1 block text-xs text-encre-pale">{n.quand}</span>}
+                        {n.quand && <span className="mt-1 block text-xs text-encre-pale">{t(n.quand)}</span>}
                       </span>
                     </button>
                   </li>
@@ -280,8 +280,8 @@ function Compte({ nom, fonction, liens, onDeconnexion }: { nom: string; fonction
       <button onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} className="flex cursor-pointer items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 transition-colors hover:bg-white">
         <Avatar name={nom} />
         <span className="max-w-44 text-left leading-tight">
-          <span className="block truncate text-sm font-semibold text-encre">{nom}</span>
-          <span className="block truncate text-xs text-encre-doux">{fonction}</span>
+          <span className="block truncate text-sm font-semibold text-encre">{t(nom)}</span>
+          <span className="block truncate text-xs text-encre-doux">{t(fonction)}</span>
         </span>
         <ChevronDown className={cn('size-4 text-encre-pale transition-transform', ouvert && 'rotate-180')} aria-hidden />
       </button>

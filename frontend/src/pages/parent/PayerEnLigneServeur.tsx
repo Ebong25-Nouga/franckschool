@@ -12,6 +12,7 @@ import { Button } from '@/components/kit';
 import { ErreurApi } from '@/lib/api';
 import { fcfa } from '@/lib/caisseServeur';
 import { adresseSure, demarrerPaiement, type EtatEnLigne, etatEnLigne } from '@/lib/paiementEnLigneServeur';
+import { t } from '@/lib/langue';
 
 const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const encadre = 'mt-5 rounded-2xl bg-papier p-4 text-[13.5px] leading-relaxed';
@@ -43,15 +44,15 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
         setMontant(e.scolarite && e.scolarite.maximum > 0 ? String(e.scolarite.maximum) : '');
       })
       .catch((e: unknown) => {
-        if (actif) setErreur(e instanceof ErreurApi ? e.premier : 'Le paiement en ligne n’a pas pu être chargé.');
+        if (actif) setErreur(e instanceof ErreurApi ? t(e.premier) : t('Le paiement en ligne n’a pas pu être chargé.'));
       });
     return () => {
       actif = false;
     };
   }, [eleveId]);
 
-  if (erreur && !etat) return <p role="alert" className="mt-4 text-[13px] font-semibold text-stylo">{erreur}</p>;
-  if (!etat) return <p role="status" className="mt-4 text-[13px] text-encre-doux">Chargement du paiement en ligne…</p>;
+  if (erreur && !etat) return <p role="alert" className="mt-4 text-[13px] font-semibold text-stylo">{t(erreur)}</p>;
+  if (!etat) return <p role="status" className="mt-4 text-[13px] text-encre-doux">{t('Chargement du paiement en ligne…')}</p>;
 
   const s = etat.scolarite;
   if (etat.en_pause) {
@@ -59,24 +60,24 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
     const lance = etat.en_cours.find((p) => p.mien && p.reference);
     return (
       <div className={`${encadre} text-encre-doux`}>
-        <p>Le paiement en ligne est en pause pour le moment. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).</p>
+        <p>{t('Le paiement en ligne est en pause pour le moment. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).')}</p>
         {lance?.reference && (
           <p className="mt-2">
-            Votre paiement de {fcfa(lance.montant)} commencé avant la pause sera quand même enregistré.{' '}
-            <Link className="font-semibold text-brand-700 underline" to={`/parent/paiements/retour?reference=${encodeURIComponent(lance.reference)}`}>Voir où il en est</Link>
+            {t('Votre paiement de')} {fcfa(lance.montant)} {t('commencé avant la pause sera quand même enregistré.')}{' '}
+            <Link className="font-semibold text-brand-700 underline" to={`/parent/paiements/retour?reference=${encodeURIComponent(lance.reference)}`}>{t('Voir où il en est')}</Link>
           </p>
         )}
       </div>
     );
   }
   if (!etat.actif) {
-    return <p className={`${encadre} text-encre-doux`}>Le paiement en ligne n’est pas encore disponible pour cette école. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).</p>;
+    return <p className={`${encadre} text-encre-doux`}>{t('Le paiement en ligne n’est pas encore disponible pour cette école. Vous pouvez payer au secrétariat (espèces, MTN MoMo, Orange Money ou banque).')}</p>;
   }
-  if (!s || s.reste === null) return <p className={`${encadre} text-encre-doux`}>L’école n’a pas encore fixé le prix : le paiement en ligne s’ouvrira ensuite.</p>;
+  if (!s || s.reste === null) return <p className={`${encadre} text-encre-doux`}>{t('L’école n’a pas encore fixé le prix : le paiement en ligne s’ouvrira ensuite.')}</p>;
   if (s.reste <= 0) {
     return (
       <p className={`${encadre} flex items-center gap-2 font-semibold text-valide`}>
-        <CheckCircle2 className="size-5 shrink-0" aria-hidden /> Scolarité soldée. Merci.
+        <CheckCircle2 className="size-5 shrink-0" aria-hidden /> {t('Scolarité soldée. Merci.')}
       </p>
     );
   }
@@ -96,7 +97,7 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
       if (!adresseSure(r.adresse)) throw new Error('adresse');
       window.location.assign(r.adresse);
     } catch (e: unknown) {
-      setErreur(e instanceof ErreurApi ? e.premier : 'Le paiement n’a pas pu commencer. Réessayez.');
+      setErreur(e instanceof ErreurApi ? t(e.premier) : t('Le paiement n’a pas pu commencer. Réessayez.'));
       occupe.current = false;
       setEnvoi(false);
     }
@@ -105,17 +106,17 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
   return (
     <div className="mt-5 rounded-2xl bg-papier p-4">
       <h3 className="flex items-center gap-2 font-display text-base font-bold">
-        <Smartphone className="size-4" aria-hidden /> Payer en ligne
+        <Smartphone className="size-4" aria-hidden /> {t('Payer en ligne')}
       </h3>
 
       {mien && (
         <p className="mt-2 flex items-start gap-2 text-[13.5px] text-encre-doux">
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Votre paiement de {fcfa(mien.montant)} est en cours (jusqu’à {heure(mien.expire_a)}).{' '}
+            {t('Votre paiement de')} {fcfa(mien.montant)} {t('est en cours (jusqu’à')} {heure(mien.expire_a)}).{' '}
             {mien.reference && (
               <Link className="font-semibold text-brand-700 underline" to={`/parent/paiements/retour?reference=${encodeURIComponent(mien.reference)}`}>
-                Voir où il en est
+                {t('Voir où il en est')}
               </Link>
             )}
           </span>
@@ -125,17 +126,17 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
         <p className="mt-2 flex items-start gap-2 text-[13.5px] text-encre-doux">
           <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Un autre paiement de {fcfa(autres.reduce((t, p) => t + p.montant, 0))} est en cours pour {prenom}.
+            {t('Un autre paiement de')} {fcfa(autres.reduce((tv, p) => tv + p.montant, 0))} {t('est en cours pour')} {t(prenom)}.
           </span>
         </p>
       )}
 
       {s.maximum <= 0 ? (
-        <p className="mt-3 text-[13.5px] font-semibold">Tout le reste est déjà en cours de paiement. Réessayez dans quelques minutes si ce paiement n’aboutit pas.</p>
+        <p className="mt-3 text-[13.5px] font-semibold">{t('Tout le reste est déjà en cours de paiement. Réessayez dans quelques minutes si ce paiement n’aboutit pas.')}</p>
       ) : (
         <>
           <label className="mt-3 block">
-            <span className="field-label">Montant à payer (FCFA)</span>
+            <span className="field-label">{t('Montant à payer (FCFA)')}</span>
             <input
               inputMode="numeric"
               className="field-input chiffres"
@@ -146,11 +147,11 @@ export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; pren
             />
           </label>
           <p id="aide-montant" className="mt-1.5 text-[13px] text-encre-doux">
-            Minimum {fcfa(s.minimum)} · maximum {fcfa(s.maximum)}. Vous pouvez payer petit à petit. Les frais Mobile Money sont ajoutés par Nelsius.
+            {t('Minimum')} {fcfa(s.minimum)} {t('· maximum')} {fcfa(s.maximum)}{t('. Vous pouvez payer petit à petit. Les frais Mobile Money sont ajoutés par Nelsius.')}
           </p>
-          {erreur && <p id="erreur-montant" role="alert" className="mt-2 text-[13px] font-semibold text-stylo">{erreur}</p>}
+          {erreur && <p id="erreur-montant" role="alert" className="mt-2 text-[13px] font-semibold text-stylo">{t(erreur)}</p>}
           <Button className="mt-3 w-full sm:w-auto" icon={Smartphone} disabled={!valide || envoi} onClick={payer}>
-            {envoi ? 'Ouverture de la page de paiement…' : valide ? `Payer ${fcfa(valeur)} en ligne` : 'Payer en ligne'}
+            {envoi ? t('Ouverture de la page de paiement…') : valide ? t('Payer {v1} en ligne', { v1: fcfa(valeur) }) : t('Payer en ligne')}
           </Button>
         </>
       )}

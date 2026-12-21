@@ -2,6 +2,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/kit';
 import { api, ErreurApi } from './api';
+import { t } from '@/lib/langue';
 
 /**
  * Lot 9e : lecture simple d'une adresse du serveur pour les écrans branchés.
@@ -24,7 +25,7 @@ export function useServeur<T>(chemin: string | null, { sansEnveloppe = false }: 
     };
   }, [chemin, tour, sansEnveloppe]);
 
-  const recharger = useCallback(() => setTour((t) => t + 1), []);
+  const recharger = useCallback(() => setTour((tv) => tv + 1), []);
   // Tant que la réponse de la nouvelle adresse n'est pas arrivée, on montre « Chargement ».
   const aJour = etat.chemin === chemin;
   return { donnees: aJour ? etat.donnees : null, erreur: aJour ? etat.erreur : '', recharger };
@@ -36,13 +37,13 @@ export function AttenteServeur<T>({ donnees, erreur, recharger, children }: { do
     return (
       <p role="alert" className="flex flex-wrap items-center gap-2.5 rounded-xl bg-stylo-50 p-4 text-sm text-stylo-700">
         <AlertCircle className="size-4 shrink-0" aria-hidden />
-        <span className="flex-1">{erreur}</span>
-        <Button size="sm" variant="secondary" onClick={recharger}>Réessayer</Button>
+        <span className="flex-1">{t(erreur)}</span>
+        <Button size="sm" variant="secondary" onClick={recharger}>{t('Réessayer')}</Button>
       </p>
     );
   }
   if (donnees === null) {
-    return <p className="flex items-center gap-2 p-6 text-sm text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> Chargement…</p>;
+    return <p className="flex items-center gap-2 p-6 text-sm text-encre-doux"><Loader2 className="size-4 animate-spin" aria-hidden /> {t('Chargement…')}</p>;
   }
   return <>{children(donnees)}</>;
 }
