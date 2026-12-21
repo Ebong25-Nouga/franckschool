@@ -1,6 +1,7 @@
 <?php
 
 use App\Socle\Http\ChoisirLangue;
+use App\Socle\Http\EnTetesSecurite;
 use App\Socle\Http\ErreursApi;
 use App\Socle\Http\ExigerLeDroit;
 use App\Socle\Http\FixerEcoleDuLien;
@@ -25,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Le site React se connectera par cookie Sanctum (lot 9).
         $middleware->statefulApi();
+
+        // En-têtes de sécurité sur toutes les réponses (lot 11).
+        $middleware->append(EnTetesSecurite::class);
 
         // Toute adresse /api/... répond en JSON.
         $middleware->api(prepend: [ForcerReponseJson::class, ChoisirLangue::class]);
