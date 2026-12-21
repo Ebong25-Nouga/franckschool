@@ -50,6 +50,85 @@ navigateurs, comme des images. Node.js sert seulement à **fabriquer** ce dossie
 | MySQL | 8 | La base de données | `mysql --version` |
 | Node.js | 20 ou plus (avec npm) | Fait tourner / fabrique les écrans React | `node -v` |
 | Git | récent | Récupère le projet depuis GitHub | `git --version` |
+| Tesseract | 5.x (langues `fra` et `eng`) | Lit les mots dans un bulletin importé | `tesseract --list-langs` |
+| Poppler (`pdftoppm`) | récent | Transforme la 1re page d'un bulletin PDF en image pour Tesseract | `pdftoppm -v` |
+
+## A1 bis. Installer Tesseract et Poppler (lecture des bulletins importés)
+
+Le serveur appelle 2 programmes quand une école importe un bulletin :
+
+| Programme | Rôle | Exemple |
+|---|---|---|
+| **Tesseract** | Lit les mots de l'image, en français et en anglais | Trouve « Nom et prénoms », « Moyenne » |
+| **Poppler** (`pdftoppm`) | Transforme la 1re page d'un PDF en image | Un bulletin envoyé en PDF |
+
+**Sans eux, rien ne casse** : l'import marche, mais le logiciel répond « lecture incomplète »
+et ne fait pas l'aperçu. Rien à mettre dans le `.env` : Laravel les trouve tout seul.
+
+### Sous Windows
+
+**Étape 1 — Tesseract**
+
+1. Ouvrir `https://github.com/UB-Mannheim/tesseract/wiki` et télécharger l'installateur
+   `tesseract-ocr-w64-setup-….exe`.
+2. Le lancer. À l'écran « Choose Components », ouvrir « Additional language data » et
+   cocher **French**.
+3. Garder le dossier proposé : `C:\Program Files\Tesseract-OCR`.
+
+**Étape 2 — Poppler**
+
+1. Ouvrir `https://github.com/oschwartz10612/poppler-windows/releases` et télécharger
+   le fichier `Release-….zip`.
+2. Le décompresser dans `C:\poppler`. Le dossier `C:\poppler\Library\bin` doit exister.
+
+**Étape 3 — Ajouter les 2 dossiers au PATH**
+
+1. Touche Windows, taper « variables d'environnement ».
+2. Ouvrir « Modifier les variables d'environnement système », puis le bouton
+   **Variables d'environnement**.
+3. En bas, choisir **Path**, puis **Modifier**.
+4. **Nouveau** : `C:\Program Files\Tesseract-OCR`.
+5. **Nouveau** : `C:\poppler\Library\bin`.
+6. **OK** trois fois.
+
+**Étape 4 — Vérifier** : fermer **tous** les terminaux, en ouvrir un nouveau, puis :
+
+```bash
+tesseract --list-langs
+pdftoppm -v
+```
+
+La 1re commande doit afficher `eng` et `fra` ; la 2e un numéro de version.
+
+**Étape 5** : relancer `php artisan serve --port=8000` (il doit démarrer **après** le
+changement du PATH).
+
+### Sur Mac
+
+```bash
+brew install tesseract tesseract-lang poppler
+tesseract --list-langs
+pdftoppm -v
+```
+
+Puis relancer `php artisan serve`.
+
+### Sous Linux (Ubuntu, Debian)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y tesseract-ocr tesseract-ocr-fra poppler-utils
+tesseract --list-langs
+pdftoppm -v
+```
+
+### Test dans le logiciel
+
+1. Se connecter et aller sur l'écran d'import de bulletin.
+2. Envoyer un bulletin (photo ou PDF).
+3. L'aperçu s'affiche avec les noms et les moyennes repérés : tout marche.
+4. Le logiciel dit « lecture incomplète » : Tesseract ou Poppler n'est pas trouvé.
+   Refaire l'étape « Vérifier », puis relancer le serveur.
 
 ## A2. Récupérer le projet
 
@@ -183,6 +262,18 @@ curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && apt-get install -y 
 | **supervisor** | Garde la file d'attente allumée, et la relance si elle s'arrête |
 | **certbot** | Le cadenas `https://` gratuit (Let's Encrypt) |
 | **Tesseract / Poppler** | Lire les bulletins importés |
+
+**Vérifier Tesseract et Poppler sur le serveur :**
+
+```bash
+tesseract --list-langs                      # doit afficher eng et fra
+pdftoppm -v                                 # doit afficher une version
+sudo -u www-data which tesseract pdftoppm   # doit afficher /usr/bin/tesseract et /usr/bin/pdftoppm
+```
+
+La 3e commande vérifie que l'utilisateur du site (`www-data`) trouve bien les 2 programmes.
+Après l'installation de PHP (B12), redémarrer PHP : `systemctl restart php8.3-fpm`.
+Test final : importer un bulletin dans le logiciel (voir « Test dans le logiciel » en A1 bis).
 
 ## B3. La base de données
 
@@ -466,6 +557,7 @@ fait reprendre la file d'attente avec le nouveau code ; `up` rouvre le site.
 | Les e-mails n'arrivent pas | File d'attente arrêtée ou SMTP faux | `supervisorctl status` ; vérifier `MAIL_…` |
 | Tout le monde est bloqué « trop d'essais » | Le relais cache la vraie IP | Revoir B9 |
 | Un changement du `.env` ne marche pas | Réglages gardés en mémoire | `php artisan config:cache` |
+| Import de bulletin : « lecture incomplète » | Tesseract ou Poppler absent, ou langue `fra` manquante | Refaire la vérification de B2, puis `systemctl restart php8.3-fpm` |
 
 ---
 
