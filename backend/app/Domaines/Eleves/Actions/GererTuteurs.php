@@ -2,6 +2,7 @@
 
 namespace App\Domaines\Eleves\Actions;
 
+use App\Domaines\Acces\DroitsEffectifs;
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Tuteur;
@@ -30,7 +31,7 @@ class GererTuteurs
 
     private const CHAMPS_FACULTATIFS = ['prenom', 'telephone_secondaire', 'email', 'profession', 'adresse'];
 
-    public function __construct(private EcoleCourante $ecole) {}
+    public function __construct(private EcoleCourante $ecole, private DroitsEffectifs $droits) {}
 
     /**
      * Fiche choisie (tuteur_id), fiche du même téléphone, ou nouvelle fiche.
@@ -229,7 +230,24 @@ class GererTuteurs
             return null;
         }
 
+        // Lot 11 (faille 1.1) : sans le droit « parents », une secrétaire ne peut pas
+        // rattacher un compte du personnel (le sien, par exemple) comme parent d'un élève.
+        $types = DB::table('etablissement_utilisateurs')
+            ->where('utilisateur_id', $compte)->where('etablissement_id', $this->ecole->id())
+            ->pluck('type_compte')->all();
+        if (array_diff($types, ['parent']) !== [] && ! $this->peutLierLePersonnel()) {
+            return null;
+        }
+
         return (int) $compte;
+    }
+
+    private function peutLierLePersonnel(): bool
+    {
+        $auteur = auth()->user();
+
+        return $auteur instanceof Utilisateur
+            && $this->droits->aLaPermission($auteur, 'parents', $this->ecole->id());
     }
 
     private function retirerLePrincipal(Eleve $eleve): void

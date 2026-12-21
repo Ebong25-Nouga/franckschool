@@ -293,6 +293,31 @@ it('rattache la fiche du parent au compte qui a déjà ce numéro dans l\'école
         ->and(Tuteur::withoutGlobalScopes()->find($papa)->utilisateur_id)->toBeNull();
 });
 
+it('lot 11 : une secrétaire sans le droit « parents » ne se rattache pas comme parent d\'un élève', function () {
+    $secretaire = membreDe($this->etoiles, 'secretaire', ['telephone' => '+237655000111']);
+    donnerDroitEl($secretaire, $this->etoiles->id, 'eleves');
+    enTantQueEl($secretaire->fresh());
+
+    $fiche = eleveEl([], [parentEl(['prenom' => 'Piège', 'telephone' => '655000111', 'lien' => 'mere'])])
+        ->assertCreated()->json('data.tuteurs.0.id');
+
+    expect(Tuteur::withoutGlobalScopes()->find($fiche)->utilisateur_id)->toBeNull();
+});
+
+it('lot 11 : supprimer un élève et voir les anciennes années demandent leurs propres droits', function () {
+    $marie = eleveEl()->assertCreated()->json('data.id');
+    $secretaire = membreDe($this->etoiles, 'secretaire');
+    donnerDroitEl($secretaire, $this->etoiles->id, 'eleves');
+    enTantQueEl($secretaire->fresh());
+
+    $this->deleteJson("/api/v1/etoiles/eleves/{$marie}", ['motif' => 'Essai de suppression'])->assertForbidden();
+    $this->getJson('/api/v1/etoiles/anciennes-annees')->assertForbidden();
+
+    donnerDroitEl($secretaire, $this->etoiles->id, 'archives');
+    enTantQueEl($secretaire->fresh());
+    $this->getJson('/api/v1/etoiles/anciennes-annees')->assertOk();
+});
+
 // ─── Droits et séparation des écoles ──────────────────────────────────────
 
 it('réserve les élèves au droit « eleves » et les parents au droit « parents »', function () {

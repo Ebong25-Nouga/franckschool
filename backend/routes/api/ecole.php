@@ -223,15 +223,16 @@ Route::middleware('droit:eleves')->group(function () {
     Route::post('eleves', [ElevesController::class, 'creer']);
     Route::get('eleves/{eleve}', [ElevesController::class, 'afficher']);
     Route::put('eleves/{eleve}', [ElevesController::class, 'modifier']);
-    Route::delete('eleves/{eleve}', [ElevesController::class, 'supprimer']);
+    // Lot 11 (faille 1.4) : le droit « supprimer » coché par le directeur est enfin contrôlé.
+    Route::delete('eleves/{eleve}', [ElevesController::class, 'supprimer'])->middleware('droit:supprimer');
     Route::post('eleves/{eleve}/tuteurs', [ElevesController::class, 'lierTuteur']);
     Route::put('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'modifierLien']);
     Route::delete('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'retirerTuteur']);
     // Lot 2 : photo facultative (décision 074) et anciennes années, en lecture seule.
     Route::post('eleves/{eleve}/photo', [PhotosElevesController::class, 'enregistrer'])->middleware('throttle:30,1');
     Route::delete('eleves/{eleve}/photo', [PhotosElevesController::class, 'supprimer'])->middleware('throttle:30,1');
-    Route::get('anciennes-annees', [AnciennesAnneesController::class, 'lister']);
-    Route::get('anciennes-annees/{annee}', [AnciennesAnneesController::class, 'afficher']);
+    Route::get('anciennes-annees', [AnciennesAnneesController::class, 'lister'])->middleware('droit:archives');
+    Route::get('anciennes-annees/{annee}', [AnciennesAnneesController::class, 'afficher'])->middleware('droit:archives');
 });
 
 // Voir la photo : personnel avec le droit « eleves » OU parent de cet élève ;
