@@ -29,7 +29,10 @@ import {
   Vault,
 } from 'lucide-react';
 import type { NotificationEntete } from '@/components/EnteteBureau';
-import { MODE_API } from '@/lib/api';
+import { ecole as adresseEcole, MODE_API } from '@/lib/api';
+import { useClocheServeur } from '@/lib/notificationsServeur';
+import { useServeur } from '@/lib/serveur';
+import type { TableauDeBord } from '../secretariat/AccueilsServeur';
 import { CadreEspace, type Groupe } from '../secretariat/EspaceSecretaire';
 import { aujourdhui, SecretariatProvider, useSecretariat, visibles } from '../secretariat/store';
 
@@ -74,8 +77,14 @@ export function useNotificationsDirection(): NotificationEntete[] {
 }
 
 function Direction() {
-  const d = useADecider();
+  const demo = useADecider();
   const notifications = useNotificationsDirection();
+  // Mode serveur : les pastilles viennent du tableau de bord (a_decider) et de la cloche.
+  const serveur = useServeur<TableauDeBord>(MODE_API ? adresseEcole('/tableau-de-bord') : null).donnees?.a_decider;
+  const cloche = useClocheServeur(MODE_API);
+  const badges = MODE_API
+    ? { notes: serveur?.notes ?? 0, publier: serveur?.classes_a_publier.length ?? 0, caisse: (serveur?.remboursements ?? 0) + (serveur?.ecarts ?? 0), notifications: cloche.nonLues }
+    : { notes: demo.notes, publier: demo.aPublier.length, caisse: demo.remboursements.length + demo.ecarts.length, notifications: notifications.length };
   const groupes: Groupe[] = [
     { liens: [{ to: '/direction', label: 'Tableau de bord', icon: Home }] },
     {
@@ -92,18 +101,18 @@ function Direction() {
     {
       titre: 'Évaluations',
       liens: [
-        { to: '/direction/notes', label: 'Notes et validation', icon: ClipboardCheck, badge: d.notes },
-        { to: '/direction/resultats', label: 'Résultats et bulletins', icon: FileBadge2, badge: d.aPublier.length },
+        { to: '/direction/notes', label: 'Notes et validation', icon: ClipboardCheck, badge: badges.notes },
+        { to: '/direction/resultats', label: 'Résultats et bulletins', icon: FileBadge2, badge: badges.publier },
         { to: '/direction/modele-bulletin', label: 'Modèle de bulletin', icon: LayoutTemplate },
       ],
     },
     {
       titre: 'Direction',
       liens: [
-        { to: '/direction/caisse', label: 'Caisse', icon: Banknote, badge: d.remboursements.length + d.ecarts.length },
+        { to: '/direction/caisse', label: 'Caisse', icon: Banknote, badge: badges.caisse },
         { to: '/direction/frais', label: 'Frais de scolarité', icon: Coins },
         { to: '/direction/annees-scolaires', label: 'Années scolaires', icon: CalendarRange },
-        { to: '/direction/notifications', label: 'Notifications', icon: Bell, badge: notifications.length },
+        { to: '/direction/notifications', label: 'Notifications', icon: Bell, badge: badges.notifications },
         { to: '/direction/historique', label: 'Historique des activités', icon: History },
         { to: '/direction/parametres', label: 'Paramètres', icon: Settings2 },
         ...(MODE_API ? [{ to: '/direction/abonnement', label: 'Abonnement', icon: CreditCard }] : []),

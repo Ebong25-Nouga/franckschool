@@ -1,9 +1,11 @@
 import { cn } from '@/lib/utils';
-import { AlertCircle, ArrowLeft, ArrowRight, BookMarked, CalendarDays, Download, Eye, Lock, Star, Users2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, BookMarked, CalendarDays, ClipboardPen, Download, Eye, Hourglass, Lock, Star, Users2 } from 'lucide-react';
+import { useAuth } from '@/auth';
+import { useSequences, type LigneReleve } from '@/lib/notesServeur';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Avatar, Button, EmptyState, Gauge, Grade, Pill, SearchInput, Segmented } from '@/components/kit';
-import { Bloc, Titre } from '@/components/espace';
+import { Bloc, Chiffre, Titre } from '@/components/espace';
 import { appreciation, note } from '@/data/demo';
 import { ecole } from '@/lib/api';
 import { entete, html, imprimer } from '@/lib/imprimer';
@@ -378,5 +380,85 @@ export function EnAttenteValidationServeur() {
         );
       }}
     </AvecClassePrincipale>
+  );
+}
+
+/* ---------------- Accueil (lot 9e-3) ---------------- */
+
+export function AccueilEnseignantServeur() {
+  const { session } = useAuth();
+  const classes = useServeur<MesClassesServeur>(ecole('/enseignant/classes'), { sansEnveloppe: true });
+  const cours = useServeur<CoursServeur[]>(ecole('/enseignant/emploi-du-temps'));
+  const { choisie } = useSequences();
+  const releves = useServeur<{ sequence: { numero: number; dates_saisie: { fin: string } | null }; data: LigneReleve[] }>(
+    choisie ? ecole(`/mes-releves?sequence_id=${choisie}`) : null, { sansEnveloppe: true },
+  );
+  const lignes = releves.donnees?.data ?? [];
+  const aFinir = lignes.filter((r) => r.etat === 'a_saisir' || r.etat === 'brouillon');
+  const enAttente = lignes.filter((r) => r.etat === 'soumise');
+  const corrections = lignes.filter((r) => r.etat === 'a_corriger');
+  const jour = new Date().getDay();
+  const aujourdhui = (cours.donnees ?? []).filter((c) => c.jour_semaine === jour).sort((a, b) => a.heure_debut.localeCompare(b.heure_debut));
+  const fin = releves.donnees?.sequence.dates_saisie?.fin;
+  // La date limite n'est utile que si la saisie n'est pas déjà fermée.
+  const finSaisie = fin && fin >= new Date().toLocaleDateString('sv-SE') ? fin : null;
+  const nomMatiere = (r: LigneReleve) => <b className="text-encre">{r.matiere.nom}, {r.classe.nom}</b>;
+  const taches = [
+    ...corrections.map((r) => ({ cle: `c${r.matiere.id}`, texte: <>{nomMatiere(r)} : l’administration demande une correction.</>, action: 'Corriger', ton: 'bg-stylo' })),
+    ...aFinir.map((r) => ({
+      cle: `f${r.matiere.id}`,
+      texte: r.notes_saisies ? <>{nomMatiere(r)} : {r.notes_saisies} notes saisies sur {r.notes_attendues}.</> : <>{nomMatiere(r)} : aucune note saisie.</>,
+      action: r.notes_saisies ? 'Finir la saisie' : 'Saisir', ton: 'bg-brand-500',
+    })),
+  ];
+  const nbEleves = (classes.donnees?.data ?? []).reduce((s, c) => s + c.effectif, 0);
+  const ecoleNom = session?.fonction.split(' · ')[1] ?? '';
+
+  return (
+    <>
+      <Titre
+        kicker={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        titre={`Bonjour, ${session?.nom ?? ''}`}
+        texte={`${ecoleNom}${finSaisie ? ` · saisie de la séquence ${releves.donnees?.sequence.numero} jusqu’au ${dateCourte(finSaisie)}` : ''}`}
+        action={<Link to="/enseignant/notes"><Button>Mes notes</Button></Link>}
+      />
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Chiffre label="Mes classes" valeur={classes.donnees ? String(classes.donnees.data.length) : '…'} icone={BookMarked} detail={`${nbEleves} élèves au total`} />
+        <Chiffre label="Relevés à finir" valeur={String(aFinir.length)} icone={ClipboardPen} ton={aFinir.length ? 'feutre' : 'valide'} detail="Séquence en cours" />
+        <Chiffre label="En attente de validation" valeur={String(enAttente.length)} icone={Hourglass} detail="Envoyés à l’administration" />
+        <Chiffre label="Corrections demandées" valeur={String(corrections.length)} icone={AlertCircle} ton={corrections.length ? 'stylo' : 'valide'} detail={corrections.length ? 'À traiter' : 'Aucune'} />
+      </div>
+      {releves.erreur && <p className="mt-4 text-sm text-stylo">{releves.erreur}</p>}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <Bloc titre="À faire">
+          {taches.length === 0 ? <p className="text-sm text-encre-doux">Tout est à jour.</p> : (
+            <ul className="divide-y divide-papier-ligne/70">
+              {taches.map((t) => (
+                <li key={t.cle} className="flex items-center gap-4 py-3.5">
+                  <span className={cn('size-2.5 shrink-0 rounded-full', t.ton)} aria-hidden />
+                  <p className="flex-1 text-[15px] text-encre-doux">{t.texte}</p>
+                  <Link to="/enseignant/notes" className="shrink-0 text-sm font-semibold text-brand-700 hover:underline">{t.action}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Bloc>
+        <Bloc titre="Aujourd’hui" icone={CalendarDays} action={<Link to="/enseignant/emploi-du-temps" className="text-sm font-semibold text-brand-700 hover:underline">Semaine</Link>}>
+          <AttenteServeur {...cours}>{() => (
+            <ul className="flex flex-col gap-2">
+              {aujourdhui.length === 0 && <li className="text-sm text-encre-doux">Pas de cours aujourd’hui.</li>}
+              {aujourdhui.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-papier px-4 py-3">
+                  <span className="whitespace-nowrap font-display font-bold text-brand-700 chiffres">{c.heure_debut} – {c.heure_fin}</span>
+                  <span className="font-medium">{c.classe.nom}</span>
+                  <span className="text-[13px] text-encre-doux">{c.matiere.nom}</span>
+                  {c.classe.salle && <span className="ml-auto text-[13px] text-encre-doux">{c.classe.salle}</span>}
+                </li>
+              ))}
+            </ul>
+          )}</AttenteServeur>
+        </Bloc>
+      </div>
+    </>
   );
 }

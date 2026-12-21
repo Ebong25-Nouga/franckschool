@@ -50,7 +50,8 @@ final class LectureJournal
     {
         $donnees = [
             'id' => $ligne->id,
-            'quand' => $ligne->created_at->toIso8601String(),
+            // Heure de Douala (+01:00) : les écrans lisent l'heure directement dans le texte.
+            'quand' => HeureLocale::versLocal($ligne->created_at)->toIso8601String(),
             'ecole' => $ligne->ecole === null ? null : ['id' => $ligne->ecole->id, 'nom' => $ligne->ecole->nom],
             'auteur' => $ligne->auteur?->nomComplet() ?? 'Compte supprimé',
             'action' => $ligne->action,

@@ -1,4 +1,5 @@
-import { MODE_API } from '@/lib/api';
+import { ecole as adresseEcole, MODE_API } from '@/lib/api';
+import { useServeur } from '@/lib/serveur';
 import { useClocheServeur } from '@/lib/notificationsServeur';
 import { cn } from '@/lib/utils';
 import {
@@ -49,7 +50,9 @@ export function useNonLues() {
 function useNavigation(): { to: string; label: string; icon: LucideIcon; badge?: number; badgeLabel?: string }[] {
   const { etat } = useSecretariat();
   const nonLues = useNonLues();
-  const absences = aJustifier(etat, ids);
+  // Mode serveur : la pastille additionne les absences à justifier de chaque enfant (GET parent/eleves).
+  const serveur = useServeur<{ absences_a_justifier?: number }[]>(MODE_API ? adresseEcole('/parent/eleves') : null);
+  const absences = MODE_API ? (serveur.donnees ?? []).reduce((t, e) => t + (e.absences_a_justifier ?? 0), 0) : aJustifier(etat, ids);
   return [
     { to: '/parent', label: 'Accueil', icon: Home },
     { to: '/parent/enfants', label: 'Mes enfants', icon: Users2 },
@@ -144,7 +147,10 @@ export default function EspaceParent() {
 
 function Coque() {
   const nonLues = useNonLues();
-  const { deconnexion } = useAuth();
+  const { deconnexion, session } = useAuth();
+  // Mode serveur : le nom et l'école viennent de la session (« Fonction · École ») ; les pages serveur ont leur propre choix d'enfant.
+  const nomParent = MODE_API ? (session?.nom ?? '') : parent.nom;
+  const nomEcole = MODE_API ? (session?.fonction.split(' · ')[1] ?? '') : ecole.nom;
   const nav = useNavigate();
   const loc = useLocation();
   const [enfantId, setEnfantId] = useState(() => {
@@ -180,7 +186,7 @@ function Coque() {
   const sortir = () => {
     void deconnexion().then((ferme) => ferme && nav('/connexion'));
   };
-  const pageSansChoix = ['/parent/enfants', '/parent/compte', '/parent/notifications'].includes(loc.pathname);
+  const pageSansChoix = MODE_API || ['/parent/enfants', '/parent/compte', '/parent/notifications'].includes(loc.pathname);
 
   return (
     <EnfantCtx.Provider value={{ enfant, choisir }}>
@@ -195,17 +201,17 @@ function Coque() {
             </div>
           </div>
           <div className="mx-4 mb-5 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
-            <p className="truncate text-[13px] font-semibold text-white">{ecole.nom}</p>
-            <p className="mt-0.5 text-xs text-brand-300">Année {ecole.annee}</p>
+            <p className="truncate text-[13px] font-semibold text-white">{nomEcole}</p>
+            {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">Année {ecole.annee}</p>}
           </div>
           <nav aria-label="Navigation de l’espace parent" className="flex-1 overflow-y-auto px-3">
             <ListeNavigation sombre />
           </nav>
           <div className="border-t border-white/10 p-4">
             <div className="flex items-center gap-3">
-              <Avatar name={parent.nom} />
+              <Avatar name={nomParent} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="truncate text-sm font-semibold text-white">{parent.nom}</p>
+                <p className="truncate text-sm font-semibold text-white">{nomParent}</p>
                 <p className="text-xs text-brand-300">Parent / Tuteur</p>
               </div>
               <button onClick={sortir} className="grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10 hover:text-white" aria-label="Se déconnecter" title="Se déconnecter">
@@ -252,10 +258,10 @@ function Coque() {
                 <ListeNavigation onNavigate={() => setMenu(false)} />
               </nav>
               <div className="flex items-center gap-3 border-t border-papier-ligne p-4">
-                <Avatar name={parent.nom} />
+                <Avatar name={nomParent} />
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-sm font-semibold">{parent.nom}</p>
-                  <p className="text-xs text-encre-doux">{ecole.court}</p>
+                  <p className="truncate text-sm font-semibold">{nomParent}</p>
+                  <p className="text-xs text-encre-doux">{MODE_API ? nomEcole : ecole.court}</p>
                 </div>
                 <button onClick={sortir} className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-stylo hover:bg-stylo-50">
                   <LogOut className="size-4" aria-hidden /> Sortir

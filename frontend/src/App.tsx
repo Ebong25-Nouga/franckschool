@@ -47,6 +47,8 @@ import Secretaires from './pages/direction/Secretaires';
 import TableauDeBordDirection from './pages/direction/TableauDeBord';
 import Accueil from './pages/public/Accueil';
 import AccueilSecretariat from './pages/secretariat/Accueil';
+import { AccueilSecretariatServeur, TableauDeBordServeur } from './pages/secretariat/AccueilsServeur';
+import { AccueilParentServeur } from './pages/parent/ParentServeur';
 import { Annonces, Documents, Statistiques as StatistiquesSecretariat } from './pages/secretariat/Communication';
 import { MonActivite, MonCompte } from './pages/secretariat/Compte';
 import ElevesSecretariat from './pages/secretariat/Eleves';
@@ -129,7 +131,7 @@ export default function App() {
 
             {/* Interface 3a — Espace secrétariat (séparé, chaque page protégée par son droit) */}
             <Route element={<Protege espaces={['secretaire']}><EspaceSecretaire /></Protege>}>
-              <Route path="/secretariat" element={<AccueilSecretariat />} />
+              <Route path="/secretariat" element={MODE_API ? <AccueilSecretariatServeur /> : <AccueilSecretariat />} />
               <Route path="/secretariat/eleves" element={<Garde droit="eleves"><ElevesSecretariat /></Garde>} />
               <Route path="/secretariat/inscriptions" element={<Garde droit="inscriptions"><Inscriptions /></Garde>} />
               <Route path="/secretariat/parents" element={<Garde droit="parents"><Parents /></Garde>} />
@@ -157,7 +159,7 @@ export default function App() {
 
             {/* Interface 3b — Espace direction (administrateur de l'établissement, cahier du 28/11/2026) */}
             <Route element={<Protege espaces={['admin']}><EspaceDirection /></Protege>}>
-              <Route path="/direction" element={<TableauDeBordDirection />} />
+              <Route path="/direction" element={MODE_API ? <TableauDeBordServeur /> : <TableauDeBordDirection />} />
               <Route path="/direction/eleves" element={<ElevesSecretariat />} />
               <Route path="/direction/enseignants" element={<Enseignants />} />
               <Route path="/direction/secretaires" element={<Secretaires />} />
@@ -192,7 +194,7 @@ export default function App() {
 
             {/* Interface 4 — Espace enseignant (structure validée le 25/11/2026) */}
             <Route element={<Protege espaces={['prof']}><EspaceEnseignant /></Protege>}>
-              <Route path="/enseignant" element={<Ens.Accueil />} />
+              <Route path="/enseignant" element={MODE_API ? <EnsServeur.AccueilEnseignantServeur /> : <Ens.Accueil />} />
               <Route path="/enseignant/profil" element={MODE_API ? <MonCompteServeur /> : <Ens.MonProfil />} />
               <Route path="/enseignant/classes" element={MODE_API ? <EnsServeur.MesClassesPageServeur /> : <MesClassesEns />} />
               <Route path="/enseignant/eleves" element={MODE_API ? <EnsServeur.ListeElevesPageServeur /> : <ListeElevesEns />} />
@@ -216,7 +218,7 @@ export default function App() {
 
             {/* Interface 5 — Espace parent (structure validée le 25/11/2026) */}
             <Route element={<Protege espaces={['parent']}><EspaceParent /></Protege>}>
-              <Route path="/parent" element={<AccueilParent />} />
+              <Route path="/parent" element={MODE_API ? <AccueilParentServeur /> : <AccueilParent />} />
               <Route path="/parent/enfants" element={<MesEnfants />} />
               <Route path="/parent/informations" element={<InformationsScolaires />} />
               <Route path="/parent/emploi-du-temps" element={<EmploiDuTempsParent />} />

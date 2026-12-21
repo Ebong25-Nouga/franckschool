@@ -347,3 +347,61 @@ function Recus({ eleveId }: { eleveId: number }) {
     }}</AttenteServeur>
   );
 }
+
+/* ---------------- Accueil (lot 9e-3) ---------------- */
+
+const aujourdhuiIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Accueil parent : une carte par enfant (reste à payer, absences à justifier, cours du jour). */
+export function AccueilParentServeur() {
+  const lecture = useServeur<(Enfant & { absences_a_justifier?: number })[]>(ecole('/parent/eleves'));
+  return (
+    <>
+      <Titre titre="Accueil" texte="Ce qu’il faut savoir aujourd’hui pour chaque enfant." />
+      <AttenteServeur {...lecture}>{(enfants) => enfants.length === 0 ? <Vide>{AUCUN_ENFANT}</Vide> : (
+        <div className="grid gap-5">{enfants.map((e) => <CarteEnfant key={e.id} enfant={e} absences={e.absences_a_justifier ?? 0} />)}</div>
+      )}</AttenteServeur>
+    </>
+  );
+}
+
+function CarteEnfant({ enfant, absences }: { enfant: Enfant; absences: number }) {
+  const scolarite = useServeur<DossierServeur | null>(ecole(`/parent/eleves/${enfant.id}/scolarite`));
+  const semaine = useServeur<Semaine>(ecole(`/parent/eleves/${enfant.id}/presences`), { sansEnveloppe: true });
+  const situation = scolarite.donnees?.situation;
+  const cours = semaine.donnees?.jours.find((j) => j.date === aujourdhuiIso())?.cours ?? [];
+  return (
+    <Carte titre={`${enfant.prenom} ${enfant.nom}`} action={<span className="text-sm text-encre-doux">{enfant.classe ?? 'Pas encore inscrit cette année'}</span>}>
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-2xl bg-papier p-4">
+          <p className="text-[13px] text-encre-doux">Reste à payer</p>
+          {scolarite.erreur ? <p className="text-sm text-stylo">{scolarite.erreur}</p> : (
+            <>
+              <p className="font-display text-xl font-bold chiffres">{situation ? fcfa(situation.reste) : scolarite.donnees === null ? '—' : '…'}</p>
+              {situation?.prochaine && <p className="mt-1 text-[13px] text-encre-doux">{situation.prochaine.libelle} : {fcfa(situation.prochaine.reste)} avant le {dateFr(situation.prochaine.date_limite)}</p>}
+            </>
+          )}
+          <Link to="/parent/paiements" className="mt-2 inline-block text-sm font-semibold text-brand-700 hover:underline">Paiements</Link>
+        </div>
+        <div className="rounded-2xl bg-papier p-4">
+          <p className="text-[13px] text-encre-doux">Absences et retards à justifier</p>
+          <p className={`font-display text-xl font-bold chiffres ${absences ? 'text-stylo' : ''}`}>{absences}</p>
+          <Link to="/parent/presences" className="mt-2 inline-block text-sm font-semibold text-brand-700 hover:underline">{absences ? 'Justifier' : 'Présences'}</Link>
+        </div>
+        <div className="rounded-2xl bg-papier p-4">
+          <p className="flex items-center gap-1.5 text-[13px] text-encre-doux"><CalendarCheck2 className="size-4" aria-hidden /> Cours d’aujourd’hui</p>
+          {semaine.erreur ? <p className="text-sm text-stylo">{semaine.erreur}</p> : cours.length === 0 ? <p className="mt-1 text-sm">{semaine.donnees ? 'Pas de cours aujourd’hui.' : '…'}</p> : (
+            <ul className="mt-1 space-y-1 text-sm">
+              {cours.map((c) => (
+                <li key={`${c.heure_debut}-${c.matiere ?? ''}`} className="flex gap-2"><span className="chiffres text-encre-doux">{c.heure_debut.slice(0, 5)}</span><span className="min-w-0 flex-1 truncate">{c.matiere ?? '—'}</span>{c.statut !== 'a_venir' && c.statut !== 'pas_d_appel' && <Pill tone={STATUTS[c.statut].ton}>{STATUTS[c.statut].label}</Pill>}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </Carte>
+  );
+}

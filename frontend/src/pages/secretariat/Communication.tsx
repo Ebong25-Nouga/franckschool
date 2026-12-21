@@ -5,6 +5,8 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 import { Bloc, Titre } from '@/components/espace';
 import { Avatar, Button, EmptyState, Pill, Segmented, Table, Td, useToast } from '@/components/kit';
 import { ecole } from '@/data/demo';
+import { ecole as adresseEcole, MODE_API } from '@/lib/api';
+import { AttenteServeur, useServeur } from '@/lib/serveur';
 import { entete, html, imprimer, telechargerCsv } from '@/lib/imprimer';
 import { BoutonsRetrait, Champ, ChoisirEleve, dateFr, dateHeureFr, Liste, montant, nomEleve, Note, Saisie, useDroit, Zone } from './commun';
 import { isoJour, isoMinute, type EleveS } from './donnees';
@@ -152,10 +154,31 @@ export function Annonces({ sansTitre = false }: { sansTitre?: boolean }) {
  * ======================================================= */
 const COULEURS = ['#1C32A5', '#F2C200', '#E8761E', '#0A8F5A'];
 
+interface LigneStat { classe: string; Filles: number; Garçons: number; recouvrement: number | null; absences: number }
+interface DonneesStat { annee: string; parClasse: LigneStat[]; statuts: { name: string; value: number }[]; jours: { jour: string; Recettes: number; Dépenses: number }[] | null }
+
 export function Statistiques() {
+  return MODE_API ? <StatistiquesServeur /> : <StatistiquesDemo />;
+}
+
+/** Mode serveur (lot 9e-3) : GET {ecole}/statistiques ; « jours » et « recouvrement » valent null sans droit d'argent. */
+function StatistiquesServeur() {
+  const lecture = useServeur<{ annee: string | null; par_classe: { classe: string; filles: number; garcons: number; absences: number; recouvrement: number | null }[]; statuts: Record<'nouveau' | 'ancien' | 'redoublant', number>; jours: { date: string; recettes: number; depenses: number }[] | null }>(adresseEcole('/statistiques'));
+  return (
+    <AttenteServeur {...lecture}>{(d) => (
+      <VueStatistiques donnees={{
+        annee: d.annee ?? '—',
+        parClasse: d.par_classe.map((c) => ({ classe: c.classe, Filles: c.filles, Garçons: c.garcons, recouvrement: c.recouvrement, absences: c.absences })),
+        statuts: [{ name: 'Nouveaux', value: d.statuts.nouveau }, { name: 'Anciens', value: d.statuts.ancien }, { name: 'Redoublants', value: d.statuts.redoublant }],
+        jours: d.jours?.map((j) => ({ jour: j.date.slice(5).split('-').reverse().join('/'), Recettes: j.recettes, Dépenses: j.depenses })) ?? null,
+      }} />
+    )}</AttenteServeur>
+  );
+}
+
+function StatistiquesDemo() {
   const { etat, journaliser } = useSecretariat();
   const peut = useDroit();
-  const [vue, setVue] = useState<'eleves' | 'finances' | 'vie'>('eleves');
   const eleves = visibles(etat.eleves).filter((e) => e.situation === 'inscrit');
   const classes = visibles(etat.classes).map((c) => c.nom);
   const parClasse = classes.map((c) => {
@@ -170,17 +193,23 @@ export function Statistiques() {
     return { jour: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), Recettes: ops.filter((o) => o.type === 'recette' && o.date.startsWith(k)).reduce((s, o) => s + o.montant, 0), Dépenses: ops.filter((o) => o.type === 'depense' && o.date.startsWith(k)).reduce((s, o) => s + o.montant, 0) };
   });
   const finances = peut('caisse') || peut('depenses');
+  return <VueStatistiques donnees={{ annee: ecole.annee, parClasse, statuts, jours: finances ? jours : null }} apresExport={() => journaliser({ operation: 'Export', module: 'Statistiques', element: 'Statistiques par classe (CSV)' })} />;
+}
+
+function VueStatistiques({ donnees, apresExport }: { donnees: DonneesStat; apresExport?: () => void }) {
+  const { annee, parClasse, statuts, jours } = donnees;
+  const [vue, setVue] = useState<'eleves' | 'finances' | 'vie'>('eleves');
+  const finances = jours !== null;
 
   const exporter = () => {
-    const lignes: (string | number)[][] = [['Classe', 'Filles', 'Garçons', 'Effectif', 'Recouvrement (%)', 'Absences']];
-    parClasse.forEach((c) => lignes.push([c.classe, c.Filles, c.Garçons, c.Filles + c.Garçons, c.recouvrement, c.absences]));
+    const lignes: (string | number)[][] = [['Classe', 'Filles', 'Garçons', 'Effectif', ...(finances ? ['Recouvrement (%)'] : []), 'Absences']];
+    parClasse.forEach((c) => lignes.push([c.classe, c.Filles, c.Garçons, c.Filles + c.Garçons, ...(finances ? [c.recouvrement ?? 0] : []), c.absences]));
     telechargerCsv(`statistiques-${isoJour(new Date())}.csv`, lignes);
-    journaliser({ operation: 'Export', module: 'Statistiques', element: 'Statistiques par classe (CSV)' });
+    apresExport?.();
   };
-
   return (
     <>
-      <Titre titre="Statistiques" texte={`Année ${ecole.annee}. Les chiffres se mettent à jour à chaque opération.`} action={<Button variant="secondary" icon={Download} onClick={exporter}>Exporter (Excel)</Button>} />
+      <Titre titre="Statistiques" texte={`Année ${annee}. Les chiffres se mettent à jour à chaque opération.`} action={<Button variant="secondary" icon={Download} onClick={exporter}>Exporter (Excel)</Button>} />
       <div className="mb-5"><Segmented label="Vue" value={vue} onChange={setVue} options={[{ value: 'eleves', label: 'Élèves' }, ...(finances ? [{ value: 'finances' as const, label: 'Finances' }] : []), { value: 'vie', label: 'Vie scolaire' }]} /></div>
       {vue === 'eleves' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -192,13 +221,13 @@ export function Statistiques() {
           </Bloc>
         </div>
       )}
-      {vue === 'finances' && finances && (
+      {vue === 'finances' && jours && (
         <div className="space-y-6">
           <Bloc titre="Recettes et dépenses, 14 derniers jours">
             <div className="h-72"><ResponsiveContainer><BarChart data={jours} margin={{ left: 0 }}><CartesianGrid vertical={false} stroke="#E4E7F1" /><XAxis dataKey="jour" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} /><YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={(v) => (v >= 1000 ? `${v / 1000} k` : v)} /><Tooltip formatter={(v) => montant(Number(v))} cursor={{ fill: '#EEF1FB' }} /><Legend /><Bar dataKey="Recettes" fill="#1C32A5" radius={[5, 5, 0, 0]} /><Bar dataKey="Dépenses" fill="#E8761E" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
           </Bloc>
           <Bloc titre="Taux de recouvrement par classe">
-            <div className="-mx-5 sm:-mx-6"><Table caption="Recouvrement" head={['Classe', 'Recouvrement']} minWidth={480}>{parClasse.map((c) => <tr key={c.classe}><Td className="font-semibold">{c.classe}</Td><Td><span className="font-semibold chiffres">{c.recouvrement} %</span></Td></tr>)}</Table></div>
+            <div className="-mx-5 sm:-mx-6"><Table caption="Recouvrement" head={['Classe', 'Recouvrement']} minWidth={480}>{parClasse.map((c) => <tr key={c.classe}><Td className="font-semibold">{c.classe}</Td><Td><span className="font-semibold chiffres">{c.recouvrement ?? 0} %</span></Td></tr>)}</Table></div>
           </Bloc>
         </div>
       )}

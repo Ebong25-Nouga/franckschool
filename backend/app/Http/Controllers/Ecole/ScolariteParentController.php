@@ -8,6 +8,7 @@ use App\Domaines\Caisse\Pdf\FabriquerPdfRecu;
 use App\Domaines\Caisse\SituationEleve;
 use App\Domaines\Eleves\Modeles\Eleve;
 use App\Domaines\Eleves\Modeles\Inscription;
+use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,10 +36,14 @@ class ScolariteParentController extends Controller
             ->where('eleve_tuteurs.acces_espace_parent', true))
             ->with(['inscriptions' => fn ($i) => $i->whereIn('statut', Inscription::STATUTS_EN_COURS)->latest('id')->with('classe')])
             ->orderBy('prenom')->get();
+        // Pastille « à justifier » du menu parent (lot 9e-3).
+        $aJustifier = AbsenceRetard::whereIn('inscription_id', $eleves->map(fn (Eleve $e) => $e->inscriptions->first()?->id)->filter())
+            ->where('statut', 'non_justifiee')->groupBy('inscription_id')->selectRaw('inscription_id, COUNT(*) as total')->pluck('total', 'inscription_id');
 
         return response()->json(['data' => $eleves->map(fn (Eleve $e) => [
             'id' => $e->id, 'nom' => $e->nom, 'prenom' => $e->prenom,
             'classe' => $e->inscriptions->first()?->classe?->nom,
+            'absences_a_justifier' => (int) ($aJustifier[$e->inscriptions->first()?->id] ?? 0),
         ])->values()->all()]);
     }
 

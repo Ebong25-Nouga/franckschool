@@ -31,6 +31,7 @@ import logoFranck from '@/assets/logo-franck.svg';
 import { SecretariatProvider, useSecretariat } from '../secretariat/store';
 import { ecole as adresseEcole, MODE_API } from '@/lib/api';
 import { useServeur } from '@/lib/serveur';
+import { useClocheServeur } from '@/lib/notificationsServeur';
 import type { MesClassesServeur } from './EnseignantServeur';
 // (type seulement : pas de boucle d'import à l'exécution)
 
@@ -113,7 +114,8 @@ function Espace() {
   const { etat } = useSecretariat();
   const cleProf = `${profil.civilite} ${profil.nom}`;
   const corrections = MODE_API ? 0 : etat.releves.filter((r) => r.statut === 'correction' && (r.prof === cleProf || r.prof.startsWith(`${cleProf} `))).length;
-  const nonLues = MODE_API ? 0 : notificationsEnseignant.filter((n) => (n.prof === cle || n.prof === 'tous') && !n.lu).length;
+  const cloche = useClocheServeur(MODE_API);
+  const nonLues = MODE_API ? cloche.nonLues : notificationsEnseignant.filter((n) => (n.prof === cle || n.prof === 'tous') && !n.lu).length;
 
   const communs: Lien[] = [
     { to: '/enseignant', label: 'Accueil', icon: Home },

@@ -47,6 +47,13 @@ function urlJustifier(int $absenceId, string $ecole = 'etoiles'): string
 
 // ─── Présences vues par le parent ─────────────────────────────────────────
 
+it('compte, pour chaque enfant, les absences encore à justifier (pastille du menu)', function () {
+    $this->getJson('/api/v1/etoiles/parent/eleves')->assertOk()->assertJsonPath('data.0.absences_a_justifier', 1);
+
+    $this->post(urlJustifier($this->absenceMarie->id), ['motif' => 'maladie'])->assertCreated();
+    $this->getJson('/api/v1/etoiles/parent/eleves')->assertOk()->assertJsonPath('data.0.absences_a_justifier', 0);
+});
+
 it('montre à la maman la semaine de Marie : absente en Maths, Anglais à venir', function () {
     $reponse = $this->getJson("/api/v1/etoiles/parent/eleves/{$this->eleves['Marie']}/presences")->assertOk();
 

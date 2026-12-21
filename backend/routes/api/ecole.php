@@ -41,6 +41,7 @@ use App\Http\Controllers\Ecole\PresencesParentController;
 use App\Http\Controllers\Ecole\RelevesController;
 use App\Http\Controllers\Ecole\RemboursementController;
 use App\Http\Controllers\Ecole\ScolariteParentController;
+use App\Http\Controllers\Ecole\TableauDeBordController;
 use App\Http\Controllers\Ecole\TuteursController;
 use Illuminate\Support\Facades\Route;
 
@@ -116,6 +117,11 @@ Route::middleware('throttle:120,1')->prefix('enseignant')->group(function () {
     Route::get('classe-principale', [EspaceEnseignantController::class, 'classePrincipale']);
     Route::get('classe-principale/appels', [EspaceEnseignantController::class, 'appelsClasse']);
 });
+
+// Lot 9e-3 : chiffres des accueils direction et secrétariat (parties selon les droits).
+Route::get('tableau-de-bord', [TableauDeBordController::class, 'resume'])
+    ->middleware(['droit:journal.voir,caisse,eleves,inscriptions,absences', 'throttle:60,1']);
+Route::get('statistiques', [TableauDeBordController::class, 'statistiques'])->middleware(['droit:statistiques,journal.voir', 'throttle:60,1']);
 
 // Lot 3b : absences et retards, côté secrétaire (droit « absences »).
 Route::middleware(['droit:absences', 'throttle:120,1'])->group(function () {

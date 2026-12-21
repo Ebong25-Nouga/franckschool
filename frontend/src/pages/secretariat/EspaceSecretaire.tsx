@@ -33,6 +33,9 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BandeauAbonnement } from '@/components/BandeauAbonnement';
+import { ecole as adresseEcole, MODE_API } from '@/lib/api';
+import { useServeur } from '@/lib/serveur';
+import type { TableauDeBord } from './AccueilsServeur';
 import { useAuth } from '@/auth';
 import EnteteBureau, { type NotificationEntete, type ResultatRecherche } from '@/components/EnteteBureau';
 import { Avatar, Button } from '@/components/kit';
@@ -60,8 +63,10 @@ export interface Groupe {
 function useMenuSecretariat(): Groupe[] {
   const peut = useDroit();
   const { etat } = useSecretariat();
-  const absencesATraiter = visibles(etat.absences).filter((a) => a.statut !== 'justifiee').length;
-  const aExecuter = etat.remboursements.filter((r) => r.statut === 'approuvee').length;
+  // Mode serveur : les pastilles viennent du tableau de bord (a_faire).
+  const aFaire = useServeur<TableauDeBord>(MODE_API ? adresseEcole('/tableau-de-bord') : null).donnees?.a_faire;
+  const absencesATraiter = MODE_API ? (aFaire?.absences_non_justifiees ?? 0) : visibles(etat.absences).filter((a) => a.statut !== 'justifiee').length;
+  const aExecuter = MODE_API ? (aFaire?.remboursements_a_executer ?? 0) : etat.remboursements.filter((r) => r.statut === 'approuvee').length;
   const iaOuverte = accesIA(etablissements.find((e) => e.nom === ecole.nom)?.id ?? 1).acces !== null;
   const groupes: Groupe[] = [
     { liens: [{ to: '/secretariat', label: 'Accueil', icon: Home }, ...(iaOuverte ? [{ to: '/secretariat/assistant', label: 'Assistant IA', icon: Bot }] : [])] },
