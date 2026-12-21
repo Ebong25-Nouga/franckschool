@@ -33,6 +33,7 @@ import { ecole as adresseEcole, MODE_API } from '@/lib/api';
 import { useServeur } from '@/lib/serveur';
 import { useClocheServeur } from '@/lib/notificationsServeur';
 import type { MesClassesServeur } from './EnseignantServeur';
+import ChoixLangue from '../../components/ChoixLangue';
 // (type seulement : pas de boucle d'import à l'exécution)
 
 /* =========================================================
@@ -212,6 +213,7 @@ function Espace() {
               <img src={logoFranck} alt="" className="size-9 rounded-xl" />
               <span className="truncate font-display text-[17px] font-extrabold tracking-[-0.01em]">Franck School</span>
             </div>
+            <ChoixLangue />
             <NavLink to="/enseignant/notifications" className="relative grid size-11 place-items-center rounded-xl text-encre hover:bg-papier" aria-label={`Notifications, ${nonLues} non lues`}>
               <Bell className="size-[22px]" />
               {nonLues > 0 && <span className="absolute right-2 top-2 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{nonLues}</span>}

@@ -70,18 +70,19 @@ final class ErreursApi
 
     private static function messagePour(int $statut, string $message): string
     {
-        $generique = self::MESSAGES[$statut] ?? ($statut >= 500 ? self::MESSAGES[500] : self::MESSAGE_4XX);
+        $generique = __(self::MESSAGES[$statut] ?? ($statut >= 500 ? self::MESSAGES[500] : self::MESSAGE_4XX));
 
         if ($statut >= 500 || in_array($statut, self::TOUJOURS_GENERIQUE, true)) {
             return $generique;
         }
 
-        return trim($message) === '' || in_array($message, self::MESSAGES_ANGLAIS, true) ? $generique : $message;
+        return trim($message) === '' || in_array($message, self::MESSAGES_ANGLAIS, true) ? $generique : __($message);
     }
 
     /** @param  array<string, string>  $entetes */
     private static function json(int $statut, ?string $message = null, array $entetes = []): JsonResponse
     {
-        return new JsonResponse(['message' => $message ?? self::MESSAGES[$statut]], $statut, $entetes);
+        // Lot 10 : en anglais, le texte français sert de clé dans lang/en.json.
+        return new JsonResponse(['message' => $message ?? __(self::MESSAGES[$statut])], $statut, $entetes);
     }
 }

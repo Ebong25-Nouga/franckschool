@@ -54,6 +54,8 @@ import { nombreAVerifierSecurite } from '../lib/securite';
 import { lireCompte } from '../lib/compte';
 import { MODE_API } from '../lib/api';
 import logoFranck from '@/assets/logo-franck.svg';
+import ChoixLangue from './ChoixLangue';
+import { t } from '../lib/langue';
 
 interface Item {
   to: string;
@@ -342,11 +344,11 @@ export default function AppShell() {
       </aside>
 
       {ouvert && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button className="absolute inset-0 cursor-default bg-encre/50" aria-label="Fermer le menu" tabIndex={-1} onClick={() => setOuvert(false)} />
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t('Menu')}>
+          <button className="absolute inset-0 cursor-default bg-encre/50" aria-label={t('Fermer le menu')} tabIndex={-1} onClick={() => setOuvert(false)} />
           <div className="absolute inset-y-0 left-0 w-[300px] max-w-[86vw] animate-entree shadow-leve">
             <Sidebar s={session} onNavigate={() => setOuvert(false)} />
-            <button onClick={() => setOuvert(false)} className="absolute right-3 top-6 grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10" aria-label="Fermer le menu">
+            <button onClick={() => setOuvert(false)} className="absolute right-3 top-6 grid size-10 cursor-pointer place-items-center rounded-lg text-brand-200 hover:bg-white/10" aria-label={t('Fermer le menu')}>
               <X className="size-5" />
             </button>
           </div>
@@ -355,24 +357,25 @@ export default function AppShell() {
 
       <header className="sticky top-0 z-20 border-b border-papier-ligne/80 bg-papier/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-3 px-4 sm:px-6 lg:px-10">
-          <button onClick={() => setOuvert(true)} className="grid size-10 cursor-pointer place-items-center rounded-[10px] text-encre-doux hover:bg-papier-2 lg:hidden" aria-label="Ouvrir le menu">
+          <button onClick={() => setOuvert(true)} className="grid size-10 cursor-pointer place-items-center rounded-[10px] text-encre-doux hover:bg-papier-2 lg:hidden" aria-label={t('Ouvrir le menu')}>
             <Menu className="size-5" />
           </button>
           <label className="relative hidden max-w-md flex-1 md:block">
-            <span className="sr-only">Rechercher</span>
+            <span className="sr-only">{t('Rechercher')}</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-encre-pale" aria-hidden />
             <input
               type="search"
-              placeholder={session.espace === 'super' ? 'Rechercher un établissement…' : 'Rechercher un élève, un matricule, un reçu…'}
+              placeholder={t(session.espace === 'super' ? 'Rechercher un établissement…' : 'Rechercher un élève, un matricule, un reçu…')}
               className="h-10 w-full rounded-[10px] border border-transparent bg-white pl-10 pr-14 text-sm shadow-feuille placeholder:text-encre-pale focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/[0.12]"
             />
             <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-papier-ligne bg-papier px-1.5 text-[11px] font-semibold text-encre-pale">Ctrl K</kbd>
           </label>
 
           <div className="ml-auto flex items-center gap-1.5">
+            <ChoixLangue />
             {session.espace === 'super' ? <ClochePlateforme /> : <Notifications />}
             <div className="relative">
-              <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label={`Menu du compte : ${nom}`} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-2 transition-colors hover:bg-papier-2">
+              <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label={t('Menu du compte : {nom}', { nom })} className="flex cursor-pointer items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-2 transition-colors hover:bg-papier-2">
                 <Avatar name={nom} photo={profil?.photo} />
                 <span className="hidden text-left leading-tight sm:block">
                   <span className="block text-sm font-semibold text-encre">{nom}</span>
@@ -388,7 +391,7 @@ export default function AppShell() {
                   </div>
                   {session.espace === 'super' && (
                     <Link to="/plateforme/compte" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-encre hover:bg-papier-2">
-                      <UserRound className="size-4" aria-hidden /> Mon compte
+                      <UserRound className="size-4" aria-hidden /> {t('Mon compte')}
                     </Link>
                   )}
                   <button
@@ -397,7 +400,7 @@ export default function AppShell() {
                     }}
                     className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-stylo hover:bg-stylo-50"
                   >
-                    <LogOut className="size-4" aria-hidden /> Se déconnecter
+                    <LogOut className="size-4" aria-hidden /> {t('Se déconnecter')}
                   </button>
                 </div>
               )}

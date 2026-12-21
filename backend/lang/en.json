@@ -1,0 +1,14 @@
+{
+    "La demande est incorrecte.": "The request is incorrect.",
+    "Vous devez être connecté.": "You must be signed in.",
+    "Vous n'avez pas le droit de faire cette action.": "You are not allowed to do this.",
+    "Élément introuvable.": "Item not found.",
+    "Méthode non autorisée.": "Method not allowed.",
+    "Cette action est en conflit avec l'état actuel des données.": "This action conflicts with the current state of the data.",
+    "Le fichier envoyé est trop volumineux.": "The file sent is too large.",
+    "Votre session a expiré. Rechargez la page.": "Your session has expired. Reload the page.",
+    "Trop de demandes. Réessayez dans quelques instants.": "Too many requests. Try again in a moment.",
+    "Une erreur est survenue. Réessayez plus tard.": "Something went wrong. Try again later.",
+    "Le service est momentanément indisponible. Réessayez plus tard.": "The service is temporarily unavailable. Try again later.",
+    "La demande n'a pas pu être traitée.": "The request could not be processed."
+}

@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Compte;
 
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Acces\ReglesMotDePasse;
+use App\Socle\Http\ChoisirLangue;
 use App\Socle\Http\MotDePasseConfirme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -20,7 +22,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  *  - voir ses dernières connexions (appareil, adresse IP, réussie ou non) ;
  *  - changer son mot de passe (ou son code de parent) : les autres appareils sont déconnectés ;
  *  - confirmer son mot de passe avant une action grave (10 minutes) ;
- *  - Super Admin : recréer ses 10 codes de secours (les anciens ne marchent plus).
+ *  - Super Admin : recréer ses 10 codes de secours (les anciens ne marchent plus) ;
+ *  - choisir sa langue, français ou anglais (lot 10).
  */
 class CompteController extends ConnexionController
 {
@@ -113,6 +116,17 @@ class CompteController extends ConnexionController
             'data' => ['codes' => $codes],
             'message' => 'Notez ces 10 codes sur papier, dans un endroit sûr. Les anciens ne marchent plus.',
         ]);
+    }
+
+    /** Bouton « FR | EN » : la langue est gardée dans le compte, pour tous ses appareils. */
+    public function changerLangue(Request $request): JsonResponse
+    {
+        $donnees = $request->validate(['langue' => ['required', 'string', Rule::in(ChoisirLangue::LANGUES)]]);
+
+        $compte = $this->compte($request);
+        $compte->forceFill(['langue' => $donnees['langue']])->save();
+
+        return response()->json(['data' => ['langue' => $compte->langue]]);
     }
 
     private function compte(Request $request): Utilisateur

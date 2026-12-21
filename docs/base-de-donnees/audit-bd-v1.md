@@ -1687,3 +1687,7 @@ Garanties : clés étrangères composées (`etablissement_id`, `id`) vers `paiem
 - **`utilisateurs.code_parent_chiffre`** (nouvelle colonne `text`, facultative, migration `2027_01_08_000001`) : copie **chiffrée** (clé `APP_KEY`) du code de 6 chiffres donné à un parent, pour « Voir le code ». Le code reste aussi **haché** dans `password` pour la connexion. Cachée dans les réponses du serveur, exclue de l'archive .zip. Effacée dès que le mot de passe change autrement que par « Donner l'accès » ou « Nouveau code ». Vide pour le personnel et pour les anciens comptes de parents.
 - **`utilisateurs.code_provisoire_expire_le`** : n'est plus rempli (plus de code provisoire de 7 jours) ; gardé pour refuser un ancien code déjà passé.
 - **`journal_activites.action`** : nouvelle valeur **`consultation`** (« Code de l'espace parent affiché pour … », sans le code).
+
+## 5.25 Langue de chaque personne (v1.20, décision 107, 21/12/2026)
+
+- **`utilisateurs.langue`** (nouvelle colonne `char(2)`, `fr` par défaut, migration `2027_01_09_000001`) : langue choisie avec le bouton « FR | EN » (`fr` ou `en`). Changée par `PUT /compte/langue`. Sert aussi pour les e-mails et notifications envoyés à cette personne (`preferredLocale()`).

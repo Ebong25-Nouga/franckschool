@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { api, fixerEcole, MODE_API } from './lib/api';
 import { TOUS_DROITS_SECRETAIRE } from './lib/permissions';
 import type { EtatAbonnement } from './components/BandeauAbonnement';
+import { adopterLangue, choixDeCetAppareil, t, type Langue } from './lib/langue';
 
 /**
  * Authentification de démonstration (sans API).
@@ -29,6 +30,8 @@ export interface ProfilServeur {
   ecole: { lien: string; nom: string } | null;
   droits: string[];
   abonnement?: EtatAbonnement | null;
+  /** Lot 10 : langue gardée dans le compte. */
+  langue?: Langue;
 }
 
 const FONCTION: Record<Espace, string> = {
@@ -38,6 +41,16 @@ const FONCTION: Record<Espace, string> = {
   prof: 'Professeur',
   parent: 'Parent',
 };
+
+/**
+ * Lot 10 : après une connexion, le bouton cliqué sur CET appareil (page de connexion) gagne
+ * et part dans le compte ; sinon l'appareil prend la langue du compte (nouveau téléphone).
+ */
+function accorderLangue(compte?: Langue) {
+  const ici = choixDeCetAppareil();
+  if (ici && ici !== compte) void api('/compte/langue', 'PUT', { langue: ici }).catch(() => undefined);
+  else if (compte) adopterLangue(compte);
+}
 
 function depuisServeur(p: ProfilServeur): Session {
   fixerEcole(p.ecole?.lien ?? '');
@@ -135,7 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let actif = true;
     api<{ data: ProfilServeur }>('/moi')
       // Une connexion faite pendant ce temps garde la main : /moi ne l'écrase pas.
-      .then((r) => actif && setSession((avant) => avant ?? depuisServeur(r.data)))
+      .then((r) => {
+        if (!actif) return;
+        if (r.data.langue) adopterLangue(r.data.langue);
+        setSession((avant) => avant ?? depuisServeur(r.data));
+      })
       .catch(() => undefined)
       .finally(() => actif && setPret(true));
     return () => {
@@ -145,11 +162,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const connexionServeur = async (ecole: string, email: string, motDePasse: string) => {
     const r = await api<{ data: ProfilServeur }>('/connexion', 'POST', { ecole: ecole.trim().toLowerCase() || null, email: email.trim(), mot_de_passe: motDePasse });
     const s = depuisServeur(r.data);
+    accorderLangue(r.data.langue);
     setSession(s);
     return s;
   };
   const ouvrirSession = (profil: ProfilServeur) => {
     const s = depuisServeur(profil);
+    accorderLangue(profil.langue);
     setSession(s);
     return s;
   };
@@ -173,7 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api('/deconnexion', 'POST', endpoint ? { endpoint } : undefined);
       } catch {
         // Sur un ordinateur partagé, croire qu'on est sorti alors que le cookie reste actif serait dangereux.
-        window.alert('La déconnexion n’a pas abouti (connexion internet ?). Vous êtes toujours connecté : réessayez.');
+        window.alert(t('La déconnexion n’a pas abouti (connexion internet ?). Vous êtes toujours connecté : réessayez.'));
         return false;
       }
       fixerEcole('');

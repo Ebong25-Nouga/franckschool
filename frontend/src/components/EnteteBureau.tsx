@@ -5,6 +5,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { MODE_API } from '@/lib/api';
 import { quandNotification, useClocheServeur } from '@/lib/notificationsServeur';
 import { Avatar, useToast } from './kit';
+import ChoixLangue from './ChoixLangue';
+import { t } from '../lib/langue';
 
 /**
  * En-tête des espaces sur ordinateur (proposition A, validée le 28/11/2026).
@@ -73,7 +75,7 @@ export default function EnteteBureau(p: Props) {
   return (
     <header className="sticky top-0 z-20 hidden border-b border-papier-ligne/80 bg-papier/85 backdrop-blur-md lg:block">
       <div className={cn('mx-auto flex h-[68px] items-center gap-4 px-10', p.largeur ?? 'max-w-[1240px]')}>
-        <nav aria-label="Fil d’Ariane" className="flex min-w-0 items-center gap-2 text-sm text-encre-doux">
+        <nav aria-label={t('Fil d’Ariane')} className="flex min-w-0 items-center gap-2 text-sm text-encre-doux">
           <Link to={p.accueil} className="flex shrink-0 items-center gap-2 rounded-lg py-1 hover:text-encre">
             <Home className="size-4 text-encre-pale" aria-hidden />
             {p.espace}
@@ -88,6 +90,7 @@ export default function EnteteBureau(p: Props) {
         <div className="flex-1" />
         <Recherche placeholder={p.placeholder} rechercher={p.rechercher} />
         <span className="h-7 w-px bg-papier-ligne" aria-hidden />
+        <ChoixLangue />
         <Cloche notifications={p.notifications} toutes={p.toutesNotifications} />
         <Compte nom={p.nom} fonction={p.fonction} liens={p.liens} onDeconnexion={p.onDeconnexion} />
       </div>

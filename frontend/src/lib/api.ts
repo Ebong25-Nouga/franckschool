@@ -1,3 +1,4 @@
+import { langue, t } from './langue';
 /**
  * Client du serveur Laravel (décision 084).
  *
@@ -56,6 +57,8 @@ async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promi
       signal: arret.signal,
       headers: {
         Accept: 'application/json',
+        // Lot 10 : le serveur répond dans la langue de l'écran.
+        'X-Langue': langue(),
         // FormData (fichier joint) : le navigateur pose lui-même l'en-tête multipart.
         ...(corps === undefined || corps instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(methode === 'GET' ? {} : { 'X-XSRF-TOKEN': cookie('XSRF-TOKEN') ?? '' }),
@@ -64,7 +67,7 @@ async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promi
     });
   } catch {
     throw new ErreurApi(
-      arret.signal.aborted ? 'Le serveur met trop de temps à répondre. Réessayez dans un instant.' : 'Le serveur ne répond pas. Vérifiez votre connexion internet.',
+      t(arret.signal.aborted ? 'Le serveur met trop de temps à répondre. Réessayez dans un instant.' : 'Le serveur ne répond pas. Vérifiez votre connexion internet.'),
       0,
     );
   } finally {
@@ -112,7 +115,7 @@ export const ecole = (chemin: string) => `/${ecoleCourante}${chemin}`;
 
 /** Lit un fichier protégé (reçu, rendu de bulletin) avec la session. */
 export async function lireFichier(chemin: string, quoi = 'Le fichier'): Promise<Blob> {
-  const reponse = await fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf, image/*' } });
+  const reponse = await fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf, image/*', 'X-Langue': langue() } });
   if (!reponse.ok) throw new ErreurApi(reponse.status === 404 ? `${quoi} est introuvable.` : `${quoi} n’a pas pu être téléchargé.`, reponse.status);
   return reponse.blob();
 }

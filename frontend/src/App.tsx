@@ -76,6 +76,7 @@ import { DemandeServeur, ReinitialiserServeur } from './pages/public/MotDePasseO
 import Activation from './pages/public/Activation';
 import ConfirmationMotDePasse from './components/ConfirmationMotDePasse';
 import MonCompteServeur from './components/MonCompteServeur';
+import { useLangue } from './lib/langue';
 
 function Protege({ espaces, children }: { espaces: Espace[]; children: ReactNode }) {
   const { session, pret } = useAuth();
@@ -89,11 +90,13 @@ function Protege({ espaces, children }: { espaces: Espace[]; children: ReactNode
 const Router = import.meta.env.VITE_ROUTER === 'hash' ? HashRouter : BrowserRouter;
 
 export default function App() {
+  // Lot 10 : au changement de langue, les pages sont redessinées (la connexion reste ouverte).
+  const langue = useLangue();
   return (
     <AuthProvider>
       <ToastProvider>
         <Router>
-          <Routes>
+          <Routes key={langue}>
             {/* Interface 1 — Accueil public et authentification */}
             <Route path="/" element={<Accueil />} />
             <Route path="/connexion" element={<Connexion />} />

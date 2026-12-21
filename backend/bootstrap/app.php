@@ -1,5 +1,6 @@
 <?php
 
+use App\Socle\Http\ChoisirLangue;
 use App\Socle\Http\ErreursApi;
 use App\Socle\Http\ExigerLeDroit;
 use App\Socle\Http\FixerEcoleDuLien;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
 
         // Toute adresse /api/... répond en JSON.
-        $middleware->api(prepend: [ForcerReponseJson::class]);
+        $middleware->api(prepend: [ForcerReponseJson::class, ChoisirLangue::class]);
         // Connexion fermée après un temps sans activité ou une durée maximale (lot 9a).
         $middleware->api(append: [LimiterDureeSession::class]);
 

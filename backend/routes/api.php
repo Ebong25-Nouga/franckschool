@@ -55,6 +55,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/', [CompteController::class, 'voir'])->middleware('throttle:60,1');
         Route::put('mot-de-passe', [CompteController::class, 'changerMotDePasse'])->middleware('throttle:10,1,compte-mdp');
         Route::post('confirmer', [CompteController::class, 'confirmer'])->middleware('throttle:10,1,compte-confirmer');
+        Route::put('langue', [CompteController::class, 'changerLangue'])->middleware('throttle:20,1,compte-langue');
         Route::post('codes-secours', [CompteController::class, 'codesDeSecours'])->middleware(['throttle:5,1,compte-codes', 'mdp.confirme']);
     });
 

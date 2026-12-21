@@ -46,6 +46,7 @@ import { appliquerTeinte } from '@/lib/teintes';
 import { chemin, nomEleve, useDroit } from './commun';
 import { aujourdhui, SecretariatProvider, useSecretariat, visibles } from './store';
 import logoFranck from '@/assets/logo-franck.svg';
+import ChoixLangue from '../../components/ChoixLangue';
 
 export interface Lien {
   to: string;
@@ -308,6 +309,7 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
               <span className="block text-xs text-encre-doux">{config.court}</span>
             </span>
           </div>
+          <ChoixLangue />
           <NavLink to={config.liensCompte[0]?.to ?? config.accueil} className="grid size-11 place-items-center rounded-xl hover:bg-papier" aria-label={config.liensCompte[0]?.label ?? 'Mon compte'}>
             <Avatar name={session.nom} size="sm" />
           </NavLink>

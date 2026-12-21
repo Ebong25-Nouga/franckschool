@@ -402,6 +402,7 @@ class ConnexionController extends Controller
             'nom' => $utilisateur->nomComplet(),
             'email' => $utilisateur->email,
             'espace' => $espace,
+            'langue' => $utilisateur->langue ?? 'fr',
             'ecole' => $ecole === null ? null : ['lien' => $ecole->slug, 'nom' => $ecole->nom],
             'droits' => $utilisateur->etablissement_id === null
                 ? []

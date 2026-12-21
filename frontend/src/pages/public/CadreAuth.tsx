@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SequenceRail } from '@/components/kit';
 import logoFranck from '@/assets/logo-franck.svg';
+import ChoixLangue from '@/components/ChoixLangue';
 
 /*
  * Mise en page commune aux écrans d'authentification (interface 1) :
@@ -37,7 +38,8 @@ export function CadreAuth({
         <p className="relative text-sm text-brand-300">Année scolaire 2026-2027 · séquence 2 en cours</p>
       </aside>
 
-      <div className="flex items-center justify-center px-5 py-12 sm:px-10">
+      <div className="relative flex items-center justify-center px-5 py-12 sm:px-10">
+        <ChoixLangue className="absolute right-5 top-5 sm:right-10" />
         <div className="w-full max-w-[400px]">
           <Link to={retour.to} className="mb-10 inline-flex items-center gap-1.5 text-sm font-semibold text-encre-doux transition-colors hover:text-brand-700">
             <ArrowLeft className="size-4" aria-hidden /> {retour.label}

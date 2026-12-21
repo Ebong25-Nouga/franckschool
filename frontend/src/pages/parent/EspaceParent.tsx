@@ -28,6 +28,7 @@ import { enfants, notificationsParent, parent, type Enfant } from '@/data/parent
 import { SecretariatProvider, useSecretariat } from '../secretariat/store';
 import { aJustifier, useAvisParent } from './ScolariteParent';
 import logoFranck from '@/assets/logo-franck.svg';
+import ChoixLangue from '../../components/ChoixLangue';
 
 /* =========================================================
  * Enfant sélectionné, partagé par toutes les pages de l'espace
@@ -195,10 +196,11 @@ function Coque() {
         <aside className="seyes fixed inset-y-0 left-0 z-30 hidden w-[288px] flex-col bg-brand-950 lg:flex">
           <div className="flex items-center gap-3 px-6 pb-6 pt-7">
             <img src={logoFranck} alt="" className="size-12 rounded-2xl shadow-[0_0_0_1px_rgb(255_255_255/0.12)]" />
-            <div className="leading-tight">
+            <div className="min-w-0 flex-1 leading-tight">
               <p className="font-display text-[19px] font-extrabold text-white">Franck School</p>
               <p className="text-[13px] text-brand-300">Espace parent</p>
             </div>
+            <ChoixLangue sombre />
           </div>
           <div className="mx-4 mb-5 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
             <p className="truncate text-[13px] font-semibold text-white">{nomEcole}</p>
@@ -231,6 +233,7 @@ function Coque() {
               <img src={logoFranck} alt="" className="size-9 rounded-xl" />
               <span className="truncate font-display text-[17px] font-extrabold tracking-[-0.01em]">Franck School</span>
             </div>
+            <ChoixLangue />
             <NavLink to="/parent/notifications" className="relative grid size-11 place-items-center rounded-xl text-encre hover:bg-papier" aria-label={`Notifications, ${nonLues} non lues`}>
               <Bell className="size-[22px]" />
               {nonLues > 0 && <span className="absolute right-2 top-2 grid min-w-[18px] place-items-center rounded-full bg-stylo px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-white">{nonLues}</span>}

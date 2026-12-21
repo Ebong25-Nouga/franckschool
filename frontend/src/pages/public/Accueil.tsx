@@ -42,6 +42,7 @@ import { PiedDePage, PretRentree } from './accueil/Fin';
 import { Tarifs } from './accueil/Tarifs';
 import { VideoPresentation } from './accueil/VideoPresentation';
 import logoFranck from '@/assets/logo-franck.svg';
+import ChoixLangue from '@/components/ChoixLangue';
 
 /* ---------------------------------------------------------------
  * Contenu (tiré du cahier des charges, document maître V1)
@@ -140,7 +141,7 @@ export default function Accueil() {
         <nav aria-label="Navigation principale" className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-8 px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-2.5 text-white" aria-label="Franck School, accueil">
             <img src={logoFranck} alt="" className="size-9 rounded-[10px] shadow-[0_0_0_1px_rgb(255_255_255/0.15)]" />
-            <span className="font-display text-[19px] font-extrabold tracking-[-0.02em]">Franck School</span>
+            <span className="whitespace-nowrap font-display text-[19px] font-extrabold tracking-[-0.02em]">Franck School</span>
           </Link>
           <ul className="hidden items-center gap-0.5 xl:flex">
             {liens.map((l) => (
@@ -149,7 +150,8 @@ export default function Accueil() {
               </li>
             ))}
           </ul>
-          <div className="ml-auto hidden items-center gap-2 sm:flex">
+          <ChoixLangue sombre className="ml-auto" />
+          <div className="hidden items-center gap-2 sm:flex">
             <Button asChild variant="ghost" className="h-10 px-4 text-[14px] text-white hover:bg-white/10 hover:text-white">
               <Link to="/connexion">Se connecter</Link>
             </Button>
@@ -159,7 +161,7 @@ export default function Accueil() {
           </div>
           <Sheet open={menu} onOpenChange={setMenu}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon-lg" className="ml-auto text-white hover:bg-white/10 hover:text-white sm:ml-0 xl:hidden" aria-label="Ouvrir le menu">
+              <Button variant="ghost" size="icon-lg" className="text-white hover:bg-white/10 hover:text-white xl:hidden" aria-label="Ouvrir le menu">
                 <Menu />
               </Button>
             </SheetTrigger>

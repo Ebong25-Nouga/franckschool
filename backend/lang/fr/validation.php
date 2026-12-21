@@ -196,6 +196,7 @@ return [
         'date_debut' => 'date de début',
         'date_fin' => 'date de fin',
         'description' => 'description',
+        'langue' => 'langue',
     ],
 
 ];
