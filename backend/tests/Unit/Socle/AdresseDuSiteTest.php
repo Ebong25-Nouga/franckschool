@@ -17,3 +17,10 @@ it('démarre avec une vraie adresse en ligne, et avec localhost sur le poste de 
     AppServiceProvider::exigerAdresseDuSite(false, 'http://localhost:5173');
     expect(true)->toBeTrue();
 });
+
+it('laisse passer les commandes sans .env : « composer install » sur une installation neuve', function () {
+    $commande = 'APP_ENV=production FRONTEND_URL= '.escapeshellarg(PHP_BINARY).' '.escapeshellarg(dirname(__DIR__, 3).'/artisan').' --version 2>&1';
+    exec($commande, $sortie, $code);
+
+    expect($code)->toBe(0, implode("\n", $sortie));
+});

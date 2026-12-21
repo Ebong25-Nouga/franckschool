@@ -162,7 +162,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        self::exigerAdresseDuSite($this->app->isProduction(), config('app.frontend_url'));
+        // Pas pendant les commandes : « composer install » passe ici avant que .env existe.
+        self::exigerAdresseDuSite($this->app->isProduction() && ! $this->app->runningInConsole(), config('app.frontend_url'));
 
         // En développement : erreur si un champ non autorisé est rempli en masse,
         // ou si une relation est chargée ligne par ligne sans le savoir.
