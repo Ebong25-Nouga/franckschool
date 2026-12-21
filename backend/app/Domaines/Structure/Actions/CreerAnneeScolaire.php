@@ -59,18 +59,18 @@ class CreerAnneeScolaire
     private function verifierAnneeSuivante(AnneeScolaire $active, string $libelle, array $sequences): void
     {
         if (AnneeScolaire::where('statut', 'preparation')->exists()) {
-            throw new ConflictHttpException('Une année est déjà en préparation.');
+            throw new ConflictHttpException(__('Une année est déjà en préparation.'));
         }
 
         $attendu = AnneeScolaire::libelleSuivant($active->libelle);
 
         if ($libelle !== $attendu) {
-            throw ValidationException::withMessages(['libelle' => "L'année suivante de {$active->libelle} est {$attendu}."]);
+            throw ValidationException::withMessages(['libelle' => __('L\'année suivante de :libelle est :attendu.', ['libelle' => $active->libelle, 'attendu' => $attendu])]);
         }
 
         if ($sequences[0]['debut'] <= $active->date_fin->toDateString()) {
             throw ValidationException::withMessages([
-                'sequences.0.debut' => "L'année {$libelle} doit commencer après la fin de {$active->libelle} (".$active->date_fin->format('d/m/Y').').',
+                'sequences.0.debut' => __('L\'année :libelle doit commencer après la fin de :libelle2 (:valeur).', ['libelle' => $libelle, 'libelle2' => $active->libelle, 'valeur' => $active->date_fin->format('d/m/Y')]),
             ]);
         }
     }

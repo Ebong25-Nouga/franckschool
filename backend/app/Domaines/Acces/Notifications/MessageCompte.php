@@ -56,7 +56,7 @@ class MessageCompte extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)->subject($this->sujet)->greeting('Bonjour,');
+        $message = (new MailMessage)->subject($this->sujet)->greeting(__('Bonjour,'));
         foreach ($this->lignes as $i => $ligne) {
             $message->line($ligne);
             if ($i === 1 && $this->lien !== null) {
@@ -64,6 +64,6 @@ class MessageCompte extends Notification
             }
         }
 
-        return $message->salutation('FRANCK SCHOOL');
+        return $message->salutation(__('FRANCK SCHOOL'));
     }
 }

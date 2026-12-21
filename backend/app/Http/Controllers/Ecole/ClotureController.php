@@ -57,7 +57,7 @@ class ClotureController extends Controller
         $billetage = [];
         foreach ($d['billetage'] as $coupure => $nombre) {
             if (! in_array((int) $coupure, ClotureCaisse::COUPURES, true) || (string) (int) $coupure !== (string) $coupure) {
-                throw ValidationException::withMessages(['billetage' => 'Ce billet ou cette pièce n\'existe pas.']);
+                throw ValidationException::withMessages(['billetage' => __('Ce billet ou cette pièce n\'existe pas.')]);
             }
             if ((int) $nombre > 0) {
                 $billetage[(string) $coupure] = (int) $nombre;

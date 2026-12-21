@@ -47,13 +47,13 @@ class MesNotesController extends Controller
         $professeur = Professeur::where('utilisateur_id', $this->utilisateur($request)->id)->first();
 
         if ($professeur === null || ! $professeur->estActif()) {
-            throw new AccessDeniedHttpException("Cet espace est réservé aux enseignants de l'école.");
+            throw new AccessDeniedHttpException(__('Cet espace est réservé aux enseignants de l\'école.'));
         }
 
         $sequence = PeriodeScolaire::where('id', $donnees['sequence_id'])->where('type', 'sequence')->first();
 
         if ($sequence === null) {
-            throw ValidationException::withMessages(['sequence_id' => 'Choisissez une séquence.']);
+            throw ValidationException::withMessages(['sequence_id' => __('Choisissez une séquence.')]);
         }
 
         $matieres = Matiere::whereIn('id', ProfesseurMatiere::query()->enCours()->where('professeur_id', $professeur->id)->select('matiere_id'))

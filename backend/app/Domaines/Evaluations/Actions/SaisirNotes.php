@@ -58,7 +58,7 @@ class SaisirNotes
             // Sous le verrou du relevé : barème, séquence, année et statut relus.
             $this->evaluations->sousVerrou($evaluation, fn (Evaluation $fraiche) => $this->enregistrer($fraiche, $auteur, $saisies, $motif));
         } catch (UniqueConstraintViolationException) {
-            throw new ConflictHttpException('Ces notes viennent d\'être enregistrées ailleurs : rechargez la page.');
+            throw new ConflictHttpException(__('Ces notes viennent d\'être enregistrées ailleurs : rechargez la page.'));
         }
     }
 
@@ -75,11 +75,11 @@ class SaisirNotes
             $permis = in_array($id, $inscrits, true) || ($s['statut'] === self::AUCUNE && in_array($id, $dejaNotes, true));
 
             if (! $permis) {
-                throw ValidationException::withMessages(["notes.$i.inscription_id" => "Cet élève n'est pas inscrit dans cette classe."]);
+                throw ValidationException::withMessages(["notes.$i.inscription_id" => __('Cet élève n\'est pas inscrit dans cette classe.')]);
             }
 
             if (isset($vus[$id])) {
-                throw ValidationException::withMessages(["notes.$i.inscription_id" => 'Cet élève apparaît deux fois.']);
+                throw ValidationException::withMessages(["notes.$i.inscription_id" => __('Cet élève apparaît deux fois.')]);
             }
             $vus[$id] = true;
         }
@@ -94,7 +94,7 @@ class SaisirNotes
 
         foreach ($saisies as $i => $s) {
             if ($s['statut'] === 'saisie' && (float) $s['valeur'] > $bareme) {
-                throw ValidationException::withMessages(["notes.$i.valeur" => 'La note ne dépasse pas '.GererEvaluations::format($bareme).'.']);
+                throw ValidationException::withMessages(["notes.$i.valeur" => __('La note ne dépasse pas :valeur.', ['valeur' => GererEvaluations::format($bareme)])]);
             }
         }
 
@@ -170,7 +170,7 @@ class SaisirNotes
             if (! $memeNote) {
                 $nom = Inscription::with('eleve')->find($note->inscription_id)?->eleve?->nomComplet() ?? 'cet élève';
 
-                throw new ConflictHttpException("La note de {$nom} est déjà envoyée : pour la changer, demandez au secrétariat de vous renvoyer le relevé.");
+                throw new ConflictHttpException(__('La note de :nom est déjà envoyée : pour la changer, demandez au secrétariat de vous renvoyer le relevé.', ['nom' => $nom]));
             }
         }
     }

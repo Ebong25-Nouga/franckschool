@@ -32,10 +32,10 @@ class EnregistrerClasse
     public function executer(array $donnees, ?Classe $classe = null): Classe
     {
         $annee = $classe?->annee ?? AnneeScolaire::find($donnees['annee_scolaire_id'] ?? null)
-            ?? throw ValidationException::withMessages(['annee_scolaire_id' => 'Année scolaire introuvable.']);
+            ?? throw ValidationException::withMessages(['annee_scolaire_id' => __('Année scolaire introuvable.')]);
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses classes ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses classes ne changent plus.', ['libelle' => $annee->libelle]));
         }
 
         $niveau = $this->niveau($donnees, $classe);
@@ -67,9 +67,14 @@ class EnregistrerClasse
                 $classe->update($donnees);
 
                 if ($prevenir && $classe->wasChanged('salle')) {
-                    $this->prevenir->parentsDeLaClasse($classe, 'salle_changee', "Nouvelle salle pour la {$classe->nom}",
-                        "Les cours de la {$classe->nom} ont lieu maintenant en ".($classe->salle ?? '(salle à préciser)')
-                        .($ancienneSalle ? " (avant : {$ancienneSalle})." : '.'));
+                    $v = ['classe' => $classe->nom, 'salle' => $classe->salle, 'avant' => $ancienneSalle];
+                    $this->prevenir->parentsDeLaClasse($classe, 'salle_changee',
+                        fn () => __('Nouvelle salle pour la :classe', $v),
+                        fn () => match (true) {
+                            $v['salle'] === null => __('Les cours de la :classe ont lieu maintenant dans une salle à préciser.', $v),
+                            $v['avant'] !== null => __('Les cours de la :classe ont lieu maintenant en :salle (avant : :avant).', $v),
+                            default => __('Les cours de la :classe ont lieu maintenant en :salle.', $v),
+                        });
                 }
             });
 
@@ -78,10 +83,10 @@ class EnregistrerClasse
             // Le message contient aussi la requête SQL : on cherche le NOM de l'index.
             if ($principal !== null && str_contains($erreur->getMessage(), 'uq_classes_annee_pp_actif')) {
                 $autre = Classe::where('annee_scolaire_id', $annee->id)->where('professeur_principal_id', $principal->id)->value('nom');
-                throw ValidationException::withMessages(['professeur_principal_id' => "{$principal->nomAffiche()} est déjà professeur principal de la {$autre} en {$annee->libelle}."]);
+                throw ValidationException::withMessages(['professeur_principal_id' => __(':nom_affiche est déjà professeur principal de la :autre en :libelle.', ['nom_affiche' => $principal->nomAffiche(), 'autre' => $autre, 'libelle' => $annee->libelle])]);
             }
 
-            throw ValidationException::withMessages(['nom' => "La classe {$donnees['nom']} existe déjà en {$annee->libelle}."]);
+            throw ValidationException::withMessages(['nom' => __('La classe :nom existe déjà en :libelle.', ['nom' => $donnees['nom'], 'libelle' => $annee->libelle])]);
         }
     }
 
@@ -95,7 +100,7 @@ class EnregistrerClasse
         $effectif = $classe->effectif();
 
         if ($capacite < $effectif) {
-            throw new ConflictHttpException("La {$classe->nom} a déjà {$effectif} élèves : sa capacité ne peut pas descendre à {$capacite}.");
+            throw new ConflictHttpException(__('La :nom a déjà :effectif élèves : sa capacité ne peut pas descendre à :capacite.', ['nom' => $classe->nom, 'effectif' => $effectif, 'capacite' => $capacite]));
         }
     }
 
@@ -118,10 +123,10 @@ class EnregistrerClasse
         }
 
         $professeur = Professeur::with('compte')->find($id)
-            ?? throw ValidationException::withMessages(['professeur_principal_id' => 'Cet enseignant n\'existe pas dans votre école.']);
+            ?? throw ValidationException::withMessages(['professeur_principal_id' => __('Cet enseignant n\'existe pas dans votre école.')]);
 
         if (! $professeur->estActif()) {
-            throw ValidationException::withMessages(['professeur_principal_id' => "{$professeur->nomAffiche()} : enseignant désactivé. Choisissez un enseignant actif."]);
+            throw ValidationException::withMessages(['professeur_principal_id' => __(':nom_affiche : enseignant désactivé. Choisissez un enseignant actif.', ['nom_affiche' => $professeur->nomAffiche()])]);
         }
 
         return $professeur;
@@ -139,7 +144,7 @@ class EnregistrerClasse
 
         $niveau = Niveau::pourLEcole($this->ecoleCourante())->where('actif', true)->find($id);
 
-        return $niveau ?? throw ValidationException::withMessages(['niveau_id' => 'Ce niveau n\'est pas proposé à votre école.']);
+        return $niveau ?? throw ValidationException::withMessages(['niveau_id' => __('Ce niveau n\'est pas proposé à votre école.')]);
     }
 
     /** @param  array<string, mixed>  $donnees */
@@ -156,11 +161,11 @@ class EnregistrerClasse
             : Serie::pourLEcole($this->ecoleCourante())->where('actif', true)->find($id);
 
         if ($serie === null) {
-            throw ValidationException::withMessages(['serie_id' => 'Cette série n\'est pas proposée à votre école.']);
+            throw ValidationException::withMessages(['serie_id' => __('Cette série n\'est pas proposée à votre école.')]);
         }
 
         if ($serie->sous_systeme !== $niveau->sous_systeme || $serie->enseignement !== $niveau->enseignement) {
-            throw ValidationException::withMessages(['serie_id' => "La série {$serie->libelle} ne va pas avec le niveau {$niveau->libelle}."]);
+            throw ValidationException::withMessages(['serie_id' => __('La série :libelle ne va pas avec le niveau :libelle2.', ['libelle' => $serie->libelle, 'libelle2' => $niveau->libelle])]);
         }
     }
 

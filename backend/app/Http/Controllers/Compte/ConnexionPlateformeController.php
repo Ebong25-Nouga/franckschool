@@ -73,7 +73,7 @@ class ConnexionPlateformeController extends ConnexionController
 
         $ecole = Etablissement::where('slug', $lien)->first(['slug', 'nom']);
         if ($ecole === null) {
-            throw new NotFoundHttpException('Aucun établissement à cette adresse.');
+            throw new NotFoundHttpException(__('Aucun établissement à cette adresse.'));
         }
 
         return response()->json(['data' => ['type' => 'ecole', 'lien' => $ecole->slug, 'nom' => $ecole->nom]]);
@@ -87,7 +87,7 @@ class ConnexionPlateformeController extends ConnexionController
             'mot_de_passe' => ['required', 'string', 'max:200'],
         ]);
         if (! $request->hasSession()) {
-            throw new HttpException(400, 'Connexion possible seulement depuis le site FRANCK SCHOOL.');
+            throw new HttpException(400, __('Connexion possible seulement depuis le site FRANCK SCHOOL.'));
         }
 
         $cleIp = 'centrale-ip:'.$request->ip();
@@ -116,7 +116,7 @@ class ConnexionPlateformeController extends ConnexionController
         }
 
         if (! $this->droits->peutGererLaPlateforme($super)) {
-            throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué.');
+            throw new AccessDeniedHttpException(__('Ce compte est désactivé ou bloqué.'));
         }
         [$demande, $jeton] = ValidationConnexion::demander($super, (string) $request->ip(), self::appareil($request));
         // E-mail en panne : la demande reste ouverte pour entrer avec un code de secours (rien d'autre).
@@ -178,7 +178,7 @@ class ConnexionPlateformeController extends ConnexionController
         $reponse = DB::transaction(function () use ($request, $donnees) {
             $demande = $this->demandeDeLaSession($request);
             if (! $demande->ouverte()) {
-                throw new HttpException(410, 'Cette demande n\'est plus valable. Recommencez.');
+                throw new HttpException(410, __('Cette demande n\'est plus valable. Recommencez.'));
             }
 
             $super = Utilisateur::whereKey($demande->utilisateur_id)->lockForUpdate()->firstOrFail();
@@ -207,7 +207,7 @@ class ConnexionPlateformeController extends ConnexionController
                 self::envoyerSansBloquer($super, new AlerteEssaisRates($essais, (string) $request->ip(), 'code de secours'));
             }
 
-            throw ValidationException::withMessages(['code' => 'Code de secours incorrect.']);
+            throw ValidationException::withMessages(['code' => __('Code de secours incorrect.')]);
         }
 
         return $reponse;
@@ -242,7 +242,7 @@ class ConnexionPlateformeController extends ConnexionController
 
             if ($accepte) {
                 return response()->json([
-                    'message' => 'C\'est bon : retournez sur votre écran de connexion, il s\'ouvre tout seul.',
+                    'message' => __('C\'est bon : retournez sur votre écran de connexion, il s\'ouvre tout seul.'),
                     'data' => ['valide' => true],
                 ]);
             }
@@ -257,8 +257,8 @@ class ConnexionPlateformeController extends ConnexionController
 
             return response()->json([
                 'message' => isset($donnees['refus'])
-                    ? 'Connexion bloquée. Par prudence, changez votre mot de passe.'
-                    : 'Mauvais nombre : la connexion est annulée par sécurité. Recommencez depuis l\'écran de connexion.',
+                    ? __('Connexion bloquée. Par prudence, changez votre mot de passe.')
+                    : __('Mauvais nombre : la connexion est annulée par sécurité. Recommencez depuis l\'écran de connexion.'),
                 'data' => ['valide' => false],
             ]);
         });
@@ -268,7 +268,7 @@ class ConnexionPlateformeController extends ConnexionController
     {
         $super = $demande->utilisateur;
         if ($super === null || ! $this->droits->peutGererLaPlateforme($super)) {
-            throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué.');
+            throw new AccessDeniedHttpException(__('Ce compte est désactivé ou bloqué.'));
         }
 
         $demande->update(['statut' => 'utilisee']);
@@ -283,7 +283,7 @@ class ConnexionPlateformeController extends ConnexionController
         $id = $request->hasSession() ? $request->session()->get(self::SESSION) : null;
         $demande = $id === null ? null : ValidationConnexion::whereKey($id)->lockForUpdate()->first();
 
-        return $demande ?? throw new HttpException(410, 'Aucune connexion en attente. Recommencez.');
+        return $demande ?? throw new HttpException(410, __('Aucune connexion en attente. Recommencez.'));
     }
 
     private function demandeDuLien(string $jeton, bool $verrou = false): ValidationConnexion
@@ -291,7 +291,7 @@ class ConnexionPlateformeController extends ConnexionController
         $requete = ValidationConnexion::where('jeton', ValidationConnexion::empreinte($jeton));
         $demande = ($verrou ? $requete->lockForUpdate() : $requete)->first();
         if ($demande === null || ! $demande->ouverte()) {
-            throw new HttpException(410, 'Ce lien n\'est plus valable (déjà utilisé ou plus de '.ValidationConnexion::DUREE_MINUTES.' minutes). Recommencez depuis l\'écran de connexion.');
+            throw new HttpException(410, __('Ce lien n\'est plus valable (déjà utilisé ou plus de :valeur minutes). Recommencez depuis l\'écran de connexion.', ['valeur' => ValidationConnexion::DUREE_MINUTES]));
         }
 
         return $demande;
@@ -301,7 +301,7 @@ class ConnexionPlateformeController extends ConnexionController
     {
         if (RateLimiter::tooManyAttempts($cle, $maximum)) {
             throw ValidationException::withMessages([
-                'email' => 'Trop d\'essais. Réessayez dans '.(int) ceil(RateLimiter::availableIn($cle) / 60).' minute(s).',
+                'email' => __('Trop d\'essais. Réessayez dans :valeur minute(s).', ['valeur' => (int) ceil(RateLimiter::availableIn($cle) / 60)]),
             ])->status(429);
         }
     }

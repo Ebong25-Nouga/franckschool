@@ -56,7 +56,7 @@ class EnregistrerEleve
                 [$tuteur, $dejaConnu] = $this->tuteurs->trouverOuCreer($parent, "tuteurs.{$i}.");
 
                 if ($eleve->tuteurs()->whereKey($tuteur->id)->exists()) {
-                    throw ValidationException::withMessages(["tuteurs.{$i}.telephone" => "{$tuteur->nomComplet()} est donné deux fois."]);
+                    throw ValidationException::withMessages(["tuteurs.{$i}.telephone" => __(':nom_complet est donné deux fois.', ['nom_complet' => $tuteur->nomComplet()])]);
                 }
 
                 $this->tuteurs->attacher($eleve, $tuteur, $parent['lien'], $i === $principal, (bool) ($parent['acces_espace_parent'] ?? true));
@@ -106,7 +106,7 @@ class EnregistrerEleve
         $principaux = array_keys(array_filter($tuteurs, fn (array $t) => (bool) ($t['est_principal'] ?? false)));
 
         if (count($principaux) > 1) {
-            throw ValidationException::withMessages(['tuteurs' => 'Un seul tuteur principal par élève.']);
+            throw ValidationException::withMessages(['tuteurs' => __('Un seul tuteur principal par élève.')]);
         }
 
         return $principaux[0] ?? 0;
@@ -124,7 +124,7 @@ class EnregistrerEleve
 
         if ($existant !== null) {
             throw new ConflictHttpException(
-                "Cet élève a déjà une fiche : {$existant->nomComplet()}, né(e) le {$existant->date_naissance->format('d/m/Y')}, matricule {$existant->matricule}."
+                __('Cet élève a déjà une fiche : :nom_complet, né(e) le :valeur, matricule :matricule.', ['nom_complet' => $existant->nomComplet(), 'valeur' => $existant->date_naissance->format('d/m/Y'), 'matricule' => $existant->matricule])
             );
         }
     }
@@ -191,7 +191,7 @@ class EnregistrerEleve
             return $this->tuteurs->traduireDoublons($ecriture);
         } catch (UniqueConstraintViolationException $erreur) {
             if (str_contains($erreur->getMessage(), 'uq_eleves_matricule')) {
-                throw ValidationException::withMessages(['matricule' => 'Ce matricule est déjà utilisé dans l\'école.']);
+                throw ValidationException::withMessages(['matricule' => __('Ce matricule est déjà utilisé dans l\'école.')]);
             }
 
             throw $erreur;

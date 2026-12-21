@@ -110,13 +110,13 @@ class EnseignantsController extends Controller
         $jeton = DB::transaction(function () use ($professeur, $auteur, $journal) {
             $compte = Utilisateur::lockForUpdate()->findOrFail($professeur->utilisateur_id);
             if ($compte->email === null) {
-                throw ValidationException::withMessages(['email' => 'Ajoutez d\'abord l\'e-mail de l\'enseignant : le lien pour choisir son mot de passe part par e-mail.']);
+                throw ValidationException::withMessages(['email' => __('Ajoutez d\'abord l\'e-mail de l\'enseignant : le lien pour choisir son mot de passe part par e-mail.')]);
             }
             if (! in_array($compte->statut, ['actif', 'en_attente'], true) || ! $professeur->estActif()) {
-                throw ValidationException::withMessages(['compte' => 'Ce compte est désactivé : réactivez d\'abord l\'enseignant.']);
+                throw ValidationException::withMessages(['compte' => __('Ce compte est désactivé : réactivez d\'abord l\'enseignant.')]);
             }
             if ($compte->mot_de_passe_change_le !== null) {
-                throw ValidationException::withMessages(['compte' => 'Cet enseignant a déjà choisi son mot de passe. S\'il l\'a oublié, il clique « Mot de passe oublié » sur la page de l\'école.']);
+                throw ValidationException::withMessages(['compte' => __('Cet enseignant a déjà choisi son mot de passe. S\'il l\'a oublié, il clique « Mot de passe oublié » sur la page de l\'école.')]);
             }
 
             $jeton = LienActivation::donner($compte, $auteur);
@@ -142,7 +142,7 @@ class EnseignantsController extends Controller
         ]);
 
         $matiere = Matiere::with('classe.annee')->find($donnees['matiere_id'])
-            ?? throw ValidationException::withMessages(['matiere_id' => 'Cette matière n\'existe pas dans votre école.']);
+            ?? throw ValidationException::withMessages(['matiere_id' => __('Cette matière n\'existe pas dans votre école.')]);
 
         $action->affecter($professeur, $matiere, (bool) ($donnees['remplacer'] ?? false), $this->auteur($request));
 

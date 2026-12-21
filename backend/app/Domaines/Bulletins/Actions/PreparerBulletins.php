@@ -62,7 +62,7 @@ final class PreparerBulletins
     public static function verifierTrimestre(Classe $classe, PeriodeScolaire $trimestre): void
     {
         if ($trimestre->type !== 'trimestre' || $trimestre->annee_scolaire_id !== $classe->annee_scolaire_id) {
-            throw ValidationException::withMessages(['trimestre_id' => 'Choisissez un trimestre de l\'année de cette classe.']);
+            throw ValidationException::withMessages(['trimestre_id' => __('Choisissez un trimestre de l\'année de cette classe.')]);
         }
     }
 

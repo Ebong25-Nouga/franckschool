@@ -1,3 +1,4 @@
+import { localeDates } from '../lib/langue';
 import { AlertTriangle, CalendarClock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MODE_API } from '@/lib/api';
@@ -14,7 +15,7 @@ export interface EtatAbonnement {
   alerte: boolean;
 }
 
-const date = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const date = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(localeDates(), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * Bandeau de la direction : « Fin de l'abonnement dans 7 jours » avant la fin,

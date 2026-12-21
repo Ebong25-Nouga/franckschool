@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, Camera, Check, Copy, History, KeyRound, Laptop, LogOut, MapPin, MessageSquareText, Printer, ShieldCheck, Smartphone, SmartphoneNfc, Ticket } from 'lucide-react';
@@ -17,8 +18,8 @@ import { t } from '@/lib/langue';
  * Mon compte du Super Administrateur (cahier Super Admin, section 2 ; maquette validée le 03/12).
  * Changer l'e-mail, le mot de passe ou la double vérification redemande le mot de passe actuel.
  */
-const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR');
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const date = (iso: string) => new Date(iso).toLocaleDateString(localeDates());
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 function quand(iso: string) {
   const d = new Date(iso);
   const auj = maintenant();
@@ -26,7 +27,7 @@ function quand(iso: string) {
   hier.setDate(hier.getDate() - 1);
   if (d.toDateString() === auj.toDateString()) return `Aujourd’hui ${heure(iso)}`;
   if (d.toDateString() === hier.toDateString()) return `Hier ${heure(iso)}`;
-  return `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} ${heure(iso)}`;
+  return `${d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })} ${heure(iso)}`;
 }
 function activite(iso: string) {
   const min = Math.round((maintenant().getTime() - new Date(iso).getTime()) / 60000);

@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { Banknote, Download, FileBadge2, MoreHorizontal, Pencil, Phone, SearchX, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -155,7 +156,7 @@ function Dossier({ eleve: e, onClose, onPayer }: { eleve: Eleve; onClose: () => 
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
               {[
                 ['Sexe', e.sexe === 'F' ? 'Féminin' : 'Masculin'],
-                ['Date de naissance', new Date(e.dateNaissance).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })],
+                ['Date de naissance', new Date(e.dateNaissance).toLocaleDateString(localeDates(), { day: 'numeric', month: 'long', year: 'numeric' })],
                 ['Lieu de naissance', e.lieuNaissance],
                 ['Absences (heures)', String(e.absences)],
               ].map(([k, v]) => (

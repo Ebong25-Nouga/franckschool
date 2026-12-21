@@ -39,7 +39,7 @@ class WebhookNelsiusController extends Controller
         $attendue = hash_hmac('sha256', $request->getContent(), (string) $parametres->nelsius_secret_webhook);
 
         if (! hash_equals($attendue, (string) $request->header('X-Nelsius-Signature'))) {
-            throw new HttpException(401, 'Signature invalide.');
+            throw new HttpException(401, __('Signature invalide.'));
         }
 
         $reference = $request->input('data.reference');

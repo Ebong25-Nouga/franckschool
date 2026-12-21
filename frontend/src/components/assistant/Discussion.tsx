@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, ArrowUpRight, Bot, CalendarClock, Check, Copy, Download, FileSpreadsheet, FileText, Image as ImageIcon, Inbox, Lock, Menu, MessageSquare, MoreHorizontal, Paperclip, PenLine, Pencil, Plus, Search, SendHorizontal, ShieldCheck, Sparkles, SquarePen, Trash2, Wallet, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -38,7 +39,7 @@ const FORMATS = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg';
 const heure = () => new Date().toISOString();
 const heureOuJour = (iso: string) => {
   const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(localeDates(), { weekday: 'short', day: '2-digit', month: '2-digit' });
 };
 const taille = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`);
 

@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { ArrowRight, Banknote, BookMarked, CalendarCheck2, CircleAlert, GraduationCap, Receipt, TrendingUp, UserPlus, Users2, Vault, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -34,7 +35,7 @@ export default function Accueil() {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     const k = isoJour(d);
-    return { jour: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), recettes: recettes((x) => x.startsWith(k)) };
+    return { jour: d.toLocaleDateString(localeDates(), { weekday: 'short' }).replace('.', ''), recettes: recettes((x) => x.startsWith(k)) };
   });
 
   const aFaire = [
@@ -57,7 +58,7 @@ export default function Accueil() {
   return (
     <>
       <Titre
-        kicker={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        kicker={new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         titre={`${heure < 13 ? 'Bonjour' : 'Bonsoir'}, ${session?.nom.split(' ')[0]}`}
         texte={t('Secrétariat du {nom}. Voici l’essentiel de la journée.', { nom: ecole.nom })}
       />

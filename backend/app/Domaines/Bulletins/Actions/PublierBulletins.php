@@ -34,7 +34,7 @@ final class PublierBulletins
                 ->where('statut', Bulletin::BROUILLON)->lockForUpdate()->get();
 
             if ($brouillons->isEmpty()) {
-                throw new ConflictHttpException('Préparez d\'abord les bulletins de cette classe pour ce trimestre.');
+                throw new ConflictHttpException(__('Préparez d\'abord les bulletins de cette classe pour ce trimestre.'));
             }
 
             $resultat = $this->calcul->pour($classe, $trimestre);
@@ -43,7 +43,7 @@ final class PublierBulletins
                 && $brouillons->every(fn (Bulletin $b) => hash_equals($resultat['empreinte'], $b->empreinte_calcul));
 
             if (! $aJour) {
-                throw new ConflictHttpException('Des notes ou des élèves ont changé depuis la préparation : préparez à nouveau les bulletins.');
+                throw new ConflictHttpException(__('Des notes ou des élèves ont changé depuis la préparation : préparez à nouveau les bulletins.'));
             }
 
             foreach ($brouillons as $brouillon) {

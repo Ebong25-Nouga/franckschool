@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { Ban, CheckCircle2, Download, Filter, KeyRound, Lock, LogOut, Search, ShieldAlert, ShieldCheck, ShieldHalf, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -16,7 +17,7 @@ import { t } from '@/lib/langue';
  * Centre de sécurité (cahier Super Admin, section 8 ; maquette validée le 03/12).
  * Rien ne s'efface : on ajoute un état, une note ou une action, tout est noté au journal.
  */
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 function quand(iso: string) {
   const d = new Date(iso);
   const auj = maintenant();
@@ -24,7 +25,7 @@ function quand(iso: string) {
   hier.setDate(hier.getDate() - 1);
   if (d.toDateString() === auj.toDateString()) return `Aujourd’hui ${heure(iso)}`;
   if (d.toDateString() === hier.toDateString()) return `Hier ${heure(iso)}`;
-  return `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} ${heure(iso)}`;
+  return `${d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })} ${heure(iso)}`;
 }
 function finBlocage(a: AdresseBloquee) {
   if (!a.fin) return 'toujours';
@@ -442,10 +443,10 @@ function ModalBlocage({ ip: ipDepart, evenement, onClose }: { ip?: string; evene
     const err = bloquerIp({ ip, heures, motif: motif.trim(), evenement });
     if (err) return setErreur(t(err));
     onClose();
-    toast(t('Adresse {v1} bloquée{v2}.', { v1: masquerIp(ip.trim()), v2: heures ? ` ${duree}` : ' définitivement' }));
+    toast(t('Adresse {v1} bloquée{v2}.', { v1: masquerIp(ip.trim()), v2: ` ${heures ? t(duree) : t('définitivement')}` }));
   };
   return (
-    <Modal title={t('Bloquer une adresse IP')} lead="Plus aucune page ne répond à cette adresse." onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button variant="danger" icon={Ban} onClick={valider}>{heures ? t('Bloquer {duree}', { duree }) : t('Bloquer toujours')}</Button></>}>
+    <Modal title={t('Bloquer une adresse IP')} lead="Plus aucune page ne répond à cette adresse." onClose={onClose} footer={<><Button variant="secondary" onClick={onClose}>{t('Annuler')}</Button><Button variant="danger" icon={Ban} onClick={valider}>{heures ? t('Bloquer {duree}', { duree: t(duree) }) : t('Bloquer toujours')}</Button></>}>
       <label className="block">
         <span className="field-label">{t('Adresse IP')}</span>
         <input value={ip} onChange={(e) => { setIp(e.target.value); setErreur(''); }} inputMode="decimal" className="field-input font-mono" placeholder="102.244.87.31" />

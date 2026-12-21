@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { ArrowRight, Banknote, BookMarked, CalendarCheck2, CircleAlert, GraduationCap, Receipt, TrendingUp, UserCog, UserPlus, Users2, Vault, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -25,7 +26,7 @@ export interface TableauDeBord {
   activite: { nom: string; operations_jour: number; resume: string; dernieres: { heure: string; description: string }[] }[] | null;
 }
 
-const jourLong = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const jourLong = () => new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const nomEcole = (fonction?: string) => fonction?.split(' · ')[1] ?? '';
 const aujourdhuiIso = () => {
@@ -38,7 +39,7 @@ function useTableauDeBord() {
 }
 
 function Recettes7Jours({ recettes }: { recettes: { date: string; montant: number }[] }) {
-  const donnees = recettes.map((r) => ({ jour: new Date(`${r.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), recettes: r.montant }));
+  const donnees = recettes.map((r) => ({ jour: new Date(`${r.date}T12:00:00`).toLocaleDateString(localeDates(), { weekday: 'short' }).replace('.', ''), recettes: r.montant }));
   return (
     <div className="h-60">
       <ResponsiveContainer width="100%" height="100%">

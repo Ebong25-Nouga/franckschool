@@ -88,12 +88,12 @@ final class ImporterBulletin
     public function importer(Etablissement $ecole, UploadedFile $fichier, Utilisateur $par): ModeleBulletin
     {
         $type = self::typeReel($fichier) ?? throw ValidationException::withMessages([
-            'fichier' => 'Le bulletin doit être un PDF, une image PNG ou une image JPG.',
+            'fichier' => __('Le bulletin doit être un PDF, une image PNG ou une image JPG.'),
         ]);
 
         $verrou = Cache::lock(self::VERROU, self::VERROU_SECONDES);
         if (! $verrou->get()) {
-            throw new ConflictHttpException('Un autre bulletin est en cours de lecture. Réessayez dans une minute.');
+            throw new ConflictHttpException(__('Un autre bulletin est en cours de lecture. Réessayez dans une minute.'));
         }
 
         set_time_limit(self::VERROU_SECONDES);
@@ -143,18 +143,18 @@ final class ImporterBulletin
 
         $taille = @getimagesize($source);
         if ($taille === false || ! in_array($taille[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
-            throw ValidationException::withMessages(['fichier' => 'Ce fichier n\'a pas pu être ouvert comme bulletin.']);
+            throw ValidationException::withMessages(['fichier' => __('Ce fichier n\'a pas pu être ouvert comme bulletin.')]);
         }
 
         [$largeur, $hauteur] = [max(1, $taille[0]), max(1, $taille[1])];
         if ($largeur * $hauteur > self::PIXELS_MAX || max($largeur, $hauteur) > self::COTE_MAX
             || max($largeur / $hauteur, $hauteur / $largeur) > self::RAPPORT_MAX) {
-            throw ValidationException::withMessages(['fichier' => 'Le bulletin doit avoir la forme d\'une page (A4 par exemple) et 5000 pixels de côté au plus.']);
+            throw ValidationException::withMessages(['fichier' => __('Le bulletin doit avoir la forme d\'une page (A4 par exemple) et 5000 pixels de côté au plus.')]);
         }
 
         $image = @imagecreatefromstring((string) file_get_contents($source));
         if ($image === false) {
-            throw ValidationException::withMessages(['fichier' => 'Ce fichier n\'a pas pu être ouvert comme bulletin.']);
+            throw ValidationException::withMessages(['fichier' => __('Ce fichier n\'a pas pu être ouvert comme bulletin.')]);
         }
 
         return $this->normaliser($image);
@@ -163,7 +163,7 @@ final class ImporterBulletin
     /** 1re page du PDF en PNG, taille bornée (-scale-to) : une page géante ne peut pas remplir la mémoire. */
     private function pageDuPdf(string $source, string $dossier): string
     {
-        $refus = ValidationException::withMessages(['fichier' => 'Ce PDF n\'a pas pu être ouvert. Essayez une image PNG ou JPG.']);
+        $refus = ValidationException::withMessages(['fichier' => __('Ce PDF n\'a pas pu être ouvert. Essayez une image PNG ou JPG.')]);
 
         try {
             $resultat = Process::timeout(self::DELAI_PDF_SECONDES)->path($dossier)->run([

@@ -55,7 +55,7 @@ class BulletinsController extends Controller
         [$classe, $trimestre] = self::classeEtTrimestre($request);
         $nombre = $action->executer($classe, $trimestre, $this->utilisateur($request));
 
-        return response()->json(['message' => "{$nombre} bulletins préparés. Vérifiez les appréciations, puis publiez.", 'nombre' => $nombre]);
+        return response()->json(['message' => __(':nombre bulletins préparés. Vérifiez les appréciations, puis publiez.', ['nombre' => $nombre]), 'nombre' => $nombre]);
     }
 
     public function appreciation(Request $request, Bulletin $bulletin): JsonResponse
@@ -65,11 +65,11 @@ class BulletinsController extends Controller
         $estProfesseurPrincipal = $bulletin->classe->professeurPrincipal?->utilisateur_id === $utilisateur->id;
 
         if (! $estProfesseurPrincipal && ! $utilisateur->aLaPermission('bulletins', $bulletin->etablissement_id)) {
-            throw new AccessDeniedHttpException('Seul le professeur principal de la classe peut changer l\'appréciation.');
+            throw new AccessDeniedHttpException(__('Seul le professeur principal de la classe peut changer l\'appréciation.'));
         }
 
         if ($bulletin->classe->trashed()) {
-            throw new ConflictHttpException('Cette classe est à la corbeille : ses bulletins ne changent plus.');
+            throw new ConflictHttpException(__('Cette classe est à la corbeille : ses bulletins ne changent plus.'));
         }
 
         $donnees = $request->validate(
@@ -82,7 +82,7 @@ class BulletinsController extends Controller
             $verrouille = Bulletin::whereKey($bulletin->id)->lockForUpdate()->firstOrFail();
 
             if ($verrouille->statut !== Bulletin::BROUILLON) {
-                throw new ConflictHttpException('Ce bulletin est déjà publié : son appréciation ne change plus.');
+                throw new ConflictHttpException(__('Ce bulletin est déjà publié : son appréciation ne change plus.'));
             }
 
             $verrouille->forceFill(['appreciation' => trim($donnees['appreciation']), 'appreciation_par' => $utilisateur->id])->save();
@@ -90,7 +90,7 @@ class BulletinsController extends Controller
             return $verrouille;
         });
 
-        return response()->json(['message' => 'Appréciation enregistrée.', 'data' => self::resume($bulletin)]);
+        return response()->json(['message' => __('Appréciation enregistrée.'), 'data' => self::resume($bulletin)]);
     }
 
     public function publier(Request $request, PublierBulletins $action): JsonResponse
@@ -98,7 +98,7 @@ class BulletinsController extends Controller
         [$classe, $trimestre] = self::classeEtTrimestre($request);
         $nombre = $action->executer($classe, $trimestre, $this->utilisateur($request));
 
-        return response()->json(['message' => "{$nombre} bulletins publiés. Les parents peuvent les voir.", 'nombre' => $nombre]);
+        return response()->json(['message' => __(':nombre bulletins publiés. Les parents peuvent les voir.', ['nombre' => $nombre]), 'nombre' => $nombre]);
     }
 
     /** @return array<string, mixed> */
@@ -151,8 +151,8 @@ class BulletinsController extends Controller
             ['classe_id' => ['required', 'integer'], 'trimestre_id' => ['required', 'integer']],
             ['classe_id.required' => 'Choisissez une classe.', 'trimestre_id.required' => 'Choisissez un trimestre.'],
         );
-        $classe = Classe::find($donnees['classe_id']) ?? throw ValidationException::withMessages(['classe_id' => 'Choisissez une classe.']);
-        $trimestre = PeriodeScolaire::find($donnees['trimestre_id']) ?? throw ValidationException::withMessages(['trimestre_id' => 'Choisissez un trimestre.']);
+        $classe = Classe::find($donnees['classe_id']) ?? throw ValidationException::withMessages(['classe_id' => __('Choisissez une classe.')]);
+        $trimestre = PeriodeScolaire::find($donnees['trimestre_id']) ?? throw ValidationException::withMessages(['trimestre_id' => __('Choisissez un trimestre.')]);
         PreparerBulletins::verifierTrimestre($classe, $trimestre);
 
         return [$classe, $trimestre];

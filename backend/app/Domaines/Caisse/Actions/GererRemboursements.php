@@ -47,19 +47,19 @@ final class GererRemboursements
             $paiement = Paiement::whereKey($paiement->id)->lockForUpdate()->with('transaction', 'inscription.eleve')->firstOrFail();
 
             if ($paiement->transaction->statut !== 'validee') {
-                throw new HttpException(409, 'Ce paiement n\'est pas valide : rien à rembourser.');
+                throw new HttpException(409, __('Ce paiement n\'est pas valide : rien à rembourser.'));
             }
 
             $enCours = DemandeRemboursement::where('paiement_id', $paiement->id)->whereIn('statut', ['en_attente', 'approuvee'])->exists();
             if ($enCours) {
-                throw ValidationException::withMessages(['paiement_id' => 'Une demande est déjà en cours pour ce paiement.']);
+                throw ValidationException::withMessages(['paiement_id' => __('Une demande est déjà en cours pour ce paiement.')]);
             }
 
             $reste = self::remboursable($paiement);
             if ($montant > $reste) {
                 throw ValidationException::withMessages(['montant' => $reste === 0
-                    ? 'Ce paiement a déjà été entièrement remboursé.'
-                    : 'Le montant dépasse ce qui peut être rendu sur ce paiement ('.EnregistrerDepense::fcfa($reste).').']);
+                    ? __('Ce paiement a déjà été entièrement remboursé.')
+                    : __('Le montant dépasse ce qui peut être rendu sur ce paiement (:valeur).', ['valeur' => EnregistrerDepense::fcfa($reste)])]);
             }
 
             $demande = new DemandeRemboursement([
@@ -85,13 +85,13 @@ final class GererRemboursements
             $demande = DemandeRemboursement::whereKey($demande->id)->lockForUpdate()->with('paiement.transaction', 'inscription.eleve')->firstOrFail();
 
             if ($demande->demandee_par === $auteur->id) {
-                throw new HttpException(403, 'Vous ne pouvez pas décider de votre propre demande.');
+                throw new HttpException(403, __('Vous ne pouvez pas décider de votre propre demande.'));
             }
             if ($demande->statut !== 'en_attente') {
-                throw new HttpException(409, 'Cette demande a déjà été décidée.');
+                throw new HttpException(409, __('Cette demande a déjà été décidée.'));
             }
             if ($approuver && $demande->paiement->transaction->statut !== 'validee') {
-                throw new HttpException(409, 'Ce paiement a été annulé : il ne peut plus être remboursé.');
+                throw new HttpException(409, __('Ce paiement a été annulé : il ne peut plus être remboursé.'));
             }
 
             $demande->statut = $approuver ? 'approuvee' : 'refusee';
@@ -113,13 +113,13 @@ final class GererRemboursements
     {
         $mode = ModePaiement::where('code', $codeMode)->where('actif', true)->firstOrFail();
         if ($mode->reference_obligatoire && $reference === null) {
-            throw ValidationException::withMessages(['reference_externe' => 'Indiquez la référence de l\'opération ('.$mode->libelle.').']);
+            throw ValidationException::withMessages(['reference_externe' => __('Indiquez la référence de l\'opération (:libelle).', ['libelle' => $mode->libelle])]);
         }
 
         try {
             return DB::transaction(fn () => $this->rendre($auteur, $demande, $mode, $reference), self::ESSAIS);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['reference_externe' => 'Cette référence a déjà été enregistrée.']);
+            throw ValidationException::withMessages(['reference_externe' => __('Cette référence a déjà été enregistrée.')]);
         }
     }
 
@@ -130,15 +130,15 @@ final class GererRemboursements
             ->with('paiement.transaction.annee', 'inscription.eleve')->firstOrFail();
 
         if ($demande->statut === 'executee') {
-            throw new HttpException(409, 'Ce remboursement a déjà été fait.');
+            throw new HttpException(409, __('Ce remboursement a déjà été fait.'));
         }
         if ($demande->statut !== 'approuvee') {
-            throw new HttpException(409, 'Ce remboursement doit d\'abord être approuvé par l\'administration.');
+            throw new HttpException(409, __('Ce remboursement doit d\'abord être approuvé par l\'administration.'));
         }
 
         $origine = $demande->paiement->transaction;
         if ($origine->statut !== 'validee') {
-            throw new HttpException(409, 'Ce paiement a été annulé : il ne peut plus être remboursé.');
+            throw new HttpException(409, __('Ce paiement a été annulé : il ne peut plus être remboursé.'));
         }
         $transaction = new Transaction([
             'annee_scolaire_id' => $origine->annee_scolaire_id,

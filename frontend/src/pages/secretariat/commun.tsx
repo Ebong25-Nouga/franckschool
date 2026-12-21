@@ -88,11 +88,11 @@ export function BoutonsRetrait({ quoi, onRetirer }: { quoi: string; onRetirer: (
   if (!peut('masquer') && !peut('supprimer')) return null;
   return (
     <>
-      {peut('masquer') && <IconButton icon={EyeOff} label={t('Masquer {quoi}', { quoi })} onClick={() => setMode('masque')} />}
-      {peut('supprimer') && <IconButton icon={Trash2} tone="stylo" label={t('Supprimer {quoi}', { quoi })} onClick={() => setMode('supprime')} />}
+      {peut('masquer') && <IconButton icon={EyeOff} label={t('Masquer {quoi}', { quoi: t(quoi) })} onClick={() => setMode('masque')} />}
+      {peut('supprimer') && <IconButton icon={Trash2} tone="stylo" label={t('Supprimer {quoi}', { quoi: t(quoi) })} onClick={() => setMode('supprime')} />}
       {mode && (
         <ModalMotif
-          titre={mode === 'masque' ? t('Masquer {quoi}', { quoi }) : t('Supprimer {quoi}', { quoi })}
+          titre={mode === 'masque' ? t('Masquer {quoi}', { quoi: t(quoi) }) : t('Supprimer {quoi}', { quoi: t(quoi) })}
           texte={mode === 'masque' ? t('L’élément disparaît de vos listes, mais reste visible pour l’administrateur.') : t('Suppression logique : l’élément est placé dans la corbeille de l’administrateur.')}
           bouton={mode === 'masque' ? 'Masquer' : 'Supprimer'}
           danger={mode === 'supprime'}

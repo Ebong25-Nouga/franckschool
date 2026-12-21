@@ -178,7 +178,7 @@ function ModeleBulletinDemo() {
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-3">
           <Partie n={1} titre={t('Nom du bulletin')} sous="Le titre imprimé en haut" ouverte={ouvertes.includes(1)} onBasculer={() => basculer(1)}>
-            <Champ label={t('Titre')} erreur={!m.titre.trim() && 'Le titre est obligatoire.'} aide={t('Le système ajoute le trimestre : « {v1} du 1er trimestre ».', { v1: m.titre || 'Bulletin de notes' })}>
+            <Champ label={t('Titre')} erreur={!m.titre.trim() && 'Le titre est obligatoire.'} aide={t('Le système ajoute le trimestre : « {v1} du 1er trimestre ».', { v1: m.titre || t('Bulletin de notes') })}>
               <Saisie value={m.titre} onChange={(e) => setM({ titre: e.target.value })} />
             </Champ>
           </Partie>

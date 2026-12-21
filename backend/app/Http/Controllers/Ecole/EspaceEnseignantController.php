@@ -71,7 +71,7 @@ class EspaceEnseignantController extends Controller
         $faitCours = $this->mesMatieres($professeur)->contains('classe_id', $classe->id);
 
         if (! $faitCours && $classe->professeur_principal_id !== $professeur->id) {
-            throw new AccessDeniedHttpException('Vous ne faites pas cours dans cette classe.');
+            throw new AccessDeniedHttpException(__('Vous ne faites pas cours dans cette classe.'));
         }
 
         return response()->json(['data' => $this->inscrits($classe->id)->map(fn (Inscription $i) => [
@@ -102,7 +102,7 @@ class EspaceEnseignantController extends Controller
         $classe = $this->titulaireDe($this->professeur($request));
 
         if ($classe === null) {
-            throw new AccessDeniedHttpException('Ces pages sont réservées au professeur principal de la classe.');
+            throw new AccessDeniedHttpException(__('Ces pages sont réservées au professeur principal de la classe.'));
         }
 
         $sequences = PeriodeScolaire::where('annee_scolaire_id', $classe->annee_scolaire_id)->where('type', 'sequence')->orderBy('numero')->get();
@@ -112,7 +112,7 @@ class EspaceEnseignantController extends Controller
             : ($sequences->filter(fn (PeriodeScolaire $s) => $s->date_debut->isPast())->last() ?? $sequences->first());
 
         if ($sequence === null) {
-            throw new AccessDeniedHttpException('Cette séquence n\'appartient pas à l\'année de votre classe.');
+            throw new AccessDeniedHttpException(__('Cette séquence n\'appartient pas à l\'année de votre classe.'));
         }
 
         $precedente = $sequences->firstWhere('numero', $sequence->numero - 1);
@@ -151,7 +151,7 @@ class EspaceEnseignantController extends Controller
         $classe = $this->titulaireDe($this->professeur($request));
 
         if ($classe === null) {
-            throw new AccessDeniedHttpException('Ces pages sont réservées au professeur principal de la classe.');
+            throw new AccessDeniedHttpException(__('Ces pages sont réservées au professeur principal de la classe.'));
         }
 
         $date = $request->string('date')->toString() ?: HeureLocale::aujourdhui();
@@ -255,7 +255,7 @@ class EspaceEnseignantController extends Controller
         $professeur = Professeur::where('utilisateur_id', $utilisateur->id)->first();
 
         if ($professeur === null || ! $professeur->estActif()) {
-            throw new AccessDeniedHttpException("Cet espace est réservé aux enseignants de l'école.");
+            throw new AccessDeniedHttpException(__('Cet espace est réservé aux enseignants de l\'école.'));
         }
 
         return $professeur;

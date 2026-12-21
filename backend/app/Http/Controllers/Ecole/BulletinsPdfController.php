@@ -59,12 +59,12 @@ class BulletinsPdfController extends Controller
             ->sortBy(fn (Bulletin $b) => $b->inscription->eleve->nomComplet())->values();
 
         if ($bulletins->count() > self::PAGES_MAX) {
-            throw new ConflictHttpException('Cette classe a plus de '.self::PAGES_MAX.' bulletins : téléchargez-les élève par élève.');
+            throw new ConflictHttpException(__('Cette classe a plus de :valeur bulletins : téléchargez-les élève par élève.', ['valeur' => self::PAGES_MAX]));
         }
 
         if ($bulletins->isEmpty()) {
             $mot = $statut === Bulletin::BROUILLON ? 'préparé' : 'publié';
-            throw new ConflictHttpException("Aucun bulletin {$mot} pour la {$classe->nom} au {$trimestre->libelle}.");
+            throw new ConflictHttpException(__('Aucun bulletin :mot pour la :nom au :libelle.', ['mot' => $mot, 'nom' => $classe->nom, 'libelle' => $trimestre->libelle]));
         }
 
         $nom = ($statut === Bulletin::BROUILLON ? 'Brouillons' : 'Bulletins')." {$classe->nom} - {$trimestre->libelle}.pdf";

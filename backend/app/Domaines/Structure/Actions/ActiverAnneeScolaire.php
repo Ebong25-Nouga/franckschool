@@ -20,14 +20,14 @@ class ActiverAnneeScolaire
             $annee = AnneeScolaire::whereKey($annee->id)->lockForUpdate()->firstOrFail();
 
             if ($annee->statut !== 'preparation') {
-                throw new ConflictHttpException("Seule l'année en préparation peut devenir l'année active.");
+                throw new ConflictHttpException(__('Seule l\'année en préparation peut devenir l\'année active.'));
             }
 
             $active = AnneeScolaire::where('statut', 'active')->lockForUpdate()->first();
 
             if ($active !== null) {
                 if ($active->date_fin->toDateString() >= HeureLocale::aujourdhui()) {
-                    throw new ConflictHttpException("Possible après la fin de l'année en cours ({$active->date_fin->format('d/m/Y')}).");
+                    throw new ConflictHttpException(__('Possible après la fin de l\'année en cours (:valeur).', ['valeur' => $active->date_fin->format('d/m/Y')]));
                 }
 
                 $active->update(['statut' => 'archivee']);

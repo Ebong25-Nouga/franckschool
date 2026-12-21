@@ -35,7 +35,7 @@ final class ValiderBulletin
 
             $plusRecente = ModeleBulletin::query()->where('statut', ModeleBulletin::VALIDE)->where('version', '>', $modele->version)->exists();
             if ($plusRecente) {
-                throw new ConflictHttpException('Une version plus récente de ce bulletin est déjà validée : importez le bulletin à nouveau.');
+                throw new ConflictHttpException(__('Une version plus récente de ce bulletin est déjà validée : importez le bulletin à nouveau.'));
             }
 
             ModeleBulletin::query()

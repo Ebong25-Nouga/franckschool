@@ -26,10 +26,10 @@ final class ValiderDemandeInscription
         return DB::transaction(function () use ($demande, $auteur) {
             $demande = DemandeInscription::lockForUpdate()->with('plan')->findOrFail($demande->id);
             if ($demande->statut !== 'a_verifier') {
-                throw ValidationException::withMessages(['demande' => 'Cette demande n\'est plus à vérifier : rechargez la page.']);
+                throw ValidationException::withMessages(['demande' => __('Cette demande n\'est plus à vérifier : rechargez la page.')]);
             }
             if (Etablissement::where('nom', $demande->nom_ecole)->exists()) {
-                throw ValidationException::withMessages(['demande' => "Une école s'appelle déjà « {$demande->nom_ecole} ». Refusez la demande ou renommez l'école existante."]);
+                throw ValidationException::withMessages(['demande' => __('Une école s\'appelle déjà « :nom_ecole ». Refusez la demande ou renommez l\'école existante.', ['nom_ecole' => $demande->nom_ecole])]);
             }
 
             $resultat = $this->ouvrir->executer([

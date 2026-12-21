@@ -58,7 +58,7 @@ class PaiementEnLigneParentController extends Controller
         $parent = $this->parent($request);
         $d = $request->validate(['montant' => ['required', 'integer', 'min:1', 'max:100000000']]);
         $inscription = $this->inscription($parent, $eleve)
-            ?? throw new HttpException(409, 'Cet enfant n\'est pas inscrit cette année.');
+            ?? throw new HttpException(409, __('Cet enfant n\'est pas inscrit cette année.'));
 
         $resultat = $demarrer->executer($parent, $inscription, (int) $d['montant']);
 

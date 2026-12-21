@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, Bot, Building2, Gift, KeyRound, Plug, Power, Search, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -60,9 +61,9 @@ export const COUT_DEMANDE = 2;
 const TAUX = 600; // FCFA pour 1 dollar (approximatif)
 const dollars = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
 const fcfa = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
-const jj = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+const jj = (d: Date) => d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' });
 const plusJours = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const horodatage = () => { const d = maintenant(); return `${jj(d)} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; };
+const horodatage = () => { const d = maintenant(); return `${jj(d)} ${d.toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' })}`; };
 const nomEcole = (id: number) => etablissements.find((e) => e.id === id)?.nom ?? '—';
 
 function etatInitial(): Etat {
@@ -643,7 +644,7 @@ function Champ({ label, note, children }: { label: string; note?: string; childr
 function Reglages({ etat, onCouper, onRallumer, onEnregistrer, onRecharge, onNouvelleCle, onTester }: { etat: Etat; onCouper: () => void; onRallumer: () => void; onEnregistrer: (r: ReglagesValeurs) => void; onRecharge: () => void; onNouvelleCle: () => void; onTester: () => void }) {
   const depart: ReglagesValeurs = useMemo(() => ({ modele: etat.modele, defaut: etat.defaut, essai: etat.essai, seuils: etat.seuils, alerteCredit: etat.credit.alerte }), [etat]);
   const [test, setTest] = useState(false);
-  const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const date = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
   const [r, setR] = useState<ReglagesValeurs>(depart);
   useEffect(() => setR(depart), [depart]);
   const nombre = (v: string) => Math.max(0, Math.round(Number(v) || 0));

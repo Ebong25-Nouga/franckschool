@@ -1,3 +1,4 @@
+import { localeDates } from './langue';
 /**
  * La cloche en mode serveur (lot 6, décision 089). Pas de SMS pour l'instant :
  * la cloche dans l'application, l'e-mail, et la notification sur le téléphone.
@@ -78,7 +79,7 @@ export function useClocheServeur(actif = true) {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const quandNotification = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+export const quandNotification = (iso: string) => new Date(iso).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /** Page « Notifications » des espaces direction, enseignant et parent en mode serveur. */
 export function PageNotificationsServeur() {

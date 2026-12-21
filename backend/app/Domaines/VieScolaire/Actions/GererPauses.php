@@ -82,7 +82,7 @@ class GererPauses
             ->first();
 
         if ($autre !== null) {
-            throw new ConflictHttpException("Il y a déjà une pause à ce moment : {$autre->libelle}, {$autre->creneau()}.");
+            throw new ConflictHttpException(__('Il y a déjà une pause à ce moment : :libelle, :creneau.', ['libelle' => $autre->libelle, 'creneau' => $autre->creneau()]));
         }
 
         $cours = Cours::query()
@@ -99,7 +99,7 @@ class GererPauses
                 ->implode(', ');
             $reste = $cours->count() > self::COURS_CITES_MAX ? ' et '.($cours->count() - self::COURS_CITES_MAX).' autre(s)' : '';
 
-            throw new ConflictHttpException('Des cours tombent pendant cette pause ('.Cours::JOURS[$jour]." {$debut} – {$fin}) : {$liste}{$reste}. Déplacez-les d'abord.");
+            throw new ConflictHttpException(__('Des cours tombent pendant cette pause (:valeur :debut – :fin) : :liste:reste. Déplacez-les d\'abord.', ['valeur' => Cours::JOURS[$jour], 'debut' => $debut, 'fin' => $fin, 'liste' => $liste, 'reste' => $reste]));
         }
     }
 }

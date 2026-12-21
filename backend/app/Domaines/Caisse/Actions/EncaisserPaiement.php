@@ -46,7 +46,7 @@ final class EncaisserPaiement
         } catch (UniqueConstraintViolationException $erreur) {
             // Deux envois exactement en même temps avec la même clé : le second retrouve le premier.
             return $this->dejaFait($d['cle_idempotence'], $inscription, $d['montant'])
-                ?? throw ValidationException::withMessages(['reference_externe' => 'Cette référence de paiement a déjà été enregistrée.']);
+                ?? throw ValidationException::withMessages(['reference_externe' => __('Cette référence de paiement a déjà été enregistrée.')]);
         }
     }
 
@@ -66,18 +66,18 @@ final class EncaisserPaiement
             }
 
             if (! in_array($inscription->statut, Inscription::STATUTS_EN_COURS, true)) {
-                throw new HttpException(409, 'Cet élève n\'est plus inscrit cette année : pas d\'encaissement.');
+                throw new HttpException(409, __('Cet élève n\'est plus inscrit cette année : pas d\'encaissement.'));
             }
 
             $frais = FraisScolaire::where('annee_scolaire_id', $inscription->annee_scolaire_id)
                 ->where('niveau_id', $inscription->classe->niveau_id)->where('type', 'scolarite')
                 ->with('echeances')->lockForUpdate()->first()
-                ?? throw new HttpException(409, 'Les frais de ce niveau ne sont pas encore fixés par l\'administration.');
+                ?? throw new HttpException(409, __('Les frais de ce niveau ne sont pas encore fixés par l\'administration.'));
 
             $mode = ModePaiement::where('code', $d['mode'])->where('actif', true)->firstOrFail();
 
             if ($mode->reference_obligatoire && ($d['reference_externe'] ?? null) === null) {
-                throw ValidationException::withMessages(['reference_externe' => 'Indiquez la référence de l\'opération ('.$mode->libelle.').']);
+                throw ValidationException::withMessages(['reference_externe' => __('Indiquez la référence de l\'opération (:libelle).', ['libelle' => $mode->libelle])]);
             }
 
             // Tout ce qui a été payé pour la scolarité de l'année, même avant un changement de classe.
@@ -85,11 +85,11 @@ final class EncaisserPaiement
             $reste = $frais->montant_total - $dejaPaye;
 
             if ($reste <= 0) {
-                throw ValidationException::withMessages(['montant' => 'Cet élève a déjà tout payé.']);
+                throw ValidationException::withMessages(['montant' => __('Cet élève a déjà tout payé.')]);
             }
 
             if ($d['montant'] > $reste) {
-                throw ValidationException::withMessages(['montant' => 'Le montant dépasse le reste à payer ('.self::fcfa($reste).').']);
+                throw ValidationException::withMessages(['montant' => __('Le montant dépasse le reste à payer (:valeur).', ['valeur' => self::fcfa($reste)])]);
             }
 
             // Un paiement en ligne en cours (moins de 15 minutes) garde sa part : le guichet ne peut pas
@@ -99,8 +99,8 @@ final class EncaisserPaiement
                 $enLigne = (int) PaiementEnLigne::where('inscription_id', $inscription->id)->reservant()->sum('montant');
                 if ($enLigne > 0 && $d['montant'] > $reste - $enLigne) {
                     throw ValidationException::withMessages(['montant' => $reste - $enLigne <= 0
-                        ? 'Un paiement en ligne de '.self::fcfa($enLigne).' est en cours et couvre tout le reste. Réessayez dans 15 minutes.'
-                        : 'Un paiement en ligne de '.self::fcfa($enLigne).' est en cours : vous pouvez encaisser au plus '.self::fcfa($reste - $enLigne).'.']);
+                        ? __('Un paiement en ligne de :valeur est en cours et couvre tout le reste. Réessayez dans 15 minutes.', ['valeur' => self::fcfa($enLigne)])
+                        : __('Un paiement en ligne de :valeur est en cours : vous pouvez encaisser au plus :valeur2.', ['valeur' => self::fcfa($enLigne), 'valeur2' => self::fcfa($reste - $enLigne)])]);
                 }
             }
 
@@ -151,7 +151,7 @@ final class EncaisserPaiement
         }
 
         if ($transaction->paiement?->inscription_id !== $inscription->id || $transaction->montant !== $montant) {
-            throw new HttpException(409, 'Cet envoi a déjà servi pour un autre paiement. Rechargez la page.');
+            throw new HttpException(409, __('Cet envoi a déjà servi pour un autre paiement. Rechargez la page.'));
         }
 
         return $transaction->paiement;

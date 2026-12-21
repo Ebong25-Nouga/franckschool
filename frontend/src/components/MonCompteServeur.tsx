@@ -1,3 +1,4 @@
+import { localeDates } from '../lib/langue';
 import { AlertCircle, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Modal, PageHeader, Panel, PanelHead, Pill, Table, Td, useToast } from './kit';
@@ -38,7 +39,7 @@ const REGLE: Record<Espace, string> = {
   prof: 'Au moins 8 caractères, avec lettres, chiffres et un symbole (@, !, #…).',
 };
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleString(localeDates(), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
 export default function MonCompteServeur() {
   const { session } = useAuth();

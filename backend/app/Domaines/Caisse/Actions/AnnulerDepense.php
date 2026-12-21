@@ -29,7 +29,7 @@ final class AnnulerDepense
             $depense = Depense::whereKey($depense->id)->lockForUpdate()->with('transaction.annee')->firstOrFail();
 
             if ($depense->estAnnulee()) {
-                throw new ConflictHttpException('Cette dépense est déjà annulée.');
+                throw new ConflictHttpException(__('Cette dépense est déjà annulée.'));
             }
 
             $origine = $depense->transaction;

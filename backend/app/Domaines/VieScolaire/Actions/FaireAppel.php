@@ -56,7 +56,7 @@ class FaireAppel
         $professeur = $this->conflits->enseignantDe($cours->matiere);
 
         if ($professeur === null || $professeur->utilisateur_id !== $utilisateur->id || ! $professeur->estActif()) {
-            throw new AccessDeniedHttpException("Seul l'enseignant de ce cours peut faire son appel.");
+            throw new AccessDeniedHttpException(__('Seul l\'enseignant de ce cours peut faire son appel.'));
         }
 
         return $professeur;
@@ -68,17 +68,17 @@ class FaireAppel
         $annee = $cours->classe->annee;
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : plus d'appel possible.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : plus d\'appel possible.', ['libelle' => $annee->libelle]));
         }
 
         if ($maintenant->dayOfWeekIso !== $cours->jour_semaine) {
             $jour = Cours::JOURS[$cours->jour_semaine] ?? '';
 
-            throw new ConflictHttpException("Ce cours a lieu le {$jour} : l'appel se fait ce jour-là.");
+            throw new ConflictHttpException(__('Ce cours a lieu le :jour : l\'appel se fait ce jour-là.', ['jour' => $jour]));
         }
 
         if ($maintenant->format('H:i') < $cours->heure_debut) {
-            throw new ConflictHttpException("L'appel s'ouvre à {$cours->heure_debut}, au début du cours.");
+            throw new ConflictHttpException(__('L\'appel s\'ouvre à :heure_debut, au début du cours.', ['heure_debut' => $cours->heure_debut]));
         }
     }
 
@@ -102,7 +102,7 @@ class FaireAppel
             );
         } catch (UniqueConstraintViolationException|DeadlockException) {
             // Deux validations au même instant : la première a gagné.
-            throw new ConflictHttpException("L'appel vient d'être enregistré : rechargez la page puis corrigez-le si besoin.");
+            throw new ConflictHttpException(__('L\'appel vient d\'être enregistré : rechargez la page puis corrigez-le si besoin.'));
         }
     }
 
@@ -138,16 +138,16 @@ class FaireAppel
             $id = (int) $s['inscription_id'];
 
             if (! in_array($id, $inscrits, true)) {
-                throw ValidationException::withMessages(["signalements.$i.inscription_id" => "Cet élève n'est pas inscrit dans cette classe."]);
+                throw ValidationException::withMessages(["signalements.$i.inscription_id" => __('Cet élève n\'est pas inscrit dans cette classe.')]);
             }
 
             if (isset($vus[$id])) {
-                throw ValidationException::withMessages(["signalements.$i.inscription_id" => 'Cet élève est signalé deux fois.']);
+                throw ValidationException::withMessages(["signalements.$i.inscription_id" => __('Cet élève est signalé deux fois.')]);
             }
             $vus[$id] = true;
 
             if ($s['statut'] === 'retard' && ($s['minutes_retard'] ?? 0) >= $duree) {
-                throw ValidationException::withMessages(["signalements.$i.minutes_retard" => "Le retard doit être plus court que le cours ({$duree} min) : sinon, marquez l'élève absent."]);
+                throw ValidationException::withMessages(["signalements.$i.minutes_retard" => __('Le retard doit être plus court que le cours (:duree min) : sinon, marquez l\'élève absent.', ['duree' => $duree])]);
             }
         }
 
@@ -230,7 +230,7 @@ class FaireAppel
         if ($absence->statut !== 'non_justifiee') {
             $eleve = $signalement->inscription()->with('eleve')->first()?->eleve?->nomComplet() ?? 'Cet élève';
 
-            throw new ConflictHttpException("{$eleve} : un parent a déjà justifié cette absence. Demandez à la secrétaire de la retirer.");
+            throw new ConflictHttpException(__(':eleve : un parent a déjà justifié cette absence. Demandez à la secrétaire de la retirer.', ['eleve' => $eleve]));
         }
 
         $absence->appel_signalement_id = null;

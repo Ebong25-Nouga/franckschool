@@ -51,7 +51,7 @@ class GererEvaluations
         $professeur = $this->conflits->enseignantDe($matiere);
 
         if ($professeur === null || $professeur->utilisateur_id !== $utilisateur->id || ! $professeur->estActif()) {
-            throw new AccessDeniedHttpException("Seul l'enseignant de cette matière peut gérer ses notes.");
+            throw new AccessDeniedHttpException(__('Seul l\'enseignant de cette matière peut gérer ses notes.'));
         }
 
         return $professeur;
@@ -70,7 +70,7 @@ class GererEvaluations
             ->where('annee_scolaire_id', $matiere->classe->annee_scolaire_id)->first();
 
         if ($sequence === null) {
-            throw ValidationException::withMessages([$champ => "Choisissez une séquence de l'année {$matiere->classe->annee->libelle}."]);
+            throw ValidationException::withMessages([$champ => __('Choisissez une séquence de l\'année :libelle.', ['libelle' => $matiere->classe->annee->libelle])]);
         }
 
         return $sequence;
@@ -142,7 +142,7 @@ class GererEvaluations
     private function verifierUneParSequence(int $matiereId, PeriodeScolaire $sequence): void
     {
         if (Evaluation::where('matiere_id', $matiereId)->where('periode_id', $sequence->id)->exists()) {
-            throw ValidationException::withMessages(['sequence_id' => "Il y a déjà une évaluation pour la {$sequence->libelle} : une seule par séquence. Plusieurs devoirs ? Faites vous-même le calcul et tapez une seule note."]);
+            throw ValidationException::withMessages(['sequence_id' => __('Il y a déjà une évaluation pour la :libelle : une seule par séquence. Plusieurs devoirs ? Faites vous-même le calcul et tapez une seule note.', ['libelle' => $sequence->libelle])]);
         }
 
         $trimestre = $sequence->parent_id === null ? null : $sequence->loadMissing('trimestre')->trimestre;
@@ -155,7 +155,7 @@ class GererEvaluations
 
         if ($premiere !== null && $premiere->id !== $sequence->id
             && ! Evaluation::where('matiere_id', $matiereId)->where('periode_id', $premiere->id)->exists()) {
-            throw ValidationException::withMessages(['sequence_id' => "Les dates sont réglées pour tout le {$trimestre->libelle} : créez d'abord l'évaluation de la {$premiere->libelle}."]);
+            throw ValidationException::withMessages(['sequence_id' => __('Les dates sont réglées pour tout le :libelle : créez d\'abord l\'évaluation de la :libelle2.', ['libelle' => $trimestre->libelle, 'libelle2' => $premiere->libelle])]);
         }
     }
 
@@ -177,7 +177,7 @@ class GererEvaluations
                 $plusHaute = Note::where('evaluation_id', $evaluation->id)->max('valeur');
 
                 if ($plusHaute !== null && (float) $plusHaute > (float) $donnees['note_sur']) {
-                    throw ValidationException::withMessages(['note_sur' => 'Une note de '.self::format($plusHaute).' est déjà saisie : le barème ne peut pas être plus petit.']);
+                    throw ValidationException::withMessages(['note_sur' => __('Une note de :valeur est déjà saisie : le barème ne peut pas être plus petit.', ['valeur' => self::format($plusHaute)])]);
                 }
             }
 
@@ -206,7 +206,7 @@ class GererEvaluations
             || (isset($donnees['type']) && $donnees['type'] !== $evaluation->type);
 
         if ($change) {
-            throw new ConflictHttpException('Des notes de cette évaluation sont déjà envoyées : son barème, son poids et son type ne changent plus.');
+            throw new ConflictHttpException(__('Des notes de cette évaluation sont déjà envoyées : son barème, son poids et son type ne changent plus.'));
         }
     }
 
@@ -220,7 +220,7 @@ class GererEvaluations
 
         $this->sousVerrou($evaluation, function (Evaluation $evaluation) {
             if ($evaluation->soumise_at !== null || self::aDesNotesEnvoyees($evaluation)) {
-                throw new ConflictHttpException('Des notes de cette évaluation sont déjà envoyées : elle ne peut plus être supprimée, seulement corrigée.');
+                throw new ConflictHttpException(__('Des notes de cette évaluation sont déjà envoyées : elle ne peut plus être supprimée, seulement corrigée.'));
             }
 
             $evaluation->delete();
@@ -283,7 +283,7 @@ class GererEvaluations
         $annee = $matiere->classe->annee;
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : les notes ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : les notes ne changent plus.', ['libelle' => $annee->libelle]));
         }
     }
 
@@ -335,7 +335,7 @@ class GererEvaluations
             : [$sequence->date_debut->toDateString(), $sequence->date_fin->toDateString(), "la {$sequence->libelle}"];
 
         if ($date < $debut || $date > $fin) {
-            throw ValidationException::withMessages(['date_evaluation' => "La date doit être dans {$quoi} (du ".self::jour($debut).' au '.self::jour($fin).').']);
+            throw ValidationException::withMessages(['date_evaluation' => __('La date doit être dans :quoi (du :jour au :jour2).', ['quoi' => $quoi, 'jour' => self::jour($debut), 'jour2' => self::jour($fin)])]);
         }
     }
 
@@ -355,7 +355,7 @@ class GererEvaluations
         try {
             return $fn();
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['libelle' => 'Une évaluation porte déjà ce nom dans cette séquence.']);
+            throw ValidationException::withMessages(['libelle' => __('Une évaluation porte déjà ce nom dans cette séquence.')]);
         }
     }
 }

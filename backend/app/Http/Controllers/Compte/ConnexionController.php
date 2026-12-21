@@ -81,7 +81,7 @@ class ConnexionController extends Controller
         ]);
 
         if (! $request->hasSession()) {
-            throw new HttpException(400, 'Connexion possible seulement depuis le site FRANCK SCHOOL.');
+            throw new HttpException(400, __('Connexion possible seulement depuis le site FRANCK SCHOOL.'));
         }
 
         $email = Str::lower($donnees['email']);
@@ -94,7 +94,7 @@ class ConnexionController extends Controller
         foreach ([[$cleIp, self::ESSAIS_PAR_IP], [$cleCompte, self::ESSAIS_PAR_COMPTE]] as [$cleLimite, $maximum]) {
             if (RateLimiter::tooManyAttempts($cleLimite, $maximum)) {
                 throw ValidationException::withMessages([
-                    'email' => 'Trop d\'essais. Réessayez dans '.(int) ceil(RateLimiter::availableIn($cleLimite) / 60).' minute(s).',
+                    'email' => __('Trop d\'essais. Réessayez dans :valeur minute(s).', ['valeur' => (int) ceil(RateLimiter::availableIn($cleLimite) / 60)]),
                 ])->status(429);
             }
         }
@@ -123,7 +123,7 @@ class ConnexionController extends Controller
         $this->refuserSiEcoleSuspendue($utilisateur);
 
         if ($this->espace($utilisateur) === null) {
-            throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.');
+            throw new AccessDeniedHttpException(__('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.'));
         }
 
         if (RateLimiter::attempts($cleSuivi) >= self::ESSAIS_AVANT_CODE) {
@@ -142,13 +142,13 @@ class ConnexionController extends Controller
     private function envoyerCode(Request $request, Utilisateur $utilisateur, string $cleSuivi): JsonResponse
     {
         if ($utilisateur->email === null) {
-            throw new AccessDeniedHttpException('Ce compte a besoin d\'un code envoyé par e-mail, mais il n\'a pas d\'e-mail. Demandez à l\'administration de l\'école.');
+            throw new AccessDeniedHttpException(__('Ce compte a besoin d\'un code envoyé par e-mail, mais il n\'a pas d\'e-mail. Demandez à l\'administration de l\'école.'));
         }
 
         $cleCodes = 'code-envoye:'.$utilisateur->id;
         if (RateLimiter::tooManyAttempts($cleCodes, self::CODES_PAR_HEURE)) {
             return response()->json([
-                'message' => 'Trop de codes demandés pour ce compte. Réessayez dans '.max(1, (int) ceil(RateLimiter::availableIn($cleCodes) / 60)).' minute(s).',
+                'message' => __('Trop de codes demandés pour ce compte. Réessayez dans :max minute(s).', ['max' => max(1, (int) ceil(RateLimiter::availableIn($cleCodes) / 60))]),
             ], 429);
         }
         RateLimiter::hit($cleCodes, 3600);
@@ -159,7 +159,7 @@ class ConnexionController extends Controller
         } catch (Throwable $e) {
             report($e);
 
-            throw new HttpException(503, 'Le code n\'a pas pu être envoyé par e-mail. Réessayez dans quelques minutes.');
+            throw new HttpException(503, __('Le code n\'a pas pu être envoyé par e-mail. Réessayez dans quelques minutes.'));
         }
 
         $request->session()->put('code_connexion', ['id' => $utilisateur->id, 'suivi' => $cleSuivi, 'le' => now()->getTimestamp()]);
@@ -167,7 +167,7 @@ class ConnexionController extends Controller
 
         return response()->json([
             'data' => ['code_requis' => true, 'email' => self::masquer($utilisateur->email)],
-            'message' => 'Un code de 6 chiffres vient de partir dans votre boîte e-mail.',
+            'message' => __('Un code de 6 chiffres vient de partir dans votre boîte e-mail.'),
         ], 202);
     }
 
@@ -183,7 +183,7 @@ class ConnexionController extends Controller
             ? Utilisateur::find($attente['id'])
             : null;
         if ($utilisateur === null) {
-            throw new HttpException(410, 'Ce code n\'est plus valable. Recommencez la connexion.');
+            throw new HttpException(410, __('Ce code n\'est plus valable. Recommencez la connexion.'));
         }
 
         $resultat = CodeConnexion::verifier($utilisateur, $donnees['code']);
@@ -194,14 +194,14 @@ class ConnexionController extends Controller
             }
 
             throw match ($resultat) {
-                'faux' => ValidationException::withMessages(['code' => 'Code incorrect.']),
-                default => new HttpException(410, 'Ce code n\'est plus valable. Recommencez la connexion.'),
+                'faux' => ValidationException::withMessages(['code' => __('Code incorrect.')]),
+                default => new HttpException(410, __('Ce code n\'est plus valable. Recommencez la connexion.')),
             };
         }
 
         $this->refuserSiEcoleSuspendue($utilisateur);
         if ($this->espace($utilisateur) === null) {
-            throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.');
+            throw new AccessDeniedHttpException(__('Ce compte est désactivé ou bloqué. Contactez l\'administration de l\'école.'));
         }
 
         RateLimiter::clear((string) $attente['suivi']);
@@ -315,7 +315,7 @@ class ConnexionController extends Controller
         $this->refuserSiEcoleSuspendue($utilisateur);
 
         if ($this->espace($utilisateur) === null) {
-            throw new AccessDeniedHttpException('Ce compte est désactivé ou bloqué.');
+            throw new AccessDeniedHttpException(__('Ce compte est désactivé ou bloqué.'));
         }
 
         return response()->json(['data' => $this->profil($utilisateur)]);
@@ -337,7 +337,7 @@ class ConnexionController extends Controller
             $request->session()->regenerateToken();
         }
 
-        return response()->json(['message' => 'Vous êtes déconnecté.']);
+        return response()->json(['message' => __('Vous êtes déconnecté.')]);
     }
 
     private function chercher(?string $ecole, string $email): ?Utilisateur

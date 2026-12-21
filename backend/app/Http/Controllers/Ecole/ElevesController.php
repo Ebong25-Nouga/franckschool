@@ -108,7 +108,7 @@ class ElevesController extends Controller
         ], self::messages(''));
 
         if ($eleve->tuteurs()->count() >= self::PARENTS_MAX) {
-            return response()->json(['message' => 'Un élève a au plus '.self::PARENTS_MAX.' parents ou tuteurs.'], 422);
+            return response()->json(['message' => __('Un élève a au plus :valeur parents ou tuteurs.', ['valeur' => self::PARENTS_MAX])], 422);
         }
 
         [, $repris] = $action->lier($eleve, $donnees);

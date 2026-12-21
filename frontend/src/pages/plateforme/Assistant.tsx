@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useAuth } from '@/auth';
@@ -31,7 +32,7 @@ const SUGGESTIONS: Suggestion[] = [
 ];
 
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} FCFA`;
-const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jour = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 const dollars = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
 
 function exemples(): Conversation[] {

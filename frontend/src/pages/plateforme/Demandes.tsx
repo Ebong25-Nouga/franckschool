@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, FileText, Inbox, PauseCircle, Search, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -57,9 +58,9 @@ const statuts: Record<StatutDemande, { label: string; ton: PillTone }> = {
 };
 const COULEURS = ['#7C3AED', '#0E7490', '#B45309', '#15803D', '#BE123C', '#1D4ED8'];
 
-const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const court = (iso: string) => `${new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} · ${heure(iso)}`;
+const jour = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
+const court = (iso: string) => `${new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })} · ${heure(iso)}`;
 const maintenantIso = () => maintenant().toISOString();
 const ilYa = (jours: number, h: number, m: number) => { const d = maintenant(); d.setDate(d.getDate() - jours); d.setHours(h, m, 0, 0); return d.toISOString(); };
 

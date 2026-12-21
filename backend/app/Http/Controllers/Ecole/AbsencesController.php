@@ -172,7 +172,7 @@ class AbsencesController extends Controller
     private function verifierPeriode(string $du, string $au): void
     {
         if (Carbon::parse($du)->diffInDays(Carbon::parse($au)) > self::JOURS_MAX) {
-            throw ValidationException::withMessages(['au' => 'Choisissez une période de 3 mois au plus.']);
+            throw ValidationException::withMessages(['au' => __('Choisissez une période de 3 mois au plus.')]);
         }
     }
 

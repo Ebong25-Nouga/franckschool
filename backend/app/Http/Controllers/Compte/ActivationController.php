@@ -70,6 +70,6 @@ class ActivationController extends Controller
             return $lien->etablissement()->value('slug');
         });
 
-        return response()->json(['data' => ['lien_ecole' => $slug], 'message' => 'Votre compte est prêt. Vous pouvez vous connecter.']);
+        return response()->json(['data' => ['lien_ecole' => $slug], 'message' => __('Votre compte est prêt. Vous pouvez vous connecter.')]);
     }
 }

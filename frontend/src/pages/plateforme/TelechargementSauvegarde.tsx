@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, Check, Circle, Download, Loader2, Lock, Wifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -14,8 +15,8 @@ import { t } from '@/lib/langue';
  * Trois temps dans la même fenêtre : la demande, la préparation (une seule école), puis le lien prêt.
  */
 
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const jjmm = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
+const jjmm = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' });
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** Suit les changements du stockage (préparation, expiration). */
@@ -114,7 +115,7 @@ function Formulaire({ s, onClose, onCree }: { s: Sauvegarde; onClose: () => void
     else setErr(r);
   };
   const taille = (n?: number) => `${n ?? 0} Mo`;
-  const date = `${new Date(s.debut).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${hm(s.debut)}`;
+  const date = `${new Date(s.debut).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })} à ${hm(s.debut)}`;
   return (
     <Modal
       title={t('Télécharger la sauvegarde')}

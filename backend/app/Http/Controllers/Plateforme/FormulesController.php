@@ -65,7 +65,7 @@ class FormulesController extends Controller
             $plan = $this->creerEnBase($donnees, $auteur);
         } catch (UniqueConstraintViolationException) {
             // Deux créations du même nom au même moment : la seconde est refusée proprement.
-            throw ValidationException::withMessages(['nom' => 'Une formule porte déjà ce nom.']);
+            throw ValidationException::withMessages(['nom' => __('Une formule porte déjà ce nom.')]);
         }
 
         return response()->json(['data' => $plan->refresh()], 201);
@@ -96,7 +96,7 @@ class FormulesController extends Controller
             $plan = PlanAbonnement::lockForUpdate()->findOrFail($plan->id);
             $avant = $this->etat($plan);
             if ($plan->actif && ! $donnees['actif'] && ! PlanAbonnement::where('actif', true)->whereKeyNot($plan->id)->lockForUpdate()->exists()) {
-                throw ValidationException::withMessages(['actif' => 'Gardez au moins une formule active : sinon le site ne propose plus rien.']);
+                throw ValidationException::withMessages(['actif' => __('Gardez au moins une formule active : sinon le site ne propose plus rien.')]);
             }
             $plan->update(collect($donnees)->except('motif')->all());
             $apres = $this->etat($plan);

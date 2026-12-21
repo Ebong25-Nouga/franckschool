@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { Copy, KeyRound, Link2, MessageCircle, Pencil, Power, UserPlus, Users2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Titre } from '@/components/espace';
@@ -270,7 +271,7 @@ interface AccesEnseignant { lien_activation: string; email_parti: boolean; expir
 
 function AccesEnvoye({ e, r, onClose }: { e: EnseignantServeur; r: AccesEnseignant; onClose: () => void }) {
   const toast = useToast();
-  const expire = new Date(r.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+  const expire = new Date(r.expire_le).toLocaleString(localeDates(), { dateStyle: 'long', timeStyle: 'short' });
   const message = `Bonjour ${e.nom_affiche}, voici le lien pour activer votre compte enseignant et choisir votre mot de passe : ${r.lien_activation}\n\nCe lien marche une seule fois, jusqu’au ${expire}. Ne le partagez avec personne.`;
   return (
     <Modal

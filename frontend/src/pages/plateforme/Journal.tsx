@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, ChevronLeft, ChevronRight, Download, FileText, History, Lock, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -28,14 +29,14 @@ const CATEGORIES: Record<Categorie, { label: string; filtre: string; cls: string
 const PERIODES = ['Aujourd’hui', '7 derniers jours', '30 derniers jours', 'Tout'] as const;
 const PAR_PAGE = 12;
 
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const complet = (iso: string) => `${new Date(iso).toLocaleDateString('fr-FR')} ${new Date(iso).toLocaleTimeString('fr-FR')}`;
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
+const complet = (iso: string) => `${new Date(iso).toLocaleDateString(localeDates())} ${new Date(iso).toLocaleTimeString(localeDates())}`;
 function libelleJour(iso: string) {
   const d = new Date(iso);
   const auj = maintenant();
   const debut = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const ecart = Math.round((debut(auj) - debut(d)) / 86400000);
-  const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = d.toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long' });
   return ecart === 0 ? `Aujourd’hui · ${date}` : ecart === 1 ? `Hier · ${date}` : date[0].toUpperCase() + date.slice(1);
 }
 

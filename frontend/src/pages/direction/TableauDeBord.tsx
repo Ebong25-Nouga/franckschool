@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { AlertTriangle, ArrowRight, BookMarked, GraduationCap, RotateCcw, UserCog, Users2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -48,7 +49,7 @@ export default function TableauDeBord() {
 
   return (
     <>
-      <Titre kicker={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} titre={t('Bonjour, {v1}', { v1: String(session?.nom.split(' ')[0]) })} texte={t('Direction du {nom}. Voici ce qui attend votre décision et l’état de l’établissement.', { nom: etat.parametres.nom })} />
+      <Titre kicker={new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} titre={t('Bonjour, {v1}', { v1: String(session?.nom.split(' ')[0]) })} texte={t('Direction du {nom}. Voici ce qui attend votre décision et l’état de l’établissement.', { nom: etat.parametres.nom })} />
 
       <section className="seyes mb-6 rounded-[22px] bg-brand-950 p-5 text-white">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center">

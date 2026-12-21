@@ -7,8 +7,10 @@ use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Notifications\AvisHorsApplication;
 use App\Domaines\Notifications\Modeles\Notification;
 use App\Socle\Ecole\EcoleCourante;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification as Envoi;
 
@@ -34,8 +36,14 @@ final class Notifier
 
     public function __construct(private EcoleCourante $ecole, private DroitsEffectifs $droits) {}
 
-    /** @param  iterable<Utilisateur>  $destinataires */
-    public function envoyer(iterable $destinataires, string $type, string $categorie, string $titre, string $texte, ?string $lien = null, ?Model $sujet = null): int
+    /**
+     * $titre et $texte : un texte tel quel (ex. une annonce écrite par l'école),
+     * ou une fonction qui fabrique le texte avec __() : elle est appelée dans la
+     * langue de chaque personne (décision 107), le français ou l'anglais.
+     *
+     * @param  iterable<Utilisateur>  $destinataires
+     */
+    public function envoyer(iterable $destinataires, string $type, string $categorie, string|Closure $titre, string|Closure $texte, ?string $lien = null, ?Model $sujet = null): int
     {
         $personnes = collect($destinataires)->unique('id')->values();
         if ($personnes->isEmpty()) {
@@ -44,16 +52,18 @@ final class Notifier
 
         // Un message raté ne doit jamais annuler l'action (absence, relevé, paiement…) : on le note dans le journal.
         try {
+            $nomEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->value('nom');
             foreach ($personnes as $personne) {
+                $langue = $personne->preferredLocale();
+                $sonTitre = mb_substr(self::dansLaLangue($titre, $langue), 0, 120);
+                $sonTexte = mb_substr(self::dansLaLangue($texte, $langue), 0, 500);
                 Notification::create([
                     'utilisateur_id' => $personne->id, 'type' => $type, 'categorie' => $categorie,
-                    'titre' => mb_substr($titre, 0, 120), 'texte' => mb_substr($texte, 0, 500), 'lien' => $lien,
+                    'titre' => $sonTitre, 'texte' => $sonTexte, 'lien' => $lien,
                     'sujet_type' => $sujet?->getMorphClass(), 'sujet_id' => $sujet?->getKey(),
                 ]);
+                Envoi::send($personne, new AvisHorsApplication($categorie, $sonTitre, $sonTexte, $lien, $nomEcole));
             }
-
-            $nomEcole = (string) DB::table('etablissements')->where('id', $this->ecole->id())->value('nom');
-            Envoi::send($personnes, new AvisHorsApplication($categorie, $titre, $texte, $lien, $nomEcole));
         } catch (\Throwable $e) {
             report($e);
 
@@ -61,6 +71,20 @@ final class Notifier
         }
 
         return $personnes->count();
+    }
+
+    private static function dansLaLangue(string|Closure $texte, string $langue): string
+    {
+        if (is_string($texte)) {
+            return $texte;
+        }
+        $avant = App::getLocale();
+        App::setLocale($langue);
+        try {
+            return (string) $texte();
+        } finally {
+            App::setLocale($avant);
+        }
     }
 
     /**

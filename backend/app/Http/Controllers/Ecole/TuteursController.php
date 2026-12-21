@@ -117,7 +117,7 @@ class TuteursController extends Controller
             });
         } catch (QueryException $e) {
             if (str_contains($e->getMessage(), 'uq_utilisateurs_ecole_telephone_actif')) {
-                throw ValidationException::withMessages(['telephone' => 'Ce numéro est déjà celui d\'un compte du personnel de l\'école. Liez d\'abord ce parent à ce compte, ou corrigez le numéro.']);
+                throw ValidationException::withMessages(['telephone' => __('Ce numéro est déjà celui d\'un compte du personnel de l\'école. Liez d\'abord ce parent à ce compte, ou corrigez le numéro.')]);
             }
             throw $e;
         }
@@ -138,7 +138,7 @@ class TuteursController extends Controller
         $compte = $tuteur->utilisateur_id === null ? null : Utilisateur::find($tuteur->utilisateur_id);
         $code = $compte?->code_parent_chiffre;
         if ($compte === null || $code === null || $compte->statut !== 'actif' || $compte->etablissement_id !== $tuteur->etablissement_id) {
-            throw ValidationException::withMessages(['code' => 'Code pas encore visible : cliquez sur « Nouveau code » pour en donner un.']);
+            throw ValidationException::withMessages(['code' => __('Code pas encore visible : cliquez sur « Nouveau code » pour en donner un.')]);
         }
 
         /** @var Utilisateur $auteur */
@@ -177,10 +177,10 @@ class TuteursController extends Controller
 
         // Un enseignant qui est aussi parent garde son mot de passe : il entre avec son e-mail.
         if (array_diff($types, ['parent']) !== []) {
-            throw ValidationException::withMessages(['compte' => 'Ce parent a aussi un compte du personnel de l\'école : il se connecte avec son e-mail et son mot de passe, sur la même page.']);
+            throw ValidationException::withMessages(['compte' => __('Ce parent a aussi un compte du personnel de l\'école : il se connecte avec son e-mail et son mot de passe, sur la même page.')]);
         }
         if ($compte->statut !== 'actif') {
-            throw ValidationException::withMessages(['compte' => 'Ce compte est désactivé : il ne peut pas recevoir de code.']);
+            throw ValidationException::withMessages(['compte' => __('Ce compte est désactivé : il ne peut pas recevoir de code.')]);
         }
         if ($types === []) {
             $ajouter->executer($compte, 'parent', $auteur);

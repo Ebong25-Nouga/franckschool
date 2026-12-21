@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, ArrowRight, ChevronRight, Download, RefreshCw, Repeat, Search, Send, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -28,7 +29,7 @@ const ETATS: Record<Etat, { label: string; ton: PillTone }> = {
   cloture: { label: 'Clôturé', ton: 'neutre' },
 };
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
-const jj = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jj = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 const libDuree = (d: Duree) => (d === 'essai' ? 'Essai 30 j' : `${d} mois`);
 
 interface Ligne { e: Ecole; a: Abonnement; etat: Etat; j: number; personnes: number; max: number | null }

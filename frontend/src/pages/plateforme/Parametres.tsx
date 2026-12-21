@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import {
   ArrowLeft, ArrowRight, BellRing, Building2, CheckCircle2, ChevronRight, Clock3, CreditCard, Globe2, ImagePlus, KeyRound, Loader2, Lock, Mail, Pencil, Plug, PlugZap, RotateCcw, Send, ShieldCheck,
@@ -40,7 +41,7 @@ const RUBRIQUES: { id: Rubrique; label: string; sous: string; icon: LucideIcon }
   { id: 'options', label: 'Options', sous: 'Fonctions activables', icon: ToggleRight },
 ];
 
-const dateHeure = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
+const dateHeure = (iso: string) => new Date(iso).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ');
 const depuis = (iso: string) => {
   const min = Math.max(0, Math.round((maintenant().getTime() - new Date(iso).getTime()) / 60000));
   return min < 1 ? 'à l’instant' : min < 60 ? `il y a ${min} min` : min < 1440 ? `il y a ${Math.round(min / 60)} h` : dateHeure(iso);
@@ -123,7 +124,7 @@ export default function Parametres() {
     setEnregistre(p);
     setBrouillon(p);
     setConfirmer(false);
-    toast(t('{length} modification{v2} et notée{v3} au journal.', { length: diffs.length, v2: diffs.length > 1 ? 's enregistrées' : ' enregistrée', v3: diffs.length > 1 ? 's' : '' }));
+    toast(diffs.length > 1 ? t('{length} modifications enregistrées et notées au journal.', { length: diffs.length }) : t('1 modification enregistrée et notée au journal.'));
   };
   const demanderEnregistrement = () => {
     const premiere = Object.keys(erreurs)[0];
@@ -359,7 +360,7 @@ function General(p: Commun) {
  * ======================================================= */
 function Regional(p: Commun) {
   const d = maintenant();
-  const date = p.b.regional.formatDate === 'AAAA-MM-JJ' ? d.toISOString().slice(0, 10) : d.toLocaleDateString('fr-FR');
+  const date = p.b.regional.formatDate === 'AAAA-MM-JJ' ? d.toISOString().slice(0, 10) : d.toLocaleDateString(localeDates());
   const jour = d.toLocaleDateString(p.b.regional.langue === 'Anglais' ? 'en-GB' : 'fr-FR', { weekday: 'long' });
   return (
     <Section titre={t('Langue, heure et monnaie')} texte={t('Valeurs par défaut des nouvelles écoles ; chaque école peut ensuite choisir sa langue.')}>
@@ -370,7 +371,7 @@ function Regional(p: Commun) {
         <Choix {...p} c="regional.devise" label={t('Devise')} options={[['Franc CFA (FCFA)', 'Franc CFA (FCFA)']]} aide={t('Seule devise prise en charge par MTN et Orange au Cameroun.')} />
       </div>
       <div className="mt-5 rounded-xl bg-brand-50 px-4 py-3 text-[13.5px]">
-        <span className="font-semibold">{t('Aperçu :')}</span> {t(jour)} {t(date)} {t('à')} {d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} {t('· 142 500 FCFA')}
+        <span className="font-semibold">{t('Aperçu :')}</span> {t(jour)} {t(date)} {t('à')} {d.toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' })} {t('· 142 500 FCFA')}
       </div>
     </Section>
   );
@@ -468,7 +469,7 @@ function NotifsEmails(p: Commun & { enregistre: P; onModele: (m: ModeleEmail) =>
                 <span className="block text-[14px] font-semibold">{t(m.nom)} <span className="font-normal text-encre-pale">· {t(m.quand)}</span></span>
                 <span className="block truncate text-[13px] text-encre-doux">{t(m.objet)}</span>
               </span>
-              <span className="hidden shrink-0 text-[12.5px] text-encre-pale sm:block">{m.modifieLe ? t('Modifié le {v1}', { v1: new Date(m.modifieLe).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) }) : t('Jamais modifié')}</span>
+              <span className="hidden shrink-0 text-[12.5px] text-encre-pale sm:block">{m.modifieLe ? t('Modifié le {v1}', { v1: new Date(m.modifieLe).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' }) }) : t('Jamais modifié')}</span>
               <Button variant="secondary" size="sm" icon={Pencil} onClick={() => setEdite(m)} aria-label={t('Modifier le modèle {nom}', { nom: m.nom })}><span className="hidden sm:inline">{t('Modifier')}</span></Button>
             </li>
           ))}

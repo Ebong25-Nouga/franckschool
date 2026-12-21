@@ -1,3 +1,4 @@
+import { localeDates } from './langue';
 /**
  * Supervision technique (cahier Super Admin, section 11 ; maquette validée le 03/12).
  * En production :
@@ -231,8 +232,8 @@ export interface Tache { nom: string; quand: string; statut: 'reussie' | 'echoue
 export function taches(): Tache[] {
   const s = derniereTerminee(lireSauvegardes().liste);
   const encours = lireSauvegardes().liste.some((x) => x.statut === 'en_cours');
-  const h = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  const jour = (iso: string) => (new Date(iso).toDateString() === maintenant().toDateString() ? 'Aujourd’hui' : new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }));
+  const h = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
+  const jour = (iso: string) => (new Date(iso).toDateString() === maintenant().toDateString() ? 'Aujourd’hui' : new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' }));
   const sauvegarde: Tache = encours
     ? { nom: 'Sauvegarde de nuit', quand: 'Chaque jour à 03:00', statut: 'en_cours', dernier: 'En cours…', lien: '/plateforme/sauvegardes' }
     : { nom: 'Sauvegarde de nuit', quand: 'Chaque jour à 03:00', statut: s?.statut === 'echouee' ? 'echouee' : 'reussie', dernier: s ? `${jour(s.debut)} ${h(s.debut)}${s.statut === 'echouee' ? ' · espace insuffisant' : ''}` : '—', lien: '/plateforme/sauvegardes' };

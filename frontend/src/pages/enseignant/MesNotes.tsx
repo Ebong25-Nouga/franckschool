@@ -117,7 +117,7 @@ function MesNotesDemo() {
 
   return (
     <>
-      <Titre titre={t('Mes notes')} texte={t('{civilite} {nom} {prenom} · 1er trimestre{v4}', { civilite: profil.civilite, nom: profil.nom, prenom: profil.prenom, v4: fin && seq === SEQUENCE_COURANTE ? ` · fin de saisie le ${jourMois(fin)}` : '' })} />
+      <Titre titre={t('Mes notes')} texte={t('{civilite} {nom} {prenom} · 1er trimestre{v4}', { civilite: profil.civilite, nom: profil.nom, prenom: profil.prenom, v4: fin && seq === SEQUENCE_COURANTE ? t(' · fin de saisie le {date}', { date: jourMois(fin) }) : '' })} />
       <div role="tablist" aria-label={t('Séquence')} className="mb-5 flex flex-wrap gap-2">
         {SEQUENCES.map((s) => (
           <button

@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { Ban, ChevronRight, KeyRound, LogOut, Mail, Monitor, Phone, Play, Plus, Send, ShieldCheck, Smartphone, UserCog, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -41,7 +42,7 @@ function etatDe(a: Administrateur, e?: Ecole): Etat {
 
 const deuxChiffres = (n: number) => String(n).padStart(2, '0');
 const heure = (d: Date) => `${deuxChiffres(d.getHours())}:${deuxChiffres(d.getMinutes())}`;
-const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jour = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 function quand(iso?: string) {
   if (!iso) return 'Jamais';
   const d = new Date(iso);

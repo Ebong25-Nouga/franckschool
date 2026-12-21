@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { ArrowLeft, Check, CheckCircle2, Lock, Send } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -32,7 +33,7 @@ export const REGIONS = ['Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral'
 const COULEURS = ['#7C3AED', '#0E7490', '#B45309', '#15803D', '#BE123C', '#1D4ED8'];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
-const jour = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jour = (d: Date) => d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 const cle = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 interface Formulaire {
@@ -158,7 +159,7 @@ export default function NouvelEtablissement() {
       return;
     }
     const auj = maintenant();
-    const horo = `${jour(auj)} ${auj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+    const horo = `${jour(auj)} ${auj.toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' })}`;
     const etab = ajouterEtablissement({
       nom: f.nom.trim(), ville: f.ville.trim(), region: f.region, adresse: f.adresse.trim() || '—', telephone: f.telephone.trim(), email: f.email.trim().toLowerCase(),
       responsable: adminComplet, inscription: auj.toISOString(), formule: f.formule, statut: 'essai', echeance: fin.toISOString(),

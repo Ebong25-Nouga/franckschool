@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { cn } from '@/lib/utils';
 import {
   ArrowRight,
@@ -103,7 +104,7 @@ function libelleJour(iso: string) {
   if (iso === isoLocal(d)) return 'Aujourd’hui';
   d.setDate(d.getDate() - 1);
   if (iso === isoLocal(d)) return 'Hier';
-  return new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return new Date(`${iso}T12:00`).toLocaleDateString(localeDates(), { day: 'numeric', month: 'short' });
 }
 type NotifAffichee = { id: number; enfant: number | null; type: TypeNotif; titre: string; texte: string; quand: string; jour: string; lu: boolean; cle: string; lien?: string; avis?: number };
 function useToutesNotifications(luesCarnet: number[]) {
@@ -130,7 +131,7 @@ export function Accueil() {
 
   return (
     <>
-      <p className="text-sm font-medium capitalize text-encre-doux">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <p className="text-sm font-medium capitalize text-encre-doux">{new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <h1 className="mt-1 font-display text-[32px] font-bold leading-[1.08] tracking-[-0.03em] sm:text-[40px]">{t('Bonjour, Madame Mbarga.')}</h1>
       <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-encre-doux">
         {t('Voici ce qu’il faut savoir pour')} <b className="text-encre">{t(enfant.prenom)}</b>{t(', en')} {t(enfant.classe)}.
@@ -430,7 +431,7 @@ function NotesBulletinsDemo() {
               <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700"><CalendarDays className="size-6" aria-hidden /></span>
               <h2 className="mt-4 font-display text-[19px] font-bold">{t('Le')} {t(tri.libelle)} {t('n’a pas commencé')}</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-encre-doux">
-                {t('Il commence le')} <b className="text-encre">{new Date(tri.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</b>{t('. Les notes des')} <b className="text-encre">{t('séquences')} {sa} {t('et')} {sb}</b> {t('apparaîtront ici dès que l’école les publie, puis le bulletin du')} {t(tri.libelle)}{tri.id === 3 ? t(' avec le bilan de l’année') : ''}.
+                {t('Il commence le')} <b className="text-encre">{new Date(tri.debut).toLocaleDateString(localeDates(), { day: 'numeric', month: 'long', year: 'numeric' })}</b>{t('. Les notes des')} <b className="text-encre">{t('séquences')} {sa} {t('et')} {sb}</b> {t('apparaîtront ici dès que l’école les publie, puis le bulletin du')} {t(tri.libelle)}{tri.id === 3 ? t(' avec le bilan de l’année') : ''}.
               </p>
               <p className="mt-3 text-[13px] text-encre-pale">{t('Vous recevrez une notification à chaque nouvelle note.')}</p>
             </div>

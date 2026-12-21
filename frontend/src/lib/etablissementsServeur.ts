@@ -1,3 +1,4 @@
+import { localeDates } from './langue';
 /**
  * Écoles, administrateurs, lien d'activation et numéro WhatsApp lus et écrits sur le serveur (lot 7b, décision 091).
  * Traduit les noms du serveur (code, cree_le, abonnement…) vers ceux de l'écran (identifiant, inscription, formule…).
@@ -80,7 +81,7 @@ export function versEcole(e: EcoleServeur): Ecole {
     couleur: COULEURS[e.id % COULEURS.length],
     motifSuspension: e.historique?.find((h) => h.nouveau_statut === 'suspendue')?.motif ?? undefined,
     evenements: (e.historique ?? []).map((h) => ({
-      quand: new Date(h.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+      quand: new Date(h.created_at).toLocaleString(localeDates(), { dateStyle: 'short', timeStyle: 'short' }),
       texte: [LIBELLES[h.nouveau_statut] ?? h.nouveau_statut, h.motif, h.par && `par ${h.par}`].filter(Boolean).join(' · '),
     })),
   };

@@ -84,7 +84,7 @@ final class DemarrerAbonnementEnLigne
     public static function prix(PlanAbonnement $plan, int $duree): int
     {
         if (! $plan->actif || $plan->prix_mensuel === null) {
-            throw ValidationException::withMessages(['plan_id' => 'Cette formule ne se paie pas en ligne : contactez Franck School.']);
+            throw ValidationException::withMessages(['plan_id' => __('Cette formule ne se paie pas en ligne : contactez Franck School.')]);
         }
 
         return Tarifs::prix($plan->prix_mensuel, $duree, Tarifs::reglages());
@@ -99,7 +99,7 @@ final class DemarrerAbonnementEnLigne
     private static function cle(): string
     {
         if (! ClesNelsiusProprietaire::configure()) {
-            throw new HttpException(409, 'Le paiement en ligne de Franck School n\'est pas encore ouvert. Contactez Franck School.');
+            throw new HttpException(409, __('Le paiement en ligne de Franck School n\'est pas encore ouvert. Contactez Franck School.'));
         }
 
         return (string) ClesNelsiusProprietaire::cleSecrete();

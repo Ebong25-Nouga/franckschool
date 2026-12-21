@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 /**
  * Bloc « Payer en ligne » du parent (lot 8a, décision 098), en mode serveur.
  * - École sans clé Nelsius : « payez au secrétariat ».
@@ -14,7 +15,7 @@ import { fcfa } from '@/lib/caisseServeur';
 import { adresseSure, demarrerPaiement, type EtatEnLigne, etatEnLigne } from '@/lib/paiementEnLigneServeur';
 import { t } from '@/lib/langue';
 
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 const encadre = 'mt-5 rounded-2xl bg-papier p-4 text-[13.5px] leading-relaxed';
 
 export function PayerEnLigneServeur({ eleveId, prenom }: { eleveId: number; prenom: string }) {

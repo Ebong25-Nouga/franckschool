@@ -299,7 +299,7 @@ export default function Accueil() {
                       ))}
                     </ul>
                   </div>
-                  <FenetreApp titre={t('Espace {v1}', { v1: e.label.toLowerCase() })} className="shadow-leve">{e.apercu}</FenetreApp>
+                  <FenetreApp titre={t('Espace {v1}', { v1: t(e.label).toLowerCase() })} className="shadow-leve">{e.apercu}</FenetreApp>
                 </TabsContent>
               ))}
             </Tabs>

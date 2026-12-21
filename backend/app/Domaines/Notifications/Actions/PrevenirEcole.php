@@ -13,6 +13,7 @@ use App\Domaines\Structure\Modeles\Matiere;
 use App\Domaines\Structure\Modeles\PeriodeScolaire;
 use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
 use App\Domaines\VieScolaire\Modeles\JustificationAbsence;
+use Closure;
 
 /**
  * Les moments de l'école où quelqu'un est prévenu (décision 089), avec le texte
@@ -23,56 +24,63 @@ final class PrevenirEcole
 {
     public function __construct(private Notifier $notifier) {}
 
-    /** Ex. « ABENA Luc : absent en Mathématiques le 14/09/2026 (07:30 – 09:20) ». */
+    /** Ex. « ABENA Luc était absent(e) en Mathématiques le 14/09/2026 (07:30 – 09:20). » */
     public function absence(AbsenceRetard $absence): void
     {
         $inscription = Inscription::with('eleve')->findOrFail($absence->inscription_id);
         $matiere = $absence->matiere_id ? Matiere::whereKey($absence->matiere_id)->value('nom') : null;
         $quand = $absence->date_absence->format('d/m/Y')
             .($absence->heure_debut ? ' ('.substr($absence->heure_debut, 0, 5).($absence->heure_fin ? ' – '.substr($absence->heure_fin, 0, 5) : '').')' : '');
-        $quoi = $absence->type === 'retard'
-            ? 'en retard'.($absence->duree_minutes ? " de {$absence->duree_minutes} min" : '')
-            : 'absent(e)';
-        $eleve = $inscription->eleve->nomComplet();
+        $retard = $absence->type === 'retard';
+        $v = ['eleve' => $inscription->eleve->nomComplet(), 'matiere' => $matiere, 'quand' => $quand, 'minutes' => $absence->duree_minutes];
 
         $this->notifier->envoyer($this->notifier->parentsDe([$inscription->eleve_id]), $absence->type, 'absences',
-            $absence->type === 'retard' ? "Retard de {$eleve}" : "Absence de {$eleve}",
-            "{$eleve} était {$quoi}".($matiere ? " en {$matiere}" : '')." le {$quand}. Vous pouvez justifier depuis votre espace.",
+            fn () => $retard ? __('Retard de :eleve', $v) : __('Absence de :eleve', $v),
+            fn () => match (true) {
+                $retard && $v['minutes'] && $matiere => __(':eleve était en retard de :minutes min en :matiere le :quand.', $v),
+                $retard && $v['minutes'] => __(':eleve était en retard de :minutes min le :quand.', $v),
+                $retard && $matiere => __(':eleve était en retard en :matiere le :quand.', $v),
+                $retard => __(':eleve était en retard le :quand.', $v),
+                $matiere !== null => __(':eleve était absent(e) en :matiere le :quand.', $v),
+                default => __(':eleve était absent(e) le :quand.', $v),
+            }.' '.__('Vous pouvez justifier depuis votre espace.'),
             '/parent/presences', $absence);
     }
 
     public function justificationRecue(JustificationAbsence $justification, AbsenceRetard $absence): void
     {
-        $eleve = Inscription::with('eleve')->findOrFail($absence->inscription_id)->eleve->nomComplet();
+        $v = [
+            'eleve' => Inscription::with('eleve')->findOrFail($absence->inscription_id)->eleve->nomComplet(),
+            'date' => $absence->date_absence->format('d/m/Y'),
+        ];
 
         $this->notifier->envoyer($this->notifier->ayantLeDroit('absences'), 'justification_recue', 'absences',
-            "Justification reçue pour {$eleve}",
-            "Un parent a justifié l'absence du {$absence->date_absence->format('d/m/Y')}. À accepter ou refuser.",
+            fn () => __('Justification reçue pour :eleve', $v),
+            fn () => __("Un parent a justifié l'absence du :date. À accepter ou refuser.", $v),
             '/secretariat/absences', $justification);
     }
 
     public function justificationTraitee(JustificationAbsence $justification, AbsenceRetard $absence): void
     {
         $inscription = Inscription::with('eleve')->findOrFail($absence->inscription_id);
-        $eleve = $inscription->eleve->nomComplet();
-        $date = $absence->date_absence->format('d/m/Y');
+        $v = ['eleve' => $inscription->eleve->nomComplet(), 'date' => $absence->date_absence->format('d/m/Y'), 'raison' => (string) $justification->motif_refus];
         $acceptee = $justification->statut === 'acceptee';
 
         $this->notifier->envoyer($this->notifier->parentsDe([$inscription->eleve_id]), 'justification_'.$justification->statut, 'absences',
-            $acceptee ? "Justification acceptée pour {$eleve}" : "Justification refusée pour {$eleve}",
-            $acceptee ? "L'absence du {$date} est maintenant justifiée."
-                : "L'absence du {$date} reste non justifiée. Raison : {$justification->motif_refus}",
+            fn () => $acceptee ? __('Justification acceptée pour :eleve', $v) : __('Justification refusée pour :eleve', $v),
+            fn () => $acceptee ? __("L'absence du :date est maintenant justifiée.", $v)
+                : __("L'absence du :date reste non justifiée. Raison : :raison", $v),
             '/parent/presences', $justification);
     }
 
-    /** Ex. « Paiement de 60 000 FCFA reçu pour NGONO Marie (reçu REC-2026-00012) ». */
+    /** Ex. « Paiement de 60 000 FCFA enregistré pour NGONO Marie (reçu REC-2026-00012). Merci. » */
     public function paiementRecu(Paiement $paiement, Inscription $inscription, string $numeroRecu): void
     {
-        $eleve = $inscription->eleve->nomComplet();
+        $v = ['eleve' => $inscription->eleve->nomComplet(), 'montant' => EnregistrerDepense::fcfa($paiement->montant), 'recu' => $numeroRecu];
 
         $this->notifier->envoyer($this->notifier->parentsDe([$inscription->eleve_id]), 'paiement_recu', 'paiements',
-            "Paiement reçu pour {$eleve}",
-            'Paiement de '.EnregistrerDepense::fcfa($paiement->montant)." enregistré pour {$eleve} (reçu {$numeroRecu}). Merci.",
+            fn () => __('Paiement reçu pour :eleve', $v),
+            fn () => __('Paiement de :montant enregistré pour :eleve (reçu :recu). Merci.', $v),
             '/parent/paiements', $paiement);
     }
 
@@ -82,39 +90,43 @@ final class PrevenirEcole
      */
     public function paiementEnLigne(PaiementEnLigne $paiement, Inscription $inscription): void
     {
-        $eleve = $inscription->eleve->nomComplet();
-        $texte = 'Paiement en ligne de '.EnregistrerDepense::fcfa($paiement->montant)." reçu pour {$eleve}, enregistré dans la caisse.";
-
-        if ($paiement->montant_en_trop > 0) {
-            $texte = 'Paiement en ligne de '.EnregistrerDepense::fcfa($paiement->montant)." reçu pour {$eleve}. Attention : "
-                .EnregistrerDepense::fcfa($paiement->montant_en_trop).' en trop (scolarité déjà soldée). À garder pour plus tard ou à rembourser depuis Nelsius.';
-        }
+        $enTrop = $paiement->montant_en_trop > 0;
+        $v = [
+            'eleve' => $inscription->eleve->nomComplet(),
+            'montant' => EnregistrerDepense::fcfa($paiement->montant),
+            'en_trop' => EnregistrerDepense::fcfa((int) $paiement->montant_en_trop),
+        ];
 
         $this->notifier->envoyer($this->notifier->ayantLeDroit('caisse'), 'paiement_en_ligne', 'paiements',
-            $paiement->montant_en_trop > 0 ? "Paiement en ligne en trop pour {$eleve}" : "Paiement en ligne reçu pour {$eleve}",
-            $texte, '/secretariat/caisse', $paiement);
+            fn () => $enTrop ? __('Paiement en ligne en trop pour :eleve', $v) : __('Paiement en ligne reçu pour :eleve', $v),
+            fn () => $enTrop
+                ? __('Paiement en ligne de :montant reçu pour :eleve. Attention : :en_trop en trop (scolarité déjà soldée). À garder pour plus tard ou à rembourser depuis Nelsius.', $v)
+                : __('Paiement en ligne de :montant reçu pour :eleve, enregistré dans la caisse.', $v),
+            '/secretariat/caisse', $paiement);
     }
 
     public function remboursementDemande(DemandeRemboursement $demande, string $eleve, Utilisateur $auteur): void
     {
+        $v = ['montant' => EnregistrerDepense::fcfa($demande->montant), 'eleve' => $eleve, 'motif' => (string) $demande->motif];
+
         $this->notifier->envoyer($this->notifier->ayantLeDroit('remboursements.approuver', $auteur), 'remboursement_demande', 'paiements',
-            'Remboursement à décider',
-            'Demande de '.EnregistrerDepense::fcfa($demande->montant)." pour {$eleve} : {$demande->motif}",
+            fn () => __('Remboursement à décider'),
+            fn () => __('Demande de :montant pour :eleve : :motif', $v),
             '/direction/remboursements', $demande);
     }
 
     public function releveSoumis(Matiere $matiere, PeriodeScolaire $periode, Utilisateur $auteur): void
     {
-        $classe = Classe::whereKey($matiere->classe_id)->value('nom');
+        $v = ['auteur' => $auteur->nomComplet(), 'matiere' => $matiere->nom, 'classe' => (string) Classe::whereKey($matiere->classe_id)->value('nom'), 'periode' => $periode->libelle];
 
         $this->notifier->envoyer($this->notifier->ayantLeDroit('notes.valider', $auteur), 'releve_soumis', 'notes',
-            'Notes à valider',
-            "{$auteur->nomComplet()} a envoyé les notes de {$matiere->nom} ({$classe}, {$periode->libelle}).",
+            fn () => __('Notes à valider'),
+            fn () => __(':auteur a envoyé les notes de :matiere (:classe, :periode).', $v),
             '/direction/notes', $matiere);
     }
 
     /** Changement de salle ou d'emploi du temps : les parents de la classe. */
-    public function parentsDeLaClasse(Classe $classe, string $type, string $titre, string $texte): void
+    public function parentsDeLaClasse(Classe $classe, string $type, Closure $titre, Closure $texte): void
     {
         $eleves = Inscription::where('classe_id', $classe->id)->whereIn('statut', Inscription::STATUTS_EN_COURS)->pluck('eleve_id');
 

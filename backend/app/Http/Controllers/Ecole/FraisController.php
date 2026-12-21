@@ -84,7 +84,7 @@ class FraisController extends Controller
         $annee = AnneeScolaire::findOrFail($donnees['annee_scolaire_id']);
 
         if (! $annee->estModifiable()) {
-            abort(409, 'Cette année est archivée : ses frais ne changent plus.');
+            abort(409, __('Cette année est archivée : ses frais ne changent plus.'));
         }
 
         $tranches = array_map(fn (array $t) => [

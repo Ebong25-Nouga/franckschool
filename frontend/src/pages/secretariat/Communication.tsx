@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { Download, FileText, Megaphone, Printer, Send } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -43,7 +44,7 @@ function DocumentsDemo() {
   const paiements = e ? etat.operations.filter((o) => o.eleveId === e.id && o.type === 'recette' && !o.annulee) : [];
 
   const corps = (numero: string, el?: EleveS) => {
-    const fin = `<p>En foi de quoi, la présente est délivrée pour servir et valoir ce que de droit.</p><p class="droite">Fait à ${html(ecole.ville)}, le ${new Date().toLocaleDateString('fr-FR')}</p><div class="signature"><div></div><div>Le Principal<div class="ligne"></div></div></div>`;
+    const fin = `<p>En foi de quoi, la présente est délivrée pour servir et valoir ce que de droit.</p><p class="droite">Fait à ${html(ecole.ville)}, le ${new Date().toLocaleDateString(localeDates())}</p><div class="signature"><div></div><div>Le Principal<div class="ligne"></div></div></div>`;
     if (type === 'Liste de classe') {
       const l = visibles(etat.eleves).filter((x) => x.classe === classe && x.situation === 'inscrit').sort((a, b) => a.nom.localeCompare(b.nom));
       return `${entete(`Liste de la classe de ${classe}`, numero)}<table><tr><th>N°</th><th>Matricule</th><th>Nom et prénom</th><th>Sexe</th><th>Né(e) le</th><th>Statut</th></tr>${l.map((x, i) => `<tr><td>${i + 1}</td><td>${html(x.matricule)}</td><td>${html(nomEleve(x))}</td><td>${x.sexe}</td><td>${dateFr(x.dateNaissance)}</td><td>${html(x.statut)}</td></tr>`).join('')}</table><p class="gras">Effectif : ${l.length} (${l.filter((x) => x.sexe === 'F').length} filles, ${l.filter((x) => x.sexe === 'M').length} garçons)</p>`;
@@ -200,7 +201,7 @@ function StatistiquesDemo() {
   const jours = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(Date.now() - (13 - i) * 864e5);
     const k = isoJour(d);
-    return { jour: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), Recettes: ops.filter((o) => o.type === 'recette' && o.date.startsWith(k)).reduce((s, o) => s + o.montant, 0), Dépenses: ops.filter((o) => o.type === 'depense' && o.date.startsWith(k)).reduce((s, o) => s + o.montant, 0) };
+    return { jour: d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' }), Recettes: ops.filter((o) => o.type === 'recette' && o.date.startsWith(k)).reduce((s, o) => s + o.montant, 0), Dépenses: ops.filter((o) => o.type === 'depense' && o.date.startsWith(k)).reduce((s, o) => s + o.montant, 0) };
   });
   const finances = peut('caisse') || peut('depenses');
   return <VueStatistiques donnees={{ annee: ecole.annee, parClasse, statuts, jours: finances ? jours : null }} apresExport={() => journaliser({ operation: 'Export', module: 'Statistiques', element: 'Statistiques par classe (CSV)' })} />;

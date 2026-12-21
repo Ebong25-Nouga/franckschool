@@ -63,7 +63,7 @@ class CompteController extends ConnexionController
         $espace = $this->espace($compte);
         // Décision 106 : le code d'un parent est donné par le secrétariat, le parent ne le change pas.
         if ($espace === 'parent') {
-            throw new AccessDeniedHttpException('Votre code est donné par le secrétariat de l\'école. Pour en changer, demandez un nouveau code au secrétariat.');
+            throw new AccessDeniedHttpException(__('Votre code est donné par le secrétariat de l\'école. Pour en changer, demandez un nouveau code au secrétariat.'));
         }
         $donnees = $request->validate([
             'actuel' => ['required', 'string', 'max:200'],
@@ -85,7 +85,7 @@ class CompteController extends ConnexionController
         $request->session()->migrate(true);
         $compte->fermerSessions($request->session()->getId());
 
-        return response()->json(['message' => 'Mot de passe changé. Vos autres appareils sont déconnectés.']);
+        return response()->json(['message' => __('Mot de passe changé. Vos autres appareils sont déconnectés.')]);
     }
 
     /** Avant une action grave : le mot de passe est redemandé, puis valable 10 minutes. */
@@ -97,7 +97,7 @@ class CompteController extends ConnexionController
         $this->verifierMotDePasse($request, $compte, $donnees['mot_de_passe'], 'mot_de_passe');
         $request->session()->put(MotDePasseConfirme::CLE, now()->getTimestamp());
 
-        return response()->json(['message' => 'Mot de passe confirmé.']);
+        return response()->json(['message' => __('Mot de passe confirmé.')]);
     }
 
     /** Super Admin : 10 nouveaux codes de secours, montrés une seule fois. */
@@ -105,7 +105,7 @@ class CompteController extends ConnexionController
     {
         $compte = $this->compte($request);
         if ($this->espace($compte) !== 'super') {
-            throw new AccessDeniedHttpException('Seule l\'administration centrale a des codes de secours.');
+            throw new AccessDeniedHttpException(__('Seule l\'administration centrale a des codes de secours.'));
         }
 
         $codes = $compte->nouveauxCodesDeSecours();
@@ -114,7 +114,7 @@ class CompteController extends ConnexionController
 
         return response()->json([
             'data' => ['codes' => $codes],
-            'message' => 'Notez ces 10 codes sur papier, dans un endroit sûr. Les anciens ne marchent plus.',
+            'message' => __('Notez ces 10 codes sur papier, dans un endroit sûr. Les anciens ne marchent plus.'),
         ]);
     }
 
@@ -155,9 +155,9 @@ class CompteController extends ConnexionController
             RateLimiter::clear($cle);
             $this->deconnecter($request);
 
-            throw ValidationException::withMessages([$champ => 'Trop d\'essais : vous êtes déconnecté. Reconnectez-vous.'])->status(401);
+            throw ValidationException::withMessages([$champ => __('Trop d\'essais : vous êtes déconnecté. Reconnectez-vous.')])->status(401);
         }
 
-        throw ValidationException::withMessages([$champ => 'Mot de passe incorrect.']);
+        throw ValidationException::withMessages([$champ => __('Mot de passe incorrect.')]);
     }
 }

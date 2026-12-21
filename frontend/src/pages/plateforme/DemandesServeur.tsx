@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { Check, Inbox, RotateCcw, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button, EmptyState, Modal, PageHeader, Panel, Pill, Segmented, Table, Td, useToast, type PillTone } from '../../components/kit';
@@ -23,7 +24,7 @@ const STATUTS: Record<StatutDemande, { label: string; ton: PillTone }> = {
   rembourse: { label: 'Remboursée', ton: 'neutre' },
 };
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} FCFA`;
-const jj = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jj = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 const erreur = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
 
 /* Pastille du menu : nombre de demandes payées à vérifier (lue sur le serveur). */

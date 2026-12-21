@@ -119,7 +119,7 @@ class NotificationController extends Controller
         $moi = $this->utilisateur($request);
         $dejaLa = $moi->pushSubscriptions()->where('endpoint', $d['endpoint'])->exists();
         if (! $dejaLa && $moi->pushSubscriptions()->count() >= self::APPAREILS_MAX) {
-            throw ValidationException::withMessages(['endpoint' => 'Vous avez déjà activé '.self::APPAREILS_MAX.' appareils. Désactivez-en un d\'abord.']);
+            throw ValidationException::withMessages(['endpoint' => __('Vous avez déjà activé :valeur appareils. Désactivez-en un d\'abord.', ['valeur' => self::APPAREILS_MAX])]);
         }
         $moi->updatePushSubscription($d['endpoint'], $d['keys']['p256dh'], $d['keys']['auth'], $d['content_encoding'] ?? 'aes128gcm');
 
@@ -158,7 +158,7 @@ class NotificationController extends Controller
     private function sienne(Request $request, string $id): Notification
     {
         return Notification::whereKey($id)->where('utilisateur_id', $this->utilisateur($request)->id)->first()
-            ?? throw new NotFoundHttpException('Notification introuvable.');
+            ?? throw new NotFoundHttpException(__('Notification introuvable.'));
     }
 
     private function utilisateur(Request $request): Utilisateur

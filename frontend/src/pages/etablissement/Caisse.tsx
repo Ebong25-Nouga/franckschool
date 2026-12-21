@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { ArrowDownLeft, ArrowUpRight, Banknote, FileDown, Lock, Minus, Plus, Printer, Smartphone, Undo2 } from 'lucide-react';
 import { useState } from 'react';
@@ -16,7 +17,7 @@ type Vue = 'journal' | 'impayes' | 'clotures';
 
 function jour(d: string) {
   const dt = new Date(d);
-  const label = dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const label = dt.toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long' });
   return label[0].toUpperCase() + label.slice(1);
 }
 

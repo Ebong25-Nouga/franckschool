@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 /**
  * Paiement en ligne des écoles, vu par le Super Admin (décision 099), mode serveur seulement.
  * Chaque école colle elle-même ses clés Nelsius (Direction > Paramètres > Paiement en ligne).
@@ -14,7 +15,7 @@ import { Note } from '../secretariat/commun';
 import { t } from '@/lib/langue';
 
 const erreur = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
-const depuis = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const depuis = (iso: string) => new Date(iso).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function Etat({ e }: { e: EcoleEnLigne }) {
   if (e.bloque) return <Pill tone="stylo">{t('En pause')}</Pill>;

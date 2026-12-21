@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertOctagon, Download, ArrowRight, CalendarClock, Check, ChevronRight, Clock3, DatabaseBackup, FlaskConical, HardDrive, History, Loader2, Lock, MoreHorizontal, RotateCcw, ShieldCheck, SlidersHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -27,9 +28,9 @@ const COULEURS: Record<TypeSauvegarde, string> = { automatique: 'bg-brand-700', 
 const TEINTES: Record<TypeSauvegarde, string> = { automatique: 'bg-papier-2 text-encre-doux', mensuelle: 'bg-[#F1EAFE] text-[#6B3FC9]', manuelle: 'bg-brand-50 text-brand-700' };
 const DUREES: [number, string][] = [[7, '7 jours'], [14, '14 jours'], [30, '30 jours'], [60, '60 jours'], [90, '90 jours']];
 
-const hm = (iso: string | Date) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const jjmm = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-const jjmmaaaa = (d: Date) => d.toLocaleDateString('fr-FR');
+const hm = (iso: string | Date) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
+const jjmm = (d: Date) => d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' });
+const jjmmaaaa = (d: Date) => d.toLocaleDateString(localeDates());
 function ecart(iso: string) {
   const a = new Date(iso);
   a.setHours(0, 0, 0, 0);
@@ -42,7 +43,7 @@ function jour(iso: string) {
   if (e === 0) return 'Aujourd’hui';
   if (e === 1) return 'Hier';
   const d = new Date(iso);
-  const j = d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
+  const j = d.toLocaleDateString(localeDates(), { weekday: 'short' }).replace('.', '');
   return `${j.charAt(0).toUpperCase()}${j.slice(1)}. ${jjmm(d)}${d.getFullYear() !== maintenant().getFullYear() ? `/${String(d.getFullYear()).slice(2)}` : ''}`;
 }
 function depuis(iso: string) {

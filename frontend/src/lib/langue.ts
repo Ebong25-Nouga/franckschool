@@ -45,6 +45,8 @@ export function choisirLangue(l: Langue) {
 }
 
 export const langue = (): Langue => courante;
+/** Pour les dates (mois, jours) dans la langue choisie ; les nombres restent au format français (50 000 FCFA). */
+export const localeDates = (): string => (courante === 'en' ? 'en-GB' : 'fr-FR');
 
 export function useLangue(): Langue {
   return useSyncExternalStore(

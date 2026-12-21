@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { AlertCircle, CheckCircle2, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -44,7 +45,7 @@ export default function VerificationConnexion() {
     }
   };
 
-  const heure = (iso: string) => new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Douala', dateStyle: 'short', timeStyle: 'short' });
+  const heure = (iso: string) => new Date(iso).toLocaleString(localeDates(), { timeZone: 'Africa/Douala', dateStyle: 'short', timeStyle: 'short' });
 
   return (
     <CadreAuth titre={t('Administration centrale')} texte={t('Chaque connexion est confirmée depuis votre boîte e-mail.')}>

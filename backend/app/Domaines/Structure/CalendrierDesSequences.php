@@ -23,7 +23,7 @@ final class CalendrierDesSequences
         self::verifierLibelle($libelle);
 
         if (count($sequences) !== PeriodeScolaire::NOMBRE_DE_SEQUENCES) {
-            throw ValidationException::withMessages(['sequences' => 'Il faut les dates des 6 séquences.']);
+            throw ValidationException::withMessages(['sequences' => __('Il faut les dates des 6 séquences.')]);
         }
 
         $erreurs = [];
@@ -62,7 +62,7 @@ final class CalendrierDesSequences
             && (int) $morceaux[2] === (int) $morceaux[1] + 1;
 
         if (! $valide) {
-            throw ValidationException::withMessages(['libelle' => 'L\'année s\'écrit ainsi : 2026-2027 (deux années qui se suivent).']);
+            throw ValidationException::withMessages(['libelle' => __('L\'année s\'écrit ainsi : 2026-2027 (deux années qui se suivent).')]);
         }
     }
 }

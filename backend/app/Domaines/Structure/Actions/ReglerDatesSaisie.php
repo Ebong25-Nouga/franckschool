@@ -31,7 +31,7 @@ class ReglerDatesSaisie
         $trimestre->loadMissing('annee');
 
         if (! $trimestre->annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$trimestre->annee->libelle} est archivée : ses dates ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses dates ne changent plus.', ['libelle' => $trimestre->annee->libelle]));
         }
 
         return DB::transaction(function () use ($trimestre, $donnees) {
@@ -66,8 +66,7 @@ class ReglerDatesSaisie
     {
         if ($debut < $periode->date_debut->toDateString()) {
             throw ValidationException::withMessages([
-                $champ => "La saisie ne peut pas ouvrir avant le début ({$periode->libelle} : "
-                    .$periode->date_debut->format('d/m/Y').').',
+                $champ => __('La saisie ne peut pas ouvrir avant le début (:libelle : :valeur).', ['libelle' => $periode->libelle, 'valeur' => $periode->date_debut->format('d/m/Y')]),
             ]);
         }
     }

@@ -148,8 +148,8 @@ class EtablissementsController extends Controller
             $ecole = Etablissement::lockForUpdate()->findOrFail($etablissement->id);
             if ($ecole->statut !== $depuis) {
                 throw ValidationException::withMessages(['motif' => $vers === 'suspendu'
-                    ? 'Cette école n\'est pas active : elle ne peut pas être suspendue.'
-                    : 'Cette école n\'est pas suspendue.']);
+                    ? __('Cette école n\'est pas active : elle ne peut pas être suspendue.')
+                    : __('Cette école n\'est pas suspendue.')]);
             }
 
             // Réactiver une école dont l'abonnement est fini la laisse bloquée (« expire ») jusqu'au paiement (décision 094).
@@ -296,8 +296,8 @@ class EtablissementsController extends Controller
             }
             if ($compte->statut !== $avant) {
                 throw ValidationException::withMessages(['compte' => $apres === 'suspendu'
-                    ? 'Seul un compte actif peut être suspendu.'
-                    : 'Ce compte n\'est pas suspendu.']);
+                    ? __('Seul un compte actif peut être suspendu.')
+                    : __('Ce compte n\'est pas suspendu.')]);
             }
 
             $compte->forceFill(['statut' => $apres])->save();
@@ -324,13 +324,13 @@ class EtablissementsController extends Controller
         $nouveau = Str::lower(trim((string) ($donnees['lien'] ?? ''))) ?: NomCourt::avecCodeLibre(preg_replace('/-[a-z0-9]{'.NomCourt::LONGUEUR_CODE.'}$/', '', $ancien) ?: $ancien);
 
         if ($nouveau === $ancien) {
-            throw ValidationException::withMessages(['lien' => 'C\'est déjà le lien de cette école.']);
+            throw ValidationException::withMessages(['lien' => __('C\'est déjà le lien de cette école.')]);
         }
         if (! NomCourt::estValide($nouveau)) {
-            throw ValidationException::withMessages(['lien' => 'Lien invalide : de 2 à 40 lettres minuscules sans accent, chiffres ou tirets (ex. etoiles-k7m), et pas un mot réservé.']);
+            throw ValidationException::withMessages(['lien' => __('Lien invalide : de 2 à 40 lettres minuscules sans accent, chiffres ou tirets (ex. etoiles-k7m), et pas un mot réservé.')]);
         }
         if (NomCourt::estPris($nouveau)) {
-            throw ValidationException::withMessages(['lien' => 'Ce lien est déjà pris par une autre école.']);
+            throw ValidationException::withMessages(['lien' => __('Ce lien est déjà pris par une autre école.')]);
         }
 
         try {
@@ -342,10 +342,10 @@ class EtablissementsController extends Controller
             });
         } catch (UniqueConstraintViolationException) {
             // Deux changements en même temps vers le même lien : le second est refusé proprement.
-            throw ValidationException::withMessages(['lien' => 'Ce lien est déjà pris par une autre école.']);
+            throw ValidationException::withMessages(['lien' => __('Ce lien est déjà pris par une autre école.')]);
         }
 
-        return response()->json(['data' => ['lien' => $nouveau], 'message' => 'Nouveau lien enregistré. L\'ancien ne marche plus : donnez le nouveau aux familles.']);
+        return response()->json(['data' => ['lien' => $nouveau], 'message' => __('Nouveau lien enregistré. L\'ancien ne marche plus : donnez le nouveau aux familles.')]);
     }
 
     /* ---------------- Outils ---------------- */
@@ -461,7 +461,7 @@ class EtablissementsController extends Controller
             abort(404);
         }
         if ($utilisateur->statut !== 'en_attente') {
-            throw ValidationException::withMessages(['compte' => 'Ce compte est déjà activé ou fermé : pas de lien d\'activation.']);
+            throw ValidationException::withMessages(['compte' => __('Ce compte est déjà activé ou fermé : pas de lien d\'activation.')]);
         }
 
         return $utilisateur;

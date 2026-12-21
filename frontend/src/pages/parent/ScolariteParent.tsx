@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 /* eslint-disable react-refresh/only-export-components -- composants et calculs partagés par les pages parent */
 import { cn } from '@/lib/utils';
 import { AlertTriangle, ArrowRight, CalendarDays, CalendarX2, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, FileText, Printer, X } from 'lucide-react';
@@ -40,7 +41,7 @@ const momentDe = (plage: string) => {
 export const jourDe = (d: Date) => jours[(d.getDay() + 6) % 7] as Jour | undefined;
 const hm = (iso: string) => iso.slice(11, 16);
 const jjmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const dateLongue = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const dateLongue = (d: Date) => d.toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Élève (données de l'école) correspondant à l'enfant affiché. */
 export function useEleve() {
@@ -167,7 +168,7 @@ export function Pastille({ e, fille }: { e: CoursDuJour; fille: boolean }) {
 function LigneCours({ e, fille, avecAppel = true }: { e: CoursDuJour; fille: boolean; avecAppel?: boolean }) {
   const b = bornes(e.c.plage);
   const signale = e.etat === 'absent' || e.etat === 'retard';
-  const detail = e.appelLe ? `Appel fait à ${hm(e.appelLe)} par ${e.prof}` : `${e.c.prof} · ${e.c.salle}`;
+  const detail = e.appelLe ? t('Appel fait à {heure} par {prof}', { heure: hm(e.appelLe), prof: e.prof ?? '' }) : `${e.c.prof} · ${e.c.salle}`;
   return (
     <li className={cn('flex items-center gap-3 rounded-2xl p-3 ring-1 ring-inset sm:gap-4 sm:px-4', signale ? 'bg-stylo-50/50 ring-stylo/30' : e.etat === 'en_cours' ? 'bg-brand-50/60 ring-brand-200' : 'bg-white ring-papier-ligne')}>
       <span className="w-12 shrink-0 font-display font-bold leading-tight text-brand-700 chiffres">{t(b.texteDebut)}<span className="block text-xs font-medium text-encre-pale">{t(b.texteFin)}</span></span>
@@ -198,7 +199,7 @@ export function BlocAujourdhui({ titreCourt = false }: { titreCourt?: boolean })
         {liste.length === 0
           ? t('Pas de cours.')
           : aujourdhui
-            ? t('{v1} · {faits} appel{v3} sur {length}{v5}', { v1: dateLongue(date), faits, v3: faits > 1 ? 's' : '', length: liste.length, v5: signales.length ? ` · ${signales.length} ${signales.length > 1 ? 'signalements' : signales[0].etat === 'retard' ? 'retard' : 'absence'}` : '' })
+            ? t('{v1} · {faits} appel{v3} sur {length}{v5}', { v1: dateLongue(date), faits, v3: faits > 1 ? 's' : '', length: liste.length, v5: signales.length ? ` · ${signales.length} ${t(signales.length > 1 ? 'signalements' : signales[0].etat === 'retard' ? 'retard' : 'absence')}` : '' })
             : t('Pas de cours aujourd’hui. Voici les cours de {v1}.', { v1: dateLongue(date) })}
       </p>
       {liste.length === 0 ? (
@@ -411,7 +412,7 @@ const dateCourte = (iso: string) => {
   const hier = new Date();
   hier.setDate(hier.getDate() - 1);
   if (iso === isoJour(hier)) return 'Hier';
-  const tv = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: '2-digit' }).replace(/\s(\d{2})$/, '/$1');
+  const tv = d.toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: '2-digit' }).replace(/\s(\d{2})$/, '/$1');
   return tv.charAt(0).toUpperCase() + tv.slice(1);
 };
 
@@ -533,7 +534,7 @@ function PresencesParentDemo() {
   const bil = bilan(semaine.flatMap((j) => j.cours));
   const isoAuj = isoJour(new Date());
   const vendredi = plusJours(lundi, 4);
-  const fmt = (d: Date, mois = true) => d.toLocaleDateString('fr-FR', mois ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
+  const fmt = (d: Date, mois = true) => d.toLocaleDateString(localeDates(), mois ? { day: 'numeric', month: 'short' } : { day: 'numeric' });
   const titreSemaine = decalage === 0 ? 'Cette semaine' : decalage === -1 ? 'La semaine dernière' : `Semaine du ${fmt(lundi)}`;
   const aJustifierSem = semaine
     .flatMap((j) => j.cours)
@@ -618,7 +619,7 @@ function PresencesParentDemo() {
             <span style={{ gridRow: 1, gridColumn: 1 }} />
             {semaine.map((j, d) => (
               <p key={j.iso} style={{ gridRow: 1, gridColumn: d + 2 }} className={cn('rounded-xl px-1 py-1.5 text-center text-[13px] font-bold', j.iso === isoAuj ? 'bg-brand-700 text-white' : 'text-encre-doux')}>
-                {t(j.jour)}<span className={cn('block text-[11.5px] font-medium', j.iso === isoAuj ? 'text-white/75' : 'text-encre-pale')}>{j.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}</span>
+                {t(j.jour)}<span className={cn('block text-[11.5px] font-medium', j.iso === isoAuj ? 'text-white/75' : 'text-encre-pale')}>{j.date.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })}</span>
               </p>
             ))}
             {lignesSemaine.map((l, i) => (
@@ -655,7 +656,7 @@ function PresencesParentDemo() {
               <li key={j.iso} className={cn('rounded-2xl bg-white shadow-feuille', j.iso === isoAuj && 'ring-2 ring-inset ring-brand-700')}>
                 <button className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left" aria-expanded={ouvert} onClick={() => setJourOuvert(ouvert ? null : j.iso)}>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t(j.jour)} {j.date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}{j.iso === isoAuj ? t(' · aujourd’hui') : ''}</span>
+                    <span className="block font-semibold">{t(j.jour)} {j.date.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })}{j.iso === isoAuj ? t(' · aujourd’hui') : ''}</span>
                     <span className={cn('block text-[13px] font-semibold', ph.ton)}>{t(ph.texte)}</span>
                   </span>
                   <span className="flex gap-1" aria-hidden>{j.cours.map((x) => <span key={x.c.id} className={cn('size-3 rounded-full', COULEURS[x.etat].point)} />)}</span>

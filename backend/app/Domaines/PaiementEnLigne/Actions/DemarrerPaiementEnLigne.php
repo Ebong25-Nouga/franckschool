@@ -34,40 +34,39 @@ final class DemarrerPaiementEnLigne
         $parametres = ParametresEtablissement::firstOrFail();
 
         if ($parametres->nelsiusConfigure() && $parametres->paiementEnLigneBloque()) {
-            throw new HttpException(409, 'Le paiement en ligne est en pause pour le moment. Réessayez plus tard ou payez à la caisse.');
+            throw new HttpException(409, __('Le paiement en ligne est en pause pour le moment. Réessayez plus tard ou payez à la caisse.'));
         }
 
         if (! $parametres->paiementEnLigneActif()) {
-            throw new HttpException(409, 'Le paiement en ligne n\'est pas encore disponible pour cette école. Vous pouvez payer à la caisse.');
+            throw new HttpException(409, __('Le paiement en ligne n\'est pas encore disponible pour cette école. Vous pouvez payer à la caisse.'));
         }
 
         $paiement = DB::transaction(function () use ($parent, $inscription, $montant) {
             $inscription = Inscription::whereKey($inscription->id)->lockForUpdate()->with('classe', 'eleve')->firstOrFail();
             if (! in_array($inscription->statut, Inscription::STATUTS_EN_COURS, true)) {
-                throw new HttpException(409, 'Cet enfant n\'est plus inscrit pour cette année.');
+                throw new HttpException(409, __('Cet enfant n\'est plus inscrit pour cette année.'));
             }
 
             $etat = EtatScolarite::pour($inscription);
 
             if ($etat['reste'] === null) {
-                throw new HttpException(409, 'Les frais de cette classe ne sont pas encore fixés par l\'école.');
+                throw new HttpException(409, __('Les frais de cette classe ne sont pas encore fixés par l\'école.'));
             }
 
             if ($etat['reste'] <= 0) {
-                throw ValidationException::withMessages(['montant' => 'La scolarité est déjà soldée.']);
+                throw ValidationException::withMessages(['montant' => __('La scolarité est déjà soldée.')]);
             }
 
             if ($etat['maximum'] <= 0) {
-                throw ValidationException::withMessages(['montant' => 'Un paiement de '.EnregistrerDepense::fcfa($etat['reserve'])
-                    .' est déjà en cours pour cet enfant. Réessayez dans quelques minutes.']);
+                throw ValidationException::withMessages(['montant' => __('Un paiement de :valeur est déjà en cours pour cet enfant. Réessayez dans quelques minutes.', ['valeur' => EnregistrerDepense::fcfa($etat['reserve'])])]);
             }
 
             if ($montant < $etat['minimum']) {
-                throw ValidationException::withMessages(['montant' => 'Montant minimum : '.EnregistrerDepense::fcfa($etat['minimum']).'.']);
+                throw ValidationException::withMessages(['montant' => __('Montant minimum : :valeur.', ['valeur' => EnregistrerDepense::fcfa($etat['minimum'])])]);
             }
 
             if ($montant > $etat['maximum']) {
-                throw ValidationException::withMessages(['montant' => 'Vous pouvez payer au plus '.EnregistrerDepense::fcfa($etat['maximum']).'.']);
+                throw ValidationException::withMessages(['montant' => __('Vous pouvez payer au plus :valeur.', ['valeur' => EnregistrerDepense::fcfa($etat['maximum'])])]);
             }
 
             return PaiementEnLigne::create([

@@ -31,7 +31,7 @@ class AffecterMatieres
     public function affecter(Professeur $professeur, Matiere $matiere, bool $remplacer, ?Utilisateur $auteur = null): ProfesseurMatiere
     {
         if (! $professeur->estActif()) {
-            throw new ConflictHttpException('Cet enseignant est désactivé : réactivez-le avant de lui confier une matière.');
+            throw new ConflictHttpException(__('Cet enseignant est désactivé : réactivez-le avant de lui confier une matière.'));
         }
 
         $this->verifierAnneeOuverte($matiere);
@@ -49,7 +49,7 @@ class AffecterMatieres
 
                 if ($actuelle !== null) {
                     if (! $remplacer) {
-                        throw new ConflictHttpException("{$this->libelle($matiere)} est déjà assurée par {$actuelle->professeur->nomAffiche()}. Confirmez le remplacement.");
+                        throw new ConflictHttpException(__(':libelle est déjà assurée par :nom_affiche. Confirmez le remplacement.', ['libelle' => $this->libelle($matiere), 'nom_affiche' => $actuelle->professeur->nomAffiche()]));
                     }
 
                     $actuelle->update(['date_fin' => HeureLocale::aujourdhui()]);
@@ -64,7 +64,7 @@ class AffecterMatieres
             });
         } catch (UniqueConstraintViolationException) {
             // Deux confirmations au même instant : la seconde est refusée.
-            throw new ConflictHttpException("{$this->libelle($matiere)} vient d'être confiée à un autre enseignant. Rechargez la page.");
+            throw new ConflictHttpException(__(':libelle vient d\'être confiée à un autre enseignant. Rechargez la page.', ['libelle' => $this->libelle($matiere)]));
         }
     }
 
@@ -77,7 +77,7 @@ class AffecterMatieres
             ->whereNull('date_fin')->update(['date_fin' => HeureLocale::aujourdhui()]);
 
         if ($nombre === 0) {
-            throw new ConflictHttpException('Cet enseignant n\'assure pas cette matière.');
+            throw new ConflictHttpException(__('Cet enseignant n\'assure pas cette matière.'));
         }
     }
 
@@ -91,8 +91,7 @@ class AffecterMatieres
                 $cours->jour_semaine, $cours->heure_debut, $cours->heure_fin, saufMatiere: $matiere->id);
 
             if ($ailleurs !== null) {
-                throw new ConflictHttpException("{$professeur->nomAffiche()} a déjà cours {$ailleurs->creneau()} ({$ailleurs->matiere->nom} en {$ailleurs->classe->nom}), "
-                    ."au même moment que {$this->libelle($matiere)}. Changez d'abord l'emploi du temps.");
+                throw new ConflictHttpException(__(':nom_affiche a déjà cours :creneau (:nom en :nom2), au même moment que :libelle. Changez d\'abord l\'emploi du temps.', ['nom_affiche' => $professeur->nomAffiche(), 'creneau' => $ailleurs->creneau(), 'nom' => $ailleurs->matiere->nom, 'nom2' => $ailleurs->classe->nom, 'libelle' => $this->libelle($matiere)]));
             }
         }
     }
@@ -102,7 +101,7 @@ class AffecterMatieres
         $annee = $matiere->classe->annee;
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses enseignants ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses enseignants ne changent plus.', ['libelle' => $annee->libelle]));
         }
     }
 

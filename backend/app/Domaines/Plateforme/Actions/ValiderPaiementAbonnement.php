@@ -36,10 +36,10 @@ final class ValiderPaiementAbonnement
             $paiement = PaiementAbonnement::lockForUpdate()->findOrFail($paiement->id);
             $paiement->load('plan:id,nom');
             if (! in_array($paiement->statut, PaiementAbonnement::A_TRAITER, true)) {
-                throw ValidationException::withMessages(['motif' => 'Ce paiement a déjà été traité.']);
+                throw ValidationException::withMessages(['motif' => __('Ce paiement a déjà été traité.')]);
             }
             if ($paiement->montant !== $paiement->montant_attendu && mb_strlen(trim((string) $motif)) < 5) {
-                throw ValidationException::withMessages(['motif' => 'Le montant reçu n\'est pas le montant attendu : indiquez pourquoi vous le validez (5 caractères au moins).']);
+                throw ValidationException::withMessages(['motif' => __('Le montant reçu n\'est pas le montant attendu : indiquez pourquoi vous le validez (5 caractères au moins).')]);
             }
 
             $courant = Echeances::courant($ecole->id);
@@ -94,8 +94,10 @@ final class ValiderPaiementAbonnement
                 ['avant' => ['statut_ecole' => $ancienStatutEcole], 'apres' => ['statut_ecole' => $ecole->statut, 'periode' => $periode]]);
 
             $this->ecole->dans($ecole->id, fn () => $this->notifier->envoyer($this->notifier->administrateurs(), 'abonnement_paye', 'paiements',
-                'Paiement de l\'abonnement reçu',
-                'Merci ! Paiement de '.number_format($paiement->montant, 0, ',', ' ')." FCFA reçu. Abonnement {$paiement->plan->nom} {$periode}.",
+                fn () => __("Paiement de l'abonnement reçu"),
+                fn () => __('Merci ! Paiement de :montant FCFA reçu. Abonnement :formule :periode.',
+                    ['montant' => number_format($paiement->montant, 0, ',', ' '), 'formule' => $paiement->plan->nom,
+                        'periode' => __('du :debut au :fin', ['debut' => $debut->format('d/m/Y'), 'fin' => $fin->format('d/m/Y')])]),
                 '/direction', $nouveau));
 
             return $nouveau;

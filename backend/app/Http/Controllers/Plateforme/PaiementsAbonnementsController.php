@@ -147,7 +147,7 @@ class PaiementsAbonnementsController extends Controller
             }
             // Double clic : les deux envois passent la règle « unique », l'index de la base arrête le second.
             if ($e instanceof UniqueConstraintViolationException) {
-                throw ValidationException::withMessages(['reference_externe' => 'Cette référence a déjà été enregistrée : ce paiement existe déjà.']);
+                throw ValidationException::withMessages(['reference_externe' => __('Cette référence a déjà été enregistrée : ce paiement existe déjà.')]);
             }
 
             throw $e;
@@ -259,7 +259,7 @@ class PaiementsAbonnementsController extends Controller
         DB::transaction(function () use ($paiement, $depuis, $changements, $quoi, $auteur) {
             $verrou = PaiementAbonnement::lockForUpdate()->findOrFail($paiement->id);
             if (! in_array($verrou->statut, $depuis, true)) {
-                throw ValidationException::withMessages(['motif' => 'Ce paiement n\'est plus dans cet état : rechargez la page.']);
+                throw ValidationException::withMessages(['motif' => __('Ce paiement n\'est plus dans cet état : rechargez la page.')]);
             }
             $avant = $verrou->statut;
             $verrou->update($changements);
@@ -274,7 +274,7 @@ class PaiementsAbonnementsController extends Controller
     private static function pasEnLigne(PaiementAbonnement $paiement): void
     {
         if ($paiement->mode === 'en_ligne') {
-            throw new ConflictHttpException('Un paiement en ligne est confirmé automatiquement par Nelsius.');
+            throw new ConflictHttpException(__('Un paiement en ligne est confirmé automatiquement par Nelsius.'));
         }
     }
 

@@ -35,10 +35,10 @@ class InscrireEleve
     public function executer(array $donnees, ?Utilisateur $auteur): array
     {
         $annee = AnneeScolaire::find($donnees['annee_scolaire_id'])
-            ?? throw ValidationException::withMessages(['annee_scolaire_id' => 'Année scolaire introuvable.']);
+            ?? throw ValidationException::withMessages(['annee_scolaire_id' => __('Année scolaire introuvable.')]);
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : on n'y inscrit plus d'élèves.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : on n\'y inscrit plus d\'élèves.', ['libelle' => $annee->libelle]));
         }
 
         try {
@@ -70,7 +70,7 @@ class InscrireEleve
         } catch (UniqueConstraintViolationException $erreur) {
             // Deux inscriptions envoyées en même temps : la base n'en garde qu'une.
             if (str_contains($erreur->getMessage(), 'uq_inscriptions_eleve_annee')) {
-                throw new ConflictHttpException("Cet élève est déjà inscrit pour {$annee->libelle}. Une seule inscription par année.");
+                throw new ConflictHttpException(__('Cet élève est déjà inscrit pour :libelle. Une seule inscription par année.', ['libelle' => $annee->libelle]));
             }
 
             throw $erreur;
@@ -85,10 +85,10 @@ class InscrireEleve
     {
         if (isset($donnees['eleve_id'])) {
             $eleve = Eleve::lockForUpdate()->find($donnees['eleve_id'])
-                ?? throw ValidationException::withMessages(['eleve_id' => 'Cet élève n\'existe pas dans votre école.']);
+                ?? throw ValidationException::withMessages(['eleve_id' => __('Cet élève n\'existe pas dans votre école.')]);
 
             if (! $eleve->peutEtreInscrit()) {
-                throw new ConflictHttpException("{$eleve->nomComplet()} a été exclu(e) de l'école : il ne peut pas être réinscrit.");
+                throw new ConflictHttpException(__(':nom_complet a été exclu(e) de l\'école : il ne peut pas être réinscrit.', ['nom_complet' => $eleve->nomComplet()]));
             }
 
             return [$eleve, []];
@@ -108,7 +108,7 @@ class InscrireEleve
 
         if ($existante !== null) {
             throw new ConflictHttpException(
-                "{$eleve->nomComplet()} est déjà inscrit(e) pour {$annee->libelle} en {$existante->classe->nom}. Une seule inscription par année : pour changer de classe, passez par sa fiche."
+                __(':nom_complet est déjà inscrit(e) pour :libelle en :nom. Une seule inscription par année : pour changer de classe, passez par sa fiche.', ['nom_complet' => $eleve->nomComplet(), 'libelle' => $annee->libelle, 'nom' => $existante->classe->nom])
             );
         }
     }
@@ -129,7 +129,7 @@ class InscrireEleve
 
         if ($precedente === null) {
             if ($demande !== null && $demande !== 'nouveau') {
-                throw ValidationException::withMessages(['statut_eleve' => "{$eleve->nomComplet()} n'a jamais été inscrit(e) dans l'école avant {$annee->libelle} : c'est un nouvel élève."]);
+                throw ValidationException::withMessages(['statut_eleve' => __(':nom_complet n\'a jamais été inscrit(e) dans l\'école avant :libelle : c\'est un nouvel élève.', ['nom_complet' => $eleve->nomComplet(), 'libelle' => $annee->libelle])]);
             }
 
             return 'nouveau';
@@ -137,11 +137,11 @@ class InscrireEleve
 
         // Exclu à la fin de l'année précédente : on ne le reprend pas (décision 072).
         if ($precedente->decision_fin_annee === 'exclu') {
-            throw new ConflictHttpException("{$eleve->nomComplet()} a été exclu(e) à la fin de {$precedente->getAttribute('libelle_annee')} : il ne peut pas être réinscrit.");
+            throw new ConflictHttpException(__(':nom_complet a été exclu(e) à la fin de :get_attribute : il ne peut pas être réinscrit.', ['nom_complet' => $eleve->nomComplet(), 'get_attribute' => $precedente->getAttribute('libelle_annee')]));
         }
 
         if ($demande === 'nouveau') {
-            throw ValidationException::withMessages(['statut_eleve' => "{$eleve->nomComplet()} était déjà inscrit(e) en {$precedente->getAttribute('libelle_annee')} : ancien élève ou redoublant."]);
+            throw ValidationException::withMessages(['statut_eleve' => __(':nom_complet était déjà inscrit(e) en :get_attribute : ancien élève ou redoublant.', ['nom_complet' => $eleve->nomComplet(), 'get_attribute' => $precedente->getAttribute('libelle_annee')])]);
         }
 
         return $demande ?? ($precedente->decision_fin_annee === 'redouble' ? 'redoublant' : 'ancien');

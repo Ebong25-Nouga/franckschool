@@ -38,7 +38,7 @@ final class ClientNelsius
         if (! is_string($adresse) || ! str_starts_with($adresse, 'https://')) {
             Log::warning('Nelsius : réponse sans adresse de paiement.', ['reference' => $donnees['reference'] ?? null]);
 
-            throw new HttpException(502, 'Le service de paiement ne répond pas correctement. Réessayez dans quelques minutes.');
+            throw new HttpException(502, __('Le service de paiement ne répond pas correctement. Réessayez dans quelques minutes.'));
         }
 
         return $adresse;
@@ -70,7 +70,7 @@ final class ClientNelsius
         try {
             $reponse = $requete($http);
         } catch (ConnectionException) {
-            throw new HttpException(503, 'Le service de paiement est injoignable. Réessayez dans quelques minutes.');
+            throw new HttpException(503, __('Le service de paiement est injoignable. Réessayez dans quelques minutes.'));
         }
 
         if ($reponse->failed()) {
@@ -79,7 +79,7 @@ final class ClientNelsius
 
             throw new HttpException(502, $reponse->status() === 401
                 ? $this->cleRefusee
-                : 'Le service de paiement a refusé la demande. Réessayez dans quelques minutes.');
+                : __('Le service de paiement a refusé la demande. Réessayez dans quelques minutes.'));
         }
 
         return (array) $reponse->json();

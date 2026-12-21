@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { Building2, ChevronRight, CreditCard, Download, Inbox, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -46,7 +47,7 @@ const STATUT_ABO: Record<string, { label: string; ton: PillTone }> = {
   resilie: { label: 'Résilié', ton: 'neutre' },
 };
 const MOIS = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
-const jj = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jj = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 const statutEcole = (s: string) => STATUT_ECOLE[s] ?? { label: s, ton: 'neutre' as PillTone };
 const statutAbo = (s: string) => STATUT_ABO[s] ?? { label: s, ton: 'neutre' as PillTone };
 const pluriel = (n: number, mot: string) => `${fr(n)} ${mot}${n > 1 ? 's' : ''}`;
@@ -59,7 +60,7 @@ export function TableauServeur() {
   const ecoles = useServeur<EcoleApi[]>('/plateforme/etablissements');
   const journal = useServeur<LigneJournal[]>('/plateforme/journal');
   const navigate = useNavigate();
-  const aujourdhui = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const aujourdhui = new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <>
       <PageHeader kicker={aujourdhui[0].toUpperCase() + aujourdhui.slice(1)} title={t('Toutes les écoles')} actions={<Button icon={Plus} onClick={() => navigate('/plateforme/etablissements/nouveau')}>{t('Nouvel établissement')}</Button>} />

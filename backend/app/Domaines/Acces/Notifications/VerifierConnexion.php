@@ -27,15 +27,15 @@ class VerifierConnexion extends Notification
         $lien = rtrim((string) config('app.frontend_url'), '/').'/verification-connexion/'.$this->jeton;
 
         return (new MailMessage)
-            ->subject('FRANCK SCHOOL : est-ce bien vous ?')
-            ->greeting('Bonjour,')
-            ->line('Quelqu\'un vient de taper votre e-mail et votre mot de passe sur la page de l\'administration centrale.')
-            ->line('Heure : '.$this->demande->created_at->timezone('Africa/Douala')->format('d/m/Y à H:i'))
-            ->line('Adresse IP : '.$this->demande->ip)
-            ->line('Appareil : '.($this->demande->appareil ?? 'inconnu'))
-            ->action('Vérifier cette connexion', $lien)
-            ->line('Sur la page, choisissez le nombre affiché sur votre écran de connexion. Le lien est valable '.ValidationConnexion::DUREE_MINUTES.' minutes, une seule fois.')
-            ->line('Si ce n\'est pas vous : ouvrez le lien, cliquez « Ce n\'est pas moi », puis changez votre mot de passe.')
-            ->salutation('FRANCK SCHOOL');
+            ->subject(__('FRANCK SCHOOL : est-ce bien vous ?'))
+            ->greeting(__('Bonjour,'))
+            ->line(__('Quelqu\'un vient de taper votre e-mail et votre mot de passe sur la page de l\'administration centrale.'))
+            ->line(__('Heure : :valeur', ['valeur' => $this->demande->created_at->timezone('Africa/Douala')->format('d/m/Y à H:i')]))
+            ->line(__('Adresse IP : :ip', ['ip' => $this->demande->ip]))
+            ->line(__('Appareil : :valeur', ['valeur' => $this->demande->appareil ?? 'inconnu']))
+            ->action(__('Vérifier cette connexion'), $lien)
+            ->line(__('Sur la page, choisissez le nombre affiché sur votre écran de connexion. Le lien est valable :valeur minutes, une seule fois.', ['valeur' => ValidationConnexion::DUREE_MINUTES]))
+            ->line(__('Si ce n\'est pas vous : ouvrez le lien, cliquez « Ce n\'est pas moi », puis changez votre mot de passe.'))
+            ->salutation(__('FRANCK SCHOOL'));
     }
 }

@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 /**
  * Dépenses en mode serveur (décision 086). Exemple : la secrétaire achète des
  * craies (15 000 FCFA, espèces) et joint la photo de la facture. Le serveur
@@ -45,7 +46,7 @@ const TAILLE_MAX = 5 * 1024 * 1024;
 const message = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
 const moisCourant = () => new Date().toLocaleDateString('fr-CA', { timeZone: 'Africa/Douala' }).slice(0, 7);
 const MOIS_VALIDE = /^\d{4}-(0[1-9]|1[0-2])$/;
-const nomMois = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+const nomMois = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(localeDates(), { month: 'long', year: 'numeric' });
 
 /** Dépenses d'un mois avec leurs totaux, relues après chaque changement. */
 function useDepenses(mois: string, version: number) {

@@ -124,7 +124,7 @@ class MotDePasseOublieController extends Controller
         RateLimiter::clear('connexion-compte:'.$lienEcole.'|'.$email);
         RateLimiter::clear('connexion-suivi:'.$lienEcole.'|'.$email);
 
-        return response()->json(['data' => ['lien_ecole' => $lienEcole], 'message' => 'Mot de passe changé. Vous pouvez vous connecter.']);
+        return response()->json(['data' => ['lien_ecole' => $lienEcole], 'message' => __('Mot de passe changé. Vous pouvez vous connecter.')]);
     }
 
     /** La demande encore ouverte pour ce lien, ou null. */

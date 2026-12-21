@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { Discussion, type Conversation, type Fichier, type Preparation, type Suggestion } from '@/components/assistant/Discussion';
@@ -167,7 +168,7 @@ export default function Assistant() {
         exemples={exemples}
         prenom={utilisateur.split(' ')[0]}
         texteAccueil="Je lis les données de l’école auxquelles vous avez droit. Avant chaque demande, je vous dis ce que je vais faire et vous confirmez."
-        accueil={ia.acces?.type === 'essai' && ia.acces.finEssai ? <p className="mt-3 inline-block rounded-full bg-feutre-50 px-3 py-1 text-[12.5px] font-semibold text-encre">{t('Essai gratuit jusqu’au')} {new Date(ia.acces.finEssai).toLocaleDateString('fr-FR')}</p> : undefined}
+        accueil={ia.acces?.type === 'essai' && ia.acces.finEssai ? <p className="mt-3 inline-block rounded-full bg-feutre-50 px-3 py-1 text-[12.5px] font-semibold text-encre">{t('Essai gratuit jusqu’au')} {new Date(ia.acces.finEssai).toLocaleDateString(localeDates())}</p> : undefined}
         suggestions={SUGGESTIONS}
         preparer={(tv, f) => preparer(tv, f, etat)}
         bloque={bloque}

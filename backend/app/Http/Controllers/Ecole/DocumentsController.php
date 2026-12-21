@@ -87,7 +87,7 @@ class DocumentsController extends Controller
         ], ['inscription_id.required_unless' => 'Choisissez un élève.', 'classe_id.required_if' => 'Choisissez une classe.']);
 
         $annee = AnneeScolaire::where('statut', 'active')->first()
-            ?? throw ValidationException::withMessages(['type' => 'Aucune année scolaire en cours.']);
+            ?? throw ValidationException::withMessages(['type' => __('Aucune année scolaire en cours.')]);
         [$prefixe, $libelle] = self::TYPES[$d['type']];
 
         if ($d['type'] === 'liste_classe') {

@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 /**
  * Direction > Abonnement (lot 8b, décision 100), mode serveur seulement.
  * L'école choisit une formule et une durée, voit le prix calculé par le serveur,
@@ -17,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { t } from '@/lib/langue';
 
 export const message = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
-const dateLongue = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const dateLongue = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(localeDates(), { day: 'numeric', month: 'long', year: 'numeric' });
 export const libelleDuree = (m: number) => `${m} mois`;
 
 /** Choix de la formule et de la durée, partagé avec le formulaire d'inscription public. */

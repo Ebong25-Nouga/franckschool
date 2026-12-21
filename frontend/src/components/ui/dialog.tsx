@@ -1,5 +1,6 @@
+"use client"
 
-import { t } from '@/lib/langue';"use client"
+import { t } from '@/lib/langue';
 
 import * as React from "react"
 import { cn } from "cn"

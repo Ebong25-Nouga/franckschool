@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, ArrowLeft, Check, ChevronLeft, Circle, FlaskConical, Globe2, History, LifeBuoy, Loader2, School, ShieldCheck, Undo2, Wrench, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -18,14 +19,14 @@ import { t } from '@/lib/langue';
  * Grand écran : les trois blocs l'un sous l'autre ; téléphone et tablette : une étape à la fois.
  */
 
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 function jour(iso: string) {
   const a = new Date(iso);
   a.setHours(0, 0, 0, 0);
   const b = maintenant();
   b.setHours(0, 0, 0, 0);
   const e = Math.round((b.getTime() - a.getTime()) / 86400000);
-  return e === 0 ? 'aujourd’hui' : e === 1 ? 'hier' : `le ${new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}`;
+  return e === 0 ? 'aujourd’hui' : e === 1 ? 'hier' : `le ${new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })}`;
 }
 const quandS = (iso: string) => `${jour(iso)} à ${hm(iso)}`;
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} FCFA`;
@@ -355,7 +356,7 @@ export function SuiviRestauration() {
         </Panel>
       </div>
 
-      {annuler && <Annulation r={r} onClose={() => setAnnuler(false)} onOk={(motif) => { annulerRestauration(r.id, motif); setAnnuler(false); setEtat(lireSauvegardes()); toast(t('{v1} est revenu{v2} à son état d’avant la restauration.', { v1: r.ecole ?? 'La plateforme', v2: r.ecole ? '' : 'e' })); }} />}
+      {annuler && <Annulation r={r} onClose={() => setAnnuler(false)} onOk={(motif) => { annulerRestauration(r.id, motif); setAnnuler(false); setEtat(lireSauvegardes()); toast(t('{v1} est revenu{v2} à son état d’avant la restauration.', { v1: r.ecole ?? t('La plateforme'), v2: r.ecole ? '' : 'e' })); }} />}
     </div>
   );
 }

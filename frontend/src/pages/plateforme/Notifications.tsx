@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { Archive, ArchiveRestore, ArrowRight, BellOff, CheckCheck, ChevronRight, Inbox, MailOpen, Mail, RefreshCw, ServerCrash, Settings2, ShieldAlert, SlidersHorizontal, Sparkles, Wallet, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -42,8 +43,8 @@ export function IconeCategorie({ c, petite }: { c: CategorieNotif; petite?: bool
   );
 }
 
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const jjmm = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
+const jjmm = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' });
 function cleJour(iso: string) {
   const d = new Date(iso);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -57,7 +58,7 @@ function ecartJours(iso: string) {
 }
 function libelleJour(iso: string) {
   const e = ecartJours(iso);
-  const nom = new Date(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const nom = new Date(iso).toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long' });
   return e === 0 ? `Aujourd’hui · ${nom}` : e === 1 ? `Hier · ${nom}` : nom.charAt(0).toUpperCase() + nom.slice(1);
 }
 /** « 08:47 » aujourd'hui, « hier 17:15 », sinon « 01/12 · 16:41 ». */
@@ -121,7 +122,7 @@ export default function Notifications() {
   const toutLire = () => {
     if (!nonLues.length) return toast(t('Tout est déjà lu.'));
     enregistrer(liste.map((n) => (n.archiveeLe ? n : lire(n))));
-    toast(t('{length} notification{v2} comme lue{v3}.', { length: nonLues.length, v2: nonLues.length > 1 ? 's marquées' : ' marquée', v3: nonLues.length > 1 ? 's' : '' }));
+    toast(nonLues.length > 1 ? t('{length} notifications marquées comme lues.', { length: nonLues.length }) : t('1 notification marquée comme lue.'));
   };
   const basculerLu = (n: Notif) => {
     if (estLue(n)) {
@@ -182,7 +183,7 @@ export default function Notifications() {
         title={t('Notifications')}
         lead={
           <>
-            <span className="sm:hidden">{nonLues.length ? t('{length} non lue{v2}{v3}', { length: nonLues.length, v2: nonLues.length > 1 ? 's' : '', v3: critiques ? ` · ${critiques} critique${critiques > 1 ? 's' : ''}` : '' }) : t('Tout est lu')}</span>
+            <span className="sm:hidden">{nonLues.length ? t('{length} non lue{v2}{v3}', { length: nonLues.length, v2: nonLues.length > 1 ? 's' : '', v3: critiques ? t(' · {n} critique{v2}', { n: critiques, v2: critiques > 1 ? 's' : '' }) : '' }) : t('Tout est lu')}</span>
             <span className="hidden sm:inline">{t('Ce qui demande votre attention sur la plateforme : écoles, paiements, sécurité, technique et IA.')}</span>
           </>
         }

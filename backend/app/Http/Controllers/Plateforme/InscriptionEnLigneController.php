@@ -59,7 +59,7 @@ class InscriptionEnLigneController extends Controller
         // Au plus 3 demandes par heure pour un même e-mail ou téléphone (en plus de la limite par adresse IP).
         foreach (['email', 'telephone'] as $champ) {
             if (! RateLimiter::attempt('inscription-en-ligne:'.$champ.':'.$formulaire[$champ], 3, fn () => true, 3600)) {
-                throw new HttpException(429, 'Trop de demandes pour ce contact. Réessayez dans une heure.');
+                throw new HttpException(429, __('Trop de demandes pour ce contact. Réessayez dans une heure.'));
             }
         }
 

@@ -32,29 +32,29 @@ class GererAbsences
         $inscription = Inscription::with('classe.annee')->find($donnees['inscription_id']);
 
         if ($inscription === null || ! in_array($inscription->statut, Inscription::STATUTS_EN_COURS, true)) {
-            throw ValidationException::withMessages(['inscription_id' => "Cet élève n'est pas inscrit cette année."]);
+            throw ValidationException::withMessages(['inscription_id' => __('Cet élève n\'est pas inscrit cette année.')]);
         }
 
         $annee = $inscription->classe->annee;
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses absences ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses absences ne changent plus.', ['libelle' => $annee->libelle]));
         }
 
         $date = $donnees['date_absence'];
 
         if ($date > HeureLocale::aujourdhui()) {
-            throw ValidationException::withMessages(['date_absence' => 'Une absence ne se note pas à l\'avance.']);
+            throw ValidationException::withMessages(['date_absence' => __('Une absence ne se note pas à l\'avance.')]);
         }
 
         if ($date < $annee->date_debut->toDateString()) {
-            throw ValidationException::withMessages(['date_absence' => "La date est avant le début de l'année {$annee->libelle}."]);
+            throw ValidationException::withMessages(['date_absence' => __('La date est avant le début de l\'année :libelle.', ['libelle' => $annee->libelle])]);
         }
 
         $matiereId = $donnees['matiere_id'] ?? null;
 
         if ($matiereId !== null && ! Matiere::where('id', $matiereId)->where('classe_id', $inscription->classe_id)->exists()) {
-            throw ValidationException::withMessages(['matiere_id' => "Cette matière n'est pas celle de la classe de l'élève."]);
+            throw ValidationException::withMessages(['matiere_id' => __('Cette matière n\'est pas celle de la classe de l\'élève.')]);
         }
 
         $doublon = AbsenceRetard::where('inscription_id', $inscription->id)->where('date_absence', $date)
@@ -63,7 +63,7 @@ class GererAbsences
             ->exists();
 
         if ($doublon) {
-            throw new ConflictHttpException('Cette absence est déjà notée pour cet élève, ce jour et cette matière.');
+            throw new ConflictHttpException(__('Cette absence est déjà notée pour cet élève, ce jour et cette matière.'));
         }
 
         $absence = new AbsenceRetard([
@@ -91,15 +91,15 @@ class GererAbsences
             $annee = $absence->inscription->classe->annee;
 
             if (! $annee->estModifiable()) {
-                throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses absences ne changent plus.");
+                throw new ConflictHttpException(__('L\'année :libelle est archivée : ses absences ne changent plus.', ['libelle' => $annee->libelle]));
             }
 
             if ($absence->statut === 'justifiee') {
-                throw new ConflictHttpException('Cette absence est déjà justifiée.');
+                throw new ConflictHttpException(__('Cette absence est déjà justifiée.'));
             }
 
             if ($absence->statut === 'en_attente') {
-                throw new ConflictHttpException('Un parent a envoyé une justification : acceptez-la ou refusez-la.');
+                throw new ConflictHttpException(__('Un parent a envoyé une justification : acceptez-la ou refusez-la.'));
             }
 
             $absence->motif = $motif;

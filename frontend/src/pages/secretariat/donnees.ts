@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 /**
  * Données de démonstration de l'espace secrétariat.
  * Elles suivent l'audit BD V1. Elles vivent dans le navigateur (localStorage)
@@ -784,7 +785,7 @@ export function etatInitial(): Etat {
       const prevuesMin = appelsSem.reduce((tv, x) => tv + dureePlage(x.plage), 0);
       const minRet = ret.reduce((tv, s) => tv + (s.minutes ?? 0), 0);
       const presMin = prevuesMin - absMin - minRet;
-      const fmt = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+      const fmt = (d: Date) => d.toLocaleDateString(localeDates(), { day: 'numeric', month: 'short' });
       ven.setHours(18, 0, 0, 0);
       avisParents.push({ id: 2, quand: isoMinute(ven), type: 'bilan', eleveId: 1, titre: 'Bilan de la semaine', texte: `Semaine du ${fmt(lun)} au ${fmt(ven)} : Marie-Claire a été présente ${texteDuree(presMin)} sur ${texteDuree(prevuesMin)} de cours${absMin ? `, ${texteDuree(absMin)} d’absence` : ', aucune absence'}${ret.length ? `, ${ret.length} retard${ret.length > 1 ? 's' : ''}` : ''}.`, lien: '/parent/presences' });
     }

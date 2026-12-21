@@ -18,7 +18,7 @@ class EnregistrerMatiere
     public function executer(Classe $classe, array $donnees, ?Matiere $matiere = null): Matiere
     {
         if (! $classe->annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$classe->annee->libelle} est archivée : ses matières ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses matières ne changent plus.', ['libelle' => $classe->annee->libelle]));
         }
 
         if (array_key_exists('code', $donnees)) {
@@ -38,7 +38,7 @@ class EnregistrerMatiere
 
             return $matiere;
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['code' => "Le code {$donnees['code']} existe déjà dans la {$classe->nom}."]);
+            throw ValidationException::withMessages(['code' => __('Le code :code existe déjà dans la :nom.', ['code' => $donnees['code'], 'nom' => $classe->nom])]);
         }
     }
 }

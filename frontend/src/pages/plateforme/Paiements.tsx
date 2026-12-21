@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, Ban, Check, ChevronRight, Download, FileText, Lock, Paperclip, Plus, RotateCcw, Send, SlidersHorizontal, Wallet, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -38,9 +39,9 @@ const FORMULES = ['Essentiel', 'Établissement', 'Premium'] as const;
 const TEINTES_FORMULE: Record<string, string> = { Essentiel: '#9DB0F5', 'Établissement': '#3B55D9', Premium: '#16257A' };
 
 const fr = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
-const jj = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const jjCourt = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-const hh = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const jj = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+const jjCourt = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' });
+const hh = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 const debutMois = (d: Date, decalage = 0) => new Date(d.getFullYear(), d.getMonth() + decalage, 1);
 const libDuree = (m: number) => `${m} mois`;
 
@@ -272,7 +273,7 @@ function PaiementsDemo() {
       {onglet === 'transactions' ? (
         <>
           <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
-            <Panel className="p-4 sm:p-5"><Figure label={t('Encaissé en {v1}', { v1: n.toLocaleDateString('fr-FR', { month: 'long' }) })} value={fr(somme(confirmesMois))} unit="FCFA" detail={`${confirmesMois.length} paiement${confirmesMois.length > 1 ? 's' : ''} confirmé${confirmesMois.length > 1 ? 's' : ''}`} /></Panel>
+            <Panel className="p-4 sm:p-5"><Figure label={t('Encaissé en {v1}', { v1: n.toLocaleDateString(localeDates(), { month: 'long' }) })} value={fr(somme(confirmesMois))} unit="FCFA" detail={`${confirmesMois.length} paiement${confirmesMois.length > 1 ? 's' : ''} confirmé${confirmesMois.length > 1 ? 's' : ''}`} /></Panel>
             <Panel className={clsx('p-4 sm:p-5', aVerifier.length && 'bg-orange-50/60 ring-1 ring-orange/30')}>
               <Figure label={t('À vérifier')} value={String(aVerifier.length)} tone={aVerifier.length ? 'stylo' : 'valide'} detail={aVerifier.length ? `${fr(somme(aVerifier))} FCFA · le plus ancien ${ageAncien ? `depuis ${ageAncien} j` : `du ${jjCourt(plusAncien!)}`}` : 'Rien à vérifier'} />
             </Panel>
@@ -712,7 +713,7 @@ function Revenus({ paiements, ecoles, periode, onPeriode }: { paiements: Paiemen
       return { e, nb: l.length, v: l.reduce((s, p) => s + p.montant, 0), dernier };
     })
     .sort((a, b) => b.v - a.v);
-  const libMois = (d: Date) => d.toLocaleDateString('fr-FR', { month: 'short' });
+  const libMois = (d: Date) => d.toLocaleDateString(localeDates(), { month: 'short' });
 
   return (
     <>
@@ -721,7 +722,7 @@ function Revenus({ paiements, ecoles, periode, onPeriode }: { paiements: Paiemen
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-4">
         <Panel className="p-4 sm:p-5"><Figure label={t('Encaissé')} value={fr(total)} unit="FCFA" detail={`${confirmes.length} paiement${confirmes.length > 1 ? 's' : ''} confirmé${confirmes.length > 1 ? 's' : ''}`} /></Panel>
-        <Panel className="p-4 sm:p-5"><Figure label={t('Meilleur mois')} value={fr(meilleur.total)} unit="FCFA" detail={meilleur.m.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })} /></Panel>
+        <Panel className="p-4 sm:p-5"><Figure label={t('Meilleur mois')} value={fr(meilleur.total)} unit="FCFA" detail={meilleur.m.toLocaleDateString(localeDates(), { month: 'long', year: 'numeric' })} /></Panel>
         <Panel className="p-4 sm:p-5"><Figure label={t('Paiement moyen')} value={fr(confirmes.length ? Math.round(total / confirmes.length) : 0)} unit="FCFA" detail="par paiement confirmé" /></Panel>
         <Panel className="p-4 sm:p-5"><Figure label={t('Paiements perdus')} value={fr(perdus.reduce((s, p) => s + p.montant, 0))} unit="FCFA" tone={perdus.length ? 'stylo' : 'valide'} detail={`${perdus.filter((p) => p.statut === 'echoue').length} échoué${perdus.filter((p) => p.statut === 'echoue').length > 1 ? 's' : ''}, ${perdus.filter((p) => p.statut === 'rejete').length} rejeté${perdus.filter((p) => p.statut === 'rejete').length > 1 ? 's' : ''} sans paiement ensuite`} /></Panel>
       </div>
@@ -733,7 +734,7 @@ function Revenus({ paiements, ecoles, periode, onPeriode }: { paiements: Paiemen
           <div className="mt-4 overflow-x-auto">
             <div className={clsx('flex h-[220px] items-end gap-1.5 border-b border-papier-ligne sm:gap-3', nbMois <= 3 && 'max-w-md')} role="img" aria-label={t('Encaissé par mois : {v1}', { v1: parMois.map((x) => `${libMois(x.m)} ${fr(x.total)} FCFA`).join(', ') })} style={{ minWidth: nbMois * 24 }}>
               {parMois.map((x) => (
-                <div key={x.m.toISOString()} className="group relative flex h-full min-w-0 flex-1 flex-col-reverse gap-[2px]" title={t('{v1} : {v2} FCFA · {nb} paiement{v4}', { v1: x.m.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), v2: fr(x.total), nb: x.nb, v4: x.nb > 1 ? 's' : '' })}>
+                <div key={x.m.toISOString()} className="group relative flex h-full min-w-0 flex-1 flex-col-reverse gap-[2px]" title={t('{v1} : {v2} FCFA · {nb} paiement{v4}', { v1: x.m.toLocaleDateString(localeDates(), { month: 'long', year: 'numeric' }), v2: fr(x.total), nb: x.nb, v4: x.nb > 1 ? 's' : '' })}>
                   {FORMULES.map((f) => x.parFormule[f] > 0 && <i key={f} className="block rounded-[4px]" style={{ height: `${(x.parFormule[f] / max) * 100}%`, minHeight: 3, background: TEINTES_FORMULE[f] }} />)}
                   <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-encre px-2 py-1 text-[11px] font-semibold text-white group-hover:block">{fr(x.total)}</span>
                 </div>

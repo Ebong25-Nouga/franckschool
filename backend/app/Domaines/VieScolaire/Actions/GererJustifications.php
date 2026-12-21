@@ -145,7 +145,7 @@ class GererJustifications
             $j = JustificationAbsence::whereKey($justification->id)->lockForUpdate()->firstOrFail();
 
             if ($j->statut !== 'en_attente') {
-                throw new ConflictHttpException('Cette justification a déjà reçu une réponse.');
+                throw new ConflictHttpException(__('Cette justification a déjà reçu une réponse.'));
             }
 
             $absence = AbsenceRetard::withTrashed()->whereKey($j->absence_id)->lockForUpdate()->firstOrFail();
@@ -164,11 +164,11 @@ class GererJustifications
     private function verifierAJustifier(AbsenceRetard $absence): void
     {
         if ($absence->statut === 'justifiee') {
-            throw new ConflictHttpException('Cette absence est déjà justifiée.');
+            throw new ConflictHttpException(__('Cette absence est déjà justifiée.'));
         }
 
         if ($absence->statut === 'en_attente') {
-            throw new ConflictHttpException("Une justification attend déjà la réponse de l'école.");
+            throw new ConflictHttpException(__('Une justification attend déjà la réponse de l\'école.'));
         }
     }
 
@@ -177,7 +177,7 @@ class GererJustifications
         $annee = $absence->inscription->classe->annee;
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses absences ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses absences ne changent plus.', ['libelle' => $annee->libelle]));
         }
     }
 

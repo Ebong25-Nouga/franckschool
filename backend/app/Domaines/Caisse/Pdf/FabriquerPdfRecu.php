@@ -26,7 +26,7 @@ final class FabriquerPdfRecu
     public function fabriquer(Recu $recu, bool $compter = true): string
     {
         if ($recu->statut !== 'valide') {
-            throw new HttpException(409, 'Ce reçu a été annulé : il ne peut plus être imprimé.');
+            throw new HttpException(409, __('Ce reçu a été annulé : il ne peut plus être imprimé.'));
         }
 
         $recu->loadMissing('paiement.inscription.eleve', 'paiement.inscription.classe', 'paiement.inscription.annee',

@@ -87,7 +87,7 @@ final class CloturerCaisse
 
             // Double clic : la deuxième demande arrive juste après, sans aucune nouvelle opération.
             if ($a['nombre'] === 0 && $precedente !== null && $precedente->created_at->gt(now()->subMinutes(2))) {
-                throw new HttpException(409, 'Une clôture vient d\'être enregistrée. Rechargez la page.');
+                throw new HttpException(409, __('Une clôture vient d\'être enregistrée. Rechargez la page.'));
             }
 
             $compte = 0;
@@ -99,7 +99,7 @@ final class CloturerCaisse
 
             $explicationValide = $explication !== null && mb_strlen($explication) >= 5;
             if ($ecart !== 0 && ! $explicationValide) {
-                throw ValidationException::withMessages(['explication' => 'Il y a un écart : expliquez-le en quelques mots.']);
+                throw ValidationException::withMessages(['explication' => __('Il y a un écart : expliquez-le en quelques mots.')]);
             }
             // Changer le fond pourrait cacher un manque : le changement doit être expliqué.
             $fondChange = $precedente !== null && $fond !== (int) $precedente->fond_caisse;
@@ -135,10 +135,10 @@ final class CloturerCaisse
             $cloture = ClotureCaisse::whereKey($cloture->id)->lockForUpdate()->firstOrFail();
 
             if ($cloture->cloturee_par === $auteur->id) {
-                throw new HttpException(403, 'Vous ne pouvez pas contrôler votre propre clôture.');
+                throw new HttpException(403, __('Vous ne pouvez pas contrôler votre propre clôture.'));
             }
             if ($cloture->controle_par !== null) {
-                throw new HttpException(409, 'Cette clôture a déjà été contrôlée.');
+                throw new HttpException(409, __('Cette clôture a déjà été contrôlée.'));
             }
 
             $cloture->controle_par = $auteur->id;

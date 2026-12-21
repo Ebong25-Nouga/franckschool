@@ -80,7 +80,7 @@ class ParametresController extends Controller
 
         if ($seuil > $maximale) {
             throw ValidationException::withMessages([
-                'seuil_reussite' => "Le seuil de réussite ({$seuil}) ne peut pas dépasser la note maximale ({$maximale}).",
+                'seuil_reussite' => __('Le seuil de réussite (:seuil) ne peut pas dépasser la note maximale (:maximale).', ['seuil' => $seuil, 'maximale' => $maximale]),
             ]);
         }
     }

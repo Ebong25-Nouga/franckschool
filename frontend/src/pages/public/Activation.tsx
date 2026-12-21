@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { AlertCircle, Check, CheckCircle2, Eye, EyeOff, Link2Off, Loader2, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -79,7 +80,7 @@ function Formulaire({ jeton, infos, onFini }: { jeton: string; infos: InfosActiv
       <p className="mt-2 text-encre-doux">
         {t('Bonjour')} {t(infos.prenom)}{t(', vous êtes administrateur de')} <b className="text-encre">{t(infos.ecole)}</b>{t('. Votre identifiant de connexion :')} <b className="break-all text-encre">{t(infos.email)}</b>.
       </p>
-      {infos.expire_le && <p className="mt-1 text-[13px] text-encre-doux">{t('Ce lien marche jusqu’au')} {new Date(infos.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}{t(', une seule fois.')}</p>}
+      {infos.expire_le && <p className="mt-1 text-[13px] text-encre-doux">{t('Ce lien marche jusqu’au')} {new Date(infos.expire_le).toLocaleString(localeDates(), { dateStyle: 'long', timeStyle: 'short' })}{t(', une seule fois.')}</p>}
       <form onSubmit={(e) => void enregistrer(e)} className="mt-8 flex flex-col gap-5" noValidate>
         {erreur && (
           <div role="alert" className="flex gap-2.5 rounded-xl bg-stylo-50 p-3.5 text-sm text-stylo-700"><AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />{t(erreur)}</div>

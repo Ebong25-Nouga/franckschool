@@ -54,13 +54,13 @@ class AvisHorsApplication extends Notification implements ShouldQueue
     {
         $message = (new MailMessage)
             ->subject("{$this->ecole} : {$this->titre}")
-            ->greeting('Bonjour '.$utilisateur->prenom.',')
+            ->greeting(__('Bonjour :prenom,', ['prenom' => $utilisateur->prenom]))
             ->line($this->texte);
         if ($this->lien !== null) {
-            $message->line('Pour voir le détail : '.rtrim((string) config('app.frontend_url'), '/').$this->lien);
+            $message->line(__('Pour voir le détail :').' '.rtrim((string) config('app.frontend_url'), '/').$this->lien);
         }
 
-        return $message->salutation($this->ecole.' — FRANCK SCHOOL');
+        return $message->salutation(__(':ecole — FRANCK SCHOOL', ['ecole' => $this->ecole]));
     }
 
     public function toWebPush(Utilisateur $utilisateur, mixed $notification): WebPushMessage

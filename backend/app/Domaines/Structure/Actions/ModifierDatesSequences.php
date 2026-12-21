@@ -21,7 +21,7 @@ class ModifierDatesSequences
     public function executer(AnneeScolaire $annee, array $sequences): AnneeScolaire
     {
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : ses dates ne changent plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : ses dates ne changent plus.', ['libelle' => $annee->libelle]));
         }
 
         CalendrierDesSequences::verifier($annee->libelle, $sequences);
@@ -84,7 +84,7 @@ class ModifierDatesSequences
 
         if ($active !== null && $sequences[0]['debut'] <= $active->date_fin->toDateString()) {
             throw ValidationException::withMessages([
-                'sequences.0.debut' => "L'année {$annee->libelle} doit commencer après la fin de {$active->libelle} (".$active->date_fin->format('d/m/Y').').',
+                'sequences.0.debut' => __('L\'année :libelle doit commencer après la fin de :libelle2 (:valeur).', ['libelle' => $annee->libelle, 'libelle2' => $active->libelle, 'valeur' => $active->date_fin->format('d/m/Y')]),
             ]);
         }
     }

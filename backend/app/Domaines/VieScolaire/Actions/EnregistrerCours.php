@@ -46,7 +46,8 @@ class EnregistrerCours
         return DB::transaction(function () use ($cours, $matiere, $jour, $debut, $fin, $prevenirParents) {
             $this->verifier($matiere, $jour, $debut, $fin, $cours->id);
 
-            $avant = $this->description($cours);
+            $ancien = (clone $cours)->loadMissing('matiere');
+            $avant = $this->description($ancien);
             $cours->fill([
                 'classe_id' => $matiere->classe_id, 'matiere_id' => $matiere->id,
                 'jour_semaine' => $jour, 'heure_debut' => $debut, 'heure_fin' => $fin,
@@ -62,8 +63,10 @@ class EnregistrerCours
 
             if ($aPrevenir) {
                 $classe = $cours->classe()->firstOrFail();
-                $this->prevenir->parentsDeLaClasse($classe, 'cours_modifie', "Emploi du temps de la {$classe->nom} modifié",
-                    'Maintenant : '.$this->description($cours->load('matiere')).". Avant : {$avant}.");
+                $cours->load('matiere');
+                $this->prevenir->parentsDeLaClasse($classe, 'cours_modifie',
+                    fn () => __('Emploi du temps de la :classe modifié', ['classe' => $classe->nom]),
+                    fn () => __('Maintenant : :maintenant. Avant : :avant.', ['maintenant' => $this->dansLaLangue($cours), 'avant' => $this->dansLaLangue($ancien)]));
             }
 
             return $cours;
@@ -106,12 +109,12 @@ class EnregistrerCours
 
         $pause = Pause::quiCroisent($jour, $debut, $fin)->first();
         if ($pause !== null) {
-            throw new ConflictHttpException("C'est la pause « {$pause->libelle} » ({$pause->creneau()}) : aucun cours à ce moment.");
+            throw new ConflictHttpException(__('C\'est la pause « :libelle » (:creneau) : aucun cours à ce moment.', ['libelle' => $pause->libelle, 'creneau' => $pause->creneau()]));
         }
 
         $occupe = $this->conflits->pourLaClasse($classe->id, $jour, $debut, $fin, $saufCours);
         if ($occupe !== null) {
-            throw new ConflictHttpException("La {$classe->nom} a déjà cours à ce moment : {$occupe->matiere->nom}, {$occupe->creneau()}.");
+            throw new ConflictHttpException(__('La :nom a déjà cours à ce moment : :nom2, :creneau.', ['nom' => $classe->nom, 'nom2' => $occupe->matiere->nom, 'creneau' => $occupe->creneau()]));
         }
 
         $enseignant = $this->conflits->enseignantDe($matiere);
@@ -122,7 +125,7 @@ class EnregistrerCours
         Professeur::whereKey($enseignant->id)->lockForUpdate()->first();
         $ailleurs = $this->conflits->pourLEnseignant($enseignant, $classe->annee_scolaire_id, $jour, $debut, $fin, $saufCours);
         if ($ailleurs !== null) {
-            throw new ConflictHttpException("{$enseignant->nomAffiche()} a déjà cours à ce moment : {$ailleurs->matiere->nom} en {$ailleurs->classe->nom}, {$ailleurs->creneau()}.");
+            throw new ConflictHttpException(__(':nom_affiche a déjà cours à ce moment : :nom en :nom2, :creneau.', ['nom_affiche' => $enseignant->nomAffiche(), 'nom' => $ailleurs->matiere->nom, 'nom2' => $ailleurs->classe->nom, 'creneau' => $ailleurs->creneau()]));
         }
     }
 
@@ -131,11 +134,17 @@ class EnregistrerCours
         $annee = $classe->annee;
 
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : son emploi du temps ne change plus.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : son emploi du temps ne change plus.', ['libelle' => $annee->libelle]));
         }
     }
 
     /** « Mathématiques, lundi 07:30 – 09:30 » (état d'avant la modification). */
+    /** Comme description(), avec le jour dans la langue de la personne prévenue. */
+    private function dansLaLangue(Cours $cours): string
+    {
+        return "{$cours->matiere->nom}, ".__(Cours::JOURS[$cours->jour_semaine])." {$cours->heure_debut} – {$cours->heure_fin}";
+    }
+
     private function description(Cours $cours): string
     {
         return "{$cours->matiere->nom}, {$cours->creneau()}";

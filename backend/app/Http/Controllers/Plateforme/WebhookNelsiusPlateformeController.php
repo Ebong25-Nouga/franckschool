@@ -26,7 +26,7 @@ class WebhookNelsiusPlateformeController extends Controller
         // Même réponse sans clé ou avec une mauvaise signature : on ne dit pas si Nelsius est configuré.
         $secret = ClesNelsiusProprietaire::secretWebhook();
         if ($secret === null || ! hash_equals(hash_hmac('sha256', $request->getContent(), $secret), (string) $request->header('X-Nelsius-Signature'))) {
-            throw new HttpException(401, 'Signature invalide.');
+            throw new HttpException(401, __('Signature invalide.'));
         }
 
         $reference = $request->input('data.reference');

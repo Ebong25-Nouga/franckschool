@@ -39,11 +39,11 @@ class GererParcours
             $this->verifierEnCours($inscription, 'changer de classe');
 
             if ($inscription->decision_fin_annee !== null) {
-                throw new ConflictHttpException("La décision de fin d'année de {$nom} est déjà prise : on ne change plus sa classe.");
+                throw new ConflictHttpException(__('La décision de fin d\'année de :nom est déjà prise : on ne change plus sa classe.', ['nom' => $nom]));
             }
 
             if ((int) $donnees['classe_id'] === $inscription->classe_id) {
-                throw ValidationException::withMessages(['classe_id' => "{$nom} est déjà en {$inscription->classe->nom}."]);
+                throw ValidationException::withMessages(['classe_id' => __(':nom est déjà en :nom2.', ['nom' => $nom, 'nom2' => $inscription->classe->nom])]);
             }
 
             $date = $donnees['date_effet'] ?? HeureLocale::aujourdhui();
@@ -77,7 +77,7 @@ class GererParcours
             $this->verifierEnCours($inscription, 'enregistrer son départ');
 
             if ($inscription->decision_fin_annee !== null) {
-                throw new ConflictHttpException("La décision de fin d'année de {$inscription->eleve->nomComplet()} est déjà prise : pour un départ pendant les vacances, ne le réinscrivez simplement pas.");
+                throw new ConflictHttpException(__('La décision de fin d\'année de :nom_complet est déjà prise : pour un départ pendant les vacances, ne le réinscrivez simplement pas.', ['nom_complet' => $inscription->eleve->nomComplet()]));
             }
 
             $date = $donnees['date_sortie'] ?? HeureLocale::aujourdhui();
@@ -103,7 +103,7 @@ class GererParcours
             $inscription = $this->verrouiller($inscription);
 
             if (! array_key_exists($inscription->statut, Inscription::DEPARTS)) {
-                throw new ConflictHttpException("{$inscription->eleve->nomComplet()} n'a pas de départ enregistré pour {$inscription->annee->libelle}.");
+                throw new ConflictHttpException(__(':nom_complet n\'a pas de départ enregistré pour :libelle.', ['nom_complet' => $inscription->eleve->nomComplet(), 'libelle' => $inscription->annee->libelle]));
             }
 
             $this->verifierAnneeModifiable($inscription->annee);
@@ -135,7 +135,7 @@ class GererParcours
         $annee = $classe->annee;
 
         if ($annee->statut !== 'active') {
-            throw new ConflictHttpException("Les décisions de fin d'année se prennent pendant l'année en cours : {$annee->libelle} n'est pas l'année en cours.");
+            throw new ConflictHttpException(__('Les décisions de fin d\'année se prennent pendant l\'année en cours : :libelle n\'est pas l\'année en cours.', ['libelle' => $annee->libelle]));
         }
 
         return DB::transaction(function () use ($classe, $decisions) {
@@ -188,7 +188,7 @@ class GererParcours
 
             if ($enCours !== null) {
                 throw new ConflictHttpException(
-                    "{$eleve->nomComplet()} est inscrit(e) en {$enCours->classe->nom} pour {$enCours->annee->libelle} : enregistrez d'abord son départ, puis supprimez la fiche."
+                    __(':nom_complet est inscrit(e) en :nom pour :libelle : enregistrez d\'abord son départ, puis supprimez la fiche.', ['nom_complet' => $eleve->nomComplet(), 'nom' => $enCours->classe->nom, 'libelle' => $enCours->annee->libelle])
                 );
             }
 
@@ -217,7 +217,7 @@ class GererParcours
             $etat = Inscription::LIBELLES_STATUT[$inscription->statut];
             $depuis = $inscription->date_sortie === null ? '' : ' depuis le '.$inscription->date_sortie->format('d/m/Y');
 
-            throw new ConflictHttpException("{$inscription->eleve->nomComplet()} n'est plus en classe pour {$inscription->annee->libelle} ({$etat}{$depuis}) : on ne peut plus {$action}.");
+            throw new ConflictHttpException(__(':nom_complet n\'est plus en classe pour :libelle (:etat:depuis) : on ne peut plus :action.', ['nom_complet' => $inscription->eleve->nomComplet(), 'libelle' => $inscription->annee->libelle, 'etat' => $etat, 'depuis' => $depuis, 'action' => $action]));
         }
 
         $this->verifierPasEncoreReinscrit($inscription);
@@ -226,7 +226,7 @@ class GererParcours
     private function verifierAnneeModifiable(AnneeScolaire $annee): void
     {
         if (! $annee->estModifiable()) {
-            throw new ConflictHttpException("L'année {$annee->libelle} est archivée : on n'y change plus rien.");
+            throw new ConflictHttpException(__('L\'année :libelle est archivée : on n\'y change plus rien.', ['libelle' => $annee->libelle]));
         }
     }
 
@@ -235,7 +235,7 @@ class GererParcours
         $suivante = $this->inscriptionSuivante($inscription);
 
         if ($suivante !== null) {
-            throw new ConflictHttpException("{$inscription->eleve->nomComplet()} est déjà réinscrit(e) pour {$suivante->getAttribute('libelle_annee')} : on ne change plus {$inscription->annee->libelle}.");
+            throw new ConflictHttpException(__(':nom_complet est déjà réinscrit(e) pour :get_attribute : on ne change plus :libelle.', ['nom_complet' => $inscription->eleve->nomComplet(), 'get_attribute' => $suivante->getAttribute('libelle_annee'), 'libelle' => $inscription->annee->libelle]));
         }
     }
 
@@ -253,13 +253,13 @@ class GererParcours
     private function verifierDate(Inscription $inscription, string $date, string $champ): void
     {
         if ($date < $inscription->date_inscription->format('Y-m-d')) {
-            throw ValidationException::withMessages([$champ => 'Cette date est avant son inscription ('.$inscription->date_inscription->format('d/m/Y').').']);
+            throw ValidationException::withMessages([$champ => __('Cette date est avant son inscription (:valeur).', ['valeur' => $inscription->date_inscription->format('d/m/Y')])]);
         }
 
         $dernier = $inscription->changements()->reorder()->orderByDesc('date_effet')->first();
 
         if ($dernier !== null && $date < $dernier->date_effet->format('Y-m-d')) {
-            throw ValidationException::withMessages([$champ => 'Cette date est avant son dernier changement de classe ('.$dernier->date_effet->format('d/m/Y').').']);
+            throw ValidationException::withMessages([$champ => __('Cette date est avant son dernier changement de classe (:valeur).', ['valeur' => $dernier->date_effet->format('d/m/Y')])]);
         }
     }
 }

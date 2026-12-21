@@ -51,13 +51,13 @@ final class EnregistrerDepense
         }
 
         $annee = AnneeScolaire::where('statut', 'active')->first()
-            ?? throw new HttpException(409, 'Aucune année scolaire en cours : ouvrez d\'abord l\'année.');
+            ?? throw new HttpException(409, __('Aucune année scolaire en cours : ouvrez d\'abord l\'année.'));
         $categorie = CategorieDepense::actives((int) $this->ecole->id())->firstWhere('code', $d['categorie'])
-            ?? throw ValidationException::withMessages(['categorie' => 'Choisissez une catégorie de la liste.']);
+            ?? throw ValidationException::withMessages(['categorie' => __('Choisissez une catégorie de la liste.')]);
         $mode = ModePaiement::where('code', $d['mode'])->where('actif', true)->firstOrFail();
 
         if ($mode->reference_obligatoire && ($d['reference_externe'] ?? null) === null) {
-            throw ValidationException::withMessages(['reference_externe' => 'Indiquez la référence de l\'opération ('.$mode->libelle.').']);
+            throw ValidationException::withMessages(['reference_externe' => __('Indiquez la référence de l\'opération (:libelle).', ['libelle' => $mode->libelle])]);
         }
 
         $ecole = (int) $this->ecole->id();
@@ -65,7 +65,7 @@ final class EnregistrerDepense
             $chemin = GererJustifications::rangerPiece($ecole, $facture, Depense::CATEGORIE_FICHIERS);
         } catch (InvalidArgumentException|RuntimeException) {
             // Image abîmée (en-tête correct, contenu cassé) : message clair, pas d'erreur 500.
-            throw ValidationException::withMessages(['facture' => 'La facture est illisible : reprenez la photo ou envoyez un PDF.']);
+            throw ValidationException::withMessages(['facture' => __('La facture est illisible : reprenez la photo ou envoyez un PDF.')]);
         }
         $taille = (int) Storage::disk(RangementFichiers::DISQUE_PRIVE)->size($chemin);
 
@@ -77,7 +77,7 @@ final class EnregistrerDepense
             if ($erreur instanceof UniqueConstraintViolationException) {
                 // Deux envois en même temps avec la même clé : le second retrouve le premier.
                 return $this->dejaFaite($d['cle_idempotence'], $d['montant'])
-                    ?? throw ValidationException::withMessages(['reference_externe' => 'Cette référence a déjà été enregistrée.']);
+                    ?? throw ValidationException::withMessages(['reference_externe' => __('Cette référence a déjà été enregistrée.')]);
             }
 
             throw $erreur;
@@ -121,7 +121,7 @@ final class EnregistrerDepense
         $depense = Depense::where('transaction_id', $transaction->id)->first();
 
         if ($depense === null || $transaction->montant !== $montant) {
-            throw new HttpException(409, 'Cet envoi a déjà servi pour une autre opération. Rechargez la page.');
+            throw new HttpException(409, __('Cet envoi a déjà servi pour une autre opération. Rechargez la page.'));
         }
 
         return $depense;

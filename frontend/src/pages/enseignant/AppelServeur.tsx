@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { CheckCircle2, Clock, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Titre } from '@/components/espace';
@@ -10,7 +11,7 @@ import { t } from '@/lib/langue';
 /* « Faire l'appel » en mode serveur (branchement du lot 3a) : les cours du jour de l'enseignant connecté. */
 
 const erreur = (e: unknown, defaut: string) => (e instanceof ErreurApi ? e.premier : defaut);
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 
 export function AppelServeur() {
   const toast = useToast();

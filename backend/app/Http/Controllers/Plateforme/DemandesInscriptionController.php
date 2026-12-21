@@ -86,7 +86,7 @@ class DemandesInscriptionController extends Controller
         DB::transaction(function () use ($demande, $auteur, $depuis, $changements, $quoi) {
             $verrou = DemandeInscription::lockForUpdate()->findOrFail($demande->id);
             if ($verrou->statut !== $depuis) {
-                throw ValidationException::withMessages(['demande' => 'Cette demande n\'est plus dans cet état : rechargez la page.']);
+                throw ValidationException::withMessages(['demande' => __('Cette demande n\'est plus dans cet état : rechargez la page.')]);
             }
             $verrou->forceFill($changements)->save();
             $this->journal->ecrire($auteur, 'modification', 'Demandes', 'demande_inscription', $verrou->id,

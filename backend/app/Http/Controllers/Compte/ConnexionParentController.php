@@ -45,13 +45,12 @@ class ConnexionParentController extends ConnexionController
         ]);
 
         if (! $request->hasSession()) {
-            throw new HttpException(400, 'Connexion possible seulement depuis le site FRANCK SCHOOL.');
+            throw new HttpException(400, __('Connexion possible seulement depuis le site FRANCK SCHOOL.'));
         }
 
         $cleIp = 'connexion-parent-ip:'.$request->ip();
         if (RateLimiter::tooManyAttempts($cleIp, self::ESSAIS_PAR_IP)) {
-            throw ValidationException::withMessages(['telephone' => 'Trop d\'essais depuis cet appareil. Réessayez dans '
-                .(int) ceil(RateLimiter::availableIn($cleIp) / 60).' minute(s).'])->status(429);
+            throw ValidationException::withMessages(['telephone' => __('Trop d\'essais depuis cet appareil. Réessayez dans :valeur minute(s).', ['valeur' => (int) ceil(RateLimiter::availableIn($cleIp) / 60)])])->status(429);
         }
 
         $compte = $this->chercherParent($donnees['ecole'], $donnees['telephone']);
@@ -78,7 +77,7 @@ class ConnexionParentController extends ConnexionController
         $this->verifierCompte($compte);
 
         if ($compte->code_provisoire_expire_le?->isPast()) {
-            throw new HttpException(410, 'Ce code n\'est plus valable. Demandez un nouveau code au secrétariat de l\'école.');
+            throw new HttpException(410, __('Ce code n\'est plus valable. Demandez un nouveau code au secrétariat de l\'école.'));
         }
 
         return response()->json(['data' => $this->ouvrirSession($request, $compte)]);
@@ -120,7 +119,7 @@ class ConnexionParentController extends ConnexionController
     {
         $this->refuserSiEcoleSuspendue($compte);
         if ($this->espace($compte) !== 'parent') {
-            throw new AccessDeniedHttpException('Ce compte est désactivé. Contactez le secrétariat de l\'école.');
+            throw new AccessDeniedHttpException(__('Ce compte est désactivé. Contactez le secrétariat de l\'école.'));
         }
     }
 

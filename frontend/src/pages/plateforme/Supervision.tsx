@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, CheckCircle2, ChevronRight, Cpu, Database, Hammer, Inbox, ListChecks, Plug, RefreshCw, Server, Siren, Timer, X } from 'lucide-react';
@@ -16,10 +17,10 @@ import { t } from '@/lib/langue';
  * Supervision technique (cahier Super Admin, section 11 ; maquette validée le 03/12).
  * Tout se rafraîchit chaque minute ; « Actualiser » le fait tout de suite.
  */
-const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const heure = (iso: string) => new Date(iso).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
 function moment(iso: string) {
   const d = new Date(iso);
-  return d.toDateString() === maintenant().toDateString() ? heure(iso) : `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} ${heure(iso)}`;
+  return d.toDateString() === maintenant().toDateString() ? heure(iso) : `${d.toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit' })} ${heure(iso)}`;
 }
 function duree(a: string, b: string) {
   const min = Math.max(1, Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000));

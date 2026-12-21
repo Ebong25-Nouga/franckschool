@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { Check, Download, Eye, FileBadge2, Lock, RotateCcw, Sparkles } from 'lucide-react';
 import { useState } from 'react';
@@ -142,7 +143,7 @@ export function Bulletins() {
                 <p>{t('Nom :')} <b>{t(apercu.nom)} {t(apercu.prenom)}</b></p>
                 <p>{t('Classe :')} <b>{t(classe)}</b> {t('(44 élèves)')}</p>
                 <p>{t('Matricule :')} <b className="font-mono">{t(apercu.matricule)}</b></p>
-                <p>{t('Né(e) le :')} <b>{new Date(apercu.dateNaissance).toLocaleDateString('fr-FR')}</b> {t('à')} {t(apercu.lieuNaissance)}</p>
+                <p>{t('Né(e) le :')} <b>{new Date(apercu.dateNaissance).toLocaleDateString(localeDates())}</b> {t('à')} {t(apercu.lieuNaissance)}</p>
               </div>
               <table className="mt-4 w-full">
                 <thead>

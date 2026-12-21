@@ -139,7 +139,7 @@ class AppelsController extends Controller
         $professeur = Professeur::where('utilisateur_id', $this->utilisateur($request)->id)->first();
 
         if ($professeur === null || ! $professeur->estActif()) {
-            throw new AccessDeniedHttpException("Cet espace est réservé aux enseignants de l'école.");
+            throw new AccessDeniedHttpException(__('Cet espace est réservé aux enseignants de l\'école.'));
         }
 
         return $professeur;

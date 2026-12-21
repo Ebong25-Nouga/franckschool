@@ -43,7 +43,7 @@ class GererTuteurs
     {
         if (isset($donnees['tuteur_id'])) {
             $tuteur = Tuteur::find($donnees['tuteur_id'])
-                ?? throw ValidationException::withMessages([$prefixeErreur.'tuteur_id' => 'Ce parent n\'existe pas dans votre école.']);
+                ?? throw ValidationException::withMessages([$prefixeErreur.'tuteur_id' => __('Ce parent n\'existe pas dans votre école.')]);
 
             return [$tuteur, true];
         }
@@ -76,7 +76,7 @@ class GererTuteurs
 
             if ($eleve->tuteurs()->whereKey($tuteur->id)->exists()) {
                 throw ValidationException::withMessages([
-                    isset($donnees['tuteur_id']) ? 'tuteur_id' : 'telephone' => "{$tuteur->nomComplet()} est déjà un parent de cet élève.",
+                    isset($donnees['tuteur_id']) ? 'tuteur_id' : 'telephone' => __(':nom_complet est déjà un parent de cet élève.', ['nom_complet' => $tuteur->nomComplet()]),
                 ]);
             }
 
@@ -110,7 +110,7 @@ class GererTuteurs
             $lien = $this->lienDe($eleve, $tuteur);
 
             if (array_key_exists('est_principal', $donnees) && ! $donnees['est_principal'] && $lien->lien->est_principal) {
-                throw new ConflictHttpException('Un élève garde toujours un tuteur principal : choisissez d\'abord un autre parent comme principal.');
+                throw new ConflictHttpException(__('Un élève garde toujours un tuteur principal : choisissez d\'abord un autre parent comme principal.'));
             }
 
             if (($donnees['est_principal'] ?? false) && ! $lien->lien->est_principal) {
@@ -128,11 +128,11 @@ class GererTuteurs
             $lien = $this->lienDe($eleve, $tuteur);
 
             if ($eleve->tuteurs()->count() === 1) {
-                throw new ConflictHttpException("{$tuteur->nomComplet()} est le seul parent de {$eleve->nomComplet()} : ajoutez d'abord un autre parent.");
+                throw new ConflictHttpException(__(':nom_complet est le seul parent de :nom_complet2 : ajoutez d\'abord un autre parent.', ['nom_complet' => $tuteur->nomComplet(), 'nom_complet2' => $eleve->nomComplet()]));
             }
 
             if ($lien->lien->est_principal) {
-                throw new ConflictHttpException("{$tuteur->nomComplet()} est le tuteur principal de {$eleve->nomComplet()} : choisissez d'abord un autre parent comme principal.");
+                throw new ConflictHttpException(__(':nom_complet est le tuteur principal de :nom_complet2 : choisissez d\'abord un autre parent comme principal.', ['nom_complet' => $tuteur->nomComplet(), 'nom_complet2' => $eleve->nomComplet()]));
             }
 
             $eleve->tuteurs()->detach($tuteur->id);
@@ -162,7 +162,7 @@ class GererTuteurs
         } catch (UniqueConstraintViolationException $erreur) {
             // Le message contient aussi la requête SQL : on cherche le NOM de l'index.
             if (str_contains($erreur->getMessage(), 'uq_tuteurs_ecole_telephone_actif')) {
-                throw ValidationException::withMessages(['telephone' => 'Ce téléphone est déjà celui d\'un autre parent de l\'école.']);
+                throw ValidationException::withMessages(['telephone' => __('Ce téléphone est déjà celui d\'un autre parent de l\'école.')]);
             }
 
             throw $erreur;
@@ -243,7 +243,7 @@ class GererTuteurs
     private function lienDe(Eleve $eleve, Tuteur $tuteur): Tuteur
     {
         return $eleve->tuteurs()->whereKey($tuteur->id)->first()
-            ?? throw ValidationException::withMessages(['tuteur_id' => "{$tuteur->nomComplet()} n'est pas un parent de cet élève."]);
+            ?? throw ValidationException::withMessages(['tuteur_id' => __(':nom_complet n\'est pas un parent de cet élève.', ['nom_complet' => $tuteur->nomComplet()])]);
     }
 
     /** Deux secrétaires qui modifient les parents du même élève passent l'une après l'autre. */

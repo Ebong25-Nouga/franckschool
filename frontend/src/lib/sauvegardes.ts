@@ -1,3 +1,4 @@
+import { localeDates } from './langue';
 /**
  * Sauvegardes de la plateforme (cahier Super Admin, section 24 ; audit BD v1.5, § 4.11).
  * En production : table `sauvegardes` remplie par la tâche Laravel (spatie/laravel-backup) chaque nuit à 03:00,
@@ -101,14 +102,14 @@ function exemples(): Etat {
       l.push({ type: 'automatique', statut: 'echouee', debut: d.toISOString(), fin: plusS(d, 108), fichiers: 12, erreur: 'Espace insuffisant', note: 'Base + 12 nouveaux fichiers' });
     } else {
       const dur = 220 + ((j * 13) % 40);
-      l.push({ type: mensuelle ? 'mensuelle' : 'automatique', statut: 'reussie', debut: d.toISOString(), fin: plusS(d, dur), tailleMo: 0, fichiers: 6 + ((j * 17) % 40), note: mensuelle ? `Copie du mois de ${d.toLocaleDateString('fr-FR', { month: 'long' })}` : undefined });
+      l.push({ type: mensuelle ? 'mensuelle' : 'automatique', statut: 'reussie', debut: d.toISOString(), fin: plusS(d, dur), tailleMo: 0, fichiers: 6 + ((j * 17) % 40), note: mensuelle ? `Copie du mois de ${d.toLocaleDateString(localeDates(), { month: 'long' })}` : undefined });
     }
   }
   // Copies mensuelles des 11 mois précédents (gardées 12 mois)
   for (let k = 1; k <= 11; k++) {
     const d = new Date(auj.getFullYear(), auj.getMonth() - k, 1, 3, 0);
     if (d.getTime() >= jour(29, 0, 0).getTime()) continue;
-    l.push({ type: 'mensuelle', statut: 'reussie', debut: d.toISOString(), fin: plusS(d, 200 + k * 3), tailleMo: 214 - k * 2, fichiers: 20 + k, note: `Copie du mois de ${d.toLocaleDateString('fr-FR', { month: 'long' })}` });
+    l.push({ type: 'mensuelle', statut: 'reussie', debut: d.toISOString(), fin: plusS(d, 200 + k * 3), tailleMo: 214 - k * 2, fichiers: 20 + k, note: `Copie du mois de ${d.toLocaleDateString(localeDates(), { month: 'long' })}` });
   }
   // Sauvegardes manuelles avant les mises à jour
   const avant24 = jour(2, 22, 55);
@@ -285,7 +286,7 @@ function terminer(id: string) {
   ecrireEtat({ ...e, liste });
   if (maj.statut === 'reussie') {
     // Les alertes d'échec encore ouvertes se ferment d'elles-mêmes
-    const h = new Date(fin).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const h = new Date(fin).toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' });
     for (const k of liste.filter((x) => x.statut === 'echouee')) fermerNotifications('sauvegarde', k.id, `Nouvelle sauvegarde réussie à ${h} (${maj.id})`);
   }
   noterJournal({ ecole: 'Toute la plateforme', categorie: 'parametre', action: maj.statut === 'reussie' ? 'Sauvegarde réussie' : 'Sauvegarde échouée', detail: `${maj.id}${maj.tailleMo ? ` · ${maj.tailleMo} Mo` : ''}${maj.erreur ? ` · ${maj.erreur}` : ''}`, sensible: maj.statut === 'echouee' });
@@ -319,7 +320,7 @@ function synchroniserIntegration(l: Sauvegarde[]) {
   i.etatTexte = es.pourcent >= 95 ? 'Presque plein' : 'Connectée';
   i.lignes = [
     ['Utilisé', `${go(es.total)} Go sur 10 Go gratuits (${es.pourcent} %)`, es.pourcent >= 95 ? 'ko' : undefined],
-    ['Dernière copie réussie', d ? new Date(d.debut).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ') : '—'],
+    ['Dernière copie réussie', d ? new Date(d.debut).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' à ') : '—'],
   ];
   ecrireIntegrations(ints);
 }
@@ -389,7 +390,7 @@ export function lancerRestauration(o: { sauvegardeId: string; portee: Portee; ec
   noterJournal({
     ecole: r.ecole ?? 'Toute la plateforme', categorie: 'parametre', sensible: o.portee !== 'verification',
     action: o.portee === 'verification' ? 'Test de restauration lancé' : 'Restauration lancée',
-    detail: `${r.id} · ${s.id} du ${new Date(s.debut).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${r.ecole ?? PORTEES[r.portee]} · ${o.motif}`,
+    detail: `${r.id} · ${s.id} du ${new Date(s.debut).toLocaleString(localeDates(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${r.ecole ?? PORTEES[r.portee]} · ${o.motif}`,
     infos: [['Sauvegarde', s.id], ['Portée', r.ecole ? `Une école : ${r.ecole}` : PORTEES[r.portee]], ['Motif', o.motif], ...(o.portee !== 'verification' ? [['Saisie annulée', `${r.pertes!.heures} h`] as [string, string]] : []), ...(r.prevenir ? [['Administrateur prévenu', 'Oui, par e-mail'] as [string, string]] : [])],
   });
   setTimeout(() => avancer(r.id), ETAPE_DEMO_MS);

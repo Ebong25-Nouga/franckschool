@@ -121,7 +121,7 @@ class EmploisDuTempsController extends Controller
         ], ['jour_semaine.between' => 'Jour : du lundi au samedi.']);
 
         $classe = Classe::with('annee')->find($donnees['classe_id'])
-            ?? throw ValidationException::withMessages(['classe_id' => 'Cette classe n\'existe pas dans votre école.']);
+            ?? throw ValidationException::withMessages(['classe_id' => __('Cette classe n\'existe pas dans votre école.')]);
 
         return response()->json(['supprimes' => $action->viderJournee($classe, $donnees['jour_semaine'])]);
     }
@@ -202,7 +202,7 @@ class EmploisDuTempsController extends Controller
         $matiere = Matiere::with('classe.annee')->find($id);
 
         if ($matiere === null || $matiere->classe === null) {
-            throw ValidationException::withMessages(['matiere_id' => 'Cette matière n\'existe pas dans votre école.']);
+            throw ValidationException::withMessages(['matiere_id' => __('Cette matière n\'existe pas dans votre école.')]);
         }
 
         return $matiere;

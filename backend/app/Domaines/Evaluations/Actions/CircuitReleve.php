@@ -73,11 +73,11 @@ class CircuitReleve
 
         $resultat = $this->sousVerrou($matiere, $sequence, true, function (Collection $evaluations) use ($matiere, $auteur) {
             if ($evaluations->isEmpty()) {
-                throw new ConflictHttpException('Ajoutez au moins une évaluation avant de soumettre ce relevé.');
+                throw new ConflictHttpException(__('Ajoutez au moins une évaluation avant de soumettre ce relevé.'));
             }
 
             if ($evaluations->contains(fn (Evaluation $e) => ! $e->estModifiable())) {
-                throw new ConflictHttpException('Ce relevé est déjà soumis.');
+                throw new ConflictHttpException(__('Ce relevé est déjà soumis.'));
             }
 
             $envoyees = Note::whereIn('evaluation_id', $evaluations->modelKeys())->whereNull('envoyee_at')
@@ -96,7 +96,7 @@ class CircuitReleve
             $renvoye = $evaluations->contains(fn (Evaluation $e) => $e->statut === 'rejetee');
 
             if ($envoyees === 0 && ! $renvoye) {
-                throw ValidationException::withMessages(['releve' => 'Aucune nouvelle note à envoyer. '.self::messageManquants($manquants)]);
+                throw ValidationException::withMessages(['releve' => __('Aucune nouvelle note à envoyer. :message_manquants', ['message_manquants' => self::messageManquants($manquants)])]);
             }
 
             if ($renvoye) {
@@ -137,7 +137,7 @@ class CircuitReleve
                 && Note::whereIn('evaluation_id', $evaluations->modelKeys())->whereNotNull('envoyee_at')->exists();
 
             if (! $soumis && ! $envoiPartiel) {
-                throw new ConflictHttpException("Ce relevé n'attend pas de validation : l'enseignant n'a encore envoyé aucune note.");
+                throw new ConflictHttpException(__('Ce relevé n\'attend pas de validation : l\'enseignant n\'a encore envoyé aucune note.'));
             }
 
             $this->changer($evaluations, ['statut' => 'rejetee', 'motif_rejet' => $commentaire]);

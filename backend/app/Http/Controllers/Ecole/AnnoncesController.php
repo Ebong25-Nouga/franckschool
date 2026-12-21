@@ -77,7 +77,7 @@ class AnnoncesController extends Controller
         $libelle = $classe === null ? self::GROUPES[$d['destinataires']] : "Parents de la {$classe->nom}";
         $personnes = $this->destinataires($d['destinataires'], $annee, $classe)->reject(fn (Utilisateur $u) => $u->id === $auteur->id);
         if ($personnes->isEmpty()) {
-            throw ValidationException::withMessages(['destinataires' => 'Personne ne peut recevoir cette annonce pour le moment.']);
+            throw ValidationException::withMessages(['destinataires' => __('Personne ne peut recevoir cette annonce pour le moment.')]);
         }
         $titre = trim($d['titre']);
         $message = trim($d['message']);
@@ -103,7 +103,7 @@ class AnnoncesController extends Controller
         $d = $request->validate(['motif' => ['required', 'string', 'min:3', 'max:255']], ['motif.min' => 'Indiquez le motif du retrait.']);
         $ligne = DB::table('annonces')->where('etablissement_id', app(EcoleCourante::class)->id())->where('id', $annonce)->first() ?? abort(404);
         if ($ligne->retiree_le !== null) {
-            throw ValidationException::withMessages(['motif' => 'Cette annonce est déjà retirée.']);
+            throw ValidationException::withMessages(['motif' => __('Cette annonce est déjà retirée.')]);
         }
         DB::table('annonces')->where('id', $annonce)->update([
             'retiree_le' => now(), 'retiree_par' => $request->user()->id, 'motif_retrait' => trim($d['motif']), 'updated_at' => now(),

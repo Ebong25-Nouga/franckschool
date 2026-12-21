@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { cn } from '@/lib/utils';
 import { AlertCircle, ArrowLeft, ArrowRight, BookMarked, CalendarDays, ClipboardPen, Download, Eye, Hourglass, Lock, Star, Users2 } from 'lucide-react';
 import { useAuth } from '@/auth';
@@ -43,7 +44,7 @@ const ETATS: Record<Etat, { tone: 'neutre' | 'encre' | 'feutre' | 'valide' | 'st
   verrouillee: { tone: 'valide', label: 'Validée' },
 };
 const heuresFr = (h: number) => `${h.toLocaleString('fr-FR')} h`;
-const dateCourte = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '—');
+const dateCourte = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(localeDates(), { day: 'numeric', month: 'long' }) : '—');
 
 /* ---------------- Mes classes ---------------- */
 export function MesClassesPageServeur() {
@@ -418,7 +419,7 @@ export function AccueilEnseignantServeur() {
   return (
     <>
       <Titre
-        kicker={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        kicker={new Date().toLocaleDateString(localeDates(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         titre={t('Bonjour, {v1}', { v1: session?.nom ?? '' })}
         texte={`${ecoleNom}${finSaisie ? ` · saisie de la séquence ${releves.donnees?.sequence.numero} jusqu’au ${dateCourte(finSaisie)}` : ''}`}
         action={<Link to="/enseignant/notes"><Button>{t('Mes notes')}</Button></Link>}

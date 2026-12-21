@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import clsx from 'clsx';
 import { AlertTriangle, Building2, Download, Link2, ChevronRight, Mail, MapPin, Pencil, Phone, Play, Plus, Search, ShieldOff, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -61,8 +62,8 @@ const statuts: Record<Statut, { label: string; ton: PillTone }> = {
   expire: { label: 'Abonnement expiré', ton: 'orange' },
   cloture: { label: 'Clôturé', ton: 'neutre' },
 };
-const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-const horodatage = () => { const d = maintenant(); return `${date(d.toISOString())} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; };
+const date = (iso: string) => new Date(iso).toLocaleDateString(localeDates(), { day: '2-digit', month: '2-digit', year: 'numeric' });
+const horodatage = () => { const d = maintenant(); return `${date(d.toISOString())} ${d.toLocaleTimeString(localeDates(), { hour: '2-digit', minute: '2-digit' })}`; };
 
 const extras: Record<number, Omit<Ecole, 'id' | 'nom' | 'ville' | 'region' | 'eleves' | 'utilisateurs' | 'recouvrement' | 'couleur' | 'formule' | 'statut' | 'evenements'>> = {
   1: { identifiant: 'ETB-0001', adresse: 'Quartier Bastos, rue 1.792', telephone: '+237 6 77 12 34 56', email: 'contact@lesetoiles.cm', responsable: 'M. Paul Mbarga', inscription: '2026-09-02', echeance: '2026-12-31', connexions7j: 412 },

@@ -45,7 +45,7 @@ class RelevesController extends Controller
         $sequence = PeriodeScolaire::where('id', $donnees['sequence_id'])->where('type', 'sequence')->first();
 
         if ($sequence === null) {
-            throw ValidationException::withMessages(['sequence_id' => 'Choisissez une séquence.']);
+            throw ValidationException::withMessages(['sequence_id' => __('Choisissez une séquence.')]);
         }
 
         $matieres = Matiere::query()
@@ -119,7 +119,7 @@ class RelevesController extends Controller
     {
         $circuit->valider($matiere, $periode, $this->utilisateur($request));
 
-        return response()->json(['message' => 'Relevé validé.']);
+        return response()->json(['message' => __('Relevé validé.')]);
     }
 
     public function corriger(Request $request, Matiere $matiere, PeriodeScolaire $periode, CircuitReleve $circuit): JsonResponse
@@ -129,7 +129,7 @@ class RelevesController extends Controller
         ]);
         $circuit->demanderCorrection($matiere, $periode, $donnees['commentaire']);
 
-        return response()->json(['message' => 'Relevé renvoyé à l\'enseignant pour correction.']);
+        return response()->json(['message' => __('Relevé renvoyé à l\'enseignant pour correction.')]);
     }
 
     public function rouvrir(Request $request, Matiere $matiere, PeriodeScolaire $periode, CircuitReleve $circuit): JsonResponse
@@ -139,7 +139,7 @@ class RelevesController extends Controller
         ]);
         $circuit->rouvrir($matiere, $periode, $donnees['motif']);
 
-        return response()->json(['message' => 'Relevé rouvert : l\'enseignant peut corriger ses notes.']);
+        return response()->json(['message' => __('Relevé rouvert : l\'enseignant peut corriger ses notes.')]);
     }
 
     private function utilisateur(Request $request): Utilisateur

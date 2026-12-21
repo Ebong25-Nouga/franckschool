@@ -27,7 +27,7 @@ class MotDePasseConfirme
 
         if (now()->getTimestamp() - $confirme > self::DUREE_SECONDES) {
             return response()->json([
-                'message' => 'Pour cette action, confirmez d\'abord votre mot de passe.',
+                'message' => __('Pour cette action, confirmez d\'abord votre mot de passe.'),
                 'confirmation_requise' => true,
             ], 423);
         }

@@ -65,20 +65,26 @@ final class VerifierEcheances
         }
 
         $abonnement->update(['dernier_rappel_jours' => $seuil]);
-        $quand = match ($jours) {
-            0 => 'aujourd\'hui',
-            1 => 'demain',
-            default => "dans {$jours} jours",
+        $v = [
+            'jours' => $jours,
+            'date' => Echeances::fin($abonnement)->format('d/m/Y'),
+            'formule' => $abonnement->plan->nom,
+            'en_plus' => Echeances::joursEnPlus($abonnement->duree_mois, $reglages),
+        ];
+        $quand = fn () => match ($jours) {
+            0 => __("aujourd'hui"),
+            1 => __('demain'),
+            default => __('dans :jours jours', $v),
         };
-        $this->historique($abonnement, $abonnement->statut, 'rappel', "Rappel : fin {$quand}");
+        $this->historique($abonnement, $abonnement->statut, 'rappel', 'Rappel : fin '.match ($jours) {
+            0 => 'aujourd\'hui', 1 => 'demain', default => "dans {$jours} jours",
+        });
 
-        $enPlus = Echeances::joursEnPlus($abonnement->duree_mois, $reglages);
-        $suite = $enPlus > 0
-            ? " Après cette date, vous aurez encore {$enPlus} jours pour payer."
-            : ' Après cette date, l\'accès sera bloqué jusqu\'au paiement.';
-        $this->prevenir($abonnement, 'abonnement_rappel', "Fin de l'abonnement {$quand}",
-            ($abonnement->est_essai ? 'L\'essai gratuit' : "L'abonnement {$abonnement->plan->nom}")
-            .' se termine le '.Echeances::fin($abonnement)->format('d/m/Y').'.'.$suite);
+        $this->prevenir($abonnement, 'abonnement_rappel',
+            fn () => __("Fin de l'abonnement :quand", ['quand' => $quand()]),
+            fn () => ($abonnement->est_essai ? __("L'essai gratuit se termine le :date.", $v) : __("L'abonnement :formule se termine le :date.", $v))
+                .' '.($v['en_plus'] > 0 ? __('Après cette date, vous aurez encore :en_plus jours pour payer.', $v)
+                    : __("Après cette date, l'accès sera bloqué jusqu'au paiement.")));
 
         return 'rappel';
     }
@@ -88,9 +94,9 @@ final class VerifierEcheances
         $ancien = $abonnement->statut;
         $abonnement->update(['statut' => 'grace']);
         $this->historique($abonnement, $ancien, 'grace', 'Abonnement à payer : tout marche jusqu\'au '.$finAcces->format('d/m/Y'));
-        $this->prevenir($abonnement, 'abonnement_a_payer', 'Abonnement à payer',
-            'L\'abonnement est terminé depuis le '.Echeances::fin($abonnement)->format('d/m/Y')
-            .'. Tout marche encore jusqu\'au '.$finAcces->format('d/m/Y').' ; ensuite, l\'accès sera bloqué.');
+        $v = ['fin' => Echeances::fin($abonnement)->format('d/m/Y'), 'acces' => $finAcces->format('d/m/Y')];
+        $this->prevenir($abonnement, 'abonnement_a_payer', fn () => __('Abonnement à payer'),
+            fn () => __("L'abonnement est terminé depuis le :fin. Tout marche encore jusqu'au :acces ; ensuite, l'accès sera bloqué.", $v));
 
         return 'grace';
     }
@@ -104,8 +110,8 @@ final class VerifierEcheances
             $ecole->update(['statut' => 'expire']);
         }
         $this->historique($abonnement, $ancien, 'expire', 'Abonnement terminé : accès bloqué, rien n\'est supprimé');
-        $this->prevenir($abonnement, 'abonnement_expire', 'Accès bloqué : abonnement terminé',
-            'L\'abonnement est terminé. L\'accès à l\'école est bloqué jusqu\'au paiement. Rien n\'est supprimé.');
+        $this->prevenir($abonnement, 'abonnement_expire', fn () => __('Accès bloqué : abonnement terminé'),
+            fn () => __("L'abonnement est terminé. L'accès à l'école est bloqué jusqu'au paiement. Rien n'est supprimé."));
 
         return 'expire';
     }
@@ -124,7 +130,7 @@ final class VerifierEcheances
         ]);
     }
 
-    private function prevenir(Abonnement $abonnement, string $type, string $titre, string $texte): void
+    private function prevenir(Abonnement $abonnement, string $type, \Closure $titre, \Closure $texte): void
     {
         $this->notifier->envoyer($this->notifier->administrateurs(), $type, 'paiements', $titre, $texte, '/direction', $abonnement);
     }

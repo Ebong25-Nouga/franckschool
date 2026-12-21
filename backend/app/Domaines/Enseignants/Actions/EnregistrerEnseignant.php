@@ -82,7 +82,7 @@ class EnregistrerEnseignant
             $compte->fill(array_intersect_key($donnees, array_flip(self::CHAMPS_COMPTE)));
 
             if ($compte->telephone === null && $compte->email === null) {
-                throw ValidationException::withMessages(['telephone' => 'Gardez au moins un téléphone ou un e-mail pour la connexion.']);
+                throw ValidationException::withMessages(['telephone' => __('Gardez au moins un téléphone ou un e-mail pour la connexion.')]);
             }
 
             $compte->save();
@@ -134,7 +134,7 @@ class EnregistrerEnseignant
 
         if ($parTelephone !== null && $parEmail !== null && $parTelephone->id !== $parEmail->id) {
             throw ValidationException::withMessages([
-                'email' => 'Ce téléphone et cet e-mail appartiennent à deux personnes différentes de l\'école.',
+                'email' => __('Ce téléphone et cet e-mail appartiennent à deux personnes différentes de l\'école.'),
             ]);
         }
 
@@ -142,7 +142,7 @@ class EnregistrerEnseignant
 
         if ($compte !== null && Professeur::where('utilisateur_id', $compte->id)->exists()) {
             $champ = $parTelephone !== null ? 'telephone' : 'email';
-            throw ValidationException::withMessages([$champ => "{$compte->nomComplet()} fait déjà partie des enseignants."]);
+            throw ValidationException::withMessages([$champ => __(':nom_complet fait déjà partie des enseignants.', ['nom_complet' => $compte->nomComplet()])]);
         }
 
         return $compte;
@@ -178,7 +178,7 @@ class EnregistrerEnseignant
                 $classePrincipale !== null ? "professeur principal de la {$classePrincipale}" : null,
             ]);
 
-            throw new ConflictHttpException('Impossible de désactiver cet enseignant : '.implode(', ', $raisons).'. Confiez-les d\'abord à un autre enseignant.');
+            throw new ConflictHttpException(__('Impossible de désactiver cet enseignant : :valeur. Confiez-les d\'abord à un autre enseignant.', ['valeur' => implode(', ', $raisons)]));
         }
     }
 

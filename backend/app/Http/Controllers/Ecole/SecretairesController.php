@@ -120,13 +120,13 @@ class SecretairesController extends Controller
         $jeton = DB::transaction(function () use ($secretaire, $request) {
             $compte = Utilisateur::lockForUpdate()->findOrFail($secretaire->id);
             if ($compte->email === null) {
-                throw ValidationException::withMessages(['email' => 'Ajoutez d\'abord l\'e-mail de la secrétaire : le lien part par e-mail.']);
+                throw ValidationException::withMessages(['email' => __('Ajoutez d\'abord l\'e-mail de la secrétaire : le lien part par e-mail.')]);
             }
             if ($compte->statut !== 'actif') {
-                throw ValidationException::withMessages(['compte' => 'Ce compte est désactivé : réactivez-le d\'abord.']);
+                throw ValidationException::withMessages(['compte' => __('Ce compte est désactivé : réactivez-le d\'abord.')]);
             }
             if ($compte->mot_de_passe_change_le !== null) {
-                throw ValidationException::withMessages(['compte' => 'Elle a déjà choisi son mot de passe. Si elle l\'a oublié, elle clique « Mot de passe oublié » sur la page de l\'école.']);
+                throw ValidationException::withMessages(['compte' => __('Elle a déjà choisi son mot de passe. Si elle l\'a oublié, elle clique « Mot de passe oublié » sur la page de l\'école.')]);
             }
             $jeton = LienActivation::donner($compte, $request->user());
             app(Journaliser::class)->ecrire($request->user(), 'modification', 'Comptes', 'utilisateur', $compte->id,
@@ -153,7 +153,7 @@ class SecretairesController extends Controller
         DB::transaction(function () use ($secretaire, $avant, $apres, $quoi, $request) {
             $compte = Utilisateur::lockForUpdate()->findOrFail($secretaire->id);
             if ($compte->statut !== $avant) {
-                throw ValidationException::withMessages(['compte' => $apres === 'desactive' ? 'Ce compte est déjà désactivé.' : 'Ce compte n\'est pas désactivé.']);
+                throw ValidationException::withMessages(['compte' => $apres === 'desactive' ? __('Ce compte est déjà désactivé.') : __('Ce compte n\'est pas désactivé.')]);
             }
             $compte->forceFill(['statut' => $apres])->save();
             if ($apres === 'desactive') {

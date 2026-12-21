@@ -109,8 +109,8 @@ final class FixerFrais
             $ecart = number_format(abs($total - $somme), 0, ',', ' ');
 
             throw ValidationException::withMessages(['tranches' => $somme < $total
-                ? "Les tranches ne font pas le total : il manque {$ecart} FCFA."
-                : "Les tranches dépassent le total de {$ecart} FCFA."]);
+                ? __('Les tranches ne font pas le total : il manque :ecart FCFA.', ['ecart' => $ecart])
+                : __('Les tranches dépassent le total de :ecart FCFA.', ['ecart' => $ecart])]);
         }
 
         $dates = array_column($tranches, 'date_limite');
@@ -118,7 +118,7 @@ final class FixerFrais
         sort($triees);
 
         if ($dates !== $triees) {
-            throw ValidationException::withMessages(['tranches' => 'Les dates des tranches doivent être dans l\'ordre.']);
+            throw ValidationException::withMessages(['tranches' => __('Les dates des tranches doivent être dans l\'ordre.')]);
         }
     }
 

@@ -1,3 +1,4 @@
+import { localeDates } from '../../lib/langue';
 import { Copy, KeyRound, Lock, MessageCircle, Pencil, Plus, Power, UserCog } from 'lucide-react';
 import { useState } from 'react';
 import { Titre } from '@/components/espace';
@@ -220,7 +221,7 @@ function NouvelleSecretaire({ onClose }: { onClose: (id?: number) => void }) {
 
 function AccesEnvoye({ c, r, onClose }: { c: SecretaireServeur; r: Acces; onClose: () => void }) {
   const toast = useToast();
-  const expire = new Date(r.expire_le).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+  const expire = new Date(r.expire_le).toLocaleString(localeDates(), { dateStyle: 'long', timeStyle: 'short' });
   const texte = `Bonjour ${nomDe(c)}, voici le lien pour activer votre compte du secrétariat et choisir votre mot de passe : ${r.lien_activation}\n\nCe lien marche une seule fois, jusqu’au ${expire}. Ne le partagez avec personne.`;
   return (
     <Modal title={t('Accès de la secrétaire')} lead={nomDe(c)} onClose={onClose} footer={<>
