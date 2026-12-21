@@ -10,15 +10,15 @@ Détail de chaque étape :
 
 ## Le résultat en une phrase
 
-**Aucune faille CRITIQUE ni HAUTE dans le code de FRANCK SCHOOL.** 4 failles ont été corrigées, 23 alertes
-de bibliothèques serveur aussi. Il reste 1 faille MOYENNE à corriger et des réglages à faire le jour de la mise en ligne.
+**Aucune faille CRITIQUE ni HAUTE dans le code de FRANCK SCHOOL.** 5 failles ont été corrigées, 23 alertes
+de bibliothèques serveur aussi. Il ne reste que des réglages à faire le jour de la mise en ligne.
 
 ## Toutes les failles
 
 | N° | Faille | Niveau | État |
 |---|---|---|---|
 | 1.1 | Une secrétaire se rattachait comme parent de n'importe quel élève | MOYENNE | ✅ corrigée et testée |
-| 1.2 | Blocage du compte d'un parent par un inconnu, et détection des numéros de parents | MOYENNE | ⏳ **à corriger au prochain passage** |
+| 1.2 | Blocage du compte d'un parent par un inconnu, et détection des numéros de parents | MOYENNE | ✅ corrigée et testée |
 | 1.3 | `trustProxies` pas réglé (adresses IP derrière un relais) | MOYENNE | 🌐 à la mise en ligne |
 | 1.4 | Droits « Supprimer » et « Anciennes années » jamais contrôlés | BASSE | ✅ corrigée et testée |
 | 1.5 | « Mot de passe oublié » plus lent quand le compte existe | BASSE | 🌐 à la mise en ligne (file d'e-mails) |
@@ -36,7 +36,7 @@ cookie de session réutilisé après la déconnexion. Chaque attaque est mainten
 
 ## Preuves
 
-- Suite complète des tests serveur : **929 tests sur 929 passent** (9 326 vérifications).
+- Suite complète des tests serveur : **932 tests sur 932 passent** (9 382 vérifications).
 - `composer audit` : aucune alerte.
 - Écrans : `tsc` et `vite build` passent.
 
@@ -58,7 +58,6 @@ cookie de session réutilisé après la déconnexion. Chaque attaque est mainten
 
 ## Ce qui reste à faire
 
-1. **Faille 1.2** (blocage des comptes parents) : compter les échecs par compte **et** par adresse IP, avec le même
-   message pour « compte bloqué » et pour « code incorrect ». Une partie des tests de connexion parent sera à réécrire.
-2. Les réglages de la mise en ligne ci-dessus.
-3. L'autre site du propriétaire : quand son adresse sera donnée (avec l'accord écrit de son propriétaire).
+1. Les réglages de la mise en ligne ci-dessus.
+2. L'autre site du propriétaire : quand son adresse sera donnée (avec l'accord écrit de son propriétaire).
+3. Plus tard : passer `react-router-dom` à la version 7 (risque bas pour nous).

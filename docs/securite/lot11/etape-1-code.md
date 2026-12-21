@@ -24,7 +24,7 @@ Un compte qui est seulement parent est rattaché comme avant. Un enseignant qui 
 **Preuve :** test `lot 11 : une secrétaire sans le droit « parents » ne se rattache pas comme parent d'un élève`
 (`backend/tests/Feature/Eleves/ElevesEtTuteursTest.php`). L'ancien test « un enseignant qui est aussi parent » passe toujours.
 
-## Faille 1.2 — Blocage et détection des comptes parents (MOYENNE) — À CORRIGER
+## Faille 1.2 — Blocage et détection des comptes parents (MOYENNE) — CORRIGÉE
 
 **Exemple concret :** quelqu'un tape 5 faux codes avec le numéro d'un parent. Le compte du parent est bloqué
 30 minutes, pour tous ses appareils. Le message « compte bloqué » est différent de « numéro ou code incorrect » :
@@ -32,9 +32,18 @@ il révèle donc que ce numéro est celui d'un parent de l'école.
 
 **Fichier :** `backend/app/Http/Controllers/Compte/ConnexionParentController.php` (lignes 55-114).
 
-**Correction prévue :** compter les échecs par couple (compte, adresse IP), au lieu de bloquer le compte pour tout
-le monde. Garder un plafond discret par jour, qui renvoie le même message que « numéro ou code incorrect ».
-Elle n'a pas été faite pendant cette session (manque de temps). C'est la première chose à faire au prochain passage.
+**Correction (même session, après le bilan) :** `ConnexionParentController.php`.
+- Les codes faux sont comptés par **numéro + appareil** (adresse IP), et non plus par compte pour tout le monde.
+  L'attaquant ne bloque que lui-même : le vrai parent entre toujours depuis son téléphone.
+- Un numéro **inconnu** est compté et bloqué exactement comme le numéro d'un parent, avec le même message
+  (« Trop d'essais avec ce numéro sur cet appareil ») : on ne peut plus deviner qui est parent.
+- Plafond discret de **50 codes faux par jour et par compte**, tous appareils confondus : au-delà, même le bon code
+  reçoit « Numéro ou code incorrect ». Deviner un code de 6 chiffres en changeant d'appareil devient impossible.
+- Le compte n'est plus bloqué en base, et les sessions du parent ne sont plus fermées par un inconnu.
+
+**Preuve :** 3 nouveaux tests dans `backend/tests/Feature/Compte/ConnexionParentTest.php`
+(l'inconnu ne bloque que son appareil ; même message pour un numéro inconnu ; plafond de 50 par jour),
+plus l'ancien test de blocage et l'attaque 5c de l'étape 3, qui passent toujours. Suite complète : 932/932.
 
 ## Faille 1.3 — `trustProxies` pas réglé (MOYENNE, à la mise en ligne)
 

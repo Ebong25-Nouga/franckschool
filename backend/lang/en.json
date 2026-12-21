@@ -371,6 +371,7 @@
     "Tranche": "Installment",
     "Transaction :transaction. Ce reçu est enregistré par FRANCK SCHOOL ; il ne peut pas être modifié.": "Transaction :transaction. This receipt is recorded by FRANCK SCHOOL; it cannot be changed.",
     "Trop d'essais : vous êtes déconnecté. Reconnectez-vous.": "Too many attempts: you are signed out. Sign in again.",
+    "Trop d'essais avec ce numéro sur cet appareil. Réessayez dans :valeur minute(s).": "Too many attempts with this number on this device. Try again in :valeur minute(s).",
     "Trop d'essais depuis cet appareil. Réessayez dans :valeur minute(s).": "Too many attempts from this device. Try again in :valeur minute(s).",
     "Trop d'essais. Réessayez dans :valeur minute(s).": "Too many attempts. Try again in :valeur minute(s).",
     "Trop de codes demandés pour ce compte. Réessayez dans :max minute(s).": "Too many codes requested for this account. Try again in :max minute(s).",

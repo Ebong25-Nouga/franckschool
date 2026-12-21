@@ -157,7 +157,54 @@ it('un ancien compte sans copie du code demande « Nouveau code »', function ()
         ->assertJsonPath('errors.code.0', 'Code pas encore visible : cliquez sur « Nouveau code » pour en donner un.');
 });
 
-it('bloque le compte 30 minutes après 5 codes faux, même avec le bon code ensuite', function () {
+it('lot 11 : un inconnu qui tape 5 faux codes ne bloque que son appareil, le parent entre depuis le sien', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    $faux = $code === '000000' ? '111111' : '000000';
+
+    foreach (range(1, 5) as $i) {
+        test()->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+        parentEntre('677000001', $faux);
+    }
+    test()->withServerVariables(['REMOTE_ADDR' => '203.0.113.7']);
+    parentEntre('677000001', $code)->assertStatus(429);
+
+    test()->withServerVariables(['REMOTE_ADDR' => '198.51.100.20']);
+    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.espace', 'parent');
+});
+
+it('lot 11 : un numéro inconnu est bloqué avec le même message qu\'un numéro de parent', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    $faux = $code === '000000' ? '111111' : '000000';
+
+    $reponses = [];
+    foreach (['677000001', '655999888'] as $numero) {
+        foreach (range(1, 4) as $i) {
+            parentEntre($numero, $faux)->assertUnprocessable()->assertJsonPath('errors.code.0', 'Numéro ou code incorrect.');
+        }
+        $reponses[] = parentEntre($numero, $faux)->assertStatus(429)->json('errors.code.0');
+    }
+
+    expect($reponses[0])->toBe($reponses[1])->toContain('Trop d\'essais avec ce numéro');
+});
+
+it('lot 11 : après 50 codes faux en un jour, tous appareils confondus, même le bon code est refusé sans le dire', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    $faux = $code === '000000' ? '111111' : '000000';
+
+    foreach (range(1, 50) as $i) {
+        test()->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.intdiv($i, 4)]);
+        parentEntre('677000001', $faux);
+    }
+
+    test()->withServerVariables(['REMOTE_ADDR' => '198.51.100.30']);
+    parentEntre('677000001', $code)->assertUnprocessable()->assertJsonPath('errors.code.0', 'Numéro ou code incorrect.');
+
+    $this->travel(25)->hours();
+    test()->withServerVariables(['REMOTE_ADDR' => '198.51.100.31']);
+    parentEntre('677000001', $code)->assertOk();
+});
+
+it('bloque ce numéro sur cet appareil 30 minutes après 5 codes faux, même avec le bon code ensuite', function () {
     $code = donnerAcces($this->tuteurLuc)->json('data.code');
     $faux = $code === '000000' ? '111111' : '000000';
 
