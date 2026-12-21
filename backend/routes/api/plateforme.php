@@ -55,10 +55,10 @@ Route::get('etablissements', [EtablissementsController::class, 'lister']);
 Route::post('etablissements', [EtablissementsController::class, 'creer'])->middleware('throttle:30,1');
 Route::get('etablissements/{etablissement}', [EtablissementsController::class, 'voir'])->whereNumber('etablissement');
 Route::put('etablissements/{etablissement}', [EtablissementsController::class, 'modifier'])->whereNumber('etablissement')->middleware('throttle:30,1');
-Route::post('etablissements/{etablissement}/suspendre', [EtablissementsController::class, 'suspendre'])->whereNumber('etablissement')->middleware('throttle:30,1');
-Route::post('etablissements/{etablissement}/reactiver', [EtablissementsController::class, 'reactiver'])->whereNumber('etablissement')->middleware('throttle:30,1');
-// Lot 7c : archive .zip de l'école (Excel + copie complète). Lourde : 3 par minute.
-Route::get('etablissements/{etablissement}/archive', [EtablissementsController::class, 'archive'])->whereNumber('etablissement')->middleware('throttle:3,1,archive');
+Route::post('etablissements/{etablissement}/suspendre', [EtablissementsController::class, 'suspendre'])->whereNumber('etablissement')->middleware(['throttle:30,1', 'mdp.confirme']);
+Route::post('etablissements/{etablissement}/reactiver', [EtablissementsController::class, 'reactiver'])->whereNumber('etablissement')->middleware(['throttle:30,1', 'mdp.confirme']);
+// Lot 7c : archive .zip de l'école (Excel + copie complète). Lourde : 3 par minute, mot de passe redemandé.
+Route::get('etablissements/{etablissement}/archive', [EtablissementsController::class, 'archive'])->whereNumber('etablissement')->middleware(['throttle:3,1,archive', 'mdp.confirme']);
 Route::post('etablissements/{etablissement}/administrateurs', [EtablissementsController::class, 'inviter'])->whereNumber('etablissement')->middleware('throttle:30,1');
 Route::get('administrateurs', [EtablissementsController::class, 'administrateurs']);
 Route::post('administrateurs/{utilisateur}/lien', [EtablissementsController::class, 'renvoyerLien'])->whereNumber('utilisateur')->middleware('throttle:30,1');

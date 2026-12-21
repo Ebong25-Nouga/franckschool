@@ -255,6 +255,7 @@ it('suspend une école : tout le monde est bloqué avec un message clair ; la r�
 
     nouvelleDemande();
     Sanctum::actingAs($this->super);
+    confirmerMotDePasse();
     $this->postJson(URL_ECOLES."/{$id}/suspendre", ['motif' => 'abc'])->assertUnprocessable();
     $this->postJson(URL_ECOLES."/{$id}/suspendre", ['motif' => 'Retard de paiement'])->assertOk()->assertJsonPath('data.statut', 'suspendu');
     $this->postJson(URL_ECOLES."/{$id}/suspendre", ['motif' => 'Retard de paiement'])->assertUnprocessable();
@@ -264,6 +265,7 @@ it('suspend une école : tout le monde est bloqué avec un message clair ; la r�
 
     nouvelleDemande();
     Sanctum::actingAs($this->super);
+    confirmerMotDePasse();
     $this->postJson(URL_ECOLES."/{$id}/reactiver", ['motif' => 'Paiement reçu'])->assertOk()->assertJsonPath('data.statut', 'actif');
     connexionAEcole($slug, 'paul.kamga@lareussite.cm')->assertOk();
 
@@ -289,6 +291,7 @@ it('une personne déjà connectée est coupée de toutes les pages de l\'école 
 
     nouvelleDemande();
     Sanctum::actingAs($this->super);
+    confirmerMotDePasse();
     $this->postJson(URL_ECOLES."/{$id}/suspendre", ['motif' => 'Retard de paiement'])->assertOk();
 
     nouvelleDemande();
@@ -297,6 +300,7 @@ it('une personne déjà connectée est coupée de toutes les pages de l\'école 
 
     nouvelleDemande();
     Sanctum::actingAs($this->super);
+    confirmerMotDePasse();
     $this->postJson(URL_ECOLES."/{$id}/reactiver", ['motif' => 'Paiement reçu'])->assertOk();
 
     nouvelleDemande();
@@ -314,6 +318,48 @@ it('liste les écoles avec leur abonnement et leurs administrateurs, sans aucun 
         ->assertJsonPath('data.0.administrateurs.0.nom', 'Kamga')
         ->assertJsonMissingPath('data.0.lien_activation')
         ->assertJsonMissingPath('data.0.administrateurs.0.lien_activation');
+});
+
+// ─── Corrections de fin (B67, B72) ─────────────────────────────────────────
+
+it('suspendre, réactiver et télécharger l\'archive demandent le mot de passe retapé', function () {
+    [$reponse] = ouvrirEcole();
+    $id = $reponse->json('data.id');
+    Sanctum::actingAs($this->super);
+
+    $this->postJson(URL_ECOLES."/{$id}/suspendre", ['motif' => 'Retard de paiement'])->assertStatus(423);
+    $this->postJson(URL_ECOLES."/{$id}/reactiver", ['motif' => 'Paiement reçu'])->assertStatus(423);
+    $this->getJson(URL_ECOLES."/{$id}/archive")->assertStatus(423);
+    expect(Etablissement::findOrFail($id)->statut)->toBe('actif');
+});
+
+it('deux ouvertures au même moment : la seconde réessaie au lieu d\'une erreur 500', function () {
+    $deja = false;
+    // Une autre ouverture prend le même code ETB juste avant l'enregistrement.
+    Etablissement::creating(function (Etablissement $e) use (&$deja) {
+        if ($deja || ! str_starts_with((string) $e->code, 'ETB-')) {
+            return;
+        }
+        $deja = true;
+        Etablissement::factory()->create(['code' => $e->code]);
+    });
+
+    [$reponse] = ouvrirEcole();
+
+    expect($deja)->toBeTrue()
+        ->and($reponse->json('data.code'))->toStartWith('ETB-');
+});
+
+it('modifier une école : rien n\'est gardé si le journal ne peut pas être écrit', function () {
+    [$reponse] = ouvrirEcole();
+    $id = $reponse->json('data.id');
+    JournalActivite::creating(fn () => throw new RuntimeException('Journal en panne'));
+    Sanctum::actingAs($this->super);
+
+    $this->putJson(URL_ECOLES."/{$id}", array_merge(envoiEcole(), ['nom' => 'Collège Nouveau Nom', 'motif' => 'Changement de nom']))
+        ->assertServerError();
+
+    expect(Etablissement::findOrFail($id)->nom)->toBe('Collège La Réussite');
 });
 
 // ─── Numéro WhatsApp des demandes ──────────────────────────────────────────

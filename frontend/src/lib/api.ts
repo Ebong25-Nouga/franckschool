@@ -115,7 +115,13 @@ export const ecole = (chemin: string) => `/${ecoleCourante}${chemin}`;
 
 /** Lit un fichier protégé (reçu, rendu de bulletin) avec la session. */
 export async function lireFichier(chemin: string, quoi = 'Le fichier'): Promise<Blob> {
-  const reponse = await fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf, image/*', 'X-Langue': langue() } });
+  const lire = () => fetch(`${BASE}/api/v1${chemin}`, { credentials: 'include', headers: { Accept: 'application/pdf, image/*', 'X-Langue': langue() } });
+  let reponse = await lire();
+  // Archive d'une école : le mot de passe est redemandé (423), comme pour api().
+  if (reponse.status === 423 && demanderConfirmation) {
+    if (!(await demanderConfirmation())) throw new ErreurApi('Action annulée : votre mot de passe n’a pas été confirmé.', 423);
+    reponse = await lire();
+  }
   if (!reponse.ok) throw new ErreurApi(reponse.status === 404 ? `${quoi} est introuvable.` : `${quoi} n’a pas pu être téléchargé.`, reponse.status);
   return reponse.blob();
 }

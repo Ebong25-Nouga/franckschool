@@ -9,7 +9,7 @@ pied: "FRANCK SCHOOL — Ce qui reste à faire"
 # Ce qui reste à faire
 
 **Où en est le projet (21/12/2026)** : les lots 0 à 11 sont faits et sur GitHub (branche
-`installation-initiale`). 932 tests serveur passent. Les tests de sécurité en local (lot 11)
+`installation-initiale`). 935 tests serveur passent. Les tests de sécurité en local (lot 11)
 n'ont trouvé aucune faille grave. Il reste surtout des **réglages le jour de la mise en ligne**,
 des **décisions** à prendre et quelques **fonctions pour plus tard**.
 
@@ -92,8 +92,18 @@ publier le dossier `dist-demo` sur le vrai site.
 
 ## 2. Petites corrections encore ouvertes
 
+**Faites le 21/12/2026 (B67, B72)** : code `ETB-…` en double (le serveur réessaie), modification d'une
+école tout ou rien, refus de démarrer en ligne sans la vraie adresse `FRONTEND_URL`, mot de passe
+redemandé pour suspendre ou réactiver une école, télécharger son archive et supprimer une fiche élève.
+
 | # | À faire | Fichier de suivi |
 |---|---|---|
+| 1 | Découper la liste des écoles en pages : pas fait exprès. Les écrans Établissements, Abonnements et Statistiques cherchent, filtrent et comptent sur toute la liste ; à faire au-delà d'environ 500 écoles (recherche et compteurs côté serveur) | B67 |
+| 2 | Mot de passe redemandé aussi pour : renvoyer un lien d'administrateur, changer le lien d'une école, valider/refuser/rembourser un paiement, couper tous les paiements en ligne, remboursements des écoles (proposé par la relecture sécurité, à décider) | B72 |
+| 3 | Fermer les autres sessions quand le mot de passe change ; recréer des codes de secours depuis « Mon compte » (vérifier ce qui reste) | B72 |
+| 4 | `react-router-dom` : passer à la version 7 pour les dernières alertes de faible gravité | Lot 11, étape 1 |
+
+---|---|---|
 | 1 | Deux écoles ouvertes à la même seconde peuvent recevoir le même code `ETB-…` : attraper le doublon et réessayer | B67 |
 | 2 | Modifier une école : mettre la mise à jour et le journal dans une seule transaction | B67 |
 | 3 | En production, refuser de démarrer si `FRONTEND_URL` est vide | B67 |

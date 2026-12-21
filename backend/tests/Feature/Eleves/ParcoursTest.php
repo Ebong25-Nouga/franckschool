@@ -275,6 +275,9 @@ it('une fois la décision prise ou l\'élève réinscrit, l\'année précédente
 it('supprime une fiche créée par erreur, avec son motif, une fois le départ enregistré', function () {
     $url = "/api/v1/etoiles/eleves/{$this->luc['eleve']}";
 
+    // Action grave : le mot de passe doit être retapé avant.
+    $this->deleteJson($url, ['motif' => 'Doublon'])->assertStatus(423)->assertJsonPath('confirmation_requise', true);
+    confirmerMotDePasse();
     $this->deleteJson($url, ['motif' => 'Doublon'])->assertConflict()->assertExactJson([
         'message' => 'NGONO Luc est inscrit(e) en 6e A pour 2025-2026 : enregistrez d\'abord son départ, puis supprimez la fiche.',
     ]);

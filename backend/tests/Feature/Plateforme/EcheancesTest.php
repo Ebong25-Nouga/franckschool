@@ -127,6 +127,7 @@ it('une école suspendue reste suspendue à la fin ; réactivée, elle reste blo
         ->and($this->ecole->fresh()->statut)->toBe('suspendu');
 
     Sanctum::actingAs(Utilisateur::factory()->superAdmin()->create()->fresh());
+    confirmerMotDePasse();
     $this->postJson("/api/v1/plateforme/etablissements/{$this->ecole->id}/reactiver", ['motif' => 'Paiement promis'])
         ->assertOk()->assertJsonPath('data.statut', 'expire');
 });
@@ -165,6 +166,7 @@ it('archive .zip : un Excel et une copie par sujet, sans mot de passe, sans form
     $this->admin->update(['prenom' => '=SOMME(A1:A9)']);
     $super = Utilisateur::factory()->superAdmin()->create()->fresh();
     Sanctum::actingAs($super);
+    confirmerMotDePasse();
 
     $reponse = $this->get("/api/v1/plateforme/etablissements/{$this->ecole->id}/archive")->assertOk();
     $chemin = $reponse->baseResponse->getFile()->getPathname();

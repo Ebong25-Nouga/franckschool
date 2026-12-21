@@ -14,6 +14,7 @@ use App\Domaines\Plateforme\Modeles\PlanAbonnement;
 use App\Domaines\Plateforme\Tarifs;
 use App\Socle\Ecole\EcoleCourante;
 use App\Socle\Temps\HeureLocale;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,9 @@ use Illuminate\Support\Str;
  */
 class OuvrirEcole
 {
+    /** Ouvertures au même instant : nombre d'essais au plus (même code ETB, ou blocage MySQL). */
+    private const ESSAIS = 3;
+
     public function __construct(
         private CreerEtablissement $creer,
         private AjouterMembre $ajouterMembre,
@@ -43,6 +47,21 @@ class OuvrirEcole
      * @return array{etablissement: Etablissement, abonnement: ?Abonnement, administrateur: Utilisateur, jeton: string}
      */
     public function executer(array $ecole, PlanAbonnement $plan, array $admin, Utilisateur $auteur, bool $avecEssai = true): array
+    {
+        // Deux ouvertures au même instant peuvent viser le même code ETB : on réessaie (3 fois au plus).
+        for ($essai = 1; ; $essai++) {
+            try {
+                return $this->ouvrir($ecole, $plan, $admin, $auteur, $avecEssai);
+            } catch (UniqueConstraintViolationException $e) {
+                if ($essai >= self::ESSAIS || ! str_contains($e->getMessage(), 'etablissements_code_unique')) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    /** @return array{etablissement: Etablissement, abonnement: ?Abonnement, administrateur: Utilisateur, jeton: string} */
+    private function ouvrir(array $ecole, PlanAbonnement $plan, array $admin, Utilisateur $auteur, bool $avecEssai): array
     {
         return DB::transaction(function () use ($ecole, $plan, $admin, $auteur, $avecEssai) {
             $etablissement = $this->creer->executer($ecole + ['code' => $this->codeLibre(), 'statut' => 'actif']);
@@ -61,7 +80,7 @@ class OuvrirEcole
                 ['apres' => ['formule' => $plan->nom, 'fin_essai' => $abonnement?->date_fin->toDateString(), 'administrateur' => $compte->id]]);
 
             return ['etablissement' => $etablissement, 'abonnement' => $abonnement, 'administrateur' => $compte, 'jeton' => $jeton];
-        });
+        }, self::ESSAIS);
     }
 
     /**

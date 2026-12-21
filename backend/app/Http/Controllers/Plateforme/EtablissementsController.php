@@ -114,16 +114,19 @@ class EtablissementsController extends Controller
         ], $this->messages());
 
         $auteur = $this->utilisateur($request);
-        $avant = $etablissement->only(['nom', 'ville', 'region', 'adresse', 'telephone', 'email']);
-        $etablissement->update(collect($donnees)->except('motif')->all());
-        $apres = $etablissement->only(array_keys($avant));
+        // Tout ou rien : la modification n'est gardée que si le journal l'a notée.
+        DB::transaction(function () use ($etablissement, $donnees, $auteur) {
+            $avant = $etablissement->only(['nom', 'ville', 'region', 'adresse', 'telephone', 'email']);
+            $etablissement->update(collect($donnees)->except('motif')->all());
+            $apres = $etablissement->only(array_keys($avant));
 
-        $changes = collect($apres)->filter(fn ($v, $cle) => $avant[$cle] !== $v);
-        if ($changes->isNotEmpty()) {
-            $this->journal->ecrire($auteur, 'modification', 'Établissements', 'etablissement', $etablissement->id,
-                "École {$etablissement->nom} modifiée (motif : {$donnees['motif']}) : ".$changes->map(fn ($v, $cle) => "{$cle} : ".($avant[$cle] ?? 'vide')." → {$v}")->implode(' ; '),
-                ['avant' => $avant, 'apres' => $apres, 'motif' => $donnees['motif']]);
-        }
+            $changes = collect($apres)->filter(fn ($v, $cle) => $avant[$cle] !== $v);
+            if ($changes->isNotEmpty()) {
+                $this->journal->ecrire($auteur, 'modification', 'Établissements', 'etablissement', $etablissement->id,
+                    "École {$etablissement->nom} modifiée (motif : {$donnees['motif']}) : ".$changes->map(fn ($v, $cle) => "{$cle} : ".($avant[$cle] ?? 'vide')." → {$v}")->implode(' ; '),
+                    ['avant' => $avant, 'apres' => $apres, 'motif' => $donnees['motif']]);
+            }
+        });
 
         return response()->json(['data' => $this->presenter(collect([$etablissement]))[0]]);
     }

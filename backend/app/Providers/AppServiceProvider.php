@@ -67,6 +67,7 @@ use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -147,8 +148,22 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(LecteurBulletin::class, LecteurTesseract::class);
     }
 
+    /**
+     * En ligne, FRONTEND_URL doit être l'adresse publique du site : oubliée, elle vaut
+     * « localhost » et les liens d'activation, les e-mails et les cookies seraient faux.
+     */
+    public static function exigerAdresseDuSite(bool $enLigne, ?string $adresse): void
+    {
+        $hote = strtolower((string) parse_url((string) $adresse, PHP_URL_HOST));
+        if ($enLigne && ($hote === '' || in_array($hote, ['localhost', '127.0.0.1', '0.0.0.0', '[::1]'], true) || str_ends_with($hote, '.localhost'))) {
+            throw new RuntimeException('FRONTEND_URL manque dans .env : mettez l\'adresse publique du site (ex. https://franckschool.cm).');
+        }
+    }
+
     public function boot(): void
     {
+        self::exigerAdresseDuSite($this->app->isProduction(), config('app.frontend_url'));
+
         // En développement : erreur si un champ non autorisé est rempli en masse,
         // ou si une relation est chargée ligne par ligne sans le savoir.
         Model::shouldBeStrict(! $this->app->isProduction());

@@ -224,7 +224,7 @@ Route::middleware('droit:eleves')->group(function () {
     Route::get('eleves/{eleve}', [ElevesController::class, 'afficher']);
     Route::put('eleves/{eleve}', [ElevesController::class, 'modifier']);
     // Lot 11 (faille 1.4) : le droit « supprimer » coché par le directeur est enfin contrôlé.
-    Route::delete('eleves/{eleve}', [ElevesController::class, 'supprimer'])->middleware('droit:supprimer');
+    Route::delete('eleves/{eleve}', [ElevesController::class, 'supprimer'])->middleware(['droit:supprimer', 'mdp.confirme']);
     Route::post('eleves/{eleve}/tuteurs', [ElevesController::class, 'lierTuteur']);
     Route::put('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'modifierLien']);
     Route::delete('eleves/{eleve}/tuteurs/{tuteur}', [ElevesController::class, 'retirerTuteur']);
