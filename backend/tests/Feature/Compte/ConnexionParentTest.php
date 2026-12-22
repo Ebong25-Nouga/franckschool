@@ -231,7 +231,9 @@ it('bloque le numéro sur tous les téléphones après 5 autres codes faux, jusq
     $this->travel(40)->days();
     parentEntre('677000001', $code)->assertStatus(429);
 
-    $nouveau = donnerAcces($this->tuteurLuc)->assertOk()->json('data.code');
+    $this->connecter($this->admin);
+    $this->getJson("/api/v1/etoiles/tuteurs/{$this->tuteurLuc}")->assertOk()->assertJsonPath('data.acces', ['etat' => 'bloque', 'code_visible' => false]);
+    $nouveau = donnerAcces($this->tuteurLuc)->assertOk()->assertJsonPath('data.tuteur.acces.etat', 'actif')->json('data.code');
     parentEntre('677000001', $nouveau)->assertOk()->assertJsonPath('data.espace', 'parent');
 });
 

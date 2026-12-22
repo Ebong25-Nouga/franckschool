@@ -88,7 +88,9 @@ class ConnexionParentController extends ConnexionController
         if (RateLimiter::hit($cleIp, self::DUREE_BLOCAGE_IP) > self::ESSAIS_PAR_IP) {
             throw self::attendreTous($cleIp);
         }
-        $essaisEnTout = RateLimiter::hit($cleTotal, self::DUREE_SUIVI_PARENT);
+        // Pas RateLimiter::hit ici : au tout début, des demandes envoyées en même temps lui font oublier des essais.
+        Cache::add($cleTotal, 0, self::DUREE_SUIVI_PARENT);
+        $essaisEnTout = (int) Cache::increment($cleTotal);
         if ($essaisEnTout > self::ESSAIS_AVANT_BLOCAGE) {
             throw self::numeroBloque();
         }
@@ -112,7 +114,7 @@ class ConnexionParentController extends ConnexionController
         // Un bon code ne compte pas dans les erreurs du Wi-Fi.
         RateLimiter::decrement($cleIp, self::DUREE_BLOCAGE_IP);
         RateLimiter::clear($cleNumero);
-        RateLimiter::clear($cleTotal);
+        Cache::forget($cleTotal);
         $this->verifierCompte($compte);
 
         if ($compte->code_provisoire_expire_le?->isPast()) {

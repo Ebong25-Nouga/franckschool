@@ -14,7 +14,7 @@ import { t } from '@/lib/langue';
  * numéro et le code 482913. Si elle l'oublie, « Voir le code » le remontre (mot de
  * passe de la secrétaire redemandé, chaque affichage écrit au journal).
  */
-type Etat = 'aucun' | 'code_expire' | 'actif' | 'personnel';
+type Etat = 'aucun' | 'bloque' | 'code_expire' | 'actif' | 'personnel';
 interface TuteurServeur {
   id: number;
   nom: string;
@@ -28,6 +28,7 @@ interface AccesDonne { code: string; telephone: string; tuteur: TuteurServeur; n
 
 const ETATS: Record<Etat, { label: string; tone: 'valide' | 'stylo' | 'neutre' | 'feutre' }> = {
   aucun: { label: 'Pas encore d’accès', tone: 'neutre' },
+  bloque: { label: 'Bloqué : donner un nouveau code', tone: 'stylo' },
   code_expire: { label: 'Ancien code expiré', tone: 'stylo' },
   actif: { label: 'Code remis', tone: 'valide' },
   personnel: { label: 'Compte du personnel', tone: 'neutre' },

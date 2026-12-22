@@ -428,7 +428,9 @@ Si quelqu'un d'autre a pu voir le code, ou si la fiche dit « Code pas encore
 visible » (ancien compte), elle clique sur **« Nouveau code »** : l'ancien ne
 marche plus et les téléphones du parent sont déconnectés.
 
-Après 5 codes faux, le compte du parent est bloqué 30 minutes.
+Après 5 codes faux, le parent attend 15 minutes. Après 10 codes faux en 24 h, son
+compte est bloqué sur tous les téléphones : la secrétaire voit « Bloqué : donner un
+nouveau code » et clique sur **« Nouveau code »**.
 
 > **Attention :** si quelqu'un vole **à la fois** la base de données **et** le
 > fichier `.env`, il peut lire les codes des parents. Dans ce cas, changez

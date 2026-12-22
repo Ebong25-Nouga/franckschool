@@ -11,7 +11,8 @@ import { t } from '@/lib/langue';
  * Page de connexion d'une école, mode serveur (lots 9b et 9c, décisions 102, 103 et 106).
  * franckschool.cm/etoiles-k7m :
  *  - Parent : son téléphone + le code de 6 chiffres donné par le secrétariat (il ne
- *    change pas de lui-même) ; 5 codes faux bloquent le compte 30 minutes.
+ *    change pas de lui-même) ; 5 codes faux : 15 minutes d'attente ; 10 en 24 h :
+ *    compte bloqué jusqu'au « Nouveau code » (décision 115).
  *  - Personnel : e-mail + mot de passe ; après des essais faux, un code part par e-mail.
  */
 type Qui = 'parent' | 'personnel';

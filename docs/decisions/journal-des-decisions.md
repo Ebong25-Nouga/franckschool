@@ -158,7 +158,7 @@ Le propriétaire a choisi **Google Gemini** (Google AI Studio) à la place de De
 
 - **Pourquoi :** une école entière, ou beaucoup de clients d'un même opérateur, partagent une seule adresse internet. Avec 20 connexions par minute et 30 erreurs par quart d'heure, des parents avec le bon code étaient refusés.
 - **Bon code :** jusqu'à 300 connexions par minute depuis la même adresse internet.
-- **Parent :** 5 codes faux → 15 minutes d'attente (avant : 30). Au 10e code faux en 24 h, tous appareils confondus, le numéro est bloqué partout, même avec le bon code. La secrétaire le rouvre avec « Nouveau code » : le compte, les enfants et les reçus restent. Un bon code avant le blocage remet le compte des erreurs à zéro.
+- **Parent :** 5 codes faux → 15 minutes d'attente (avant : 30). Au 10e code faux en 24 h (compteur exact, même pour des demandes envoyées en même temps), tous appareils confondus, le numéro est bloqué partout, même avec le bon code. La secrétaire le rouvre avec « Nouveau code » : le compte, les enfants et les reçus restent. Un bon code avant le blocage remet le compte des erreurs à zéro.
 - **Parent déjà connecté :** il le reste si un inconnu fait bloquer son numéro.
 - **Numéro inconnu :** même traitement et même message, pour ne pas révéler qui est parent.
 - **Personnel :** inchangé (5 essais, 15 minutes, puis code par e-mail), sauf les limites du Wi-Fi.

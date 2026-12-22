@@ -1035,6 +1035,7 @@ const en: Record<string, string> = {
   "Allumé depuis": "Running since",
   "Ancien": "Former",
   "Ancien code expiré": "Old code expired",
+  "Bloqué : donner un nouveau code": "Blocked: give a new code",
   "Ancienne élève": "Former student",
   "Anciens": "Former",
   "Anciens et redoublants": "Former and repeating students",

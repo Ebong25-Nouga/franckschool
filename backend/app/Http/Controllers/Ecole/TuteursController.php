@@ -218,8 +218,8 @@ class TuteursController extends Controller
     }
 
     /**
-     * État de l'accès à l'espace parent : aucun, actif (a un code), code_expire (ancien code
-     * provisoire de 7 jours passé), personnel (entre avec son e-mail). « code_visible » dit si
+     * État de l'accès à l'espace parent : aucun, actif (a un code), bloque (10 codes faux,
+     * décision 115), code_expire (ancien code provisoire de 7 jours passé), personnel (entre avec son e-mail). « code_visible » dit si
      * « Voir le code » peut le montrer (sinon : « Nouveau code »).
      *
      * @return array{etat: string, code_visible: bool}
@@ -233,7 +233,8 @@ class TuteursController extends Controller
 
         $expire = $compte->code_provisoire_expire_le;
         $etat = match (true) {
-            $expire !== null && $expire->isPast() => 'code_expire',
+            // « Donner l'accès » garde une copie du code et n'y met pas de date : seul un blocage en ajoute une.
+            $expire !== null && $expire->isPast() => $compte->code_parent_chiffre !== null ? 'bloque' : 'code_expire',
             $compte->code_parent_chiffre !== null, $expire !== null, $compte->mot_de_passe_change_le !== null => 'actif',
             $compte->email !== null => 'personnel',
             default => 'aucun',
