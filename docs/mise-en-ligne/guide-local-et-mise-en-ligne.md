@@ -324,10 +324,13 @@ Ouvrez le `.env` (`nano .env`) et changez ces lignes :
 | `MAIL_MAILER` | `smtp` | Les e-mails partent vraiment |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | donnés par votre fournisseur d'e-mails | |
 | `FRANCKSCHOOL_ADRESSE_ADMIN` | votre adresse secrète | Entrée du Super Admin |
+| `GEMINI_API_KEY` | votre clé Gemini (vide = assistant IA éteint) | Assistant IA des secrétaires |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | remplies par `php artisan webpush:vapid` | Notifications sur le téléphone |
 
-**Les clés Nelsius et Gemini ne vont pas dans le `.env`** : elles se collent dans les
-Paramètres du logiciel et sont gardées chiffrées dans la base.
+**Les clés Nelsius ne vont pas dans le `.env`** : elles se collent dans les Paramètres du
+logiciel et sont gardées chiffrées dans la base.
+
+Le jour venu, le papier `heberger-pas-a-pas.md` reprend tout dans l'ordre, case par case.
 
 **Gardez une copie du `.env` ailleurs (clé USB, coffre).** Si `APP_KEY` est perdue, les clés
 chiffrées ne peuvent plus être lues.
@@ -541,7 +544,7 @@ fait reprendre la file d'attente avec le nouveau code ; `up` rouvre le site.
 - [ ] File d'attente (B10) et cron (B11) allumés.
 - [ ] Retirer les « Comptes de test » de l'écran de connexion (B11 de `a-faire-backend.md`).
 - [ ] Nelsius : clés `sk_live_` à la place des `sk_test_` (dans les Paramètres du logiciel).
-- [ ] Gemini : passer en version payante.
+- [ ] Gemini : version payante, clé dans le `.env`, essai avec une fiche aux noms inventés.
 - [ ] Sauvegardes automatiques (B13) testées : restaurer une fois une sauvegarde sur une copie.
 - [ ] Tests de sécurité en ligne : `docs/securite/plan-tests-securite.md` (sans surcharger le site).
 

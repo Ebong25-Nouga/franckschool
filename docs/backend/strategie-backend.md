@@ -48,7 +48,7 @@ flowchart LR
     D[("MySQL 8<br/>une base, toutes les écoles")]
     P["Disque privé<br/>photos, reçus, bulletins"]
   end
-  X["Services extérieurs<br/>SMS, e-mail, MTN MoMo,<br/>Orange Money, DeepSeek"]
+  X["Services extérieurs<br/>SMS, e-mail, MTN MoMo,<br/>Orange Money, Gemini"]
   R -- "cookie de session<br/>(Sanctum)" --> A
   A --> D
   A --> P

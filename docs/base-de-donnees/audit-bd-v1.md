@@ -1010,9 +1010,9 @@ Les revenus ne sont **pas stockés** : ils se calculent à partir des paiements 
 
 ## 4.10 Intelligence artificielle — *ajoutée en v1.4* (décisions 044, 046 et 048)
 
-Une seule IA pour toutes les écoles (DeepSeek), utilisée par les secrétaires et le Super Admin. Le modèle, l'interrupteur général et le seuil d'alerte du crédit sont dans `configurations_plateforme` (rubrique `ia`) ; la clé est dans `integrations` (code `ia`).
+Une seule IA pour toutes les écoles (**Google Gemini**, décision 112), utilisée par les secrétaires. L'interrupteur général est dans `configurations_plateforme` ; la clé est dans le `.env` du serveur, pas dans la base. Tables créées par la migration `2027_01_11_000001_create_ia`.
 
-### ia_acces — **ajoutée** (v1.4)
+### ia_acces — **créée** (décision 112)
 
 Droits de chaque école sur l'IA (une ligne par école).
 
@@ -1022,28 +1022,26 @@ Droits de chaque école sur l'IA (une ligne par école).
 | actif | BOOLEAN | |
 | quota | SMALLINT | 15 par défaut |
 | periode | VARCHAR(8) | `jour` ou `semaine` |
-| essai_jusquau | DATE N | Essai gratuit (offres 1 et 2), un seul par école |
-| seuil_alerte_fcfa, seuil_ralentissement_fcfa | INT | Coût du mois : 1 500 et 2 500 FCFA par défaut |
-| motif | VARCHAR(255) N | Motif du dernier changement |
-| modifie_par, updated_at | BIGINT FK N, DATETIME | |
+| modifie_par | BIGINT FK N | Super Admin qui a réglé l'école |
+| created_at, updated_at | DATETIME | |
 
-### ia_demandes — **ajoutée** (v1.4)
+### ia_demandes — **créée** (décision 112)
 
-Chaque demande **confirmée** (une demande annulée n'est pas enregistrée et n'est pas décomptée).
+Chaque demande **confirmée** (une demande annulée n'est pas enregistrée).
 
 | Colonne | Type | Note |
 |---|---|---|
-| etablissement_id | BIGINT FK N | `NULL` = demande du Super Admin (hors quota) |
-| utilisateur_id | BIGINT FK | Secrétaire ou Super Admin |
-| modele | VARCHAR(40) | Modèle léger ou Pro |
-| action | VARCHAR(80) | Ce que l'IA a fait (résumé, sans données personnelles) |
-| statut | VARCHAR(12) | `reussie`, `echouee` (une demande échouée n'est pas décomptée) |
-| jetons_entree, jetons_sortie | INT | |
-| cout_fcfa | DECIMAL(10,2) | |
-| duree_ms | INT | Temps de réponse, pour les alertes de lenteur |
-| created_at | DATETIME | |
+| etablissement_id | BIGINT FK | |
+| utilisateur_id | BIGINT FK | La secrétaire |
+| genre | VARCHAR | `question` ou `fiche` |
+| statut | VARCHAR | `en_cours`, `reussie`, `echouee` (une demande ratée n'est pas comptée) |
+| modele | VARCHAR | Modèle Gemini utilisé |
+| jetons_entree, jetons_sortie | INT | 0 par défaut ; pour suivre la dépense |
+| validee_le | DATETIME N | Fiche : moment où la secrétaire a enregistré |
+| eleves_enregistres | SMALLINT N | Fiche : nombre d'élèves inscrits |
+| created_at, updated_at | DATETIME | |
 
-Index `(etablissement_id, created_at)` pour le quota du jour ou de la semaine et le coût du mois. Les noms des élèves et des parents sont remplacés par des codes **avant** l'envoi à DeepSeek ; ils ne sont jamais stockés ici.
+Ni la question, ni la réponse, ni la photo ne sont stockées. Les noms des élèves et des parents sont remplacés par des codes **avant** l'envoi d'une question ; la photo d'une fiche, elle, montre les noms à Google.
 
 ## 4.11 Sauvegardes — *ajoutée en v1.5*
 

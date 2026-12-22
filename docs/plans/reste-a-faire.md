@@ -2,21 +2,23 @@
 title: "FRANCK SCHOOL"
 subtitle: "Ce qui reste à faire"
 couverture: "Avant la mise en ligne, décisions à prendre, fonctions pour plus tard"
-date: "21/12/2026"
+date: "22/12/2026"
 pied: "FRANCK SCHOOL — Ce qui reste à faire"
 ---
 
 # Ce qui reste à faire
 
-**Où en est le projet (21/12/2026)** : les lots 0 à 11 sont faits et sur GitHub (branche
-`installation-initiale`). 935 tests serveur passent. Les tests de sécurité en local (lot 11)
-n'ont trouvé aucune faille grave. Il reste surtout des **réglages le jour de la mise en ligne**,
+**Où en est le projet (22/12/2026)** : les lots 0 à 11 et l'**assistant IA** sont faits et sur GitHub (branche
+`installation-initiale`). 985 tests serveur passent. Les tests de sécurité en local (lot 11)
+n'ont trouvé aucune faille grave. L'assistant IA a été essayé avec un **faux** Gemini : il est prêt,
+mais il faut encore l'essayer avec la **vraie clé**. Il reste surtout des **réglages le jour de la mise en ligne**,
 des **décisions** à prendre et quelques **fonctions pour plus tard**.
 
 Ce document résume trois fichiers plus détaillés :
 `docs/backend/a-faire-backend.md`, `docs/decisions/points-ouverts.md` et
 `docs/securite/lot11/etape-4-bilan.md`. Le guide pas à pas de la mise en ligne est
-`docs/mise-en-ligne/guide-local-et-mise-en-ligne.md`.
+`docs/mise-en-ligne/guide-local-et-mise-en-ligne.md` ; le papier à suivre le jour même est
+`docs/mise-en-ligne/heberger-pas-a-pas.md`.
 
 ## Les comptes de test de l'écran de connexion
 
@@ -53,11 +55,12 @@ publier le dossier `dist-demo` sur le vrai site.
 | `SESSION_SECURE_COOKIE` | `true` | Cookie de connexion seulement en https (faille 1.6 du lot 11) |
 | `MAIL_…` | les réglages du service d'e-mails | Codes de connexion, mot de passe oublié |
 | `FRANCKSCHOOL_ADRESSE_ADMIN` | l'adresse secrète | Entrée du Super Admin |
+| `GEMINI_API_KEY` | votre clé Gemini | Assistant IA (vide = éteint) |
 | `VAPID_…` | `php artisan webpush:vapid` | Notifications sur le téléphone |
 | `CACHE_STORE` / `QUEUE_CONNECTION` | `redis` | Plus rapide (test de charge) |
 
-**Garder une copie du `.env` hors du serveur.** Sans `APP_KEY`, les clés chiffrées
-(Nelsius, Gemini) ne peuvent plus être lues.
+**Garder une copie du `.env` hors du serveur.** Sans `APP_KEY`, les clés Nelsius
+chiffrées ne peuvent plus être lues.
 
 ### 1.3 Ce qui doit tourner tout le temps
 
@@ -85,7 +88,7 @@ publier le dossier `dist-demo` sur le vrai site.
 |---|---|
 | 1 | Créer le compte Super Admin (`creer-compte-proprietaire.md`) |
 | 2 | Nelsius : remplacer les clés `sk_test_` par les clés `sk_live_` (dans les Paramètres du logiciel, jamais dans le code) |
-| 3 | Gemini : passer en version payante (les données des écoles ne servent pas à entraîner Google) |
+| 3 | Gemini : version payante, clé dans le `.env`, puis **premier essai avec la vraie clé** (une question, une fiche aux noms inventés) |
 | 4 | Donner le droit `frais.gerer` aux administrateurs des écoles créées avant le lot 5 (B56), s'il en existe |
 
 ---
@@ -102,14 +105,6 @@ redemandé pour suspendre ou réactiver une école, télécharger son archive et
 | 2 | Mot de passe redemandé aussi pour : renvoyer un lien d'administrateur, changer le lien d'une école, valider/refuser/rembourser un paiement, couper tous les paiements en ligne, remboursements des écoles (proposé par la relecture sécurité, à décider) | B72 |
 | 3 | Fermer les autres sessions quand le mot de passe change ; recréer des codes de secours depuis « Mon compte » (vérifier ce qui reste) | B72 |
 | 4 | `react-router-dom` : passer à la version 7 pour les dernières alertes de faible gravité | Lot 11, étape 1 |
-
----|---|---|
-| 1 | Deux écoles ouvertes à la même seconde peuvent recevoir le même code `ETB-…` : attraper le doublon et réessayer | B67 |
-| 2 | Modifier une école : mettre la mise à jour et le journal dans une seule transaction | B67 |
-| 3 | En production, refuser de démarrer si `FRONTEND_URL` est vide | B67 |
-| 4 | Découper la liste des écoles en pages (quand il y aura beaucoup d'écoles) | B67 |
-| 5 | Redemander le mot de passe avant une action grave ; fermer les autres sessions quand le mot de passe change ; recréer des codes de secours depuis « Mon compte » | B72 |
-| 6 | `react-router-dom` : passer à la version 7 pour les dernières alertes de faible gravité | Lot 11, étape 1 |
 
 ---
 
@@ -161,6 +156,7 @@ redemandé pour suspendre ou réactiver une école, télécharger son archive et
 | 7 | Écran pour ajouter / cacher une catégorie de dépense | B59 |
 | 8 | Notifications à l'administration : demande de remboursement, écart de caisse | B60, B61 |
 | 9 | Grandir : serveur plus puissant, ou plusieurs serveurs | Test de charge du 21/12/2026 |
+| 10 | Assistant IA : lire d'autres fichiers (Excel, PDF), questions sur les notes, assistant du Super Admin, coût en FCFA | Décision 112 |
 
 ---
 
@@ -171,4 +167,4 @@ redemandé pour suspendre ou réactiver une école, télécharger son archive et
 | 1 | **Lot 12 : le PDF final** qui résume tout le projet | Tout à la fin, sur demande du propriétaire |
 | 2 | Mettre à jour ce document après la mise en ligne | Après l'ouverture |
 
-*Écrit le 21/12/2026 à partir de `a-faire-backend.md`, `points-ouverts.md` et du bilan du lot 11.*
+*Écrit le 21/12/2026, mis à jour le 22/12/2026, à partir de `a-faire-backend.md`, `points-ouverts.md` et du bilan du lot 11.*

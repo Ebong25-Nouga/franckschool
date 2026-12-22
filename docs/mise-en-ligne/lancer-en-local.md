@@ -182,7 +182,7 @@ php artisan key:generate
 
 **Explication :** la commande fabrique une clé au hasard et l'écrit toute seule
 dans le `.env`. La ligne devient par exemple `APP_KEY=base64:Qk3x…`. Cette clé sert
-à **chiffrer** les clés d'API (Nelsius, Gemini) et les informations médicales des
+à **chiffrer** les clés Nelsius et les informations médicales des
 élèves. Lisez absolument la partie 9.
 
 > Cette commande a besoin du dossier `vendor/` : si elle affiche une erreur,
@@ -216,8 +216,8 @@ la deviner. Le guide `creer-compte-proprietaire.md` explique comment la choisir.
 
   **Explication :** la commande fabrique les deux clés et les écrit dans le `.env`.
 
-- **Aucune clé d'API** (Nelsius, Gemini) : elles se collent **dans le logiciel**,
-  pas dans le `.env` (partie 8).
+- **Les clés Nelsius** : elles se collent **dans le logiciel**, pas dans le `.env`
+  (partie 8).
 
 ---
 
@@ -355,26 +355,28 @@ e-mail (lien « Est-ce bien vous ? », code de connexion…) y est écrit.
 
 **But :** brancher les paiements en ligne (Nelsius) et l'assistant IA (Gemini).
 
-Les clés d'API **ne vont pas** dans le `.env`. On les colle dans le logiciel, qui
+Les clés **Nelsius** ne vont pas dans le `.env`. On les colle dans le logiciel, qui
 les garde **chiffrées** dans la base et n'en montre ensuite que les 4 derniers
-caractères.
+caractères. La clé **Gemini**, elle, va dans `backend/.env`, à la ligne
+`GEMINI_API_KEY=` (vide = assistant éteint).
 
 | Clé | Qui la colle | Où |
 |---|---|---|
 | **Vos clés Nelsius** (les écoles vous paient leur abonnement) | Vous (Super Admin) | **Paramètres > Paiement en ligne** |
 | **Clés Nelsius d'une école** (les parents paient la scolarité) | L'administrateur de l'école | **Paramètres > Paiement en ligne** de son espace Direction |
-| **Clé Google Gemini** (assistant IA) | Vous (Super Admin) | Page **IA** (sera construite avec la fin du lot 8) |
+| **Clé Google Gemini** (assistant IA) | Vous (Super Admin) | Fichier `backend/.env`, ligne `GEMINI_API_KEY=`, puis page **Intelligence artificielle** pour allumer |
 
 **Où trouver les clés :**
 
 - **Nelsius** : dans votre espace Nelsius. Une clé qui commence par `sk_test_`
   sert à **essayer** (pas de vrai argent) ; `sk_live_` sert au **vrai argent**.
   Commencez toujours par `sk_test_`.
-- **Gemini** : sur Google AI Studio, menu « Get API key ». La clé commence par
-  `AIza…`.
+- **Gemini** : sur Google AI Studio, menu « Get API key ». Si la photo d'une fiche est
+  refusée car trop lourde, mettez `upload_max_filesize = 20M` et
+  `post_max_size = 20M` dans le `php.ini` de votre ordinateur.
 
-**Explication :** le serveur doit **relire** ces clés pour les envoyer à Nelsius ou
-à Google à chaque paiement ou question. C'est pour ça qu'elles sont **chiffrées**
+**Explication :** le serveur doit **relire** les clés Nelsius pour les envoyer à
+chaque paiement. C'est pour ça qu'elles sont **chiffrées**
 (relisibles avec `APP_KEY`) et non hachées. Pour changer une clé, collez-en une
 nouvelle au même endroit.
 
@@ -385,7 +387,7 @@ nouvelle au même endroit.
 **But :** ne jamais perdre l'accès aux données chiffrées.
 
 `APP_KEY` (dans `backend/.env`) ouvre tout ce qui est **chiffré** : clés Nelsius,
-clé Gemini, informations médicales des élèves, secret de double vérification.
+informations médicales des élèves, secret de double vérification.
 
 Les règles :
 
@@ -471,8 +473,8 @@ cette commande lui fait relire le `.env`.
 - **Gemini** : passez en **version payante** dans Google AI Studio (activer la
   facturation). Avec la version gratuite, Google peut réutiliser les questions
   envoyées pour améliorer ses produits. Les noms des élèves et des parents sont
-  remplacés par des codes avant l'envoi, mais la version payante reste plus sûre
-  pour des données d'écoles.
+  remplacés par des codes dans les questions, mais la photo d'une fiche papier
+  montre les noms : la version payante est donc nécessaire.
 - **Nelsius** : remplacez les clés `sk_test_` par les clés `sk_live_`.
 - **Sauvegardes** : sauvegardez la base chaque jour, et gardez une copie du `.env`.
 - **Tests de sécurité** (lot 11) : voir `docs/securite/plan-tests-securite.md`.
@@ -498,5 +500,5 @@ cette commande lui fait relire le `.env`.
 
 ---
 
-*Guide écrit le 21/12/2026. À mettre à jour quand la page IA (fin du lot 8) et la
-mise en ligne seront faites.*
+*Guide écrit le 21/12/2026. Mis à jour le 22/12/2026 (assistant IA). À revoir
+après la mise en ligne.*

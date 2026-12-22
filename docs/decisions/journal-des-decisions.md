@@ -122,3 +122,17 @@ Les tests de sécurité ont été faits **en local**, sur notre propre site, ave
 ## Décision 111 — Blocage de connexion du personnel par compte (21/12/2026)
 
 Avant (décision 102), 5 mots de passe faux depuis une adresse IP bloquaient toute cette adresse 15 minutes. Or tout le personnel d'une école partage l'adresse IP du Wi-Fi : quelques erreurs de plusieurs personnes empêchaient tout le monde d'entrer. Maintenant : **5 essais faux sur un compte depuis une adresse IP** → ce compte seul attend 15 minutes sur cette adresse ; **30 essais faux tous comptes confondus** → toute l'adresse attend 15 minutes au plus. Sans changement : 20 essais faux par compte depuis plusieurs adresses, alerte et code par e-mail après 5 essais faux, Super Admin bloqué après 5. L'e-mail écrit avec ou sans accents compte pour le même compte. Validé par le propriétaire le 21/12/2026.
+
+## Décision 112 — Assistant IA avec Google Gemini, première version (22/12/2026)
+
+Le propriétaire a choisi **Google Gemini** (Google AI Studio) à la place de DeepSeek (décisions 041, 044, 046 et 048 remplacées sur ce point).
+
+- **Qui :** les secrétaires seulement, dans leur école, avec leurs droits. Pas d'assistant pour le Super Admin dans cette version.
+- **Quoi :** 1) questions sur les restes à payer, les absences non justifiées et l'argent reçu ; 2) écrire ou corriger un texte ; 3) lire la photo d'une **fiche papier** pour préparer l'inscription d'élèves.
+- **L'IA ne décide jamais seule.** Elle n'a aucun moyen d'écrire dans la base. Pour une fiche, elle rend un brouillon ; la secrétaire compare avec le papier, corrige, puis confirme. Ce sont **ses** lignes qui sont enregistrées, avec les règles normales (tout ou rien, une seule fois par fiche), et le journal garde son nom.
+- **Les chiffres viennent de la base**, pas de l'IA : Gemini dit seulement quel tableau montrer.
+- **Vie privée :** dans les questions, les noms, téléphones et e-mails connus sont remplacés par des codes (un nom inconnu du logiciel n'est pas caché : c'est écrit à l'écran). La photo d'une fiche montre les noms à Google : accepté par le propriétaire, avec un avertissement avant chaque envoi. La photo, la question et la réponse ne sont pas gardées dans la base.
+- **Clé :** `GEMINI_API_KEY` dans le `.env` du serveur (choix du propriétaire), jamais dans la base ni à l'écran. Case vide = IA éteinte.
+- **Compteur :** 15 demandes par jour et par école, réglable par le Super Admin (jour ou semaine). Une demande annulée ou ratée n'est pas comptée ; 20 échecs dans la journée arrêtent l'assistant de l'école jusqu'au lendemain.
+- **Pas dans cette version :** essai gratuit, coût en FCFA et alertes de crédit, lecture d'autres fichiers (Excel, bulletins), modifications proposées par l'IA.
+- **Vérifié avec un faux Gemini.** L'essai avec la vraie clé reste à faire.
