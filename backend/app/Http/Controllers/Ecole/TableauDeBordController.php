@@ -216,7 +216,9 @@ class TableauDeBordController extends Controller
     private function activite(): array
     {
         [$debut, $fin] = HeureLocale::bornesJournee(HeureLocale::aujourdhui());
-        $jour = JournalActivite::where('created_at', '>=', $debut)->where('created_at', '<', $fin)->get();
+        // Le journal n'a pas de filtre d'école automatique (la plateforme lit tout) : on le met ici.
+        $jour = JournalActivite::where('etablissement_id', $this->ecole->id())
+            ->where('created_at', '>=', $debut)->where('created_at', '<', $fin)->get();
         $noms = Utilisateur::whereIn('id', $jour->pluck('utilisateur_id')->filter()->unique())->get(['id', 'nom', 'prenom'])
             ->mapWithKeys(fn (Utilisateur $u) => [$u->id => trim($u->prenom.' '.$u->nom)]);
 

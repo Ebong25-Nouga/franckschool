@@ -1,5 +1,8 @@
 <?php
 
+use App\Domaines\Acces\Modeles\Utilisateur;
+use App\Domaines\Journal\Modeles\JournalActivite;
+use App\Domaines\Structure\Actions\CreerAnneeScolaire;
 use App\Domaines\Structure\Modeles\Niveau;
 use Illuminate\Support\Str;
 use Tests\Outils\EcoleAvecCours;
@@ -57,6 +60,41 @@ it('donne à la direction tous les chiffres de l’établissement', function () 
 
     expect($r->json('data.annee.sequences'))->toHaveCount(6)
         ->and($r->json('data.activite.0.operations_jour'))->toBe(1);
+});
+
+/** Le même jour que l'encaissement des Étoiles (décor) : une opération au Lycée du Lundi. */
+function operationAuLundi(object $test): Utilisateur
+{
+    nouvelleDemande();
+    ecole()->dans($test->lundi->id, fn () => app(CreerAnneeScolaire::class)->executer('2026-2027', [
+        ['debut' => '2026-09-07', 'fin' => '2026-10-16'], ['debut' => '2026-10-19', 'fin' => '2026-12-11'],
+        ['debut' => '2027-01-04', 'fin' => '2027-02-12'], ['debut' => '2027-02-15', 'fin' => '2027-03-26'],
+        ['debut' => '2027-04-12', 'fin' => '2027-05-14'], ['debut' => '2027-05-17', 'fin' => '2027-06-18'],
+    ]));
+    $directeur = membreDe($test->lundi, 'administrateur');
+    JournalActivite::create([
+        'etablissement_id' => $test->lundi->id, 'utilisateur_id' => $directeur->id, 'action' => 'encaissement',
+        'module' => 'caisse', 'sujet_type' => 'paiement', 'description' => 'Paiement du Lycée du Lundi',
+    ]);
+
+    return $directeur;
+}
+
+it('ne montre pas l’activité des Étoiles à la direction du Lundi', function () {
+    $this->connecter(operationAuLundi($this));
+    $activite = $this->getJson('/api/v1/lundi/tableau-de-bord')->assertOk()->json('data.activite');
+
+    expect($activite)->toHaveCount(1)
+        ->and($activite[0]['operations_jour'])->toBe(1)
+        ->and($activite[0]['dernieres'][0]['description'])->toBe('Paiement du Lycée du Lundi');
+});
+
+it('ne montre pas l’activité du Lundi à la direction des Étoiles', function () {
+    operationAuLundi($this);
+    $this->connecter($this->admin);
+    $activite = $this->getJson('/api/v1/etoiles/tableau-de-bord')->assertOk()->json('data.activite');
+
+    expect(json_encode($activite, JSON_UNESCAPED_UNICODE))->toContain('60 000')->not->toContain('Lycée du Lundi');
 });
 
 it('ne montre à une secrétaire que les parties de ses droits', function () {
