@@ -143,3 +143,13 @@ Le propriétaire a choisi **Google Gemini** (Google AI Studio) à la place de De
 - **Écran :** sans aucune année, la page « Années scolaires » montre le bouton « Créer la première année ». Une fenêtre propose l'année et les dates des 6 séquences, que l'administrateur peut changer. L'accueil affiche « Première étape : créez votre année scolaire ». Modèle validé par le propriétaire.
 - **Corrigé :** l'accueil et les statistiques d'une école sans année ne plantent plus ; le menu de la direction et du secrétariat montre le vrai nom de l'école (avant : le nom de l'école de démonstration).
 - **Corrigé le même jour :** sur l'accueil de la direction, l'activité du jour ne montre que celle de sa propre école.
+
+## Décision 114 — L'enseignant ne perd jamais ce qu'il tape (22/12/2026)
+
+- **Pourquoi :** avec une mauvaise connexion, des notes tapées sans « Enregistrer » disparaissaient, et « Envoyer à la direction » pouvait envoyer l'ancienne note.
+- **Notes :** chaque case est gardée tout de suite sur l'appareil, puis enregistrée toute seule 2 secondes après la frappe. Sans internet, nouvel essai toutes les 15 secondes et dès le retour de la connexion, page ouverte.
+- **Envoi à la direction :** les dernières notes sont d'abord enregistrées. S'il en reste une, rien ne part.
+- **Deux appareils :** si la note a changé ailleurs, celle du serveur reste ; l'enseignant voit celle qu'il avait tapée et décide.
+- **Appel :** les absents et retards cochés sont gardés sur l'appareil, mais l'enseignant valide toujours lui-même, car les parents sont prévenus.
+- **Panne au chargement :** la page le dit et propose « Réessayer », au lieu d'afficher « Aucune matière ».
+- **Limites :** la page doit être déjà ouverte avant la coupure ; les notes gardées restent sur l'appareil où elles ont été tapées.

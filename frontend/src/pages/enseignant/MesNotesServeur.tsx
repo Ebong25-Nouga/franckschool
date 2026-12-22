@@ -1,13 +1,16 @@
 import { ArrowLeft, Plus, Send, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useAuth } from '@/auth';
 import { Titre } from '@/components/espace';
 import { Button, EmptyState, Modal, Pill, Table, Td, useToast } from '@/components/kit';
 import { ErreurApi } from '@/lib/api';
+import { abonnerBrouillons, appareilGarde, notesEnAttente, noteValide, oublierNotes, oublierSupprimees, proprietaireDe, relevesEnAttente, SaisieNotes, texteNote } from '@/lib/brouillon';
 import {
-  creerEvaluation, enregistrerNotes, ETATS_RELEVE, evaluationsDe, mesReleves, notesDe, soumettreReleve, supprimerEvaluation, TYPES_EVALUATION, virgule,
-  useSequences, type EvaluationServeur, type LigneReleve, type NoteEleve, type SequenceInfo, type TypeEvaluation,
+  creerEvaluation, ETATS_RELEVE, evaluationsDe, mesReleves, soumettreReleve, supprimerEvaluation, TYPES_EVALUATION, virgule,
+  useSequences, type EvaluationServeur, type LigneReleve, type SequenceInfo, type TypeEvaluation,
 } from '@/lib/notesServeur';
 import { type Periode } from '@/lib/structureServeur';
+import { AttenteServeur } from '@/lib/serveur';
 import { cn } from '@/lib/utils';
 import { Champ, dateFr, Liste, Saisie } from '../secretariat/commun';
 import { t } from '@/lib/langue';
@@ -32,20 +35,22 @@ export function OngletsSequences({ sequences, choisie, onChoisir }: { sequences:
 }
 
 export function MesNotesServeur() {
-  const toast = useToast();
+  const proprietaire = proprietaireDe(useAuth().session);
+  const enAttente = useSyncExternalStore(abonnerBrouillons, () => relevesEnAttente(proprietaire));
   const { sequences, choisie, setChoisie } = useSequences();
   const [lignes, setLignes] = useState<LigneReleve[] | null>(null);
   const [sequence, setSequence] = useState<SequenceInfo | null>(null);
+  const [panne, setPanne] = useState('');
   const [ouvert, setOuvert] = useState<LigneReleve | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (choisie === null) return;
     let actif = true;
-    mesReleves(choisie).then((r) => { if (actif) { setLignes(r.data); setSequence(r.sequence); } })
-      .catch((e: unknown) => { if (actif) { setLignes([]); toast(erreur(e, 'Relevés indisponibles.')); } });
+    mesReleves(choisie).then((r) => { if (actif) { setLignes(r.data); setSequence(r.sequence); setPanne(''); } })
+      .catch((e: unknown) => { if (actif) setPanne(erreur(e, 'Relevés indisponibles.')); });
     return () => { actif = false; };
-  }, [choisie, version, toast]);
+  }, [choisie, version]);
 
   const periode = sequences?.find((x) => x.id === choisie);
   if (ouvert && periode) return <FicheReleve ligne={ouvert} periode={periode} onRetour={() => { setOuvert(null); setVersion((v) => v + 1); }} />;
@@ -54,13 +59,14 @@ export function MesNotesServeur() {
   return (
     <>
       <Titre titre={t('Mes notes')} texte={t('Créez vos évaluations, tapez les notes, puis envoyez-les à la direction.{fenetre}', { fenetre })} />
+      {enAttente && <p role="status" className="mb-4 rounded-2xl bg-white px-4 py-3 text-sm text-stylo-700 shadow-feuille">{t('Des notes gardées sur cet appareil ne sont pas encore enregistrées. Ouvrez : {releves}', { releves: enAttente })}</p>}
       {sequences === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : sequences.length === 0 ? (
         <EmptyState icon={Send} title={t('Pas d’année en cours')} text="La direction doit d’abord ouvrir l’année scolaire et ses séquences." />
       ) : (
         <>
           <OngletsSequences sequences={sequences} choisie={choisie} onChoisir={setChoisie} />
           {sequence && !sequence.saisie_ouverte && <p className="mb-4 text-sm text-stylo-700">{t('La saisie de cette séquence est fermée : vous pouvez seulement lire vos notes.')}</p>}
-          {lignes === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : lignes.length === 0 ? (
+          {panne || lignes === null ? <AttenteServeur donnees={null} erreur={panne} recharger={() => setVersion((v) => v + 1)}>{() => null}</AttenteServeur> : lignes.length === 0 ? (
             <EmptyState icon={Send} title={t('Aucune matière')} text="Aucune matière ne vous est confiée cette année." />
           ) : (
             <Table caption="Mes relevés de notes" head={['Classe', 'Matière', 'État', 'Notes', '']}>
@@ -84,7 +90,12 @@ export function MesNotesServeur() {
 function FicheReleve({ ligne, periode, onRetour }: { ligne: LigneReleve; periode: Periode; onRetour: () => void }) {
   const sequenceId = periode.id;
   const toast = useToast();
+  const proprietaire = proprietaireDe(useAuth().session);
+  const libelle = `${ligne.matiere.nom} · ${ligne.classe.nom} · ${periode.libelle}`;
+  /** Enregistre la feuille ouverte ; false s'il reste une note fausse ou sans réponse du serveur. */
+  const sauver = useRef<(() => Promise<boolean>) | null>(null);
   const [evaluations, setEvaluations] = useState<EvaluationServeur[] | null>(null);
+  const [panne, setPanne] = useState('');
   const [ouverte, setOuverte] = useState<number | null>(null);
   const [ajout, setAjout] = useState(false);
   const [saisieOuverte, setSaisieOuverte] = useState(true);
@@ -97,11 +108,13 @@ function FicheReleve({ ligne, periode, onRetour }: { ligne: LigneReleve; periode
     evaluationsDe(ligne.matiere.id, sequenceId).then((r) => {
       if (!actif) return;
       setEvaluations(r.data);
+      oublierSupprimees(proprietaire, libelle, r.data.map((e) => e.id));
+      setPanne('');
       setSaisieOuverte(r.sequence.saisie_ouverte);
       setOuverte((o) => (o !== null && r.data.some((e) => e.id === o) ? o : r.data[0]?.id ?? null));
-    }).catch((e: unknown) => { if (actif) { setEvaluations([]); toast(erreur(e, 'Évaluations indisponibles.')); } });
+    }).catch((e: unknown) => { if (actif) setPanne(erreur(e, 'Évaluations indisponibles.')); });
     return () => { actif = false; };
-  }, [ligne.matiere.id, sequenceId, version, toast]);
+  }, [ligne.matiere.id, sequenceId, version, proprietaire, libelle]);
 
   // Relevé envoyé ou validé : plus d'ajout ni d'envoi (le serveur le refuserait).
   const envoye = !!evaluations?.length && evaluations.every((e) => ['soumise', 'validee', 'verrouillee'].includes(e.statut));
@@ -111,16 +124,24 @@ function FicheReleve({ ligne, periode, onRetour }: { ligne: LigneReleve; periode
     try { toast(await action()); setVersion((v) => v + 1); } catch (e) { toast(erreur(e, defaut)); } finally { enCours.current = false; setOccupe(false); }
   };
 
+  /** Une note envoyée ne change plus : tout ce qui est tapé est d'abord enregistré, sinon rien ne part. */
+  const envoyer = async () => {
+    const complet = (await sauver.current?.()) ?? true;
+    const oubliee = evaluations?.find((e) => e.modifiable && notesEnAttente(proprietaire, e.id));
+    if (!complet || oubliee) throw new ErreurApi(t('Rien n’est envoyé : des notes ne sont pas encore enregistrées. Regardez le message de la feuille de notes, puis réessayez.'), 0);
+    return (await soumettreReleve(ligne.matiere.id, sequenceId)).message;
+  };
+
   return (
     <>
       <button type="button" onClick={onRetour} className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-brand-700"><ArrowLeft className="size-4" aria-hidden />{t('Mes notes')}</button>
       <Titre titre={`${ligne.matiere.nom} · ${ligne.classe.nom}`} texte={t('Une note envoyée ne change plus. Une case vide veut dire : pas encore noté.')}
         action={saisieOuverte && !envoye ? <div className="flex flex-wrap gap-2">
           <Button variant="secondary" icon={Plus} disabled={occupe} onClick={() => setAjout(true)}>{t('Ajouter une évaluation')}</Button>
-          <Button icon={Send} disabled={occupe || !evaluations?.length} onClick={() => agir(async () => (await soumettreReleve(ligne.matiere.id, sequenceId)).message, 'Envoi impossible.')}>{t('Envoyer à la direction')}</Button>
+          <Button icon={Send} disabled={occupe || !evaluations?.length} onClick={() => agir(envoyer, 'Envoi impossible.')}>{t('Envoyer à la direction')}</Button>
         </div> : undefined} />
       {ligne.commentaire && <p className="mb-4 rounded-2xl bg-white px-4 py-3 text-sm text-stylo-700 shadow-feuille">{t('Correction demandée :')} {t(ligne.commentaire)}</p>}
-      {evaluations === null ? <p className="text-sm text-encre-doux">{t('Chargement…')}</p> : evaluations.length === 0 ? (
+      {panne || evaluations === null ? <AttenteServeur donnees={null} erreur={panne} recharger={() => setVersion((v) => v + 1)}>{() => null}</AttenteServeur> : evaluations.length === 0 ? (
         <EmptyState icon={Plus} title={t('Aucune évaluation')} text="Ajoutez une évaluation (devoir, interrogation…) pour taper les notes." />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -135,13 +156,14 @@ function FicheReleve({ ligne, periode, onRetour }: { ligne: LigneReleve; periode
                 </button>
                 {e.modifiable && saisieOuverte && (
                   <button type="button" aria-label={t('Supprimer {libelle}', { libelle: e.libelle })} disabled={occupe}
-                    onClick={() => agir(async () => { await supprimerEvaluation(e.id); return 'Évaluation supprimée.'; }, 'Suppression impossible.')}
+                    onClick={() => agir(async () => { await supprimerEvaluation(e.id); oublierNotes(proprietaire, e.id); return 'Évaluation supprimée.'; }, 'Suppression impossible.')}
                     className="min-w-10 cursor-pointer rounded-xl text-encre-doux hover:text-stylo-700"><Trash2 className="mx-auto size-4" aria-hidden /></button>
                 )}
               </li>
             ))}
           </ul>
-          {ouverte !== null ? <FeuilleNotes key={`${ouverte}-${version}`} evaluationId={ouverte} lecture={!saisieOuverte} onEnregistre={() => setVersion((v) => v + 1)} /> : <p className="text-sm text-encre-doux">{t('Choisissez une évaluation.')}</p>}
+          {ouverte !== null ? <FeuilleNotes key={`${ouverte}-${version}`} evaluationId={ouverte} libelle={libelle} lecture={!saisieOuverte} gele={occupe} sauver={sauver}
+            onNombre={(n) => setEvaluations((l) => l?.map((e) => (e.id === ouverte && e.notes_saisies !== n ? { ...e, notes_saisies: n } : e)) ?? null)} /> : <p className="text-sm text-encre-doux">{t('Choisissez une évaluation.')}</p>}
         </div>
       )}
       {ajout && <NouvelleEvaluation matiereId={ligne.matiere.id} periode={periode} onClose={() => setAjout(false)} onCree={(id) => { setAjout(false); setOuverte(id); setVersion((v) => v + 1); }} />}
@@ -184,44 +206,40 @@ function NouvelleEvaluation({ matiereId, periode, onClose, onCree }: { matiereId
   );
 }
 
-const lire = (v: string) => Number(v.trim().replace(',', '.'));
-
-function FeuilleNotes({ evaluationId, lecture, onEnregistre }: { evaluationId: number; lecture: boolean; onEnregistre: () => void }) {
+function FeuilleNotes({ evaluationId, libelle, lecture, gele, sauver, onNombre }: {
+  evaluationId: number; libelle: string; lecture: boolean; gele: boolean; sauver: RefObject<(() => Promise<boolean>) | null>; onNombre: (n: number) => void;
+}) {
   const toast = useToast();
-  const [evaluation, setEvaluation] = useState<EvaluationServeur | null>(null);
-  const [eleves, setEleves] = useState<NoteEleve[]>([]);
-  const [valeurs, setValeurs] = useState<Record<number, string>>({});
-  const [occupe, setOccupe] = useState(false);
+  const { session } = useAuth();
+  const [panne, setPanne] = useState('');
+  const [tour, setTour] = useState(0);
+  const [saisie] = useState(() => new SaisieNotes({ proprietaire: proprietaireDe(session), evaluationId, libelle, lecture }));
+  const { evaluation, eleves, textes, ecartees, envoi, probleme } = useSyncExternalStore(saisie.abonner, saisie.lireVue);
 
-  const remplir = (d: { evaluation: EvaluationServeur; eleves: NoteEleve[] }) => {
-    setEvaluation(d.evaluation);
-    setEleves(d.eleves);
-    setValeurs(Object.fromEntries(d.eleves.map((e) => [e.inscription_id, e.valeur === null ? '' : String(e.valeur).replace('.', ',')])));
-  };
   useEffect(() => {
     let actif = true;
-    notesDe(evaluationId).then((r) => actif && remplir(r.data)).catch((e: unknown) => actif && toast(erreur(e, 'Notes indisponibles.')));
-    return () => { actif = false; };
-  }, [evaluationId, toast]);
+    sauver.current = saisie.sauver;
+    saisie.ouvrir().then(() => actif && setPanne('')).catch((e: unknown) => actif && setPanne(erreur(e, 'Notes indisponibles.')));
+    return () => { actif = false; if (sauver.current === saisie.sauver) sauver.current = null; saisie.fermer(); };
+  }, [saisie, sauver, tour]);
+  const nombre = evaluation ? eleves.filter((e) => e.statut !== null).length : null;
+  const surNombre = useRef(onNombre);
+  useEffect(() => { surNombre.current = onNombre; });
+  useEffect(() => { if (nombre !== null) surNombre.current(nombre); }, [nombre]);
 
-  if (!evaluation) return <p className="text-sm text-encre-doux">{t('Chargement…')}</p>;
-  const fausse = (v: string) => v.trim() !== '' && !(/^\d+([.,]\d{1,2})?$/.test(v.trim()) && lire(v) <= evaluation.note_sur);
-  const invalide = eleves.some((e) => !e.envoyee && fausse(valeurs[e.inscription_id] ?? ''));
-  const modifiable = !lecture && evaluation.modifiable;
+  if (!evaluation) return <AttenteServeur donnees={null} erreur={panne} recharger={() => setTour((x) => x + 1)}>{() => null}</AttenteServeur>;
+  const texteDe = (e: (typeof eleves)[number]) => textes[e.inscription_id] ?? texteNote(e.valeur);
+  const fausse = (v: string) => !noteValide(v, evaluation.note_sur);
+  const invalide = eleves.some((e) => !e.envoyee && fausse(texteDe(e)));
+  const modifiable = saisie.modifiable;
+  const enAttente = saisie.enAttente;
 
-  const enregistrer = async () => {
-    if (occupe) return;
-    setOccupe(true);
-    try {
-      const notes = eleves.filter((e) => !e.envoyee).map((e) => {
-        const v = (valeurs[e.inscription_id] ?? '').trim();
-        return v === '' ? { inscription_id: e.inscription_id, statut: 'aucune' as const, valeur: null } : { inscription_id: e.inscription_id, statut: 'saisie' as const, valeur: lire(v) };
-      });
-      remplir((await enregistrerNotes(evaluationId, notes)).data);
-      toast(t('Notes enregistrées. Pensez à les envoyer à la direction.'));
-      onEnregistre();
-    } catch (e) { toast(erreur(e, 'Enregistrement impossible.')); } finally { setOccupe(false); }
-  };
+  const enregistrer = async () => { if (await saisie.sauver()) toast(t('Notes enregistrées. Pensez à les envoyer à la direction.')); };
+  const gardees = appareilGarde() ? t('Vos notes sont gardées sur cet appareil.') : t('Ne fermez pas cette page : cet appareil ne peut pas garder vos notes.');
+  const etat = envoi ? t('Enregistrement…')
+    : probleme === 'reseau' ? `${t('Pas de connexion.')} ${gardees} ${t('Nouvel essai tout seul dans quelques secondes.')}`
+    : probleme !== null ? `${t(probleme)} ${enAttente ? gardees : ''}`
+    : enAttente ? (invalide ? gardees : t('Enregistrement dans un instant…')) : nombre ? t('Tout est enregistré.') : '';
 
   return (
     <section className="rounded-[22px] bg-white shadow-feuille" aria-label={t('Notes : {libelle}', { libelle: evaluation.libelle })}>
@@ -229,17 +247,24 @@ function FeuilleNotes({ evaluationId, lecture, onEnregistre }: { evaluationId: n
         <h2 className="font-display text-lg font-bold">{t(evaluation.libelle)} <span className="text-sm font-normal text-encre-doux">{t('· sur')} {virgule(evaluation.note_sur)} {t('· poids')} {virgule(evaluation.poids)}</span></h2>
         {evaluation.motif_rejet && <span className="text-sm text-stylo-700">{t('À corriger :')} {t(evaluation.motif_rejet)}</span>}
       </header>
+      {ecartees.length > 0 && (
+        <div role="alert" className="border-b border-papier-ligne bg-stylo-50 px-5 py-4 text-sm text-stylo-700 sm:px-6">
+          <p>{t('Ces notes tapées sur cet appareil n’ont pas été enregistrées : la note est déjà envoyée, elle a changé ailleurs ou la saisie est fermée.')}</p>
+          <p className="mt-1 font-semibold chiffres">{ecartees.map((x) => `${x.nom || t('Élève parti de la classe')} : ${x.texte.trim() || t('case vide')}`).join(' · ')}</p>
+          <Button size="sm" variant="secondary" className="mt-2" onClick={saisie.effacerEcartees}>{t('J’ai noté, effacer ce message')}</Button>
+        </div>
+      )}
       {eleves.length === 0 ? <p className="p-6 text-sm text-encre-doux">{t('Aucun élève dans cette classe.')}</p> : (
         <ul className="divide-y divide-papier-ligne">
           {eleves.map((e) => {
-            const v = valeurs[e.inscription_id] ?? '';
+            const v = texteDe(e);
             return (
               <li key={e.inscription_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5 sm:px-6">
                 <span className="font-semibold">{t(e.eleve.nom)} {t(e.eleve.prenom)}</span>
                 <span className="flex items-center gap-2">
                   {e.envoyee ? <span className="chiffres font-semibold">{virgule(e.valeur)}</span> : (
-                    <input inputMode="decimal" disabled={!modifiable} value={v} aria-label={t('Note de {nom} {prenom}', { nom: e.eleve.nom, prenom: e.eleve.prenom })} aria-invalid={fausse(v)}
-                      onChange={(x) => setValeurs((o) => ({ ...o, [e.inscription_id]: x.target.value }))} className="field-input w-24 text-right chiffres" />
+                    <input inputMode="decimal" disabled={!modifiable || gele} value={v} aria-label={t('Note de {nom} {prenom}', { nom: e.eleve.nom, prenom: e.eleve.prenom })} aria-invalid={fausse(v)}
+                      onFocus={() => saisie.entrer(e.inscription_id)} onBlur={() => saisie.quitter(e.inscription_id)} onChange={(x) => saisie.changer(e.inscription_id, x.target.value)} className="field-input w-24 text-right chiffres" />
                   )}
                   <span className="text-sm text-encre-doux">/ {virgule(evaluation.note_sur)}</span>
                   {e.envoyee && <Pill tone="valide">{t('Envoyée')}</Pill>}
@@ -251,8 +276,9 @@ function FeuilleNotes({ evaluationId, lecture, onEnregistre }: { evaluationId: n
       )}
       {modifiable && (
         <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-papier-ligne px-5 py-4 sm:px-6">
+          <span role="status" className={cn('mr-auto text-sm', probleme ? 'text-stylo-700' : 'text-encre-doux')}>{etat}</span>
           {invalide && <span className="text-sm text-stylo-700">{t('Chaque note est un nombre entre 0 et')} {virgule(evaluation.note_sur)}{t(', par exemple 12,5.')}</span>}
-          <Button disabled={occupe || invalide} onClick={enregistrer}>{t('Enregistrer les notes')}</Button>
+          <Button disabled={envoi || gele || invalide} onClick={enregistrer}>{t('Enregistrer les notes')}</Button>
         </footer>
       )}
     </section>

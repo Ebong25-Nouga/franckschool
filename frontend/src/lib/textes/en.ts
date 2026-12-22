@@ -5360,6 +5360,21 @@ const en: Record<string, string> = {
   "Première étape : créez votre année scolaire": "First step: create your school year",
   "Ensuite, vous pourrez ajouter les classes et inscrire les élèves.": "You can then add classes and enrol students.",
   "Action impossible. Vérifiez la connexion internet.": "Action failed. Check your internet connection.",
+  "Rien n’est envoyé : des notes ne sont pas encore enregistrées. Regardez le message de la feuille de notes, puis réessayez.": "Nothing was sent: some marks are not saved yet. Read the message on the mark sheet, then try again.",
+  "Des notes gardées sur cet appareil ne sont pas encore enregistrées. Ouvrez : {releves}": "Some marks kept on this device are not saved yet. Open: {releves}",
+  "Vos notes sont gardées sur cet appareil.": "Your marks are kept on this device.",
+  "Ne fermez pas cette page : cet appareil ne peut pas garder vos notes.": "Do not close this page: this device cannot keep your marks.",
+  "Pas de connexion.": "No connection.",
+  "Nouvel essai tout seul dans quelques secondes.": "Trying again automatically in a few seconds.",
+  "Enregistrement dans un instant…": "Saving in a moment…",
+  "Tout est enregistré.": "Everything is saved.",
+  "Ces notes tapées sur cet appareil n’ont pas été enregistrées : la note est déjà envoyée, elle a changé ailleurs ou la saisie est fermée.": "These marks typed on this device were not saved: the mark is already sent, it changed elsewhere or mark entry is closed.",
+  "Élève parti de la classe": "Student who left the class",
+  "case vide": "empty box",
+  "J’ai noté, effacer ce message": "Noted, clear this message",
+  "Cet appel a déjà été validé, mais vos choix gardés sur cet appareil sont différents : vérifiez avant de corriger.": "This roll call has already been validated, but the choices kept on this device are different: check before correcting.",
+  "Appel pas encore validé : vos choix sont gardés sur cet appareil.": "Roll call not validated yet: your choices are kept on this device.",
+  "Appel pas encore validé : ne fermez pas cette page.": "Roll call not validated yet: do not close this page.",
 };
 
 export default en;
