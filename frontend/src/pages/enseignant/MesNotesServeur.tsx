@@ -275,7 +275,7 @@ function FeuilleNotes({ evaluationId, libelle, lecture, gele, sauver, onNombre }
         </ul>
       )}
       {modifiable && (
-        <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-papier-ligne px-5 py-4 sm:px-6">
+        <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 rounded-b-[22px] border-t border-papier-ligne bg-white px-5 py-4 sm:px-6">
           <span role="status" className={cn('mr-auto text-sm', probleme ? 'text-stylo-700' : 'text-encre-doux')}>{etat}</span>
           {invalide && <span className="text-sm text-stylo-700">{t('Chaque note est un nombre entre 0 et')} {virgule(evaluation.note_sur)}{t(', par exemple 12,5.')}</span>}
           <Button disabled={envoi || gele || invalide} onClick={enregistrer}>{t('Enregistrer les notes')}</Button>
