@@ -8,6 +8,7 @@ use App\Domaines\Etablissement\NomCourt;
 use App\Socle\Contacts\Telephone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -20,22 +21,29 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * (franckschool.cm/etoiles-k7m) : leur téléphone et un code de 6 chiffres.
  *
  *  - Le téléphone est cherché seulement parmi les parents de CETTE école (fiche « tuteur »).
- *  - 5 codes faux : le compte est bloqué 30 minutes (bloque_jusqu_au).
+ *  - 5 codes faux : 15 minutes d'attente ; 10 en 24 h : il faut un « Nouveau code » (décision 115).
  *  - Décision 106 : le code est donné par le secrétariat et ne change plus de lui-même
  *    (pas d'étape « Choisissez votre code »). Un ancien code provisoire de 7 jours déjà
  *    passé est refusé : le secrétariat donne un « Nouveau code ».
  */
 class ConnexionParentController extends ConnexionController
 {
-    private const ESSAIS_AVANT_BLOCAGE = 5;
+    /** Un numéro sur un appareil : 5 codes faux, puis 15 minutes d'attente. */
+    private const ESSAIS_AVANT_ATTENTE = 5;
 
-    private const MINUTES_BLOCAGE = 30;
+    private const DUREE_ATTENTE = 900;
 
-    /** Codes faux par compte et par jour, tous appareils confondus (lot 11, faille 1.2). */
-    private const PLAFOND_PAR_JOUR = 50;
+    /** Un numéro, tous appareils confondus : 10 codes faux en 24 h, et il faut un « Nouveau code ». */
+    private const ESSAIS_AVANT_BLOCAGE = 10;
 
-    /** Depuis une adresse IP, tous numéros confondus : 30 codes faux par quart d'heure. */
-    private const ESSAIS_PAR_IP = 30;
+    private const DUREE_SUIVI_PARENT = 86400;
+
+    private const JOURS_DE_BLOCAGE = 365;
+
+    /** Tout le Wi-Fi, tous numéros confondus : 100 codes faux, puis 15 minutes d'attente. */
+    private const ESSAIS_PAR_IP = 100;
+
+    private const DUREE_BLOCAGE_IP = 900;
 
     private const MESSAGE_REFUS_PARENT = 'Numéro ou code incorrect.';
 
@@ -53,41 +61,58 @@ class ConnexionParentController extends ConnexionController
 
         $cleIp = 'connexion-parent-ip:'.$request->ip();
         if (RateLimiter::tooManyAttempts($cleIp, self::ESSAIS_PAR_IP)) {
-            throw ValidationException::withMessages(['telephone' => __('Trop d\'essais depuis cet appareil. Réessayez dans :valeur minute(s).', ['valeur' => (int) ceil(RateLimiter::availableIn($cleIp) / 60)])])->status(429);
+            throw self::attendreTous($cleIp);
         }
 
-        // Lot 11 (faille 1.2) : les essais sont comptés par numéro ET par appareil.
-        // Un inconnu ne bloque donc que lui-même, et un numéro qui n'existe pas est
-        // traité exactement comme celui d'un parent (on ne peut pas deviner qui est parent).
-        $cleNumero = 'connexion-parent-numero:'.$donnees['ecole'].'|'.self::numeroPourCompteur($donnees['telephone']).'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($cleNumero, self::ESSAIS_AVANT_BLOCAGE)) {
-            RateLimiter::hit($cleIp, 900);
+        // Un numéro qui n'existe pas est traité exactement comme celui d'un parent : on ne peut pas
+        // deviner qui est parent. L'empreinte du code fait repartir les compteurs à zéro après « Nouveau code ».
+        $compte = $this->chercherParent($donnees['ecole'], $donnees['telephone']);
+        $numero = $donnees['ecole'].'|'.self::numeroPourCompteur($donnees['telephone']).'|'.substr(hash('sha256', (string) $compte?->password), 0, 16);
+        $cleNumero = 'connexion-parent-numero:'.$numero.'|'.$request->ip();
+        $cleTotal = 'connexion-parent-total:'.$numero;
+        $cleBlocage = 'connexion-parent-bloque:'.$numero;
+
+        if (Cache::has($cleBlocage)) {
+            throw self::numeroBloque();
+        }
+        if (RateLimiter::tooManyAttempts($cleNumero, self::ESSAIS_AVANT_ATTENTE)) {
             throw self::tropDEssais($cleNumero);
         }
 
-        $compte = $this->chercherParent($donnees['ecole'], $donnees['telephone']);
-        $cleCompte = $compte === null ? null : 'connexion-parent:'.$compte->id;
+        // Compté AVANT de vérifier le code : 300 demandes envoyées en même temps n'offrent pas 300 essais.
+        // Le total du numéro vient en dernier : chaque essai compté là est vraiment vérifié, donc le 10e bloque.
+        $essaisIci = RateLimiter::hit($cleNumero, self::DUREE_ATTENTE);
+        if ($essaisIci > self::ESSAIS_AVANT_ATTENTE) {
+            throw self::tropDEssais($cleNumero);
+        }
+        if (RateLimiter::hit($cleIp, self::DUREE_BLOCAGE_IP) > self::ESSAIS_PAR_IP) {
+            throw self::attendreTous($cleIp);
+        }
+        $essaisEnTout = RateLimiter::hit($cleTotal, self::DUREE_SUIVI_PARENT);
+        if ($essaisEnTout > self::ESSAIS_AVANT_BLOCAGE) {
+            throw self::numeroBloque();
+        }
 
         $codeJuste = Hash::check($donnees['code'], $compte?->password ?? self::empreinteFactice());
-        // Plafond discret, tous appareils confondus : même un bon code est refusé, avec le même message.
-        $plafondAtteint = $cleCompte !== null && RateLimiter::tooManyAttempts($cleCompte, self::PLAFOND_PAR_JOUR);
         $bloqueAvant = $compte?->bloque_jusqu_au !== null && $compte->bloque_jusqu_au->isFuture();
 
-        if ($compte === null || ! $codeJuste || $plafondAtteint || $bloqueAvant) {
-            RateLimiter::hit($cleIp, 900);
+        if ($compte === null || ! $codeJuste || $bloqueAvant) {
             self::noter($request, 'echouee', $compte, null);
-            if ($cleCompte !== null) {
-                RateLimiter::hit($cleCompte, 86400);
+            if ($essaisEnTout === self::ESSAIS_AVANT_BLOCAGE) {
+                $this->bloquerNumero($cleBlocage, $compte);
+                throw self::numeroBloque();
             }
-            if (RateLimiter::hit($cleNumero, self::MINUTES_BLOCAGE * 60) >= self::ESSAIS_AVANT_BLOCAGE) {
+            if ($essaisIci === self::ESSAIS_AVANT_ATTENTE) {
                 throw self::tropDEssais($cleNumero);
             }
 
             throw ValidationException::withMessages(['code' => self::MESSAGE_REFUS_PARENT]);
         }
 
+        // Un bon code ne compte pas dans les erreurs du Wi-Fi.
+        RateLimiter::decrement($cleIp, self::DUREE_BLOCAGE_IP);
         RateLimiter::clear($cleNumero);
-        RateLimiter::clear($cleCompte);
+        RateLimiter::clear($cleTotal);
         $this->verifierCompte($compte);
 
         if ($compte->code_provisoire_expire_le?->isPast()) {
@@ -95,6 +120,30 @@ class ConnexionParentController extends ConnexionController
         }
 
         return response()->json(['data' => $this->ouvrirSession($request, $compte)]);
+    }
+
+    /**
+     * Décision 115 : 10 codes faux, le code ne sert plus, sur aucun appareil. Le secrétariat donne un
+     * « Nouveau code ». La date passée garde le blocage même si le cache est vidé. Un parent déjà
+     * connecté le reste : un inconnu qui tape de faux codes ne doit pas le mettre dehors.
+     */
+    private function bloquerNumero(string $cleBlocage, ?Utilisateur $compte): void
+    {
+        Cache::put($cleBlocage, true, now()->addDays(self::JOURS_DE_BLOCAGE));
+
+        if ($compte !== null && $this->espace($compte) === 'parent') {
+            $compte->forceFill(['code_provisoire_expire_le' => now()->subSecond()])->save();
+        }
+    }
+
+    private static function attendreTous(string $cleIp): ValidationException
+    {
+        return ValidationException::withMessages(['telephone' => __('Trop d\'essais depuis cet appareil. Réessayez dans :valeur minute(s).', ['valeur' => max(1, (int) ceil(RateLimiter::availableIn($cleIp) / 60))])])->status(429);
+    }
+
+    private static function numeroBloque(): ValidationException
+    {
+        return ValidationException::withMessages(['code' => __('Trop d\'erreurs : ce numéro est bloqué. Demandez un nouveau code au secrétariat de l\'école.')])->status(429);
     }
 
     /** Le compte du parent dont la fiche porte ce numéro dans cette école, ou null. */

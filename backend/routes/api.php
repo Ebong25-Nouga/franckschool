@@ -30,16 +30,16 @@ Route::prefix('v1')->group(function () {
     // Limites anti-abus : le 3e nombre (« connexion », « tarifs »…) donne à chaque route son propre
     // compteur. Sans lui, Laravel met toutes les routes publiques dans UN seul compteur par adresse IP :
     // une école derrière une seule box internet serait bloquée partout après quelques connexions.
-    // Connexion par cookie de session (décision 084) : limitée à 20 demandes
-    // par minute et par adresse IP, en plus des 5 essais par e-mail.
-    Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:20,1,connexion');
+    // Connexion par cookie de session (décision 084) : limitée à 300 demandes par minute et par
+    // adresse IP (une école entière sur un Wi-Fi, décision 115). Les essais faux sont comptés à part, par compte.
+    Route::post('connexion', [ConnexionController::class, 'connecter'])->middleware('throttle:300,1,connexion');
     Route::post('deconnexion', [ConnexionController::class, 'deconnecter'])->middleware('throttle:30,1,deconnexion');
     Route::get('moi', [ConnexionController::class, 'moi'])->middleware('auth:sanctum');
     // Lot 9b : après 5 essais ratés sur un compte du personnel, le code reçu par e-mail.
     Route::post('connexion/code', [ConnexionController::class, 'entrerAvecCode'])->middleware('throttle:10,1,connexion-code');
 
     // Lot 9c : parents, téléphone + code de 6 chiffres, sur la page de leur école.
-    Route::post('connexion-parent', [ConnexionParentController::class, 'connecter'])->middleware('throttle:20,1,connexion-parent');
+    Route::post('connexion-parent', [ConnexionParentController::class, 'connecter'])->middleware('throttle:300,1,connexion-parent');
 
     // Lot 9d : mot de passe oublié du personnel (lien de 60 minutes par e-mail).
     // « mot-de-passe-oublie » et « reinitialiser » sont des mots réservés (NomCourt).

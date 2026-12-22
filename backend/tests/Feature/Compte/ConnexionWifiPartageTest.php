@@ -43,12 +43,8 @@ it('débloque la personne après 15 minutes, avec un code par e-mail', function 
     depuisWifi('secretaire@etoiles.test', 'Secret-2026')->assertStatus(202);
 });
 
-it('bloque tout le Wi-Fi après 30 essais faux, même avec une bonne connexion au milieu', function () {
-    foreach (range(1, 30) as $i) {
-        // Le site accepte 20 demandes par minute et par adresse : on laisse passer la minute.
-        if ($i % 15 === 0) {
-            $this->travel(61)->seconds();
-        }
+it('bloque tout le Wi-Fi après 100 essais faux, même avec une bonne connexion au milieu', function () {
+    foreach (range(1, 100) as $i) {
         if ($i === 20) {
             depuisWifi('directeur@etoiles.test', 'Secret-2026')->assertOk();
             $this->postJson('/api/v1/deconnexion')->assertOk();
@@ -56,7 +52,6 @@ it('bloque tout le Wi-Fi après 30 essais faux, même avec une bonne connexion a
         }
         depuisWifi("inconnu{$i}@etoiles.test", 'mauvais')->assertUnprocessable();
     }
-    $this->travel(61)->seconds();
 
     depuisWifi('directeur@etoiles.test', 'Secret-2026')->assertStatus(429)
         ->assertJsonPath('errors.email.0', fn (string $message) => str_starts_with($message, 'Trop d\'essais.'));

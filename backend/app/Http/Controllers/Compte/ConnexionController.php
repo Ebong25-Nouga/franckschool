@@ -37,7 +37,7 @@ use Throwable;
  * Lot 9b (décision 102) : 5 faux sur un compte → alerte par e-mail, et à la connexion
  * suivante un code de 6 chiffres est envoyé par e-mail en plus du mot de passe.
  * Décision 111 : 5 faux sur un compte depuis une adresse IP → ce compte attend 15 minutes
- * sur cette adresse ; toute l'adresse (le Wi-Fi de l'école) n'attend qu'après 30 faux.
+ * sur cette adresse ; toute l'adresse (le Wi-Fi de l'école) n'attend qu'après 100 faux (décision 115).
  *
  * Lot 9a (décision 101) : chaque essai va dans journal_connexions. Le Super Admin
  * n'entre plus ici : il passe par son adresse secrète (ConnexionPlateformeController).
@@ -47,8 +47,8 @@ class ConnexionController extends Controller
     /** Un compte depuis une adresse IP : 5 mots de passe faux, puis 15 minutes d'attente. */
     private const ESSAIS_PAR_COMPTE_ET_IP = 5;
 
-    /** Tous comptes confondus : une école entière partage l'adresse IP de son Wi-Fi (décision 111). */
-    private const ESSAIS_PAR_IP = 30;
+    /** Tous comptes confondus : une école entière partage l'adresse IP de son Wi-Fi (décisions 111 et 115). */
+    private const ESSAIS_PAR_IP = 100;
 
     private const DUREE_BLOCAGE_IP = 900;
 
@@ -97,9 +97,14 @@ class ConnexionController extends Controller
 
         foreach ([[$cleCompteIp, self::ESSAIS_PAR_COMPTE_ET_IP], [$cleIp, self::ESSAIS_PAR_IP], [$cleCompte, self::ESSAIS_PAR_COMPTE]] as [$cleLimite, $maximum]) {
             if (RateLimiter::tooManyAttempts($cleLimite, $maximum)) {
-                throw ValidationException::withMessages([
-                    'email' => __('Trop d\'essais. Réessayez dans :valeur minute(s).', ['valeur' => (int) ceil(RateLimiter::availableIn($cleLimite) / 60)]),
-                ])->status(429);
+                throw self::attendre($cleLimite);
+            }
+        }
+
+        // Compté AVANT de vérifier le mot de passe : 300 demandes envoyées en même temps n'offrent pas 300 essais.
+        foreach ([[$cleCompteIp, self::ESSAIS_PAR_COMPTE_ET_IP, self::DUREE_BLOCAGE_IP], [$cleCompte, self::ESSAIS_PAR_COMPTE, self::DUREE_BLOCAGE_COMPTE], [$cleIp, self::ESSAIS_PAR_IP, self::DUREE_BLOCAGE_IP]] as [$cleLimite, $maximum, $duree]) {
+            if (RateLimiter::hit($cleLimite, $duree) > $maximum) {
+                throw self::attendre($cleLimite);
             }
         }
 
@@ -107,9 +112,6 @@ class ConnexionController extends Controller
         $motDePasseJuste = Hash::check($donnees['mot_de_passe'], $utilisateur?->password ?? self::empreinteFactice());
 
         if ($utilisateur === null || ! $motDePasseJuste) {
-            RateLimiter::hit($cleIp, self::DUREE_BLOCAGE_IP);
-            RateLimiter::hit($cleCompteIp, self::DUREE_BLOCAGE_IP);
-            RateLimiter::hit($cleCompte, self::DUREE_BLOCAGE_COMPTE);
             $essais = RateLimiter::hit($cleSuivi, self::DUREE_SUIVI);
             self::noter($request, 'echouee', $utilisateur, $email);
             if ($utilisateur !== null && $essais % self::ESSAIS_AVANT_CODE === 0) {
@@ -119,8 +121,9 @@ class ConnexionController extends Controller
             throw ValidationException::withMessages(['email' => self::MESSAGE_REFUS]);
         }
 
-        // L'adresse IP n'est pas remise à zéro : un bon mot de passe sur un autre compte
+        // L'adresse IP perd seulement l'essai de cette demande, pas les autres : un bon mot de passe sur un autre compte
         // ne doit pas offrir de nouveaux essais (relecture sécurité lot 9).
+        RateLimiter::decrement($cleIp, self::DUREE_BLOCAGE_IP);
         RateLimiter::clear($cleCompte);
         RateLimiter::clear($cleCompteIp);
 
@@ -137,6 +140,13 @@ class ConnexionController extends Controller
         RateLimiter::clear($cleSuivi);
 
         return response()->json(['data' => $this->ouvrirSession($request, $utilisateur)]);
+    }
+
+    private static function attendre(string $cleLimite): ValidationException
+    {
+        return ValidationException::withMessages([
+            'email' => __('Trop d\'essais. Réessayez dans :valeur minute(s).', ['valeur' => max(1, (int) ceil(RateLimiter::availableIn($cleLimite) / 60))]),
+        ])->status(429);
     }
 
     /**

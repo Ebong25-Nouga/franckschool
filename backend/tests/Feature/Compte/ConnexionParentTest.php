@@ -2,6 +2,7 @@
 
 use App\Domaines\Acces\Modeles\Utilisateur;
 use App\Domaines\Acces\ReglesMotDePasse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Outils\EcoleAvecCours;
@@ -187,35 +188,108 @@ it('lot 11 : un numéro inconnu est bloqué avec le même message qu\'un numéro
     expect($reponses[0])->toBe($reponses[1])->toContain('Trop d\'essais avec ce numéro');
 });
 
-it('lot 11 : après 50 codes faux en un jour, tous appareils confondus, même le bon code est refusé sans le dire', function () {
-    $code = donnerAcces($this->tuteurLuc)->json('data.code');
-    $faux = $code === '000000' ? '111111' : '000000';
+function codeFaux(string $code): string
+{
+    return $code === '000000' ? '111111' : '000000';
+}
 
-    foreach (range(1, 50) as $i) {
-        test()->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.intdiv($i, 4)]);
-        parentEntre('677000001', $faux);
+/** 5 codes faux, 15 minutes d'attente, encore 5 codes faux : le numéro est bloqué. */
+function bloquerParent(string $telephone, string $faux)
+{
+    foreach (range(1, 5) as $_) {
+        parentEntre($telephone, $faux);
+    }
+    test()->travel(16)->minutes();
+    foreach (range(1, 4) as $_) {
+        parentEntre($telephone, $faux)->assertUnprocessable();
+    }
+
+    return parentEntre($telephone, $faux);
+}
+
+const NUMERO_BLOQUE = 'Trop d\'erreurs : ce numéro est bloqué. Demandez un nouveau code au secrétariat de l\'école.';
+
+it('fait attendre 15 minutes après 5 codes faux, même avec le bon code ensuite', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+
+    foreach (range(1, 4) as $_) {
+        parentEntre('677000001', codeFaux($code))->assertUnprocessable()->assertJsonPath('errors.code.0', 'Numéro ou code incorrect.');
+    }
+    parentEntre('677000001', codeFaux($code))->assertStatus(429);
+    parentEntre('677000001', $code)->assertStatus(429);
+
+    $this->travel(16)->minutes();
+    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.espace', 'parent');
+});
+
+it('bloque le numéro sur tous les téléphones après 5 autres codes faux, jusqu\'au nouveau code', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    bloquerParent('677000001', codeFaux($code))->assertStatus(429)->assertJsonPath('errors.code.0', NUMERO_BLOQUE);
+
+    test()->withServerVariables(['REMOTE_ADDR' => '198.51.100.30']);
+    parentEntre('677000001', $code)->assertStatus(429)->assertJsonPath('errors.code.0', NUMERO_BLOQUE);
+    $this->travel(40)->days();
+    parentEntre('677000001', $code)->assertStatus(429);
+
+    $nouveau = donnerAcces($this->tuteurLuc)->assertOk()->json('data.code');
+    parentEntre('677000001', $nouveau)->assertOk()->assertJsonPath('data.espace', 'parent');
+});
+
+it('garde le blocage même si le cache est vidé', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    bloquerParent('677000001', codeFaux($code));
+    Cache::flush();
+
+    parentEntre('677000001', $code)->assertStatus(410);
+});
+
+it('bloque aussi un robot qui change d\'adresse internet à chaque essai', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    foreach (range(1, 10) as $i) {
+        test()->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$i}"]);
+        parentEntre('677000001', codeFaux($code));
     }
 
     test()->withServerVariables(['REMOTE_ADDR' => '198.51.100.30']);
-    parentEntre('677000001', $code)->assertUnprocessable()->assertJsonPath('errors.code.0', 'Numéro ou code incorrect.');
-
-    $this->travel(25)->hours();
-    test()->withServerVariables(['REMOTE_ADDR' => '198.51.100.31']);
-    parentEntre('677000001', $code)->assertOk();
+    parentEntre('677000001', $code)->assertStatus(429)->assertJsonPath('errors.code.0', NUMERO_BLOQUE);
 });
 
-it('bloque ce numéro sur cet appareil 30 minutes après 5 codes faux, même avec le bon code ensuite', function () {
+it('bloque un numéro inconnu avec le même message : on ne devine pas qui est parent', function () {
+    bloquerParent('655999888', '000000')->assertStatus(429)->assertJsonPath('errors.code.0', NUMERO_BLOQUE);
+});
+
+it('ne met pas dehors un parent déjà connecté quand un inconnu fait bloquer son numéro', function () {
     $code = donnerAcces($this->tuteurLuc)->json('data.code');
-    $faux = $code === '000000' ? '111111' : '000000';
+    bloquerParent('677000001', codeFaux($code));
 
-    foreach (range(1, 4) as $i) {
-        parentEntre('677000001', $faux)->assertUnprocessable()->assertJsonPath('errors.code.0', 'Numéro ou code incorrect.');
+    $this->connecter(compteDuTuteur($this->tuteurLuc));
+    $this->getJson('/api/v1/moi')->assertOk()->assertJsonPath('data.espace', 'parent');
+});
+
+it('ne gêne pas les autres parents du même Wi-Fi quand un numéro est bloqué', function () {
+    $marie = donnerAcces($this->tuteurMarie)->json('data.code');
+    bloquerParent('677000001', '000000');
+
+    parentEntre('699111222', $marie)->assertOk();
+});
+
+it('laisse entrer 60 fois de suite avec le bon code sur le même Wi-Fi', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+
+    foreach (range(1, 60) as $_) {
+        parentEntre('677000001', $code)->assertOk();
     }
-    parentEntre('677000001', $faux)->assertStatus(429);
-    parentEntre('677000001', $code)->assertStatus(429);
+});
 
-    $this->travel(31)->minutes();
-    parentEntre('677000001', $code)->assertOk()->assertJsonPath('data.espace', 'parent');
+it('fait attendre tout le Wi-Fi 15 minutes après 100 codes faux', function () {
+    $code = donnerAcces($this->tuteurLuc)->json('data.code');
+    foreach (range(100, 199) as $i) {
+        parentEntre("655111{$i}", '000000')->assertUnprocessable();
+    }
+
+    parentEntre('677000001', $code)->assertStatus(429)->assertJsonPath('errors.telephone.0', fn (string $m) => str_starts_with($m, 'Trop d\'essais depuis cet appareil.'));
+    $this->travel(16)->minutes();
+    parentEntre('677000001', $code)->assertOk();
 });
 
 it('cherche le numéro seulement parmi les parents de cette école', function () {
