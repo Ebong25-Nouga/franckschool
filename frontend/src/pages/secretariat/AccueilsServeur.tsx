@@ -86,6 +86,19 @@ export function TableauDeBordServeur() {
   );
 }
 
+/** École neuve, sans année : la seule chose à faire d'abord. */
+function PremiereEtape() {
+  return (
+    <section className="seyes mb-6 flex flex-col gap-4 rounded-[22px] bg-brand-950 p-5 text-white sm:flex-row sm:items-center">
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[22px] font-extrabold">{t('Première étape : créez votre année scolaire')}</span>
+        <span className="mt-1 block text-sm text-brand-200">{t('Ensuite, vous pourrez ajouter les classes et inscrire les élèves.')}</span>
+      </span>
+      <Link to="/direction/annees-scolaires" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-feutre px-4 text-sm font-bold text-encre focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{t('Créer l’année')} <ArrowRight className="size-4" aria-hidden /></Link>
+    </section>
+  );
+}
+
 function Direction({ tv }: { tv: TableauDeBord }) {
   const d = tv.a_decider;
   const aDecider = [
@@ -100,29 +113,31 @@ function Direction({ tv }: { tv: TableauDeBord }) {
 
   return (
     <>
-      <section className="seyes mb-6 rounded-[22px] bg-brand-950 p-5 text-white">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
-          <div className="shrink-0 xl:w-44">
-            <p className="font-display text-[22px] font-extrabold">{t('À décider')}</p>
-            <p className="text-[13px] text-brand-300">{aDecider.length ? t('{v1} en attente', { v1: pluriel(aDecider.length, 'sujet') }) : t('Rien en attente')}</p>
-          </div>
-          {aDecider.length === 0 ? (
-            <p className="text-sm text-brand-200">{t('Toutes les notes, bulletins, remboursements et écarts ont été traités.')}</p>
-          ) : (
-            <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
-              {aDecider.map((a) => (
-                <Link key={a.to + a.titre} to={a.to} className="group flex items-center gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold">{t(a.titre)}</span>
-                    <span className="block truncate text-[12.5px] text-brand-200">{t(a.texte)}</span>
-                  </span>
-                  <span className="shrink-0 rounded-lg bg-feutre px-3 py-1.5 text-[13px] font-bold text-encre">{t(a.bouton)}</span>
-                </Link>
-              ))}
+      {tv.annee === null ? <PremiereEtape /> : (
+        <section className="seyes mb-6 rounded-[22px] bg-brand-950 p-5 text-white">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
+            <div className="shrink-0 xl:w-44">
+              <p className="font-display text-[22px] font-extrabold">{t('À décider')}</p>
+              <p className="text-[13px] text-brand-300">{aDecider.length ? t('{v1} en attente', { v1: pluriel(aDecider.length, 'sujet') }) : t('Rien en attente')}</p>
             </div>
-          )}
-        </div>
-      </section>
+            {aDecider.length === 0 ? (
+              <p className="text-sm text-brand-200">{t('Toutes les notes, bulletins, remboursements et écarts ont été traités.')}</p>
+            ) : (
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
+                {aDecider.map((a) => (
+                  <Link key={a.to + a.titre} to={a.to} className="group flex items-center gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold">{t(a.titre)}</span>
+                      <span className="block truncate text-[12.5px] text-brand-200">{t(a.texte)}</span>
+                    </span>
+                    <span className="shrink-0 rounded-lg bg-feutre px-3 py-1.5 text-[13px] font-bold text-encre">{t(a.bouton)}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Chiffre label={t('Élèves')} valeur={nombre(tv.eleves.total)} icone={GraduationCap} detail={`${tv.eleves.nouveaux} nouveaux · ${tv.eleves.anciens} anciens · ${tv.eleves.redoublants} redoublants`} />

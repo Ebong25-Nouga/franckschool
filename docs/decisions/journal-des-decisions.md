@@ -136,3 +136,10 @@ Le propriétaire a choisi **Google Gemini** (Google AI Studio) à la place de De
 - **Compteur :** 15 demandes par jour et par école, réglable par le Super Admin (jour ou semaine). Une demande annulée ou ratée n'est pas comptée ; 20 échecs dans la journée arrêtent l'assistant de l'école jusqu'au lendemain.
 - **Pas dans cette version :** essai gratuit, coût en FCFA et alertes de crédit, lecture d'autres fichiers (Excel, bulletins), modifications proposées par l'IA.
 - **Vérifié avec un faux Gemini.** L'essai avec la vraie clé reste à faire.
+
+## Décision 113 — Première année scolaire d'une école neuve (22/12/2026)
+
+- **Qui :** l'administrateur de l'école crée l'année et ses 6 séquences, jamais la secrétaire (droit `annees.gerer`). Le Super Admin n'a rien à créer en ouvrant une école.
+- **Écran :** sans aucune année, la page « Années scolaires » montre le bouton « Créer la première année ». Une fenêtre propose l'année et les dates des 6 séquences, que l'administrateur peut changer. L'accueil affiche « Première étape : créez votre année scolaire ». Modèle validé par le propriétaire.
+- **Corrigé :** l'accueil et les statistiques d'une école sans année ne plantent plus ; le menu de la direction et du secrétariat montre le vrai nom de l'école (avant : le nom de l'école de démonstration).
+- **Corrigé le même jour :** sur l'accueil de la direction, l'activité du jour ne montre que celle de sa propre école.

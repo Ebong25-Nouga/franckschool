@@ -279,8 +279,8 @@ export function CadreEspace({ config }: { config: ConfigEspace }) {
           </div>
         </div>
         <div className="mx-4 mb-4 rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
-          <p className="truncate text-[13px] font-semibold text-white">{t(etat.parametres.nom)}</p>
-          <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {t(ecole.annee)} {t('· séquence 2')}</p>
+          <p className="truncate text-[13px] font-semibold text-white">{MODE_API ? (session?.fonction.split(' · ')[1] ?? '') : t(etat.parametres.nom)}</p>
+          {!MODE_API && <p className="mt-0.5 text-xs text-brand-300">{t('Année')} {t(ecole.annee)} {t('· séquence 2')}</p>}
         </div>
         <nav aria-label={t('Navigation : {libelle}', { libelle: config.libelle })} className="flex-1 overflow-y-auto px-3 pb-4">
           <Navigation groupes={config.groupes} sombre />

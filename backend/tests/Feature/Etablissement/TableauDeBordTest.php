@@ -137,3 +137,25 @@ it('refuse les statistiques sans le droit « statistiques »', function () {
     $this->connecter($this->kamga);
     $this->getJson('/api/v1/etoiles/statistiques')->assertForbidden();
 });
+
+it('ouvre l’accueil d’une école neuve, sans année scolaire', function (string $type) {
+    nouvelleDemande();
+    $membre = membreDe($this->lundi, $type);
+    if ($type === 'secretaire') {
+        $this->donnerDroit($membre, 'caisse');
+    }
+    $this->connecter($membre);
+    $accueil = $this->getJson('/api/v1/lundi/tableau-de-bord')->assertOk()->json('data');
+
+    expect($accueil['annee'])->toBeNull()
+        ->and($accueil['eleves']['total'])->toBe(0)
+        ->and($accueil['eleves']['classes'])->toBe(0);
+})->with(['administrateur', 'secretaire']);
+
+it('ouvre les statistiques d’une école neuve, sans année scolaire', function () {
+    nouvelleDemande();
+    $this->connecter(membreDe($this->lundi, 'administrateur'));
+
+    $this->getJson('/api/v1/lundi/statistiques')->assertOk()
+        ->assertJsonPath('data.annee', null)->assertJsonPath('data.par_classe', []);
+});

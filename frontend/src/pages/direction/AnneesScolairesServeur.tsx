@@ -9,6 +9,7 @@ import type { AnneeServeur, Periode } from '@/lib/structureServeur';
 import { dateFr, Note, Saisie } from '../secretariat/commun';
 import { aujourdhui } from '../secretariat/store';
 import { t } from '@/lib/langue';
+import { PremiereAnnee } from './PremiereAnnee';
 
 type Dates = { debut: string; fin: string };
 const message = (x: unknown) => (x instanceof ErreurApi ? x.premier : 'Action impossible. Vérifiez la connexion internet.');
@@ -40,7 +41,7 @@ function Contenu({ annees, recharger }: { annees: AnneeServeur[]; recharger: () 
   const [activer, setActiver] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
-  if (!active) return <Note>{t('Aucune année active pour le moment.')}</Note>;
+  if (!active) return <PremiereAnnee recharger={recharger} />;
   const terminee = aujourdhui() > active.date_fin;
 
   const agir = async (action: () => Promise<unknown>, succes: string, fermer: () => void) => {

@@ -5349,6 +5349,17 @@ const en: Record<string, string> = {
   "Cette école peut utiliser l’assistant": "This school can use the assistant",
   "Un nombre entre 1 et 500.": "A number between 1 and 500.",
   "Une erreur est survenue. Réessayez plus tard.": "Something went wrong. Try again later.",
+  "Aucune année scolaire pour le moment": "No school year yet",
+  "Créez la première année de votre école. Vous pourrez ensuite ajouter les classes et inscrire les élèves.": "Create your school’s first year. You can then add classes and enrol students.",
+  "Créer la première année": "Create the first year",
+  "Choisissez l’année, puis vérifiez les dates des 6 séquences.": "Choose the year, then check the dates of the 6 sequences.",
+  "Créer l’année {libelle}": "Create the {libelle} year",
+  "Année {libelle} créée.": "Year {libelle} created.",
+  "au": "to",
+  "Ces dates sont une proposition. Vous pourrez encore changer celles des séquences non terminées.": "These dates are a suggestion. You can still change those of sequences that have not ended.",
+  "Première étape : créez votre année scolaire": "First step: create your school year",
+  "Ensuite, vous pourrez ajouter les classes et inscrire les élèves.": "You can then add classes and enrol students.",
+  "Action impossible. Vérifiez la connexion internet.": "Action failed. Check your internet connection.",
 };
 
 export default en;

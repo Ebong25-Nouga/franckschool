@@ -21,6 +21,7 @@ use App\Domaines\VieScolaire\Modeles\AbsenceRetard;
 use App\Http\Controllers\Controller;
 use App\Socle\Ecole\EcoleCourante;
 use App\Socle\Temps\HeureLocale;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -47,7 +48,7 @@ class TableauDeBordController extends Controller
         $moi = $request->user();
         $peut = fn (string ...$codes) => collect($codes)->contains(fn (string $c) => $this->droits->aLaPermission($moi, $c, $this->ecole->id()));
         $annee = AnneeScolaire::where('statut', 'active')->first();
-        $inscrits = $annee === null ? collect() : Inscription::where('annee_scolaire_id', $annee->id)
+        $inscrits = $annee === null ? new EloquentCollection : Inscription::where('annee_scolaire_id', $annee->id)
             ->whereIn('statut', Inscription::STATUTS_EN_COURS)->whereHas('eleve')->with('classe:id,niveau_id')->get();
         $direction = $peut('journal.voir');
         $sequences = $annee === null ? collect() : PeriodeScolaire::where('annee_scolaire_id', $annee->id)->where('type', 'sequence')->orderBy('numero')->get();
@@ -154,7 +155,7 @@ class TableauDeBordController extends Controller
         $moi = $request->user();
         $argent = collect(['caisse', 'depenses', 'journal.voir'])->contains(fn (string $c) => $this->droits->aLaPermission($moi, $c, $this->ecole->id()));
         $annee = AnneeScolaire::where('statut', 'active')->first();
-        $inscrits = $annee === null ? collect() : Inscription::where('annee_scolaire_id', $annee->id)
+        $inscrits = $annee === null ? new EloquentCollection : Inscription::where('annee_scolaire_id', $annee->id)
             ->whereIn('statut', Inscription::STATUTS_EN_COURS)->whereHas('eleve')->with(['classe:id,niveau_id', 'eleve:id,sexe'])->get();
         $classes = $annee === null ? collect() : Classe::where('annee_scolaire_id', $annee->id)->orderBy('nom')->get(['id', 'nom']);
         $absences = AbsenceRetard::whereIn('inscription_id', $inscrits->modelKeys())->get(['inscription_id'])->countBy('inscription_id');
