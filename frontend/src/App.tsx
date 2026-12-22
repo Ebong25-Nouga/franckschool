@@ -20,6 +20,8 @@ import { Accueil as AccueilParent, InformationsScolaires, MesEnfants, NotesBulle
 import { TableauPlateforme } from './pages/plateforme/Plateforme';
 import { AbonnementsServeur, NotificationsServeur, StatistiquesServeur, TableauServeur } from './pages/plateforme/PlateformeServeur';
 import IA from './pages/plateforme/IA';
+import IAServeur from './pages/plateforme/IAServeur';
+import { AssistantServeur } from './pages/secretariat/AssistantServeur';
 import Demandes from './pages/plateforme/Demandes';
 import DemandesServeur from './pages/plateforme/DemandesServeur';
 import Statistiques from './pages/plateforme/Statistiques';
@@ -132,7 +134,7 @@ export default function App() {
               <Route path="/plateforme/sauvegardes" element={<Sauvegardes />} />
               <Route path="/plateforme/sauvegardes/restaurer" element={<Restaurer />} />
               <Route path="/plateforme/sauvegardes/restauration" element={<SuiviRestauration />} />
-              <Route path="/plateforme/ia" element={<IA />} />
+              <Route path="/plateforme/ia" element={MODE_API ? <IAServeur /> : <IA />} />
             </Route>
 
             {/* Interface 3a — Espace secrétariat (séparé, chaque page protégée par son droit) */}
@@ -158,7 +160,7 @@ export default function App() {
               <Route path="/secretariat/documents" element={<Garde droit="documents"><Documents /></Garde>} />
               <Route path="/secretariat/annonces" element={<Garde droit="annonces"><Annonces /></Garde>} />
               <Route path="/secretariat/statistiques" element={<Garde droit="statistiques"><StatistiquesSecretariat /></Garde>} />
-              <Route path="/secretariat/assistant" element={<AssistantSecretariat />} />
+              <Route path="/secretariat/assistant" element={MODE_API ? <AssistantServeur /> : <AssistantSecretariat />} />
               <Route path="/secretariat/activite" element={<MonActivite />} />
               <Route path="/secretariat/compte" element={MODE_API ? <MonCompteServeur /> : <MonCompte />} />
             </Route>

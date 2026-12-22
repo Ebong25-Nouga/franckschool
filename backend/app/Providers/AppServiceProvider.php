@@ -36,6 +36,8 @@ use App\Domaines\Etablissement\Modeles\Etablissement;
 use App\Domaines\Evaluations\Modeles\Evaluation;
 use App\Domaines\Evaluations\Modeles\HistoriqueNote;
 use App\Domaines\Evaluations\Modeles\Note;
+use App\Domaines\IA\Modeles\IaAcces;
+use App\Domaines\IA\Modeles\IaDemande;
 use App\Domaines\Journal\Modeles\JournalActivite;
 use App\Domaines\Notifications\Modeles\Notification;
 use App\Domaines\PaiementEnLigne\Modeles\PaiementEnLigne;
@@ -124,6 +126,8 @@ class AppServiceProvider extends ServiceProvider
         'depense' => Depense::class,
         'demande_remboursement' => DemandeRemboursement::class,
         'cloture_caisse' => ClotureCaisse::class,
+        'ia_acces' => IaAcces::class,
+        'ia_demande' => IaDemande::class,
         'journal_activite' => JournalActivite::class,
         'notification' => Notification::class,
         'plan_abonnement' => PlanAbonnement::class,

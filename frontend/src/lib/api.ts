@@ -47,9 +47,9 @@ const MESSAGES_STATUT: Record<number, string> = {
 /** Au-delà, l'écran s'arrête et le dit (décision 101). Rien n'est renvoyé tout seul : un paiement ne part jamais deux fois. */
 const DELAI_MAX_MS = 20_000;
 
-async function envoyer(chemin: string, methode: Methode, corps?: unknown): Promise<Response> {
+async function envoyer(chemin: string, methode: Methode, corps?: unknown, delaiMs = DELAI_MAX_MS): Promise<Response> {
   const arret = new AbortController();
-  const minuteur = setTimeout(() => arret.abort(), DELAI_MAX_MS);
+  const minuteur = setTimeout(() => arret.abort(), delaiMs);
   try {
     return await fetch(`${BASE}/api/v1${chemin}`, {
       method: methode,
@@ -85,17 +85,17 @@ export const brancherConfirmation = (f: (() => Promise<boolean>) | null) => {
   demanderConfirmation = f;
 };
 
-export async function api<T>(chemin: string, methode: Methode = 'GET', corps?: unknown): Promise<T> {
+export async function api<T>(chemin: string, methode: Methode = 'GET', corps?: unknown, delaiMs?: number): Promise<T> {
   if (methode !== 'GET') await preparerCsrf();
-  let reponse = await envoyer(chemin, methode, corps);
+  let reponse = await envoyer(chemin, methode, corps, delaiMs);
   // 419 : le jeton CSRF a expiré. On en reprend un neuf et on renvoie une seule fois.
   if (reponse.status === 419) {
     await fetch(`${BASE}/sanctum/csrf-cookie`, { credentials: 'include' });
-    reponse = await envoyer(chemin, methode, corps);
+    reponse = await envoyer(chemin, methode, corps, delaiMs);
   }
   if (reponse.status === 423 && demanderConfirmation) {
     if (!(await demanderConfirmation())) throw new ErreurApi('Action annulée : votre mot de passe n’a pas été confirmé.', 423);
-    reponse = await envoyer(chemin, methode, corps);
+    reponse = await envoyer(chemin, methode, corps, delaiMs);
   }
   const json: unknown = reponse.status === 204 ? null : await reponse.json().catch(() => null);
   if (!reponse.ok) {

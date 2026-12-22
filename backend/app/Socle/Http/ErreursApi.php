@@ -59,6 +59,10 @@ final class ErreursApi
             return self::json(401);
         }
 
+        if ($erreur instanceof ErreurExpliquee) {
+            return self::json($erreur->getStatusCode(), $erreur->getMessage());
+        }
+
         if ($erreur instanceof HttpExceptionInterface) {
             $statut = $erreur->getStatusCode();
 

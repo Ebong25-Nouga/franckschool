@@ -11,6 +11,7 @@ use App\Http\Controllers\Plateforme\ContactController;
 use App\Http\Controllers\Plateforme\DemandesInscriptionController;
 use App\Http\Controllers\Plateforme\EtablissementsController;
 use App\Http\Controllers\Plateforme\FormulesController;
+use App\Http\Controllers\Plateforme\IaController;
 use App\Http\Controllers\Plateforme\JournalPlateformeController;
 use App\Http\Controllers\Plateforme\NelsiusPlateformeController;
 use App\Http\Controllers\Plateforme\NiveauxEtSeriesController;
@@ -101,3 +102,8 @@ Route::get('demandes-inscription', [DemandesInscriptionController::class, 'liste
 Route::post('demandes-inscription/{demande}/valider', [DemandesInscriptionController::class, 'valider'])->whereNumber('demande')->middleware('throttle:30,1');
 Route::post('demandes-inscription/{demande}/refuser', [DemandesInscriptionController::class, 'refuser'])->whereNumber('demande')->middleware('throttle:30,1');
 Route::post('demandes-inscription/{demande}/rembourse', [DemandesInscriptionController::class, 'rembourse'])->whereNumber('demande')->middleware('throttle:30,1');
+
+// Assistant IA (décision 112) : allumer, choisir les écoles et leurs demandes. Aucune clé ici.
+Route::get('ia', [IaController::class, 'voir']);
+Route::put('ia', [IaController::class, 'changer'])->middleware('throttle:30,1');
+Route::put('ia/ecoles/{etablissement}', [IaController::class, 'changerEcole'])->whereNumber('etablissement')->middleware('throttle:30,1');

@@ -13,6 +13,7 @@ use App\Http\Controllers\Ecole\AnciennesAnneesController;
 use App\Http\Controllers\Ecole\AnneesScolairesController;
 use App\Http\Controllers\Ecole\AnnoncesController;
 use App\Http\Controllers\Ecole\AppelsController;
+use App\Http\Controllers\Ecole\AssistantController;
 use App\Http\Controllers\Ecole\BulletinsController;
 use App\Http\Controllers\Ecole\BulletinsParentController;
 use App\Http\Controllers\Ecole\BulletinsPdfController;
@@ -356,4 +357,13 @@ Route::prefix('notifications')->middleware('throttle:120,1')->group(function () 
     Route::delete('telephone', [NotificationController::class, 'desabonner']);
     Route::post('{notification}/lue', [NotificationController::class, 'lire'])->whereUuid('notification');
     Route::post('{notification}/archiver', [NotificationController::class, 'archiver'])->whereUuid('notification');
+});
+
+// Assistant IA de la secrétaire (décision 112). L'IA n'écrit rien : seule la
+// dernière route enregistre, avec le droit « inscriptions », après relecture.
+Route::get('assistant', [AssistantController::class, 'etat']);
+Route::post('assistant/question', [AssistantController::class, 'question'])->middleware('throttle:10,1,ia-question');
+Route::middleware('droit:inscriptions')->group(function () {
+    Route::post('assistant/fiche', [AssistantController::class, 'lireFiche'])->middleware('throttle:5,1,ia-fiche');
+    Route::post('assistant/fiche/{demande}/enregistrer', [AssistantController::class, 'enregistrerFiche'])->whereNumber('demande')->middleware('throttle:10,1,ia-enregistrer');
 });

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, fixerEcole, MODE_API } from './lib/api';
+import { viderFiche } from './lib/ficheEnCours';
+import { CLE_DISCUSSIONS_IA } from './lib/iaServeur';
 import { TOUS_DROITS_SECRETAIRE } from './lib/permissions';
 import type { EtatAbonnement } from './components/BandeauAbonnement';
 import { adopterLangue, choixDeCetAppareil, t, type Langue } from './lib/langue';
@@ -195,6 +197,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.alert(t('La déconnexion n’a pas abouti (connexion internet ?). Vous êtes toujours connecté : réessayez.'));
         return false;
       }
+      try {
+        // Discussions avec l'assistant IA : la personne suivante sur cet ordinateur ne les voit pas.
+        Object.keys(sessionStorage).filter((c) => c.startsWith(CLE_DISCUSSIONS_IA)).forEach((c) => sessionStorage.removeItem(c));
+      } catch {
+        /* stockage indisponible : rien n'y était gardé */
+      }
+      viderFiche();
       fixerEcole('');
       setSession(null);
       return true;

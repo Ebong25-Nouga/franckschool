@@ -19,7 +19,7 @@ export interface Reponse {
   tableau?: Tableau;
   brouillon?: string;
   fin?: string;
-  sources: string;
+  sources?: string;
   /** Questions proposées pour continuer (1 ou 2), adaptées à la réponse */
   suites?: { label: string; question: string }[];
   /** Page à ouvrir */
@@ -27,7 +27,8 @@ export interface Reponse {
 }
 export interface Message { id: number; role: 'moi' | 'ia'; texte?: string; fichiers?: Fichier[]; reponse?: Reponse; quand: string }
 export interface Conversation { id: number; titre: string; maj: string; messages: Message[] }
-export interface Preparation { plan: string[]; reponse: Reponse }
+/** « reponse » : calculée d'avance (démonstration). En mode serveur, elle vient de « repondre ». */
+export interface Preparation { plan: string[]; reponse?: Reponse }
 export interface Suggestion { categorie: string; question: string }
 
 interface Stock { v: number; conversations: Conversation[] }
@@ -100,7 +101,8 @@ const colonnesChiffres = (tv: Tableau) => tv.colonnes.map((_, j) => j > 0 && tv.
 
 /** Télécharge le tableau en CSV (ouvert directement par Excel : séparateur « ; », accents conservés). */
 function telechargerTableau(tv: Tableau, titre: string) {
-  const cell = (v: string) => `"${v.replace(/\*\*/g, '').replace(/"/g, '""')}"`;
+  // Un nom qui commence par « = » ou « + » serait exécuté par Excel comme une formule : l'apostrophe le garde en texte.
+  const cell = (v: string) => `"${v.replace(/\*\*/g, '').replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
   const csv = '\ufeff' + [tv.colonnes, ...tv.lignes].map((l) => l.map(cell).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -157,7 +159,7 @@ function VueReponse({ r, titre, onQuestion }: { r: Reponse; titre: string; onQue
       )}
       {r.brouillon && <div className="mt-2.5 whitespace-pre-line rounded-xl bg-papier px-3.5 py-3 text-[14px] text-encre ring-1 ring-papier-ligne">{t(r.brouillon)}</div>}
       {r.fin && <p className="mt-2.5">{riche(r.fin)}</p>}
-      <p className="mt-2 text-xs text-encre-pale">{t('Sources :')} {t(r.sources)}</p>
+      {r.sources && <p className="mt-2 text-xs text-encre-pale">{t('Sources :')} {t(r.sources)}</p>}
       <div className="mt-2.5 hidden flex-wrap gap-1.5 lg:flex">
         <Button size="sm" variant="secondary" icon={copie ? Check : Copy} onClick={copier}>{copie ? t('Copié') : t('Copier')}</Button>
         {r.tableau && <Button size="sm" variant="secondary" icon={Download} onClick={() => telechargerTableau(r.tableau!, titre)}>{t('Télécharger en Excel')}</Button>}
@@ -209,6 +211,13 @@ export interface DiscussionProps {
   /** 4 suggestions affichées en cartes sur l'écran d'accueil */
   suggestions: Suggestion[];
   preparer: (texte: string, fichiers: Fichier[]) => Preparation;
+  /**
+   * Mode serveur : réponse demandée après la confirmation (texte seul, sans fichier).
+   * « precedent » : dernier texte proposé, pour « rends-le plus court ». Une erreur rend la question à l'écran.
+   */
+  repondre?: (texte: string, precedent?: string) => Promise<Reponse>;
+  /** Où garder les discussions (par défaut : cet appareil, sans limite de temps). */
+  stockage?: Storage;
   /** Raison pour laquelle on ne peut pas poser de question (quota, IA coupée…) */
   bloque: string | null;
   /** Pastille en haut à droite (demandes restantes, crédit…) */
@@ -224,11 +233,20 @@ export interface DiscussionProps {
   bord?: string;
 }
 
+const EVENEMENT_REPONSE = 'fs-discussion-reponse';
+const avecReponse = (s: Stock, id: number, reponse?: Reponse): Stock => ({
+  ...s,
+  conversations: s.conversations
+    .map((c) => (c.id === id ? { ...c, maj: heure(), messages: [...c.messages, { id: c.messages.length + 1, role: 'ia' as const, reponse, quand: heure() }] } : c))
+    .sort((x, y) => y.maj.localeCompare(x.maj)),
+});
+
 export function Discussion(p: DiscussionProps) {
   const toast = useToast();
+  const stockage = p.stockage ?? localStorage;
   const lire = (): Stock => {
     try {
-      const v = JSON.parse(localStorage.getItem(p.cle) ?? 'null');
+      const v = JSON.parse(stockage.getItem(p.cle) ?? 'null');
       if (v && v.v === p.version) return v;
     } catch {
       /* stockage indisponible */
@@ -244,7 +262,7 @@ export function Discussion(p: DiscussionProps) {
   const [texte, setTexte] = useState('');
   const [fichiers, setFichiers] = useState<Fichier[]>([]);
   const [attente, setAttente] = useState<Attente | null>(null);
-  const [reflechit, setReflechit] = useState(false);
+  const [reflechit, setReflechit] = useState<number | null>(null);
   const [liste, setListe] = useState(false);
   const [q, setQ] = useState('');
   const fil = useRef<HTMLDivElement>(null);
@@ -264,15 +282,27 @@ export function Discussion(p: DiscussionProps) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(p.cle, JSON.stringify(stock));
+      stockage.setItem(p.cle, JSON.stringify(stock));
     } catch {
       /* rien */
     }
-  }, [stock, p.cle]);
+  }, [stock, p.cle, stockage]);
+
+  // La réponse peut arriver après un changement de page : elle est rangée dans le stockage, puis relue ici.
+  const present = useRef(true);
+  useEffect(() => {
+    present.current = true;
+    const relire = (e: Event) => { if ((e as CustomEvent<string>).detail === p.cle) setStock(lire()); };
+    window.addEventListener(EVENEMENT_REPONSE, relire);
+    return () => { present.current = false; window.removeEventListener(EVENEMENT_REPONSE, relire); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- « lire » ne dépend que de la clé
+  }, [p.cle]);
 
   const conv = stock.conversations.find((c) => c.id === courante) ?? null;
   const messages = useMemo(() => conv?.messages ?? [], [conv]);
   useEffect(() => {
+    // Écran d'accueil : on garde le haut visible (petit téléphone).
+    if (messages.length === 0 && !attente) return;
     fil.current?.scrollTo({ top: fil.current.scrollHeight, behavior: 'smooth' });
   }, [messages.length, attente, reflechit]);
 
@@ -302,7 +332,7 @@ export function Discussion(p: DiscussionProps) {
 
   const envoyer = (question = texte) => {
     const tv = question.trim();
-    if ((!tv && !fichiers.length) || p.bloque || attente || reflechit) return;
+    if ((!tv && !fichiers.length) || p.bloque || attente || reflechit !== null) return;
     setAttente({ texte: tv, fichiers, ...p.preparer(tv, fichiers) });
     setTexte('');
     setFichiers([]);
@@ -324,12 +354,28 @@ export function Discussion(p: DiscussionProps) {
     });
     setCourante(id);
     setAttente(null);
-    setReflechit(true);
+    setReflechit(id);
     p.onConfirmer(a.texte, a.fichiers);
-    setTimeout(() => {
-      setStock((s) => ({ ...s, conversations: s.conversations.map((c) => (c.id === id ? { ...c, maj: heure(), messages: [...c.messages, { id: c.messages.length + 1, role: 'ia' as const, reponse: a.reponse, quand: heure() }] } : c)).sort((x, y) => y.maj.localeCompare(x.maj)) }));
-      setReflechit(false);
-    }, 1100);
+    const repondu = (reponse?: Reponse) => {
+      if (!present.current) {
+        // Déconnexion entre-temps : le stockage est vide, on n'écrit rien.
+        if (stockage.getItem(p.cle) === null) return;
+        stockage.setItem(p.cle, JSON.stringify(avecReponse(lire(), id, reponse)));
+        window.dispatchEvent(new CustomEvent(EVENEMENT_REPONSE, { detail: p.cle }));
+        return;
+      }
+      setStock((s) => avecReponse(s, id, reponse));
+      setReflechit(null);
+    };
+    if (!p.repondre) {
+      setTimeout(() => repondu(a.reponse), 1100);
+      return;
+    }
+    const precedent = existe ? messages.map((m) => m.reponse?.brouillon).filter(Boolean).pop() : undefined;
+    p.repondre(a.texte, precedent).then(repondu, (e: unknown) => {
+      repondu({ intro: e instanceof Error ? e.message : t('Une erreur est survenue. Réessayez plus tard.') });
+      setTexte(a.texte);
+    });
   };
 
   const annuler = () => {
@@ -427,7 +473,7 @@ export function Discussion(p: DiscussionProps) {
   );
 
   const vide = !conv && !attente;
-  const peutEcrire = !attente && !reflechit;
+  const peutEcrire = !attente && reflechit === null;
 
   return (
     <>
@@ -512,7 +558,7 @@ export function Discussion(p: DiscussionProps) {
                   </>
                 )}
 
-                {reflechit && (
+                {reflechit !== null && reflechit === courante && (
                   <BulleIA>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-papier px-3 py-2 text-[13px]" role="status">
                       {t('L’assistant réfléchit')}
@@ -539,14 +585,16 @@ export function Discussion(p: DiscussionProps) {
                   <form
                     onSubmit={(e) => (e.preventDefault(), envoyer())}
                     onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => (e.preventDefault(), ajouterFichiers(e.dataTransfer.files))}
+                    onDrop={(e) => (e.preventDefault(), p.repondre || ajouterFichiers(e.dataTransfer.files))}
                     className="flex items-end gap-1.5 rounded-[24px] bg-white p-1.5 shadow-[0_2px_10px_rgb(14_21_51/0.06)] ring-1 ring-papier-ligne focus-within:ring-2 focus-within:ring-brand-500 lg:gap-2 lg:rounded-2xl lg:p-2 lg:shadow-none"
                   >
+                    {!p.repondre && <>
                     <input ref={champFichier} type="file" multiple accept={FORMATS} className="hidden" onChange={(e) => (ajouterFichiers(e.target.files), (e.target.value = ''))} />
                     <button type="button" onClick={() => champFichier.current?.click()} disabled={!peutEcrire} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-papier text-encre-doux hover:bg-papier-2 disabled:opacity-45 lg:rounded-[11px]" aria-label={t('Joindre un fichier')} title={t('Joindre un fichier')}>
                       <Plus className="size-5 lg:hidden" aria-hidden /><Paperclip className="hidden size-[18px] lg:block" aria-hidden />
                     </button>
-                    <label className="min-w-0 flex-1">
+                    </>}
+                    <label className={clsx('min-w-0 flex-1', p.repondre && 'pl-2.5')}>
                       <span className="sr-only">{t('Votre question')}</span>
                       <textarea
                         ref={saisie}
@@ -564,7 +612,7 @@ export function Discussion(p: DiscussionProps) {
                     </button>
                   </form>
                   <p className="mt-1.5 text-center text-[11.5px] text-encre-pale sm:hidden">{t('L’assistant peut se tromper. Vérifiez avant d’agir.')}</p>
-                  <p className="mt-1.5 hidden text-center text-[11.5px] text-encre-pale sm:block">{t('L’assistant prépare, vous décidez. Fichiers : PDF, Word, Excel, image · 10 Mo · 3 au plus.')}</p>
+                  <p className="mt-1.5 hidden text-center text-[11.5px] text-encre-pale sm:block">{p.repondre ? t('L’assistant peut se tromper. Vérifiez avant d’agir.') : t('L’assistant prépare, vous décidez. Fichiers : PDF, Word, Excel, image · 10 Mo · 3 au plus.')}</p>
                 </>
               )}
             </div>

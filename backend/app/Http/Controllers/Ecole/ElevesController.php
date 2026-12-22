@@ -85,6 +85,25 @@ class ElevesController extends Controller
         return $request->validate(self::reglesNouvelEleve('eleve.'), self::messages('eleve.'))['eleve'];
     }
 
+    /**
+     * Lignes d'une fiche papier relues par la secrétaire (assistant IA) :
+     * mêmes règles qu'un nouvel élève saisi à la main.
+     *
+     * @return list<array{classe_id: int, eleve: array<string, mixed>}>
+     */
+    public static function validerFichePapier(Request $request, int $max): array
+    {
+        return array_values($request->validate([
+            'lignes' => ['required', 'array', 'list', 'min:1', 'max:'.$max],
+            'lignes.*.classe_id' => ['required', 'integer'],
+            ...self::reglesNouvelEleve('lignes.*.eleve.'),
+        ], [
+            'lignes.required' => 'Gardez au moins un élève à enregistrer.',
+            'lignes.*.classe_id.required' => 'Choisissez la classe.',
+            ...self::messages('lignes.*.eleve.'),
+        ])['lignes']);
+    }
+
     public function modifier(Request $request, Eleve $eleve, EnregistrerEleve $action): JsonResponse
     {
         $donnees = $request->validate(self::reglesFiche('', obligatoire: false), self::messages(''));
